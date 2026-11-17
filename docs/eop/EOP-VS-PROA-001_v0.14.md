@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.13 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.14 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -32,7 +32,7 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 | ama | 1 | | Narrow and deep: 0.55 m wide; it picks up displacement gradually as it is pressed down, so there is no snap roll; length and depth open |
 | beam | 2 | Identical; hull side to ama side; jointed | Open |
 | beam socket | 4, one at each beam end | Sub-assembly: tapered seat, polyurethane liner, clamp | Open |
-| diagonal stay | 1 or 2, open | Stops the ama swinging fore and aft when sailing; strong | Open |
+| diagonal stay | 2, crossed | Stops the ama swinging fore and aft when sailing; strong | Open |
 | fold joint | 2, one per beam | Sub-assembly: the folding hinge and its pad socket; where the fold's weight and complexity are concentrated | Open |
 | board-unit | 2 | Sub-assembly: daggerboard with integrated rudder, cassette, crush block | Open |
 | mast | 1 | Single, stayed | Open |
@@ -82,11 +82,11 @@ Draft of 2026-11-17, for the owner to rule. It follows from 4.1 with the flat el
 
 **The beam socket** (4 off, one at each beam end; a sub-assembly of its own, separate from the fold joint). A tapered seat lined with polyurethane; the beam end is pulled down into it and clamped. For the flat fold each beam end must also turn about a vertical axis as the halves swing. So the socket has two states: lifted a little, the beam end turns in it; pulled down, it does not.
 
-**The diagonal stay (ruled 2026-11-17).** Two beams, each turning at both ends, make a parallelogram with the hull and the ama. Sailing, a diagonal stay stops the ama swinging fore and aft; it needs to be strong. The taper can therefore be round. Open: the boat sails both ways, so the load on a diagonal reverses at each shunt; a stay only pulls, so either two stays cross or the one member also takes compression. The stay is let go before the beams fold.
+**The diagonal stay (ruled 2026-11-17).** Two beams, each turning at both ends, make a parallelogram with the hull and the ama. Sailing, a diagonal stay stops the ama swinging fore and aft; it needs to be strong. The taper can therefore be round. The boat sails both ways, so the load on a diagonal reverses at each shunt, and a stay only pulls: the stays are a crossed pair, in tension, one working on each tack (ruled 2026-11-17). They are let go before the beams fold.
 
 **Mating parts.** Fold joint: beam half (hull side), beam half (ama side), hinge pin, lock pin. Beam socket: the ama-side pod or the ama, the beam end, the liner, the clamp.
 
-**What is open.** One stay or a crossed pair, and how it is tensioned and let go; how the stainless fittings are bonded into the laminate; every size (pin diameters, knuckle width, taper angle); the clamp that holds the ama to the pod.
+**What is open.** How the stays are tensioned and let go; how the stainless fittings are bonded into the laminate; every size (pin diameters, knuckle width, taper angle); the clamp that holds the ama to the pod.
 
 ## 5. Ruled choices
 
@@ -172,3 +172,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.11 | 2026-11-17 | The ama clamps to the pod when folded, so the beams are unloaded; one joint per beam; beams about 3.5 m apart; stable on a mooring when folded as a requirement (owner) |
 | v0.12 | 2026-11-17 | Beams about 3.7 m apart (owner); the fold joint and beam socket draughting brief, in draft |
 | v0.13 | 2026-11-17 | Two pins; a diagonal stay; stainless fittings (owner) |
+| v0.14 | 2026-11-17 | The stays are a crossed pair, in tension (owner) |

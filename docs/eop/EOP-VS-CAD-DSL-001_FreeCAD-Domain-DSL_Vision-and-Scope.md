@@ -131,7 +131,7 @@ By the rule above this brief is not yet valid: the frame of the whole is closed,
 
 One refinement step, as an illustration. If the designer rules a pinned lug at the beam's end, the AI proposes level-2 words ("a lug; a bore of Ø? H7 through it; a second hole for the locking bolt") and mates the pin with words that exist (`interface`, `mate`). The board reads a journal in a bore twice as a hinge, so the fold is possible; the locking bolt removes the last freedom in the `sailing` state; the swept-interference check says whether the ama clears the hull through the fold; the folded width is measured from what was built. Level 3 is the definition of `bore` in today's base words and is the same on FreeCAD and Fusion.
 
-The hull's shape stays an envelope until the draughting set can say a hull; that is a named gap (Coverage: splines, loft). The proa's brief is its own file, `docs/eop/EOP-VS-PROA-001_v0.13.md`, as the toolroom lathe's is: the boat is refined there, and this document changes only when the method does.
+The hull's shape stays an envelope until the draughting set can say a hull; that is a named gap (Coverage: splines, loft). The proa's brief is its own file, `docs/eop/EOP-VS-PROA-001_v0.14.md`, as the toolroom lathe's is: the boat is refined there, and this document changes only when the method does.
 
 ### What exists and what is proposed
 
