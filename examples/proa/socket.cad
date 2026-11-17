@@ -1,0 +1,62 @@
+\ The proa's beam socket (T8.5, cad-core-039; EOP-VS-PROA-001 4.2 "The beam socket"): a sub-assembly, one at each beam
+\ end. A round seat, stainless, bolted down to the pod by its flange; its taper (Ø120 at the mouth, 20 degrees included,
+\ 80 deep) lined with polyurethane; the beam end's plug, stainless, seated in the liner; and a vertical M16 draw bolt on
+\ the taper's axis, its head in the plug's counterbore and its thread in the seat's floor, that pulls the plug down. The
+\ pod and the beam half are tbd, each an envelope: the pod under the seat's flange, the beam half on the plug's head.
+\ Two states of the one design, as variants:
+\   seated  the bolt tight: the plug's cone in the liner's (taper in taper) holds it from lifting and from moving
+\           sideways; a round taper leaves its turn about the axis, which the brief's crossed stays hold, not the socket;
+\   lifted  the bolt eased the lift (5 turns): the plug rides up on the bolt's head, clear of the liner, and turns about
+\           the vertical axis through 90 degrees, its interference read at 0 and at 90.
+\ Frame: the socket's (socket-sizes.cad): z up the axis from the taper's mouth, x along the beam half.
+library "fold-sizes.cad"                                                           ( -- )
+library "socket-sizes.cad"                                                         ( -- )
+part "seat.cad" :as taper-seat                                                           ( -- part )
+part "liner.cad" :as seat-liner                                                         ( -- part )
+part "plug.cad" :as beam-plug                                                           ( -- part )
+part "draw-bolt.cad" :as draw-bolt                                                 ( -- part )
+tbd part :as pod :envelope pod-width pod-width pod-depth                           ( -- part )
+pod expose :kind face :as deck                                                     ( part -- interface )
+pod expose :kind bolt-circle :nominal pod-bolt-dia :count pod-bolt-count :pcd pod-bolt-pcd :as bolts  ( part -- interface )
+tbd part :as beam-half :envelope beam-half-length beam-half-width beam-half-depth  ( -- part )
+beam-half expose :kind face :as underside                                          ( part -- interface )
+beam-half expose :kind bolt-circle :nominal beam-bolt-dia :count beam-bolt-count :pcd beam-bolt-pcd :as bolts  ( part -- interface )
+
+\ the seat stands for the socket's ground, its axis turned up; the pod under its flange, bolted by the six
+taper-seat instance :as seat-1                                                           ( part -- instance )
+seat-1 place :at 0 mm 0 mm seat-base-z :rotate y -90 deg                           ( instance -- instance )
+seat-1 ground                                                                      ( instance -- )
+pod instance :as pod-1                                                             ( part -- instance )
+pod-1 place :at pod-corner pod-corner pod-corner-z                                 ( instance -- instance )
+pod-1.deck seat-1.base mate :as seat-on-pod                                        ( interface interface -- )
+pod-1.bolts seat-1.pod-bolts mate :as seat-bolted                                  ( interface interface -- )
+\ the liner in the taper, held by its cone and its foot on the floor (the taper with its face: fixed)
+seat-liner instance :as liner-1                                                         ( part -- instance )
+liner-1.seat-cone seat-1.seat-cone mate :as liner-in-seat                          ( interface interface -- )
+liner-1.foot seat-1.floor mate :as liner-on-floor                                  ( interface interface -- )
+\ the plug and the draw bolt, placed by each state; the beam half on the plug's head, bolted by the four
+beam-plug instance :as plug-1                                                           ( part -- instance )
+draw-bolt instance :as draw-bolt-1                                                 ( part -- instance )
+beam-half instance :as beam-half-1                                                 ( part -- instance )
+beam-half-1.underside plug-1.head-top mate :as beam-on-plug                        ( interface interface -- )
+beam-half-1.bolts plug-1.beam-bolts mate :as beam-bolted                           ( interface interface -- )
+
+\ Seated: the plug's cone in the liner's; the bolt tight in the floor's thread (one piece with the seat), its head
+\ down on the counterbore's floor (a loop, verified where the cone put the plug)
+variant :as seated                                                                 ( -- )
+plug-1.cone liner-1.bore-cone mate :as plug-seated                                 ( interface interface -- )
+draw-bolt-1.thread seat-1.tapped pressed :as bolt-tight                            ( interface interface -- )
+draw-bolt-1.head-under plug-1.head-seat mate :as bolt-on-plug                      ( interface interface -- )
+beam-half-1 place :at beam-end-x beam-side-y beam-seated-z                         ( instance -- instance )
+
+\ Lifted: the bolt eased the lift in its thread (helical); the plug up on the bolt's head and about its axis, turned
+\ through 90 degrees
+variant :as lifted                                                                 ( -- )
+draw-bolt-1 place :at 0 mm 0 mm lift                                               ( instance -- instance )
+draw-bolt-1.thread seat-1.tapped mate :as bolt-eased                               ( interface interface -- )
+draw-bolt-1.head-under plug-1.head-seat mate :as plug-on-bolt                      ( interface interface -- )
+draw-bolt-1.axis plug-1.axis mate :as plug-about-bolt                              ( interface interface -- )
+beam-half-1 place :at beam-end-x beam-side-y beam-lifted-z                         ( instance -- instance )
+plug-1 place :travel 0 deg lifted-turn                                             ( instance -- instance )
+
+bom                                                                                ( -- )

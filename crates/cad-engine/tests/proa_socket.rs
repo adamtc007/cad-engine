@@ -26,8 +26,9 @@ use cad_engine::api::{
     outcome::{AssemblyFacts, Outcome, Status},
 };
 
-/// The travel line the lifted state is written with.
-const TRAVEL: &str = "plug-1 place :travel 0 deg 90 deg";
+/// The travel line the lifted state is written with (socket-sizes.cad
+/// `lifted-turn`, 90 degrees).
+const TRAVEL: &str = "plug-1 place :travel 0 deg lifted-turn";
 
 /// The lift (socket-sizes.cad `lift`): how far the eased bolt lets the plug rise.
 const LIFT: f64 = 10.0;
@@ -87,7 +88,6 @@ fn centre(v: &Outcome, instance: &str) -> [f64; 3] {
 /// along the axis or across it. What the board reports is the one turn a
 /// round taper cannot stop: the plug about z. Nothing else moves.
 #[test]
-#[ignore = "red until step 3 (cad-core-039): examples/proa/socket.cad is not drawn yet"]
 fn seated_the_plug_neither_lifts_nor_moves_sideways() {
     let v = state(socket(), "seated");
     let a = v.assembly().unwrap();
@@ -117,7 +117,6 @@ fn seated_the_plug_neither_lifts_nor_moves_sideways() {
 /// the plug turns on it, about z, travelling 0 to 90 degrees, clear at both
 /// ends; the plug and the bolt stand the lift higher than seated, on the axis.
 #[test]
-#[ignore = "red until step 3 (cad-core-039): examples/proa/socket.cad is not drawn yet"]
 fn lifted_the_plug_rises_by_the_lift_and_turns_90_degrees() {
     let v = state(socket(), "lifted");
     let a = v.assembly().unwrap();
@@ -159,7 +158,6 @@ fn lifted_the_plug_rises_by_the_lift_and_turns_90_degrees() {
 /// with its travel's ends stepped through the turn; with the source's own 0
 /// and 90, every 30 degrees.
 #[test]
-#[ignore = "red until step 3 (cad-core-039): examples/proa/socket.cad is not drawn yet"]
 fn lifted_the_turn_is_clear_every_30_degrees() {
     let source = std::fs::read_to_string(examples().join("proa/socket.cad")).unwrap();
     assert!(source.contains(TRAVEL), "the lifted state's travel");

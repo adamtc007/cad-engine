@@ -284,7 +284,7 @@ examples = ["proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "
 files = []
 
 [tests."cad-engine/proa_socket"]
-examples = []
+examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/liner.cad", "proa/plug.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/socket.cad"]
 files = []
 
 [tests."cad-engine/profile_census"]
