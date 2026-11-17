@@ -41,3 +41,6 @@ Accepted whole: box A (the boolean's board machinery, the Euler kind row leaving
 2. **OQ2: the substrate rows naming `Part::Cut` and kin stay** — they describe FreeCAD's objects, not our words; the catalogue rows that named our words were corrected on cad-core-032.
 3. **T8.1 closed. T8's intent is the owner's;** the carried rows wait on it. Fusion T5.4/T5.5 is un-parked and runs on the owner's Fusion session when he opens one.
 
+## Owner's intent for T8 (2026-11-17)
+
+**"The proa's folding beam taken from its brief to drawn parts through the three levels, on two kernels"** (stated "as written"). The levels, the brief's validity rule and the worked example are V&S v0.2, "Design intent: three levels, two translations". Items are not yet opened: the brief's words (Q13) and the first draughting pack (Q14) are ruled at entry. T8.2 and T8.3 stay candidates; the T5 exit (cad-core-037) is ruled first.

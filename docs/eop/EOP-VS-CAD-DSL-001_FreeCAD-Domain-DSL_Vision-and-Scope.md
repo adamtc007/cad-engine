@@ -92,8 +92,10 @@ let length-overall   8000 mm
 let deployed-width   4000 mm
 let folded-width     2550 mm                  \ so 1450 mm is taken up by the fold
 
-tbd part :as main-hull    :envelope length-overall ? ?
-tbd part :as ama          :envelope ? ? ?
+tbd part :as main-hull    :envelope length-overall 1500 mm ?   \ 1500 mm at most above the waterline, at the
+                                              \ accommodation pod amidships; below the waterline
+                                              \ from displacement, to be calculated
+tbd part :as ama          :envelope ? 800 mm ?                \ 800 mm wide at most
 tbd part :as beam         :envelope ? ? ?     \ one part, two off, hull side to ama side
 tbd part :as board-unit   :envelope ? ? ?     \ sub-assembly, two off: daggerboard with
                                               \ integrated rudder, cassette, crush block
@@ -122,7 +124,7 @@ variant :as aground        \ boards raised
 
 By the rule above this brief is not yet valid: the frame of the whole is closed, the parts' envelopes are open, and they are the first questions. What the board would ask from the brief alone, before anything is drawn:
 
-- Each part's envelope. The hull's width, the ama's width and the folded gap between them must sum to no more than 2550 mm, which bounds the hull before a hull is drawn.
+- Each part's remaining envelope figures. The widths given (hull 1500 mm, ama 800 mm, both maxima) leave 250 mm between them when folded and 1700 mm when deployed; the folded linkage and the beams must stow in that 250 mm or above it.
 - The linkage must take up all 1450 mm on one side (a trimaran shares it between two floats).
 - Where the ama sits when folded, and whether it is still afloat at that attitude.
 - What holds the beam when deployed: a hinge alone leaves a freedom.
@@ -138,7 +140,7 @@ The hull's shape stays an envelope until the draughting set can say a hull; that
 
 **Proposed, and not in the lexicon:** the brief's words (Q13), a draughting pack per manufacturing process (Q14), and the handling of requirements that need loads (Q15). A word lands only by ruling at a dispatch item and only with a design that uses it; a word nothing draws is a liability.
 
-**Proposed for T8, for the owner to state:** the proa's folding beam taken from its brief to drawn parts through the three levels, on two kernels.
+**T8's intent (owner, 2026-11-17, stated "as written"):** the proa's folding beam taken from its brief to drawn parts through the three levels, on two kernels.
 
 ## Vision
 
@@ -568,7 +570,7 @@ The end state (from v0.2) is a design taken from its brief to drawn parts and sh
 | T5 A second substrate | Fusion 360 (Parasolid) through an add-in transport; the `cad-inspect` STEP reader as the kernel-neutral reader of what was built; the kernel profile (Appendix A2); one facts file per kernel | 102 designs built on Fusion from unchanged source, every word unchanged, the same fact statuses as on OCCT (Law 13 tested). Exit tollgate run 2026-11-02 (receipt cad-core-037); ruling pending |
 | T6 The generic lathe, complete | `examples/lathe.cad` with no `tbd`, every mate solved, drawings and a nested bill for the whole machine; the gaps a first part meets closed | Closed; kept as the regression corpus |
 | T7 The toolroom lathe | The owner's machine from its own brief; the lexicon grown by ruling only | Closed 2026-10-30 (receipt cad-core-031) |
-| T8 After the lathe | T8.0 nine unused words removed (88 → 79) and T8.1 their remnants: closed. Candidates: T8.2 kernel-direct OCCT probe; T8.3 a design draughted through moves alone; the design-intent level on the proa's folding beam | T8's intent is the owner's to state; proposed in "Design intent" |
+| T8 After the lathe | T8.0 nine unused words removed (88 → 79) and T8.1 their remnants: closed. Candidates: T8.2 kernel-direct OCCT probe; T8.3 a design draughted through moves alone; the design-intent level on the proa's folding beam | T8's intent stated by the owner 2026-11-17 (see "Design intent") |
 | Other workbenches | Out of scope; a workbench is admitted only with its own board, and none is planned | Per-workbench V&S addendum before build |
 
 **T1 entry gate (added 2026-10-19):** the formal board specification exists in Rust before any parser work: element kinds, DoF table, the Euler delta per reaction (ruled 2026-10-19, was "Euler operator subset in use"), the three ledgers, and the reference result type; tested red-then-green on the plate, including the Euler balance above.
