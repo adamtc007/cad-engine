@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.2 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.3 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -15,12 +15,12 @@ Tested on every build once the words exist (cad-engine Q13).
 | Limit | Figure | State |
 | --- | --- | --- |
 | Length overall | at most 8.0 m | every state |
-| Overall width | at least 4.0 m | sailing |
+| Overall width | at least 5.0 m | sailing |
 | Overall width | at most 2.55 m (set by trailer width and by avoiding a berthing surcharge) | folded |
 | Main hull width above the waterline | at most 1.5 m, at the accommodation pod amidships | every state |
 | Ama width | at most 0.8 m | every state |
 
-What follows from these: the fold takes up 1.45 m, all of it from the gap between hull and ama, on one side. With both widths at their maxima the gap is 1.7 m deployed and 0.25 m folded.
+What follows from these: the fold takes up 2.45 m, all of it from the gap between hull and ama, on one side. With both widths at their maxima the gap is 2.7 m deployed and 0.25 m folded. The deployed gap is wider than the whole folded boat (2.55 m), so a beam in one rigid piece cannot stow across the boat: it is jointed, or telescopes, or swings along the hull.
 
 ## 3. Structure
 
@@ -72,8 +72,8 @@ The owner's reference is Chesapeake Light Craft's Madness, John Harris's 31 ft P
 | | Madness | This boat |
 | --- | --- | --- |
 | Length overall | 9.35 m | 8.0 m |
-| Overall beam, sailing | 6.10 m | 4.0 m |
-| Hull centre to ama centre | 4.39 m | about 2.85 m at the width maxima |
+| Overall beam, sailing | 6.10 m | 5.0 m |
+| Hull centre to ama centre | 4.39 m | about 3.85 m at the width maxima |
 | Main hull width at the waterline | 0.72 m | from displacement |
 | Main hull width including the lee pod | 2.51 m | 1.5 m at most |
 | Ama | 6.83 m long, 0.55 m wide | 0.8 m wide at most |
@@ -85,7 +85,7 @@ The owner's reference is Chesapeake Light Craft's Madness, John Harris's 31 ft P
 | Sail area, cruising / racing | 27 / 34 m² | open |
 | Beams | bolted; demounted for the road | fold on the water |
 
-This boat is narrower for its length than the reference (beam 50 % of length against 65 %), so the ama's righting moment is lower in proportion.
+At 5.0 m this boat's beam is 62 % of its length against the reference's 65 %, and its hull-to-ama spacing is close to the reference's scaled to 8 m (3.76 m).
 
 ## 10. Open questions
 
@@ -94,7 +94,7 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 1. Displacement, and from it the main hull's form below the waterline.
 2. The envelope of each part: main hull depth; ama length and depth; beam section and length; board-unit; mast.
 3. The fold linkage: its type, where the ama sits when folded, and whether it is still afloat at that attitude.
-4. Where the folded linkage and the beams stow: the folded gap is 0.25 m at the width maxima.
+4. Where the folded linkage and the beams stow: the folded gap is 0.25 m at the width maxima, and a one-piece beam is longer than the folded boat is wide.
 5. What locks a beam when deployed.
 6. Whether the accommodation pod overhangs the hull, and on which side; it counts inside the 1.5 m.
 7. The travel the cassettes need for the boards to clear the hull bottoms when aground.
@@ -110,3 +110,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | --- | --- | --- |
 | v0.1 | 2026-11-17 | First draft, from the owner's statements of 2026-11-17 |
 | v0.2 | 2026-11-17 | Reference design added (CLC Madness); what sets the folded width; three open questions added |
+| v0.3 | 2026-11-17 | Sailing width raised from 4.0 m to 5.0 m (owner); the fold now takes up 2.45 m |
