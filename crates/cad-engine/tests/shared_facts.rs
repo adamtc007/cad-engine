@@ -155,11 +155,53 @@ const VERTEX_TERMS: [(&str, &str); 5] = [
     ("spindle", "feature.slotted"),
 ];
 
+/// The instances turned about z through other than a right angle (the proa
+/// platform's stays, at 42.78 and 137.22 degrees, and its folding state's
+/// knuckles, at 45 and 135; cad-core-041): ShapeManager's box of an
+/// occurrence is the part's own box carried by its turn, OCCT's the shape's
+/// own box in the assembly's frame, so where the shape does not fill its own
+/// box's corners Fusion's is the larger. On these rows the volume is equal
+/// and Fusion's box holds OCCT's. Exactly these; one more, or one fewer, is
+/// read.
+const TURNED_BOXES: [(&str, &str); 8] = [
+    ("proa/platform", "instance.stay-1"),
+    ("proa/platform", "instance.stay-2"),
+    (
+        "proa/platform",
+        "variant.folding.instance.inboard-knuckle-a",
+    ),
+    (
+        "proa/platform",
+        "variant.folding.instance.inboard-knuckle-b",
+    ),
+    (
+        "proa/platform",
+        "variant.folding.instance.outboard-knuckle-a",
+    ),
+    (
+        "proa/platform",
+        "variant.folding.instance.outboard-knuckle-b",
+    ),
+    ("proa/platform", "variant.sailing.instance.stay-1"),
+    ("proa/platform", "variant.sailing.instance.stay-2"),
+];
+
+/// A turned instance's two rows: the same words, the volume (the last
+/// number) equal, and Fusion's box (`min`, then `max`) holding OCCT's.
+fn holds(occt: &str, fusion: &str) -> bool {
+    let ((ta, a), (tb, b)) = (split_numbers(occt), split_numbers(fusion));
+    ta == tb
+        && a.len() == 7
+        && b.len() == 7
+        && (a[6] - b[6]).abs() <= ABS.max(REL * a[6].abs())
+        && (0..3).all(|i| b[i] <= a[i] + ABS && b[i + 3] >= a[i + 3] - ABS)
+}
+
 #[test]
 fn both_files_hold_the_same_designs() {
     let (o, f) = (occt(), fusion());
     assert_eq!(designs(&o), designs(&f));
-    assert_eq!(designs(&f).len(), 115);
+    assert_eq!(designs(&f).len(), 120);
 }
 
 #[test]
@@ -195,13 +237,19 @@ fn volumes_and_boxes_are_equal_to_the_tolerance() {
             || b.starts_with("frame.")
         {
             checked += 1;
+            let turned = TURNED_BOXES.contains(&(e.as_str(), k.as_str()));
             match o.get(&(e.clone(), k.clone())) {
-                Some(w) if alike(w, v) => {}
+                Some(w) if !turned && alike(w, v) => {}
+                Some(w) if turned && holds(w, v) && !alike(w, v) => {}
                 w => off.push(format!("{e} {k}: OCCT {w:?}, Fusion {v:?}")),
             }
         }
     }
     assert!(checked > 600, "{checked}");
+    for (e, k) in TURNED_BOXES {
+        let key = (e.to_owned(), k.to_owned());
+        assert!(o.contains_key(&key) && f.contains_key(&key), "{e} {k}");
+    }
     assert!(off.is_empty(), "{off:#?}");
 }
 
@@ -358,5 +406,5 @@ fn digests_and_seconds_are_each_kernels_own() {
             assert!(v.parse::<f64>().is_ok(), "{v}");
         }
     }
-    assert_eq!(n, 115);
+    assert_eq!(n, 120);
 }
