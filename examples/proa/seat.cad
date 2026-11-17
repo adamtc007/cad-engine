@@ -1,0 +1,18 @@
+\ The beam socket's seat (T8.5, cad-core-039; EOP-VS-PROA-001 4.2 "a tapered seat"): stainless, a round body standing on
+\ a Ø200 flange that is bolted down to the pod by six Ø9 on a Ø170 circle; the taper bored in its top, Ø120 at the mouth,
+\ 20 degrees included, 80 deep; under it a floor 20 thick, tapped M16 through for the draw bolt. Frame: x its axis
+\ (turned), the foot at 0; placed in the socket with its axis up.
+library "fold-sizes.cad"                                            ( -- )
+library "socket-sizes.cad"                                          ( -- )
+library "fittings.cad"                                              ( -- )
+stainless-density density                                           ( density -- )
+flanged-seat :flange seat-flange-dia :flange-thick seat-flange-thick :body seat-body-dia :high seat-body-high :as seat  ( -- solid )
+taper-socket :tap draw-bolt-dia :cut seat-tapped-cut :foot taper-foot-dia :mouth taper-mouth-dia :deep taper-deep :as socket  ( -- solid )
+seat.flange-top face-of drill-circle :radius pod-bolt-radius :dia pod-bolt-dia :count pod-bolt-count :as pod-bolted  ( faces -- solid )
+\ what it offers: its foot and the six holes on the pod; the taper, by its gauge at the mouth and its included angle; the
+\ floor the liner's foot stands on; the tapped hole the draw bolt runs in
+seat.base face-of expose :kind face :as base                                                   ( faces -- interface )
+pod-bolted walls-of expose :kind bolt-circle :nominal pod-bolt-dia :count pod-bolt-count :pcd pod-bolt-pcd :as pod-bolts  ( faces -- interface )
+socket.cone face-of expose :kind taper :nominal taper-mouth-dia :angle taper-angle :as seat-cone  ( faces -- interface )
+socket.floor face-of expose :kind face :as floor                                               ( faces -- interface )
+socket.tapped face-of expose :kind bore :nominal draw-bolt-dia :thread M16x2 :as tapped         ( faces -- interface )

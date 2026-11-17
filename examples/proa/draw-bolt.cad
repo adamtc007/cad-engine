@@ -1,0 +1,14 @@
+\ The beam socket's draw bolt (T8.5, cad-core-039; EOP-VS-PROA-001 4.2 "a single vertical draw bolt on the taper's axis,
+\ captive, eased to turn and tightened to seat"): stainless M16 x 2, a shank 121 long and a round head Ø24 x 10; its
+\ head in the plug's counterbore, its thread in the seat's floor. Drawn where it stands seated, in the socket's frame
+\ (socket-sizes.cad), raised round bosses up its z.
+library "fold-sizes.cad"                                            ( -- )
+library "socket-sizes.cad"                                          ( -- )
+library "fittings.cad"                                              ( -- )
+stainless-density density                                           ( density -- )
+pin-boss :level draw-bolt-foot-z :centre 0 mm 0 mm :dia draw-bolt-dia :thick draw-bolt-long :as shank  ( -- solid )
+pin-boss :level draw-bolt-head-z :centre 0 mm 0 mm :dia draw-bolt-head-dia :thick draw-bolt-head-thick :as head  ( -- solid )
+\ what it offers: its thread, its axis, and its head's underside
+shank faces-of cylinders expose :kind journal :nominal draw-bolt-dia :thread M16x2 :as thread               ( faces -- interface )
+shank faces-of cylinders expose :kind axis :as axis                                                        ( faces -- interface )
+head bottom-of expose :kind face :as head-under                                                  ( faces -- interface )

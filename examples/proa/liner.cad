@@ -1,0 +1,13 @@
+\ The beam socket's liner (T8.5, cad-core-039; EOP-VS-PROA-001 4.2 "lined with polyurethane"): a polyurethane sleeve 6
+\ thick (across the radius) in the seat's taper, its foot on the seat's floor and its mouth flush with the seat's top;
+\ the plug's cone seats in its inside cone. Frame: x its axis (turned), the foot at 0; the mates stand it in the seat.
+library "fold-sizes.cad"                                            ( -- )
+library "socket-sizes.cad"                                          ( -- )
+library "fittings.cad"                                              ( -- )
+polyurethane-density density                                        ( density -- )
+taper-sleeve :bore-radius liner-foot-bore-radius :foot taper-foot-dia :mouth taper-mouth-dia :mouth-bore liner-mouth-bore :deep taper-deep :as liner  ( -- solid )
+\ what it offers: its outside cone (the largest face), by the seat's gauge at the mouth; its inside cone (the second face
+\ from the brim, its centre 0.23 nearer the brim than the outside cone's), by the plug's; its foot
+liner faces-of largest expose :kind taper :nominal taper-mouth-dia :angle taper-angle :as seat-cone  ( faces -- interface )
+liner faces-of liner.brim face-of from :nth 2 off expose :kind taper :nominal liner-mouth-bore :angle taper-angle :as bore-cone  ( faces -- interface )
+liner.sole face-of expose :kind face :as foot                                                   ( faces -- interface )

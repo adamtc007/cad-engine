@@ -44,3 +44,101 @@
 : headed-pin ( :dia diameter :long length :head diameter :head-thick length -- solid )
   gloss "a pin turned Ø dia, long, a head Ø head head-thick at its end" example "headed-pin :dia Ø25 mm :long 100 mm :head Ø40 mm :head-thick 8 mm :as pin"
   pin-profile :dia dia :long long :head head :head-thick head-thick :as profile revolve :about x :as turned ;
+
+\ ---- the beam socket's words (T8.5, cad-core-039): turned parts, each drawn about its own x from its foot or tip, with
+\ the turned-profile words (`shoulder`, `journal`, `taper`) the toolroom's spindle and quill are turned with
+
+\ ---- flanged-seat: the socket's seat turned, a flange at its foot and a round body standing on it
+: seat-foot ( point2 :flange diameter :flange-thick length -- point2 )
+  gloss "a turned seat's flange from its foot, Ø flange and flange-thick" example "origin seat-foot :flange Ø200 mm :flange-thick 10 mm"
+  flange shoulder :as base flange-thick journal :as rim ;
+: seat-body ( point2 :body diameter :high length -- point2 )
+  gloss "a turned seat's body on its flange, Ø body and high, faced off" example "origin seat-body :body Ø140 mm :high 90 mm"
+  body shoulder :as flange-top high journal :as wall Ø0 mm shoulder :as top ;
+: seat-outline ( point2 :flange diameter :flange-thick length :body diameter :high length -- )
+  gloss "a flanged seat's half section from its foot, closed back along its axis" example "origin seat-outline :flange Ø200 mm :flange-thick 10 mm :body Ø140 mm :high 90 mm"
+  seat-foot :flange flange :flange-thick flange-thick seat-body :body body :high high origin line :as axis ;
+: seat-profile ( :flange diameter :flange-thick length :body diameter :high length -- sketch )
+  gloss "a flanged seat's half section, sketched on its axis" example "seat-profile :flange Ø200 mm :flange-thick 10 mm :body Ø140 mm :high 90 mm :as profile"
+  xy sketch profile :at 0 mm origin seat-outline :flange flange :flange-thick flange-thick :body body :high high end-sketch profile ;
+: flanged-seat ( :flange diameter :flange-thick length :body diameter :high length -- solid )
+  gloss "a seat turned, a flange Ø flange flange-thick at its foot and a body Ø body high on it" example "flanged-seat :flange Ø200 mm :flange-thick 10 mm :body Ø140 mm :high 90 mm :as seat"
+  seat-profile :flange flange :flange-thick flange-thick :body body :high high :as profile revolve :about x :as turned ;
+
+\ ---- taper-socket: the seat's taper bored from its mouth, and under it the floor tapped through, cut about the axis
+\ from 1 under the foot to 1 over the mouth so the cut has no face on the seat's own
+: tapped-floor ( point2 :tap diameter :cut length -- point2 )
+  gloss "a turned bore's tapped hole from the pen, Ø tap and cut long" example "-1 mm 0 mm at tapped-floor :tap Ø16 mm :cut 21 mm"
+  tap shoulder :as tap-start cut journal :as tapped ;
+: taper-mouth ( point2 :foot diameter :mouth diameter :deep length -- point2 )
+  gloss "a turned bore's taper from its floor, Ø foot widening to Ø mouth over deep" example "20 mm 8 mm at taper-mouth :foot Ø91.7877 mm :mouth Ø120 mm :deep 80 mm"
+  foot shoulder :as floor taper :to mouth :over deep :as cone ;
+: past-mouth ( point2 -- point2 )
+  gloss "a turned cut run on 1 past the face at the pen's diameter, and closed to the axis" example "100 mm 60 mm at past-mouth"
+  1 mm journal :as lip Ø0 mm shoulder :as above ;
+: socket-outline ( :tap diameter :cut length :foot diameter :mouth diameter :deep length -- )
+  gloss "a taper socket's half section, the tapped hole and the taper, closed back along its axis" example "socket-outline :tap Ø16 mm :cut 21 mm :foot Ø91.7877 mm :mouth Ø120 mm :deep 80 mm"
+  -1 mm 0 mm at tapped-floor :tap tap :cut cut taper-mouth :foot foot :mouth mouth :deep deep past-mouth -1 mm 0 mm at line :as bore-axis ;
+: socket-profile ( :tap diameter :cut length :foot diameter :mouth diameter :deep length -- sketch )
+  gloss "a taper socket's half section, sketched on its axis" example "socket-profile :tap Ø16 mm :cut 21 mm :foot Ø91.7877 mm :mouth Ø120 mm :deep 80 mm :as socket"
+  xy sketch socket :at 0 mm socket-outline :tap tap :cut cut :foot foot :mouth mouth :deep deep end-sketch socket ;
+: taper-socket ( :tap diameter :cut length :foot diameter :mouth diameter :deep length -- solid )
+  gloss "a taper bored Ø mouth narrowing to Ø foot over deep, its floor tapped Ø tap through" example "taper-socket :tap Ø16 mm :cut 21 mm :foot Ø91.7877 mm :mouth Ø120 mm :deep 80 mm :as socket"
+  socket-profile :tap tap :cut cut :foot foot :mouth mouth :deep deep :as socket groove :about x :as bored ;
+
+\ ---- drill-circle: a ring of holes drilled through from a face, on a circle about the face's centre: the first hole,
+\ then the ring of it
+: first-hole ( faces :radius length :dia diameter -- sketch )
+  gloss "a circle Ø dia at the radius, sketched on the face from its centre" example "seat.flange-top face-of first-hole :radius 85 mm :dia Ø9 mm :as hole"
+  sketch hole :at 0 mm radius 0 mm at dia circle end-sketch hole ;
+: drill-circle ( faces :radius length :dia diameter :count count -- solid )
+  gloss "count holes Ø dia drilled through from the face, in a ring at the radius about its centre" example "seat.flange-top face-of drill-circle :radius 85 mm :dia Ø9 mm :count 6 off :as pod-bolted"
+  first-hole :radius radius :dia dia :as hole through pocket polar :count count :about z :as drilled ;
+
+\ ---- taper-sleeve: a liner turned, a cone outside and a cone inside, open at both ends. Its two cones, of one angle on
+\ one axis, are not told apart by the face each was swept from (the reading is ambiguous): the part picks them by size
+\ and by place
+: sleeve-wall ( point2 :foot diameter :mouth diameter :deep length -- point2 )
+  gloss "a sleeve's foot from the pen out to Ø foot, and its outside cone widening to Ø mouth over deep" example "0 mm 39.8938 mm at sleeve-wall :foot Ø91.7877 mm :mouth Ø120 mm :deep 80 mm"
+  foot shoulder :as sole taper :to mouth :over deep :as outer ;
+: sleeve-outline ( :bore-radius length :foot diameter :mouth diameter :mouth-bore diameter :deep length -- )
+  gloss "a taper sleeve's half section from its foot's bore, closed back down its inside cone" example "sleeve-outline :bore-radius 39.8938 mm :foot Ø91.7877 mm :mouth Ø120 mm :mouth-bore Ø108 mm :deep 80 mm"
+  0 mm bore-radius at sleeve-wall :foot foot :mouth mouth :deep deep mouth-bore shoulder :as brim 0 mm bore-radius at line :as bore ;
+: sleeve-profile ( :bore-radius length :foot diameter :mouth diameter :mouth-bore diameter :deep length -- sketch )
+  gloss "a taper sleeve's half section, sketched on its axis" example "sleeve-profile :bore-radius 39.8938 mm :foot Ø91.7877 mm :mouth Ø120 mm :mouth-bore Ø108 mm :deep 80 mm :as sleeve"
+  xy sketch sleeve :at 0 mm sleeve-outline :bore-radius bore-radius :foot foot :mouth mouth :mouth-bore mouth-bore :deep deep end-sketch sleeve ;
+: taper-sleeve ( :bore-radius length :foot diameter :mouth diameter :mouth-bore diameter :deep length -- solid )
+  gloss "a sleeve turned, Ø foot widening to Ø mouth over deep outside, bored to Ø mouth-bore at its mouth at the same taper" example "taper-sleeve :bore-radius 39.8938 mm :foot Ø91.7877 mm :mouth Ø120 mm :mouth-bore Ø108 mm :deep 80 mm :as liner"
+  sleeve-profile :bore-radius bore-radius :foot foot :mouth mouth :mouth-bore mouth-bore :deep deep :as sleeve revolve :about x :as turned ;
+
+\ ---- tapered-plug: a plug turned from its tip, a cone widening to its gauge, a neck, and a round head (pin-head's)
+: plug-cone ( point2 :tip diameter :gauge diameter :long length :neck length -- point2 )
+  gloss "a plug's tip Ø tip, its cone widening to Ø gauge over long, and its neck on at the gauge" example "origin plug-cone :tip Ø83.3142 mm :gauge Ø108 mm :long 70 mm :neck 20 mm"
+  tip shoulder :as tip-face taper :to gauge :over long :as cone neck journal :as stem ;
+: plug-outline ( :tip diameter :gauge diameter :long length :neck length :head diameter :head-thick length -- )
+  gloss "a tapered plug's half section from its tip, its cone, neck and head, closed back along its axis" example "plug-outline :tip Ø83.3142 mm :gauge Ø108 mm :long 70 mm :neck 20 mm :head Ø160 mm :head-thick 15 mm"
+  origin plug-cone :tip tip :gauge gauge :long long :neck neck pin-head :head head :head-thick head-thick origin line :as axis ;
+: plug-profile ( :tip diameter :gauge diameter :long length :neck length :head diameter :head-thick length -- sketch )
+  gloss "a tapered plug's half section, sketched on its axis" example "plug-profile :tip Ø83.3142 mm :gauge Ø108 mm :long 70 mm :neck 20 mm :head Ø160 mm :head-thick 15 mm :as profile"
+  xy sketch profile :at 0 mm plug-outline :tip tip :gauge gauge :long long :neck neck :head head :head-thick head-thick end-sketch profile ;
+: tapered-plug ( :tip diameter :gauge diameter :long length :neck length :head diameter :head-thick length -- solid )
+  gloss "a plug turned, a cone Ø tip to Ø gauge over long, a neck at the gauge, and a head Ø head head-thick" example "tapered-plug :tip Ø83.3142 mm :gauge Ø108 mm :long 70 mm :neck 20 mm :head Ø160 mm :head-thick 15 mm :as plug"
+  plug-profile :tip tip :gauge gauge :long long :neck neck :head head :head-thick head-thick :as profile revolve :about x :as turned ;
+
+\ ---- bolt-bore: a bolt's clearance hole on a turned part's axis, counterbored for its head, cut from 1 under the foot
+\ to 1 over the top
+: bolt-clearance ( point2 :clear diameter :cut length -- point2 )
+  gloss "a turned cut's clearance hole from the pen, Ø clear and cut long" example "-1 mm 0 mm at bolt-clearance :clear Ø17 mm :cut 94 mm"
+  clear shoulder :as clear-start cut journal :as clearance ;
+: head-counterbore ( point2 :head diameter :cut length -- point2 )
+  gloss "a turned cut's counterbore from the pen, Ø head and cut long, closed to the axis" example "93 mm 8.5 mm at head-counterbore :head Ø26 mm :cut 13 mm"
+  head shoulder :as head-seat cut journal :as counterbore Ø0 mm shoulder :as over ;
+: bolt-bore-outline ( :clear diameter :clear-cut length :head diameter :head-cut length -- )
+  gloss "a counterbored bolt hole's half section, closed back along its axis" example "bolt-bore-outline :clear Ø17 mm :clear-cut 94 mm :head Ø26 mm :head-cut 13 mm"
+  -1 mm 0 mm at bolt-clearance :clear clear :cut clear-cut head-counterbore :head head :cut head-cut -1 mm 0 mm at line :as cut-axis ;
+: bolt-bore-profile ( :clear diameter :clear-cut length :head diameter :head-cut length -- sketch )
+  gloss "a counterbored bolt hole's half section, sketched on its axis" example "bolt-bore-profile :clear Ø17 mm :clear-cut 94 mm :head Ø26 mm :head-cut 13 mm :as bore"
+  xy sketch bore :at 0 mm bolt-bore-outline :clear clear :clear-cut clear-cut :head head :head-cut head-cut end-sketch bore ;
+: bolt-bore ( :clear diameter :clear-cut length :head diameter :head-cut length -- solid )
+  gloss "a bolt's hole Ø clear bored on the axis, counterbored Ø head for its head at the top" example "bolt-bore :clear Ø17 mm :clear-cut 94 mm :head Ø26 mm :head-cut 13 mm :as bored"
+  bolt-bore-profile :clear clear :clear-cut clear-cut :head head :head-cut head-cut :as bore groove :about x :as cut ;

@@ -1,0 +1,73 @@
+\ The proa's beam socket (T8.5, cad-core-039; EOP-VS-PROA-001 4.2 "The beam socket"): every figure the socket's files
+\ read, each written once. The brief gives no size of the socket ("every size" is open, 4.2); the sizes marked
+\ `;; sandbox` are the sandbox's, provisional, from the cad-core-039 prompt; those marked `;; session` the session's
+\ layout, listed in its receipt; those marked `;; derived` follow from others (a let takes no arithmetic): a ruling that
+\ moves one moves its derived lines too. The beam half's section is fold-sizes.cad's.
+\ Frame: the socket's. z up the taper's axis from its mouth (the seat's top, 0); x along the beam half from the axis,
+\ toward the fold joint; y across. A turned part is drawn about its own x, its foot or tip at 0, and the mates or its
+\ placing turn it up the socket's z.
+
+\ ---- the taper (4.2 "a tapered seat lined with polyurethane"): round, its mouth up
+let taper-mouth-dia Ø120 mm          \ ;; sandbox
+let taper-angle 20 deg               \ ;; sandbox: included
+let taper-deep 80 mm                 \ ;; sandbox
+let taper-foot-dia Ø91.7877 mm       \ the taper's foot ;; derived: the mouth less twice the depth by tan 10 deg
+
+\ ---- the liner (polyurethane): a cone sleeve in the taper, its foot on the seat's floor, its mouth flush with the seat's
+let liner-thick 6 mm                 \ across the radius (5.91 square to the cone) ;; sandbox
+let liner-mouth-bore Ø108 mm         \ ;; derived: the taper's mouth less twice liner-thick
+let liner-foot-bore-radius 39.8939 mm  \ ;; derived: half of the taper's foot less twice liner-thick (39.89384), rounded up so the plug's cone is not into the liner's at its tip
+
+\ ---- the seat (stainless): a round body standing on its flange, bolted down to the pod, the taper bored in its top
+let seat-flange-dia Ø200 mm          \ ;; sandbox
+let seat-flange-thick 10 mm          \ ;; sandbox
+let pod-bolt-dia Ø9 mm               \ ;; sandbox: six holes
+let pod-bolt-count 6 off             \ ;; sandbox
+let pod-bolt-pcd Ø170 mm             \ ;; sandbox
+let pod-bolt-radius 85 mm            \ ;; derived: half of pod-bolt-pcd
+let seat-body-dia Ø140 mm            \ a 10 wall at the taper's mouth ;; session
+let seat-floor 20 mm                 \ under the taper, tapped through for the draw bolt ;; session
+let seat-body-high 90 mm             \ the flange's top to the mouth ;; derived: taper-deep and seat-floor less the flange
+let seat-tapped-cut 21 mm            \ the tapped hole cut from 1 under the base ;; derived: seat-floor and 1
+let seat-base-z -100 mm              \ where the seat's foot stands ;; derived: taper-deep and seat-floor, negated
+
+\ ---- the plug (stainless): the beam end's; a cone in the liner, a neck, and a round head under the beam half
+let plug-cone-long 70 mm             \ the cone, from the liner's mouth down; its tip 10 over the floor ;; session
+let plug-tip-dia Ø83.3142 mm         \ ;; derived: liner-mouth-bore less twice plug-cone-long by tan 10 deg
+let plug-neck 20 mm                  \ the mouth to the head's underside ;; session
+let plug-head-dia Ø160 mm            \ the beam half's width ;; session
+let plug-head-thick 15 mm            \ ;; session
+let beam-bolt-dia Ø11 mm             \ four, through the head into the beam half (M10) ;; session
+let beam-bolt-count 4 off            \ ;; session
+let beam-bolt-pcd Ø130 mm            \ ;; session
+let beam-bolt-radius 65 mm           \ ;; derived: half of beam-bolt-pcd
+
+\ ---- the draw bolt (4.2 "a single vertical draw bolt on the taper's axis, captive, eased to turn and tightened to seat"):
+\ its head in a counterbore in the plug's head, its thread in the seat's floor
+let draw-bolt-dia Ø16 mm             \ M16 ;; sandbox
+let draw-bolt-clear Ø17 mm           \ its clearance through the plug (ISO 273 fine) ;; session
+let draw-bolt-head-dia Ø24 mm        \ ;; session
+let draw-bolt-head-thick 10 mm       \ ;; session
+let draw-bolt-long 121 mm            \ the shank, the head's underside to 2 short of the seat's base ;; session
+let draw-bolt-foot-z -98 mm          \ the shank's tip, seated ;; derived: seat-base-z and 2
+let draw-bolt-head-z 23 mm           \ the head's underside, seated ;; derived: draw-bolt-foot-z and draw-bolt-long
+let counterbore-dia Ø26 mm           \ ;; session
+let counterbore-deep 12 mm           \ the head 2 under the plug's top ;; session
+let plug-clear-cut 94 mm             \ the clearance hole cut from 1 under the tip to the counterbore's floor ;; derived
+let counterbore-cut 13 mm            \ the counterbore cut to 1 over the top ;; derived: counterbore-deep and 1
+
+\ ---- the lift (4.2 "lifted a little, the beam end turns in it")
+let lift 10 mm                       \ ;; sandbox: 5 turns of the M16's 2 mm pitch
+let lifted-turn 90 deg               \ ;; sandbox: at least 90 degrees
+
+\ ---- the tbd parts: the pod (4.2 "the ama-side pod or the ama") and the beam half over the socket
+let pod-width 400 mm                 \ ;; session
+let pod-depth 300 mm                 \ ;; session
+let pod-corner -200 mm               \ ;; derived: half of pod-width, negated
+let pod-corner-z -400 mm             \ ;; derived: seat-base-z less pod-depth
+let beam-end-x -80 mm                \ the beam half's end, its centre on the axis ;; derived: half of beam-half-width, negated
+let beam-seated-z 35 mm              \ the plug's top, seated ;; derived: plug-neck and plug-head-thick
+let beam-lifted-z 45 mm              \ ;; derived: beam-seated-z and lift
+
+\ ---- the materials
+let polyurethane-density 1200 kg/m3  \ ;; sandbox

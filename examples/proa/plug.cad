@@ -1,0 +1,18 @@
+\ The beam end's plug (T8.5, cad-core-039; EOP-VS-PROA-001 4.2 "the beam end is pulled down into it"): stainless, a cone
+\ that seats in the liner's, Ø108 at the liner's mouth narrowing 70 down at 20 degrees included; a neck 20 up to a
+\ round head Ø160 x 15 that the beam half's underside is bolted to (four Ø11 on Ø130); bored on its axis for the draw
+\ bolt, Ø17, and counterbored Ø26 x 12 from the top for the bolt's head. Frame: x its axis (turned), the tip at 0.
+library "fold-sizes.cad"                                            ( -- )
+library "socket-sizes.cad"                                          ( -- )
+library "fittings.cad"                                              ( -- )
+stainless-density density                                           ( density -- )
+tapered-plug :tip plug-tip-dia :gauge liner-mouth-bore :long plug-cone-long :neck plug-neck :head plug-head-dia :head-thick plug-head-thick :as plug  ( -- solid )
+bolt-bore :clear draw-bolt-clear :clear-cut plug-clear-cut :head counterbore-dia :head-cut counterbore-cut :as bored  ( -- solid )
+plug.top face-of drill-circle :radius beam-bolt-radius :dia beam-bolt-dia :count beam-bolt-count :as beam-bolted  ( faces -- solid )
+\ what it offers: its cone, by the gauge at the liner's mouth; the draw bolt's axis and the counterbore's floor the
+\ bolt's head bears on; its top and the four holes the beam half is bolted by
+plug.cone face-of expose :kind taper :nominal liner-mouth-bore :angle taper-angle :as cone         ( faces -- interface )
+bored.clearance face-of expose :kind axis :as axis                                               ( faces -- interface )
+bored.head-seat face-of expose :kind face :as head-seat                                          ( faces -- interface )
+plug.top face-of expose :kind face :as head-top                                                  ( faces -- interface )
+beam-bolted walls-of expose :kind bolt-circle :nominal beam-bolt-dia :count beam-bolt-count :pcd beam-bolt-pcd :as beam-bolts  ( faces -- interface )
