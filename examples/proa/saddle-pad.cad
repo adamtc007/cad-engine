@@ -1,0 +1,10 @@
+\ The proa's saddle pad (T8.7, cad-core-041; EOP-VS-PROA-001 4.2 "The ama clamp"): one of two under the ama-side pod,
+\ one at each beam station; drawn as a plain block (its polyurethane face and its shape to the ama's deck are not
+\ drawn, and it states no density). Folded, the ama's deck bears on its underside.
+\ Frame: x along the hull, y across, z up from its underside; its corner at 0.
+library "fittings.cad"                                              ( -- )
+library "platform-sizes.cad"                                        ( -- )
+flat-plate :level 0 mm :corner 0 mm 0 mm :w pad-length :h pad-width :thick pad-thick :as saddle  ( -- solid )
+\ what it offers: its top, under the pod; its underside, on the ama's deck
+saddle top-of expose :kind face :as top                                ( faces -- interface )
+saddle bottom-of expose :kind face :as underside                       ( faces -- interface )

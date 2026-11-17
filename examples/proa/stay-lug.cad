@@ -1,0 +1,12 @@
+\ The proa's stay lug (T8.7, cad-core-041; EOP-VS-PROA-001 4.2 "The diagonal stay": "to a lug on the socket's seat"):
+\ stainless, a plain block standing on a beam socket's seat flange outside its body, its outer face the stay's end.
+\ How it is joined to the seat is not drawn (the seat offers no face for it); the platform places it where it stands.
+\ Frame: x out from the seat's axis (its inner face at 0), y across it, z up from its foot.
+library "fold-sizes.cad"                                            ( -- )
+library "fittings.cad"                                              ( -- )
+library "platform-sizes.cad"                                        ( -- )
+stainless-density density                                           ( density -- )
+flat-plate :level 0 mm :corner 0 mm lug-side :w lug-thick :h lug-wide :thick lug-high :as lug  ( -- solid )
+\ what it offers: its outer face, where the stay's end bears; its foot, on the seat's flange
+lug right-of expose :kind face :as face                             ( faces -- interface )
+lug bottom-of expose :kind face :as foot                            ( faces -- interface )

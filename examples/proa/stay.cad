@@ -1,0 +1,25 @@
+\ The proa's diagonal stay (T8.7, cad-core-041; EOP-VS-PROA-001 4.2 "The diagonal stay"): stainless wire of fixed
+\ length from a lug on one beam's hull-side seat to a lug on the other beam's ama-side seat, sailing; let go before the
+\ beams fold. Drawn as a square bar the wire's size, falling 200 from its hull end to its ama end (the sockets' heights,
+\ Q14), its two ends square to the lugs' faces; beside it, 10 in from its hull end, a block standing for its turnbuckle and quick
+\ release, which carries the sketch the bar is drawn on. A `place` turns a part about one axis, so the fall is drawn
+\ into the part and the platform turns it about z alone.
+\ Frame: x along the stay in plan from its hull end, y across it (the bar on 0), z up from its hull end's centre.
+library "fold-sizes.cad"                                            ( -- )
+library "platform-sizes.cad"                                        ( -- )
+stainless-density density                                           ( density -- )
+xy sketch eye-outline :at stay-eye-foot                             ( plane -- sketch )
+  stay-eye-in stay-eye-side at stay-eye-long wire-size rect         ( point2 w h -- )
+end-sketch                                                          ( sketch -- )
+eye-outline wire-size pad :as eye                                   ( sketch length -- solid )
+\ the wire, sketched on the block's front from its lower left (x 10, z -5) and raised the wire's size toward -y
+eye front-of sketch wire-side :from lower-left :at 0 mm             ( faces -- sketch )
+  stay-hull-x 0 mm at stay-ama-x stay-drop at line :as underside            ( point2 point2 -- )
+  stay-ama-x stay-drop at stay-ama-x stay-drop-top at line :as ama-end      ( point2 point2 -- )
+  stay-ama-x stay-drop-top at stay-hull-x wire-size at line :as top         ( point2 point2 -- )
+  stay-hull-x wire-size at stay-hull-x 0 mm at line :as hull-end            ( point2 point2 -- )
+end-sketch                                                          ( sketch -- )
+wire-side wire-size pad :as wire                                    ( sketch length -- solid )
+\ what it offers: its two ends, each to bear on a lug's face
+wire.hull-end face-of expose :kind face :as hull-end                ( faces -- interface )
+wire.ama-end face-of expose :kind face :as ama-end                  ( faces -- interface )

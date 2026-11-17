@@ -1,0 +1,172 @@
+\ The proa's platform (T8.7, cad-core-041; EOP-VS-PROA-001 2, 3, 4, 4.1, 4.2): every figure the platform's files read
+\ beyond the fold joint's (fold-sizes.cad) and the socket's (socket-sizes.cad), each written once. Those marked
+\ `;; brief` are the brief's; `;; working` the brief's working assumptions (Q14, Q16), used as they stand; `;; sandbox`
+\ the sandbox's, provisional, from the cad-core-041 prompt; `;; session` the session's layout, listed in its receipt;
+\ `;; derived` follow from others (a let takes no arithmetic): a ruling that moves one moves its derived lines too.
+\ Frame: x along the hull from its middle, the two beams at -1850 (beam a) and +1850 (beam b); y across from the hull
+\ body's centre line, + toward the ama; z up from the water. A position that only a state says is that state's, named
+\ by it; the folding state's are its middle station, the elbows half swung (45 degrees at each socket).
+
+\ ---- the hull body and its pods (2, 3, 4.1; Q16)
+let hull-length 8000 mm               \ ;; sandbox (2: length overall at most 8.0 m)
+let hull-body-width 900 mm            \ ;; working (Q16)
+let hull-body-height 1500 mm          \ its bottom to its deck ;; session
+let hull-corner-x -4000 mm            \ ;; derived: half of hull-length, negated
+let hull-corner-y -450 mm             \ the hull body's lee side ;; derived: half of hull-body-width, negated
+let hull-bottom -500 mm               \ under the water (the brief's Q1, displacement, is open) ;; session
+let pod-length 4500 mm                \ both pods ;; sandbox
+let pod-corner-x -2250 mm             \ ;; derived: half of pod-length, negated
+let pod-underside 600 mm              \ both pods, above the water ;; working (Q14)
+let lee-pod-overhang 800 mm           \ ;; working (Q16)
+let lee-pod-corner-y -1250 mm         \ ;; derived: the lee side less lee-pod-overhang
+let lee-pod-height 600 mm             \ ;; session
+let ama-pod-overhang 600 mm           \ ;; working (Q16)
+let ama-pod-corner-y 450 mm           \ the hull body's ama side ;; derived: half of hull-body-width
+let ama-pod-edge-y 1050 mm            \ the ama-side pod's edge ;; derived: ama-pod-corner-y and ama-pod-overhang
+let ama-pod-depth 50 mm               \ where the seats stand on it ;; derived: hull-seat-z less pod-underside
+
+\ ---- the ama (2, 3; Q14, Q16)
+let ama-length 5850 mm                \ ;; sandbox
+let ama-width 550 mm                  \ ;; brief (2)
+let ama-depth 600 mm                  \ ;; sandbox
+let ama-deck 450 mm                   \ above the water ;; working (Q14)
+let ama-bottom -150 mm                \ ;; derived: ama-deck less ama-depth
+let ama-corner-x -2925 mm             \ ;; derived: half of ama-length, negated
+let ama-under-pod 300 mm              \ folded, the ama's overlap under the ama-side pod ;; working (Q16)
+
+\ ---- the beam stations and the four sockets (4.1, 4.2; Q14). A socket is socket.cad's, its seat's foot 100 under
+\ the taper's mouth (socket-sizes.cad seat-base-z) and its plug's top 35 over it (beam-seated-z)
+let beam-a-x -1850 mm                 \ ;; derived: half of the 3700 between the beams (4.1), negated
+let beam-b-x 1850 mm                  \ ;; derived: half of the 3700 between the beams (4.1)
+let hull-socket-mouth 750 mm          \ the hull-side socket's taper's mouth ;; working (Q14)
+let ama-socket-mouth 550 mm           \ the ama-side socket's ;; working (Q14)
+let hull-socket-y 940 mm              \ the hull-side socket's axis, 110 in from the pod's edge: its seat's flange 10 inside the edge, and the ama-side beam half, folded beside the hull-side half, 10 outside it ;; session
+let hull-seat-z 650 mm                \ ;; derived: hull-socket-mouth less 100
+let ama-seat-z 450 mm                 \ the ama's deck ;; derived: ama-socket-mouth less 100
+let hull-joint-z 785 mm               \ the beam's underside on the hull-side plug, seated: the joint stands at it ;; derived: hull-socket-mouth and 35
+let ama-half-z 585 mm                 \ the ama-side half's underside on its plug, seated ;; derived: ama-socket-mouth and 35
+let hull-joint-lifted-z 795 mm        \ ;; derived: hull-joint-z and lift
+let ama-half-lifted-z 595 mm          \ ;; derived: ama-half-z and lift
+let hull-bolt-lifted-z 760 mm         \ ;; derived: hull-socket-mouth and lift
+let ama-bolt-lifted-z 560 mm          \ ;; derived: ama-socket-mouth and lift
+let ama-socket-sailing-y 4364 mm      \ ;; derived: hull-socket-y and the beam's 3424 socket to socket (two halves of 1740 less twice 80, the joint's 104 and twice 12)
+let ama-socket-folded-y 1140 mm       \ beside the hull-side socket ;; derived: hull-socket-y and 200 (4.2 item 3)
+let ama-socket-folding-y 3502.5549750200 mm  \ ;; derived: the elbows half swung
+let ama-socket-off 115 mm             \ the ama-side socket's axis outboard of the ama's centre line ;; derived: ama-socket-folded-y less the folded ama's centre, ama-pod-edge-y less ama-under-pod and half of ama-width
+
+\ ---- the beam halves (4.1 "each half is about 1.74 m"; fold-sizes.cad's section). The brief puts the hull-side
+\ socket 200 higher than the ama-side and both pins vertical: one half steps. The joint stands level with the hull-side
+\ half; the ama-side half's envelope is 400 deep, its underside on its plug and its top level with the hull-side half's
+let ama-half-depth 400 mm             \ ;; derived: beam-half-depth and the sockets' 200 step
+let ama-half-step-z -200 mm           \ the ama-side half's underside under the joint's ;; derived: ama-half-z less hull-joint-z
+
+\ ---- the ama's place in each state: its inner side
+let ama-sailing-y 3974 mm             \ ;; derived: ama-socket-sailing-y less ama-socket-off and half of ama-width
+let ama-folding-y 3112.5549750200 mm  \ ;; derived
+let ama-folded-y 750 mm               \ ;; derived: ama-pod-edge-y less ama-under-pod
+
+\ ---- the saddle pads (4.2 "The ama clamp"): plain blocks under the ama-side pod at the beam stations
+let pad-thick 150 mm                  \ ;; sandbox
+let pad-length 300 mm                 \ along the hull ;; session
+let pad-width 200 mm                  \ across ;; session
+let pad-corner-y 820 mm               \ 30 in from the pod's edge, clear of the folded ama-side seats' flanges by 20 ;; session
+let pad-a-x -2000 mm                  \ ;; derived: beam-a-x less half of pad-length
+let pad-b-x 1700 mm                   \ ;; derived: beam-b-x less half of pad-length
+let pad-z 450 mm                      \ its underside ;; derived: pod-underside less pad-thick
+
+\ ---- the stays (4.2 "The diagonal stay"): each a rod of fixed length from a lug on one beam's hull-side seat to a lug
+\ on the other beam's ama-side seat; drawn as a square bar the wire's size, its ends square to the lugs' faces
+let lug-thick 20 mm                   \ radially ;; session
+let lug-wide 30 mm                    \ ;; session
+let lug-high 80 mm                    \ ;; session
+let lug-side -15 mm                   \ ;; derived: half of lug-wide, negated
+let lug-in 75 mm                      \ the lug's inner face from its seat's axis: 5 off the seat's body ;; session
+let lug-out 95 mm                     \ its outer face, the stay's end ;; derived: lug-in and lug-thick
+let hull-lug-z 660 mm                 \ on the hull-side seat's flange ;; derived: hull-seat-z and seat-flange-thick
+let ama-lug-z 460 mm                  \ on the ama-side seat's flange ;; derived: ama-seat-z and seat-flange-thick
+let wire-size 10 mm                   \ ;; session
+let stay-eye-long 40 mm               \ the block at the stay's hull end, beside the wire, standing for its turnbuckle and quick release ;; session
+let stay-eye-in 10 mm                 \ where the block starts, so the wire's end is a face of its own ;; session
+let stay-hull-x -10 mm                \ the wire's hull end in the block's sketch ;; derived: stay-eye-in, negated
+let stay-ama-x 4841.2077917896 mm     \ its ama end there ;; derived: stay-run less stay-eye-in
+let stay-eye-side 5 mm                \ ;; derived: half of wire-size
+let stay-eye-foot -5 mm               \ ;; derived: half of wire-size, negated
+let stay-run 4851.2077917896 mm       \ lug face to lug face, in plan ;; derived: the hull-side socket of one beam to the ama-side socket of the other in plan, sailing (3700 by 3424), less twice lug-out
+let stay-drop -200 mm                 \ ;; derived: ama-socket-mouth less hull-socket-mouth
+let stay-drop-top -190 mm             \ ;; derived: stay-drop and wire-size
+let stay-1-z 710 mm                   \ stay 1 (beam a's hull side to beam b's ama side) at its hull end, 30 over stay 2 so the crossed pair pass ;; session
+let stay-2-z 680 mm                   \ stay 2 (beam b's hull side to beam a's ama side) ;; session
+let stay-1-turn 42.7813404881 deg     \ ;; derived: the plan direction of 3700 along by 3424 across
+let stay-2-turn 137.2186595119 deg    \ ;; derived
+let lug-1-ama-turn -137.2186595119 deg  \ beam b's ama-side lug, facing back along stay 1 ;; derived
+let lug-2-ama-turn -42.7813404881 deg   \ beam a's ama-side lug, facing back along stay 2 ;; derived
+let inboard-lug-a-x -1794.9536675612 mm  \ ;; derived: beam a's hull-side socket and lug-in along stay-1-turn
+let inboard-lug-a-y 990.9401735866 mm
+let inboard-lug-b-x 1794.9536675612 mm   \ ;; derived: along stay-2-turn
+let inboard-lug-b-y 990.9401735866 mm
+let stay-1-x -1780.2746455775 mm      \ ;; derived: beam a's hull-side socket and lug-out along stay-1-turn
+let stay-1-y 1004.5242198764 mm
+let stay-2-x 1780.2746455775 mm       \ ;; derived
+let stay-2-y 1004.5242198764 mm
+let outboard-lug-a-x -1794.9536675612 mm  \ ;; derived: beam a's ama-side socket and lug-in along lug-2-ama-turn
+let outboard-lug-b-x 1794.9536675612 mm   \ ;; derived: beam b's ama-side socket and lug-in along lug-1-ama-turn
+let outboard-lug-sailing-y 4313.0598264134 mm  \ ;; derived: ama-socket-sailing-y less lug-in along lug-2-ama-turn
+let outboard-lug-folding-y 3451.6148014334 mm  \ ;; derived
+let outboard-lug-folded-y 1089.0598264134 mm   \ ;; derived
+
+\ ---- the beams' parts in each state: where each knuckle and each half stands and its turn about z. A knuckle is
+\ drawn in the joint's frame (fold-sizes.cad), placed by that frame's origin, the hinge pin's line on the beam's centre
+\ line; a half is the envelope, placed by its corner. Beam a's inboard (hull-side) knuckle is the knuckle-hull part;
+\ beam b's is the knuckle-ama part, so that both hinges fold toward the other beam (the joint is handed: its hinge pin
+\ stands on one side of the beam)
+let inboard-knuckle-a-sailing-x -1850 mm   \ ;; derived: beam a's hull-side socket and 1712 along the beam
+let inboard-knuckle-a-sailing-y 2652 mm
+let knuckle-a-sailing-turn 90 deg          \ both knuckles: the joint straight
+let inboard-half-a-sailing-x -1770 mm
+let inboard-half-a-sailing-y 860 mm
+let outboard-half-a-sailing-x -1770 mm
+let outboard-half-a-sailing-y 2704 mm
+let inboard-knuckle-b-sailing-x 1850 mm
+let inboard-knuckle-b-sailing-y 2652 mm
+let knuckle-b-sailing-turn -90 deg
+let inboard-half-b-sailing-x 1770 mm
+let inboard-half-b-sailing-y 2600 mm
+let outboard-half-b-sailing-x 1770 mm
+let outboard-half-b-sailing-y 4444 mm
+\ the folding state's middle station: each hull-side half turned 45 degrees toward the other beam about its socket,
+\ each joint open 90, each ama-side half turned 45 the other way about its socket (cad-engine's T8.7 test steps these)
+let inboard-knuckle-a-folding-x -639.4331906086 mm
+let inboard-knuckle-a-folding-y 2150.5668093914 mm
+let inboard-knuckle-a-folding-turn 45 deg
+let outboard-knuckle-a-folding-x -639.4331906086 mm
+let outboard-knuckle-a-folding-y 2291.9881656287 mm
+let outboard-knuckle-a-folding-turn 135 deg
+let inboard-half-a-folding-x -1850 mm
+let inboard-half-a-folding-y 826.8629150102 mm
+let outboard-half-a-folding-x -619.6342007354 mm
+let outboard-half-a-folding-y 2385.3262607453 mm
+let inboard-knuckle-b-folding-x 639.4331906086 mm
+let inboard-knuckle-b-folding-y 2150.5668093914 mm
+let inboard-knuckle-b-folding-turn -45 deg
+let outboard-knuckle-b-folding-x 639.4331906086 mm
+let outboard-knuckle-b-folding-y 2291.9881656287 mm
+let outboard-knuckle-b-folding-turn -135 deg
+let inboard-half-b-folding-x 619.6342007354 mm
+let inboard-half-b-folding-y 2057.2287142747 mm
+let outboard-half-b-folding-x 1850 mm
+let outboard-half-b-folding-y 3615.6920600099 mm
+\ folded: the halves along the hull, the hull-side ones from the sockets toward the middle, the joints open 180
+let inboard-knuckle-a-folded-x -138 mm
+let inboard-knuckle-folded-y 940 mm        \ both beams ;; derived: hull-socket-y
+let inboard-knuckle-folded-turn 0 deg
+let outboard-knuckle-a-folded-x -138 mm
+let outboard-knuckle-folded-y 1140 mm      \ ;; derived: hull-socket-y and twice hinge-pin-y
+let outboard-knuckle-folded-turn -180 deg
+let inboard-half-a-folded-x -1930 mm
+let inboard-half-folded-y 860 mm
+let outboard-half-a-folded-x -190 mm
+let outboard-half-folded-y 1220 mm
+let inboard-knuckle-b-folded-x 138 mm
+let outboard-knuckle-b-folded-x 138 mm
+let inboard-half-b-folded-x 190 mm
+let outboard-half-b-folded-x 1930 mm
