@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.10 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.11 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -31,7 +31,7 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 | main-hull | 1 | Wave-piercing ends; accommodation pod amidships | 8.0 m long; A pod on each side; width with pods bounded by 4.1; below the waterline from displacement; depth open |
 | ama | 1 | | Narrow and deep: 0.55 m wide; it picks up displacement gradually as it is pressed down, so there is no snap roll; length and depth open |
 | beam | 2 | Identical; hull side to ama side; jointed | Open |
-| fold joint | per beam, count open | Sub-assembly: the folding hinge and its pad socket; where the fold's weight and complexity are concentrated | Open |
+| fold joint | 2, one per beam | Sub-assembly: the folding hinge and its pad socket; where the fold's weight and complexity are concentrated | Open |
 | board-unit | 2 | Sub-assembly: daggerboard with integrated rudder, cassette, crush block | Open |
 | mast | 1 | Single, stayed | Open |
 
@@ -55,7 +55,11 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 - When folded, the ama tucks under the pod. The ama stays afloat throughout.
 - Each beam end seats in a tapered socket lined with polyurethane and is pulled down and clamped into it; the lining gives a little compliance. Seating is down and into the socket.
 - The hull-side beam ends are higher than the ama-side ends, but not by much.
-- The beam is jointed. It may fold at the hull side and at the ama side if one joint does not take up enough. A single solid deck between hull and ama is not wanted: it has nowhere to stow.
+- Two jobs, kept apart. Sailing: the two beams carry the ama, seated in their sockets. Folded: the ama clamps directly to the ama-side pod and the beams carry nothing. The reason: reducing the beam on the water and staying stable on a mooring when folded were costing a lot when one structure had to do both.
+- Each beam has one joint: simpler.
+- The two beams are about 3.5 m apart along the hull.
+- How the unloaded beams get out of the way is not ruled. Three candidates: each beam has an elbow and the two fold flat towards each other, drawing the ama straight in (the working assumption: one step, low, inside the folded width; each half is about 1.74 m, so the two just fit in 3.5 m); the joint rises as a tent, standing about 1.7 m above the sockets; the beams slide inboard on rails as the ama is winched in, then are unpinned and stowed along the deck (a rigid beam of about 3.5 m is longer than the folded boat is wide).
+- A single solid deck between hull and ama is not wanted: it has nowhere to stow.
 
 The width budget, with o the ama's overlap under the ama-side pod: folded, the lee pod's overhang, the hull body, the ama-side pod's overhang and the ama less its overlap sum to at most 2.55 m. With the ama at 0.55 m and the lee pod overhanging by p, the hull body and the ama-side pod together may be 2.0 m − p + o wide, and the folding span is 2.45 m + p − o whatever the ama's width. The ama-side socket must stay outboard of the pod's edge when folded, so o is less than the ama's width; and the ama-side pod must overhang by at least o. Every 100 mm given to the lee pod is taken from the ama-side pod or the hull body and adds 100 mm to the folding span. The distance from the hull body's centre to the ama's centre does not depend on the pods: it is 5.0 m less half the hull body and half the ama.
 
@@ -70,6 +74,7 @@ The width budget, with o the ama's overlap under the ama-side pod: folded, the l
 
 - The beams fold and deploy while afloat.
 - The boat takes the ground.
+- Folded, with the mast up and sails down, the boat is stable on a mooring and under motor. (Needs a stability calculation: recorded, not yet testable.)
 - On a board strike, the cassette's crush structure yields before the hull shell. (Needs loads: recorded, not yet testable.)
 
 ## 7. Guidance
@@ -120,9 +125,9 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 12. The beam attachment pads on hull and ama: their size and height, and whether enlarging them shortens the folding span.
 
 13. The split of the width budget: lee pod overhang, hull body at the deck, ama-side pod overhang.
-14. The ama's overlap under the pod, and the two heights that allow it: the ama's deck and the pod's underside.
-15. One joint in the beam or two, and where; what guides the fold; how high the folded beams may stand.
-16. The lee pod's overhang and volume, set by the righting moment it must give; it lengthens the fold by its overhang. The working assumption (not yet a ruling), with a beam of two joints: lee pod 0.8 m, hull body 0.9 m, ama-side pod 0.6 m, ama 0.55 m with 0.3 m under the pod; folding span 2.95 m.
+14. The ama's overlap under the pod and the heights that allow it. Proposed, above the water, for the owner to rule: ama deck 0.45 m; underside of the ama-side pod 0.60 m; hull-side socket 0.75 m; ama-side socket 0.55 m. On these the beam is about 3.5 m socket to socket.
+15. Which of the three ways the beams move (4.1); what locks the joint when sailing; how the ama clamps to the pod.
+16. The lee pod's overhang and volume, set by the righting moment it must give; it lengthens the fold by its overhang. The working assumption (not yet a ruling): lee pod 0.8 m, hull body 0.9 m, ama-side pod 0.6 m, ama 0.55 m with 0.3 m under the pod; folding span 2.95 m.
 
 ## Revision record
 
@@ -138,3 +143,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.8 | 2026-11-17 | Ama narrowed to the reference's 0.55 m (owner) |
 | v0.9 | 2026-11-17 | The ama's form: narrow and deep, taking up displacement gradually (owner); the width split and two joints as the working assumption |
 | v0.10 | 2026-11-17 | Payload and lightness matched to the reference; foam sandwich; the fold joint named as a sub-assembly (owner) |
+| v0.11 | 2026-11-17 | The ama clamps to the pod when folded, so the beams are unloaded; one joint per beam; beams about 3.5 m apart; stable on a mooring when folded as a requirement (owner) |
