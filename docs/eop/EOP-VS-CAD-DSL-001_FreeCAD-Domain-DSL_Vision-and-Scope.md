@@ -92,9 +92,8 @@ let length-overall   8000 mm
 let deployed-width   5000 mm
 let folded-width     2550 mm                  \ so 2450 mm is taken up by the fold
 
-tbd part :as main-hull    :envelope length-overall 1500 mm ?   \ 1500 mm at most above the waterline, at the
-                                              \ accommodation pod amidships; below the waterline
-                                              \ from displacement, to be calculated
+tbd part :as main-hull    :envelope length-overall ? ?        \ a pod each side; width bounded by the fold;
+                                              \ below the waterline from displacement
 tbd part :as ama          :envelope ? 800 mm ?                \ 800 mm wide at most
 tbd part :as beam         :envelope ? ? ?     \ one part, two off, hull side to ama side
 tbd part :as board-unit   :envelope ? ? ?     \ sub-assembly, two off: daggerboard with
@@ -124,7 +123,7 @@ variant :as aground        \ boards raised
 
 By the rule above this brief is not yet valid: the frame of the whole is closed, the parts' envelopes are open, and they are the first questions. What the board would ask from the brief alone, before anything is drawn:
 
-- Each part's remaining envelope figures. The widths given (hull 1500 mm, ama 800 mm, both maxima) leave 250 mm between them when folded and 2700 mm when deployed; that span is wider than the folded boat, so a one-piece beam cannot stow across it.
+- Each part's remaining envelope figures. Folded, the hull with its pods and the ama (800 mm at most) less the ama's overlap under the pod must sum to no more than 2550 mm; that one sum bounds the pods, the hull body and the folding span together.
 - The linkage must take up all 2450 mm on one side (a trimaran shares it between two floats).
 - Where the ama sits when folded, and whether it is still afloat at that attitude.
 - What holds the beam when deployed: a hinge alone leaves a freedom.
@@ -132,7 +131,7 @@ By the rule above this brief is not yet valid: the frame of the whole is closed,
 
 One refinement step, as an illustration. If the designer rules a pinned lug at the beam's end, the AI proposes level-2 words ("a lug; a bore of Ø? H7 through it; a second hole for the locking bolt") and mates the pin with words that exist (`interface`, `mate`). The board reads a journal in a bore twice as a hinge, so the fold is possible; the locking bolt removes the last freedom in the `sailing` state; the swept-interference check says whether the ama clears the hull through the fold; the folded width is measured from what was built. Level 3 is the definition of `bore` in today's base words and is the same on FreeCAD and Fusion.
 
-The hull's shape stays an envelope until the draughting set can say a hull; that is a named gap (Coverage: splines, loft). The proa's brief is its own file, `docs/eop/EOP-VS-PROA-001_v0.4.md`, as the toolroom lathe's is: the boat is refined there, and this document changes only when the method does.
+The hull's shape stays an envelope until the draughting set can say a hull; that is a named gap (Coverage: splines, loft). The proa's brief is its own file, `docs/eop/EOP-VS-PROA-001_v0.5.md`, as the toolroom lathe's is: the boat is refined there, and this document changes only when the method does.
 
 ### What exists and what is proposed
 
