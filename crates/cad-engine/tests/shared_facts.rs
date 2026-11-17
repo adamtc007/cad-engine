@@ -46,11 +46,12 @@ fn load(file: &str, prefix: &str) -> Facts {
         .collect()
 }
 
-/// OCCT's two files as one, the toolroom's designs named by their directory as the
-/// Fusion record names them.
+/// OCCT's three files as one, the toolroom's and the proa's designs named by their
+/// directory as the Fusion record names them.
 fn occt() -> Facts {
     let mut f = load("1.1.4.facts", "");
     f.extend(load("1.1.4.toolroom.facts", "toolroom-lathe/"));
+    f.extend(load("1.1.4.proa.facts", "proa/"));
     f
 }
 
@@ -158,7 +159,7 @@ const VERTEX_TERMS: [(&str, &str); 5] = [
 fn both_files_hold_the_same_designs() {
     let (o, f) = (occt(), fusion());
     assert_eq!(designs(&o), designs(&f));
-    assert_eq!(designs(&f).len(), 102);
+    assert_eq!(designs(&f).len(), 109);
 }
 
 #[test]
@@ -357,5 +358,5 @@ fn digests_and_seconds_are_each_kernels_own() {
             assert!(v.parse::<f64>().is_ok(), "{v}");
         }
     }
-    assert_eq!(n, 102);
+    assert_eq!(n, 109);
 }

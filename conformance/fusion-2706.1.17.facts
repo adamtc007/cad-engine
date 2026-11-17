@@ -1967,6 +1967,616 @@ plate	kernel_budget	1/200 shared 0 repeated 0
 plate	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 plate	seconds	0.3
 plate	status	built
+proa/fittings	kernel_budget	0/200 shared 0 repeated 0
+proa/fittings	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+proa/fittings	seconds	0.0
+proa/fittings	status	built
+proa/fold-joint	assembly	6 instances, volume 2056280.9634, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-pressed", 7), ("hinge-pin-head", 7), ("ama-on-hinge-pin", 7), ("pins-in", 6), ("lock-pin-in", 2), ("lock-pin-head", 1), ("lock-pin-through", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/fold-joint	body.bbox	3584.0000,205.0000,200.0000
+proa/fold-joint	body.solids	6
+proa/fold-joint	body.valid	true
+proa/fold-joint	body.volume	2056280.9634
+proa/fold-joint	instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
+proa/fold-joint	instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
+proa/fold-joint	instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
+proa/fold-joint	instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
+proa/fold-joint	instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+proa/fold-joint	instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
+proa/fold-joint	instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
+proa/fold-joint	instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
+proa/fold-joint	instance.lock-pin-1	lock-pin ok bbox Some(([-20.0, -30.0, 50.0], [20.0, 10.0, 158.0])) volume Some(59140.4817)
+proa/fold-joint	instance.lock-pin-1.mass	0.473124 kg at 0.0000,-10.0000,109.1793
+proa/fold-joint	interface.end	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	interface.side	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	interface.underside	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	interference.ama-half-1.hinge-pin-1	clear by bounds
+proa/fold-joint	interference.ama-half-1.lock-pin-1	clear by bounds
+proa/fold-joint	interference.ama-knuckle-1.ama-half-1	0.0000 interferes false
+proa/fold-joint	interference.ama-knuckle-1.ama-half-1.distance	0.0000 touching true
+proa/fold-joint	interference.ama-knuckle-1.hinge-pin-1	0.0000 interferes false
+proa/fold-joint	interference.ama-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+proa/fold-joint	interference.ama-knuckle-1.lock-pin-1	0.0000 interferes false
+proa/fold-joint	interference.ama-knuckle-1.lock-pin-1.distance	0.0000 touching true
+proa/fold-joint	interference.hinge-pin-1.lock-pin-1	clear by bounds
+proa/fold-joint	interference.hull-half-1.ama-half-1	clear by bounds
+proa/fold-joint	interference.hull-half-1.ama-knuckle-1	clear by bounds
+proa/fold-joint	interference.hull-half-1.hinge-pin-1	clear by bounds
+proa/fold-joint	interference.hull-half-1.lock-pin-1	clear by bounds
+proa/fold-joint	interference.hull-knuckle-1.ama-half-1	clear by bounds
+proa/fold-joint	interference.hull-knuckle-1.ama-knuckle-1	0.0000 interferes false
+proa/fold-joint	interference.hull-knuckle-1.ama-knuckle-1.distance	0.0000 touching true
+proa/fold-joint	interference.hull-knuckle-1.hinge-pin-1	0.0000 interferes false
+proa/fold-joint	interference.hull-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+proa/fold-joint	interference.hull-knuckle-1.hull-half-1	0.0000 interferes false
+proa/fold-joint	interference.hull-knuckle-1.hull-half-1.distance	0.0000 touching true
+proa/fold-joint	interference.hull-knuckle-1.lock-pin-1	0.0000 interferes false
+proa/fold-joint	interference.hull-knuckle-1.lock-pin-1.distance	0.0000 touching true
+proa/fold-joint	kernel_budget	5/200 shared 0 repeated 4
+proa/fold-joint	kernel_budget.design	12
+proa/fold-joint	liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
+proa/fold-joint	mass	16.450248 kg at -0.8535,11.4109,100.5280
+proa/fold-joint	needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-ama.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-ama.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-ama.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-hull.barrel-1.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-hull.barrel-3.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-hull.barrel-5.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-hull.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	seconds	6.9
+proa/fold-joint	status	partial
+proa/fold-joint	variant.folding.assembly	5 instances, volume 1997140.4817, dof AssemblyDofFacts { instances: 5, grounded: 1, removed: 23, mobility: 1, pending: 6, after: [("hull-half-on-end", 21), ("hull-half-under", 19), ("hull-half-sided", 18), ("hinge", 14), ("leaf-on-leaf", 13), ("ama-half-on-end", 10), ("ama-half-under", 8), ("ama-half-sided", 7), ("hinge-pin-pressed", 1), ("hinge-pin-head", 1), ("ama-on-hinge-pin", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/fold-joint	variant.folding.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin
+proa/fold-joint	variant.folding.body.bbox	3584.0000,205.0000,200.0000
+proa/fold-joint	variant.folding.body.solids	5
+proa/fold-joint	variant.folding.body.valid	true
+proa/fold-joint	variant.folding.body.volume	1997140.4817
+proa/fold-joint	variant.folding.inspect.hinge-pin.agrees	yes
+proa/fold-joint	variant.folding.inspect.hinge-pin.bbox	108.0000,40.0000,40.0000
+proa/fold-joint	variant.folding.inspect.hinge-pin.counts	(4,6,5,6,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.hinge-pin.faces	cylinder 2, plane 3
+proa/fold-joint	variant.folding.inspect.hinge-pin.seams	2
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.agrees	yes
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.faces	cylinder 2, plane 3
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.seams	2
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.volume	59140.4817
+proa/fold-joint	variant.folding.inspect.hinge-pin.volume	59140.4817
+proa/fold-joint	variant.folding.inspect.knuckle-ama.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-ama.bbox	77.0000,205.0000,200.0000
+proa/fold-joint	variant.folding.inspect.knuckle-ama.counts	(40,62,24,32,1,4) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-ama.faces	cylinder 6, plane 18
+proa/fold-joint	variant.folding.inspect.knuckle-ama.seams	4
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.counts	(20,31,13,13,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.faces	cylinder 1, plane 12
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.volume	637634.9541
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.counts	(32,50,20,20,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.faces	cylinder 2, plane 18
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.volume	891269.9082
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.faces	plane 6
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.volume	384000.0000
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.counts	(36,56,22,26,1,2) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.faces	cylinder 4, plane 18
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.seams	2
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.volume	871634.9541
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.counts	(18,28,12,12,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.faces	plane 12
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.volume	618000.0000
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.counts	(30,47,19,19,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.faces	cylinder 1, plane 18
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.volume	871634.9541
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.counts	(40,62,24,32,1,4) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.faces	cylinder 6, plane 18
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.seams	4
+proa/fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.volume	852000.0000
+proa/fold-joint	variant.folding.inspect.knuckle-ama.volume	852000.0000
+proa/fold-joint	variant.folding.inspect.knuckle-hull.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.bbox	77.0000,205.0000,200.0000
+proa/fold-joint	variant.folding.inspect.knuckle-hull.counts	(56,87,33,45,1,6) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.faces	cylinder 9, plane 24
+proa/fold-joint	variant.folding.inspect.knuckle-hull.seams	6
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.counts	(20,31,13,13,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.faces	cylinder 1, plane 12
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.volume	637634.9541
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.counts	(32,50,20,20,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.faces	cylinder 2, plane 18
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.volume	891269.9082
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.counts	(44,69,27,27,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.faces	cylinder 3, plane 24
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.volume	1144904.8623
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.faces	plane 6
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.volume	384000.0000
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.counts	(50,78,30,36,1,3) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.faces	cylinder 6, plane 24
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.seams	3
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.volume	1115452.4311
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.counts	(18,28,12,12,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.faces	plane 12
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.volume	618000.0000
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.counts	(30,47,19,19,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.faces	cylinder 1, plane 18
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.volume	871634.9541
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.counts	(42,66,26,26,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.faces	cylinder 2, plane 24
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.seams	0
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.volume	1125269.9082
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.agrees	yes
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.counts	(56,87,33,45,1,6) solids 1
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.faces	cylinder 9, plane 24
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.seams	6
+proa/fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.volume	1086000.0000
+proa/fold-joint	variant.folding.inspect.knuckle-hull.volume	1086000.0000
+proa/fold-joint	variant.folding.inspect.lock-pin.agrees	yes
+proa/fold-joint	variant.folding.inspect.lock-pin.bbox	108.0000,40.0000,40.0000
+proa/fold-joint	variant.folding.inspect.lock-pin.counts	(4,6,5,6,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.lock-pin.faces	cylinder 2, plane 3
+proa/fold-joint	variant.folding.inspect.lock-pin.seams	2
+proa/fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.agrees	yes
+proa/fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+proa/fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.faces	cylinder 2, plane 3
+proa/fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.seams	2
+proa/fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.volume	59140.4817
+proa/fold-joint	variant.folding.inspect.lock-pin.volume	59140.4817
+proa/fold-joint	variant.folding.instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
+proa/fold-joint	variant.folding.instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
+proa/fold-joint	variant.folding.instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
+proa/fold-joint	variant.folding.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
+proa/fold-joint	variant.folding.instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+proa/fold-joint	variant.folding.instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
+proa/fold-joint	variant.folding.instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
+proa/fold-joint	variant.folding.instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
+proa/fold-joint	variant.folding.interface.end	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	variant.folding.interface.side	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	variant.folding.interface.underside	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	variant.folding.interference.ama-half-1.hinge-pin-1	clear by bounds
+proa/fold-joint	variant.folding.interference.ama-knuckle-1.ama-half-1	0.0000 interferes false
+proa/fold-joint	variant.folding.interference.ama-knuckle-1.ama-half-1.distance	0.0000 touching true
+proa/fold-joint	variant.folding.interference.ama-knuckle-1.hinge-pin-1	0.0000 interferes false
+proa/fold-joint	variant.folding.interference.ama-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+proa/fold-joint	variant.folding.interference.hull-half-1.ama-half-1	clear by bounds
+proa/fold-joint	variant.folding.interference.hull-half-1.ama-knuckle-1	clear by bounds
+proa/fold-joint	variant.folding.interference.hull-half-1.hinge-pin-1	clear by bounds
+proa/fold-joint	variant.folding.interference.hull-knuckle-1.ama-half-1	clear by bounds
+proa/fold-joint	variant.folding.interference.hull-knuckle-1.ama-knuckle-1	0.0000 interferes false
+proa/fold-joint	variant.folding.interference.hull-knuckle-1.ama-knuckle-1.distance	0.0000 touching true
+proa/fold-joint	variant.folding.interference.hull-knuckle-1.hinge-pin-1	0.0000 interferes false
+proa/fold-joint	variant.folding.interference.hull-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+proa/fold-joint	variant.folding.interference.hull-knuckle-1.hull-half-1	0.0000 interferes false
+proa/fold-joint	variant.folding.interference.hull-knuckle-1.hull-half-1.distance	0.0000 touching true
+proa/fold-joint	variant.folding.kernel_budget	7/200 shared 0 repeated 8
+proa/fold-joint	variant.folding.liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
+proa/fold-joint	variant.folding.mass	15.977124 kg at -0.8788,12.0449,100.2718
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.barrel-1.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.barrel-3.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.barrel-5.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.folding.status	partial
+proa/fold-joint	variant.folding.travel.ama-knuckle-1.0	interferes []
+proa/fold-joint	variant.folding.travel.ama-knuckle-1.180	interferes []
+proa/fold-joint	variant.sailing.assembly	6 instances, volume 2056280.9634, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-pressed", 7), ("hinge-pin-head", 7), ("ama-on-hinge-pin", 7), ("pins-in", 6), ("lock-pin-in", 2), ("lock-pin-head", 1), ("lock-pin-through", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/fold-joint	variant.sailing.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin, 1 lock-pin
+proa/fold-joint	variant.sailing.body.bbox	3584.0000,205.0000,200.0000
+proa/fold-joint	variant.sailing.body.solids	6
+proa/fold-joint	variant.sailing.body.valid	true
+proa/fold-joint	variant.sailing.body.volume	2056280.9634
+proa/fold-joint	variant.sailing.inspect.hinge-pin.agrees	yes
+proa/fold-joint	variant.sailing.inspect.hinge-pin.bbox	108.0000,40.0000,40.0000
+proa/fold-joint	variant.sailing.inspect.hinge-pin.counts	(4,6,5,6,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.hinge-pin.faces	cylinder 2, plane 3
+proa/fold-joint	variant.sailing.inspect.hinge-pin.seams	2
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.agrees	yes
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.faces	cylinder 2, plane 3
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.seams	2
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.volume	59140.4817
+proa/fold-joint	variant.sailing.inspect.hinge-pin.volume	59140.4817
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.bbox	77.0000,205.0000,200.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.counts	(40,62,24,32,1,4) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.faces	cylinder 6, plane 18
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.seams	4
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.counts	(20,31,13,13,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.faces	cylinder 1, plane 12
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.volume	637634.9541
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.counts	(32,50,20,20,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.faces	cylinder 2, plane 18
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.volume	891269.9082
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.faces	plane 6
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.volume	384000.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.counts	(36,56,22,26,1,2) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.faces	cylinder 4, plane 18
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.seams	2
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.volume	871634.9541
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.counts	(18,28,12,12,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.faces	plane 12
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.volume	618000.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.counts	(30,47,19,19,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.faces	cylinder 1, plane 18
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.volume	871634.9541
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.counts	(40,62,24,32,1,4) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.faces	cylinder 6, plane 18
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.seams	4
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.volume	852000.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-ama.volume	852000.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.bbox	77.0000,205.0000,200.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.counts	(56,87,33,45,1,6) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.faces	cylinder 9, plane 24
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.seams	6
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.counts	(20,31,13,13,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.faces	cylinder 1, plane 12
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.volume	637634.9541
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.counts	(32,50,20,20,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.faces	cylinder 2, plane 18
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.volume	891269.9082
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.counts	(44,69,27,27,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.faces	cylinder 3, plane 24
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.volume	1144904.8623
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.faces	plane 6
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.volume	384000.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.counts	(50,78,30,36,1,3) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.faces	cylinder 6, plane 24
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.seams	3
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.volume	1115452.4311
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.counts	(18,28,12,12,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.faces	plane 12
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.volume	618000.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.counts	(30,47,19,19,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.faces	cylinder 1, plane 18
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.volume	871634.9541
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.counts	(42,66,26,26,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.faces	cylinder 2, plane 24
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.seams	0
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.volume	1125269.9082
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.agrees	yes
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.counts	(56,87,33,45,1,6) solids 1
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.faces	cylinder 9, plane 24
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.seams	6
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.volume	1086000.0000
+proa/fold-joint	variant.sailing.inspect.knuckle-hull.volume	1086000.0000
+proa/fold-joint	variant.sailing.inspect.lock-pin.agrees	yes
+proa/fold-joint	variant.sailing.inspect.lock-pin.bbox	108.0000,40.0000,40.0000
+proa/fold-joint	variant.sailing.inspect.lock-pin.counts	(4,6,5,6,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.lock-pin.faces	cylinder 2, plane 3
+proa/fold-joint	variant.sailing.inspect.lock-pin.seams	2
+proa/fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.agrees	yes
+proa/fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+proa/fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.faces	cylinder 2, plane 3
+proa/fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.seams	2
+proa/fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.volume	59140.4817
+proa/fold-joint	variant.sailing.inspect.lock-pin.volume	59140.4817
+proa/fold-joint	variant.sailing.instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
+proa/fold-joint	variant.sailing.instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
+proa/fold-joint	variant.sailing.instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
+proa/fold-joint	variant.sailing.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
+proa/fold-joint	variant.sailing.instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+proa/fold-joint	variant.sailing.instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
+proa/fold-joint	variant.sailing.instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
+proa/fold-joint	variant.sailing.instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
+proa/fold-joint	variant.sailing.instance.lock-pin-1	lock-pin ok bbox Some(([-20.0, -30.0, 50.0], [20.0, 10.0, 158.0])) volume Some(59140.4817)
+proa/fold-joint	variant.sailing.instance.lock-pin-1.mass	0.473124 kg at 0.0000,-10.0000,109.1793
+proa/fold-joint	variant.sailing.interface.end	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	variant.sailing.interface.side	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	variant.sailing.interface.underside	pending: the part itself: `ama-half` is tbd (`ama-half`)
+proa/fold-joint	variant.sailing.interference.ama-half-1.hinge-pin-1	clear by bounds
+proa/fold-joint	variant.sailing.interference.ama-half-1.lock-pin-1	clear by bounds
+proa/fold-joint	variant.sailing.interference.ama-knuckle-1.ama-half-1	0.0000 interferes false
+proa/fold-joint	variant.sailing.interference.ama-knuckle-1.ama-half-1.distance	0.0000 touching true
+proa/fold-joint	variant.sailing.interference.ama-knuckle-1.hinge-pin-1	0.0000 interferes false
+proa/fold-joint	variant.sailing.interference.ama-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+proa/fold-joint	variant.sailing.interference.ama-knuckle-1.lock-pin-1	0.0000 interferes false
+proa/fold-joint	variant.sailing.interference.ama-knuckle-1.lock-pin-1.distance	0.0000 touching true
+proa/fold-joint	variant.sailing.interference.hinge-pin-1.lock-pin-1	clear by bounds
+proa/fold-joint	variant.sailing.interference.hull-half-1.ama-half-1	clear by bounds
+proa/fold-joint	variant.sailing.interference.hull-half-1.ama-knuckle-1	clear by bounds
+proa/fold-joint	variant.sailing.interference.hull-half-1.hinge-pin-1	clear by bounds
+proa/fold-joint	variant.sailing.interference.hull-half-1.lock-pin-1	clear by bounds
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.ama-half-1	clear by bounds
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.ama-knuckle-1	0.0000 interferes false
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.ama-knuckle-1.distance	0.0000 touching true
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.hinge-pin-1	0.0000 interferes false
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.hull-half-1	0.0000 interferes false
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.hull-half-1.distance	0.0000 touching true
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.lock-pin-1	0.0000 interferes false
+proa/fold-joint	variant.sailing.interference.hull-knuckle-1.lock-pin-1.distance	0.0000 touching true
+proa/fold-joint	variant.sailing.kernel_budget	5/200 shared 0 repeated 4
+proa/fold-joint	variant.sailing.liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
+proa/fold-joint	variant.sailing.mass	16.450248 kg at -0.8535,11.4109,100.5280
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.barrel-1.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.barrel-3.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.barrel-5.boss	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/fold-joint	variant.sailing.status	partial
+proa/fold-sizes	kernel_budget	0/200 shared 0 repeated 0
+proa/fold-sizes	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+proa/fold-sizes	seconds	0.0
+proa/fold-sizes	status	built
+proa/hinge-pin	body.bbox	108.0000,40.0000,40.0000
+proa/hinge-pin	body.mass	0.473124 kg at 59.1793,-0.0000,0.0000
+proa/hinge-pin	body.solids	1
+proa/hinge-pin	body.valid	true
+proa/hinge-pin	body.volume	59140.4817
+proa/hinge-pin	feature.pin.turned	predicted (4,4,5,8,1,0) solids 1
+proa/hinge-pin	inspect.agrees	yes
+proa/hinge-pin	inspect.bbox	108.0000,40.0000,40.0000
+proa/hinge-pin	inspect.counts	(4,6,5,6,1,0) solids 1
+proa/hinge-pin	inspect.faces	cylinder 2, plane 3
+proa/hinge-pin	inspect.seams	2
+proa/hinge-pin	inspect.step.pin.turned.agrees	yes
+proa/hinge-pin	inspect.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+proa/hinge-pin	inspect.step.pin.turned.faces	cylinder 2, plane 3
+proa/hinge-pin	inspect.step.pin.turned.seams	2
+proa/hinge-pin	inspect.step.pin.turned.volume	59140.4817
+proa/hinge-pin	inspect.volume	59140.4817
+proa/hinge-pin	interface.head-under	resolved to Face3
+proa/hinge-pin	interface.shank	resolved to Face2
+proa/hinge-pin	kernel_budget	1/200 shared 0 repeated 1
+proa/hinge-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+proa/hinge-pin	seconds	0.4
+proa/hinge-pin	status	built
+proa/knuckle-ama	body.bbox	77.0000,205.0000,200.0000
+proa/knuckle-ama	body.mass	6.816000 kg at 24.8521,8.5170,100.0000
+proa/knuckle-ama	body.solids	1
+proa/knuckle-ama	body.valid	true
+proa/knuckle-ama	body.volume	852000.0000
+proa/knuckle-ama	feature.barrel-2.boss	settled (20,31,13,13,1,0) solids 1
+proa/knuckle-ama	feature.barrel-4.boss	settled (32,50,20,20,1,0) solids 1
+proa/knuckle-ama	feature.end-plate.plate	predicted (8,12,6,6,1,0) solids 1
+proa/knuckle-ama	feature.hinge-bored.bored	settled (36,54,22,28,1,2) solids 1
+proa/knuckle-ama	feature.leaf-2.plate	settled (18,28,12,12,1,0) solids 1
+proa/knuckle-ama	feature.leaf-4.plate	settled (30,47,19,19,1,0) solids 1
+proa/knuckle-ama	feature.lock-bored.bored	settled (40,58,24,36,1,4) solids 1
+proa/knuckle-ama	inspect.agrees	yes
+proa/knuckle-ama	inspect.bbox	77.0000,205.0000,200.0000
+proa/knuckle-ama	inspect.counts	(40,62,24,32,1,4) solids 1
+proa/knuckle-ama	inspect.faces	cylinder 6, plane 18
+proa/knuckle-ama	inspect.seams	4
+proa/knuckle-ama	inspect.step.barrel-2.boss.agrees	yes
+proa/knuckle-ama	inspect.step.barrel-2.boss.counts	(20,31,13,13,1,0) solids 1
+proa/knuckle-ama	inspect.step.barrel-2.boss.faces	cylinder 1, plane 12
+proa/knuckle-ama	inspect.step.barrel-2.boss.seams	0
+proa/knuckle-ama	inspect.step.barrel-2.boss.volume	637634.9541
+proa/knuckle-ama	inspect.step.barrel-4.boss.agrees	yes
+proa/knuckle-ama	inspect.step.barrel-4.boss.counts	(32,50,20,20,1,0) solids 1
+proa/knuckle-ama	inspect.step.barrel-4.boss.faces	cylinder 2, plane 18
+proa/knuckle-ama	inspect.step.barrel-4.boss.seams	0
+proa/knuckle-ama	inspect.step.barrel-4.boss.volume	891269.9082
+proa/knuckle-ama	inspect.step.end-plate.plate.agrees	yes
+proa/knuckle-ama	inspect.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+proa/knuckle-ama	inspect.step.end-plate.plate.faces	plane 6
+proa/knuckle-ama	inspect.step.end-plate.plate.seams	0
+proa/knuckle-ama	inspect.step.end-plate.plate.volume	384000.0000
+proa/knuckle-ama	inspect.step.hinge-bored.bored.agrees	yes
+proa/knuckle-ama	inspect.step.hinge-bored.bored.counts	(36,56,22,26,1,2) solids 1
+proa/knuckle-ama	inspect.step.hinge-bored.bored.faces	cylinder 4, plane 18
+proa/knuckle-ama	inspect.step.hinge-bored.bored.seams	2
+proa/knuckle-ama	inspect.step.hinge-bored.bored.volume	871634.9541
+proa/knuckle-ama	inspect.step.leaf-2.plate.agrees	yes
+proa/knuckle-ama	inspect.step.leaf-2.plate.counts	(18,28,12,12,1,0) solids 1
+proa/knuckle-ama	inspect.step.leaf-2.plate.faces	plane 12
+proa/knuckle-ama	inspect.step.leaf-2.plate.seams	0
+proa/knuckle-ama	inspect.step.leaf-2.plate.volume	618000.0000
+proa/knuckle-ama	inspect.step.leaf-4.plate.agrees	yes
+proa/knuckle-ama	inspect.step.leaf-4.plate.counts	(30,47,19,19,1,0) solids 1
+proa/knuckle-ama	inspect.step.leaf-4.plate.faces	cylinder 1, plane 18
+proa/knuckle-ama	inspect.step.leaf-4.plate.seams	0
+proa/knuckle-ama	inspect.step.leaf-4.plate.volume	871634.9541
+proa/knuckle-ama	inspect.step.lock-bored.bored.agrees	yes
+proa/knuckle-ama	inspect.step.lock-bored.bored.counts	(40,62,24,32,1,4) solids 1
+proa/knuckle-ama	inspect.step.lock-bored.bored.faces	cylinder 6, plane 18
+proa/knuckle-ama	inspect.step.lock-bored.bored.seams	4
+proa/knuckle-ama	inspect.step.lock-bored.bored.volume	852000.0000
+proa/knuckle-ama	inspect.volume	852000.0000
+proa/knuckle-ama	interface.beam-end	resolved to Face21
+proa/knuckle-ama	interface.beam-side	resolved to Face22
+proa/knuckle-ama	interface.beam-underside	resolved to Face24
+proa/knuckle-ama	interface.hinge-axis	resolved to Face3 Face4
+proa/knuckle-ama	interface.hinge-bore	resolved to Face3 Face4
+proa/knuckle-ama	interface.leaf-under	resolved to Face18
+proa/knuckle-ama	interface.lock	resolved to Face2 Face4
+proa/knuckle-ama	interface.lock-bore	resolved to Face1 Face2
+proa/knuckle-ama	kernel_budget	1/200 shared 0 repeated 1
+proa/knuckle-ama	liveness	resolved 22 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+proa/knuckle-ama	needs-rehearsal.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-ama	needs-rehearsal.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-ama	needs-rehearsal.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-ama	needs-rehearsal.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-ama	needs-rehearsal.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-ama	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-ama	seconds	0.8
+proa/knuckle-ama	status	built
+proa/knuckle-hull	body.bbox	77.0000,205.0000,200.0000
+proa/knuckle-hull	body.mass	8.688000 kg at -21.1133,10.0228,100.0000
+proa/knuckle-hull	body.solids	1
+proa/knuckle-hull	body.valid	true
+proa/knuckle-hull	body.volume	1086000.0000
+proa/knuckle-hull	feature.barrel-1.boss	settled (20,31,13,13,1,0) solids 1
+proa/knuckle-hull	feature.barrel-3.boss	settled (32,50,20,20,1,0) solids 1
+proa/knuckle-hull	feature.barrel-5.boss	settled (44,69,27,27,1,0) solids 1
+proa/knuckle-hull	feature.end-plate.plate	predicted (8,12,6,6,1,0) solids 1
+proa/knuckle-hull	feature.hinge-bored.bored	settled (50,75,30,39,1,3) solids 1
+proa/knuckle-hull	feature.leaf-1.plate	settled (18,28,12,12,1,0) solids 1
+proa/knuckle-hull	feature.leaf-3.plate	settled (30,47,19,19,1,0) solids 1
+proa/knuckle-hull	feature.leaf-5.plate	settled (42,66,26,26,1,0) solids 1
+proa/knuckle-hull	feature.lock-bored.bored	settled (56,81,33,51,1,6) solids 1
+proa/knuckle-hull	inspect.agrees	yes
+proa/knuckle-hull	inspect.bbox	77.0000,205.0000,200.0000
+proa/knuckle-hull	inspect.counts	(56,87,33,45,1,6) solids 1
+proa/knuckle-hull	inspect.faces	cylinder 9, plane 24
+proa/knuckle-hull	inspect.seams	6
+proa/knuckle-hull	inspect.step.barrel-1.boss.agrees	yes
+proa/knuckle-hull	inspect.step.barrel-1.boss.counts	(20,31,13,13,1,0) solids 1
+proa/knuckle-hull	inspect.step.barrel-1.boss.faces	cylinder 1, plane 12
+proa/knuckle-hull	inspect.step.barrel-1.boss.seams	0
+proa/knuckle-hull	inspect.step.barrel-1.boss.volume	637634.9541
+proa/knuckle-hull	inspect.step.barrel-3.boss.agrees	yes
+proa/knuckle-hull	inspect.step.barrel-3.boss.counts	(32,50,20,20,1,0) solids 1
+proa/knuckle-hull	inspect.step.barrel-3.boss.faces	cylinder 2, plane 18
+proa/knuckle-hull	inspect.step.barrel-3.boss.seams	0
+proa/knuckle-hull	inspect.step.barrel-3.boss.volume	891269.9082
+proa/knuckle-hull	inspect.step.barrel-5.boss.agrees	yes
+proa/knuckle-hull	inspect.step.barrel-5.boss.counts	(44,69,27,27,1,0) solids 1
+proa/knuckle-hull	inspect.step.barrel-5.boss.faces	cylinder 3, plane 24
+proa/knuckle-hull	inspect.step.barrel-5.boss.seams	0
+proa/knuckle-hull	inspect.step.barrel-5.boss.volume	1144904.8623
+proa/knuckle-hull	inspect.step.end-plate.plate.agrees	yes
+proa/knuckle-hull	inspect.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+proa/knuckle-hull	inspect.step.end-plate.plate.faces	plane 6
+proa/knuckle-hull	inspect.step.end-plate.plate.seams	0
+proa/knuckle-hull	inspect.step.end-plate.plate.volume	384000.0000
+proa/knuckle-hull	inspect.step.hinge-bored.bored.agrees	yes
+proa/knuckle-hull	inspect.step.hinge-bored.bored.counts	(50,78,30,36,1,3) solids 1
+proa/knuckle-hull	inspect.step.hinge-bored.bored.faces	cylinder 6, plane 24
+proa/knuckle-hull	inspect.step.hinge-bored.bored.seams	3
+proa/knuckle-hull	inspect.step.hinge-bored.bored.volume	1115452.4311
+proa/knuckle-hull	inspect.step.leaf-1.plate.agrees	yes
+proa/knuckle-hull	inspect.step.leaf-1.plate.counts	(18,28,12,12,1,0) solids 1
+proa/knuckle-hull	inspect.step.leaf-1.plate.faces	plane 12
+proa/knuckle-hull	inspect.step.leaf-1.plate.seams	0
+proa/knuckle-hull	inspect.step.leaf-1.plate.volume	618000.0000
+proa/knuckle-hull	inspect.step.leaf-3.plate.agrees	yes
+proa/knuckle-hull	inspect.step.leaf-3.plate.counts	(30,47,19,19,1,0) solids 1
+proa/knuckle-hull	inspect.step.leaf-3.plate.faces	cylinder 1, plane 18
+proa/knuckle-hull	inspect.step.leaf-3.plate.seams	0
+proa/knuckle-hull	inspect.step.leaf-3.plate.volume	871634.9541
+proa/knuckle-hull	inspect.step.leaf-5.plate.agrees	yes
+proa/knuckle-hull	inspect.step.leaf-5.plate.counts	(42,66,26,26,1,0) solids 1
+proa/knuckle-hull	inspect.step.leaf-5.plate.faces	cylinder 2, plane 24
+proa/knuckle-hull	inspect.step.leaf-5.plate.seams	0
+proa/knuckle-hull	inspect.step.leaf-5.plate.volume	1125269.9082
+proa/knuckle-hull	inspect.step.lock-bored.bored.agrees	yes
+proa/knuckle-hull	inspect.step.lock-bored.bored.counts	(56,87,33,45,1,6) solids 1
+proa/knuckle-hull	inspect.step.lock-bored.bored.faces	cylinder 9, plane 24
+proa/knuckle-hull	inspect.step.lock-bored.bored.seams	6
+proa/knuckle-hull	inspect.step.lock-bored.bored.volume	1086000.0000
+proa/knuckle-hull	inspect.volume	1086000.0000
+proa/knuckle-hull	interface.beam-end	resolved to Face31
+proa/knuckle-hull	interface.beam-side	resolved to Face30
+proa/knuckle-hull	interface.beam-underside	resolved to Face33
+proa/knuckle-hull	interface.hinge-axis	resolved to Face4 Face5 Face6
+proa/knuckle-hull	interface.hinge-bore	resolved to Face4 Face5 Face6
+proa/knuckle-hull	interface.leaf-seat	resolved to Face23
+proa/knuckle-hull	interface.lock	resolved to Face2 Face5
+proa/knuckle-hull	interface.lock-bore	resolved to Face1 Face2 Face3
+proa/knuckle-hull	interface.top-leaf	resolved to Face8
+proa/knuckle-hull	kernel_budget	1/200 shared 0 repeated 1
+proa/knuckle-hull	liveness	resolved 24 ambiguous 0 lost 0 pending 0 needs-rehearsal 8
+proa/knuckle-hull	needs-rehearsal.barrel-1.boss	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-hull	needs-rehearsal.barrel-3.boss	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-hull	needs-rehearsal.barrel-5.boss	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-hull	needs-rehearsal.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-hull	needs-rehearsal.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-hull	needs-rehearsal.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-hull	needs-rehearsal.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-hull	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+proa/knuckle-hull	seconds	1.0
+proa/knuckle-hull	status	built
+proa/lock-pin	body.bbox	108.0000,40.0000,40.0000
+proa/lock-pin	body.mass	0.473124 kg at 59.1793,-0.0000,0.0000
+proa/lock-pin	body.solids	1
+proa/lock-pin	body.valid	true
+proa/lock-pin	body.volume	59140.4817
+proa/lock-pin	feature.pin.turned	predicted (4,4,5,8,1,0) solids 1
+proa/lock-pin	inspect.agrees	yes
+proa/lock-pin	inspect.bbox	108.0000,40.0000,40.0000
+proa/lock-pin	inspect.counts	(4,6,5,6,1,0) solids 1
+proa/lock-pin	inspect.faces	cylinder 2, plane 3
+proa/lock-pin	inspect.seams	2
+proa/lock-pin	inspect.step.pin.turned.agrees	yes
+proa/lock-pin	inspect.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+proa/lock-pin	inspect.step.pin.turned.faces	cylinder 2, plane 3
+proa/lock-pin	inspect.step.pin.turned.seams	2
+proa/lock-pin	inspect.step.pin.turned.volume	59140.4817
+proa/lock-pin	inspect.volume	59140.4817
+proa/lock-pin	interface.head-under	resolved to Face3
+proa/lock-pin	interface.shank	resolved to Face2
+proa/lock-pin	kernel_budget	1/200 shared 0 repeated 1
+proa/lock-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+proa/lock-pin	seconds	0.4
+proa/lock-pin	status	built
 shop	kernel_budget	0/200 shared 0 repeated 0
 shop	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 shop	seconds	0.0
