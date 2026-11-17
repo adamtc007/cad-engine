@@ -1,0 +1,87 @@
+# Pacific Proa — Vision & Scope
+
+EOP-VS-PROA-001 · v0.1 DRAFT · 2026-11-17 · Adam Cearns
+
+This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
+
+## 1. Vision
+
+A Pacific proa for Channel crossings, drawn by its owner. Wave-piercing ends. It takes the ground. Its beams fold and deploy on the water, so that it sails at full beam and berths or trails at road width.
+
+## 2. Limits
+
+Tested on every build once the words exist (cad-engine Q13).
+
+| Limit | Figure | State |
+| --- | --- | --- |
+| Length overall | at most 8.0 m | every state |
+| Overall width | at least 4.0 m | sailing |
+| Overall width | at most 2.55 m | folded |
+| Main hull width above the waterline | at most 1.5 m, at the accommodation pod amidships | every state |
+| Ama width | at most 0.8 m | every state |
+
+What follows from these: the fold takes up 1.45 m, all of it from the gap between hull and ama, on one side. With both widths at their maxima the gap is 1.7 m deployed and 0.25 m folded.
+
+## 3. Structure
+
+Names are the owner's. A part marked "n off" is one part, instanced.
+
+| Part | Off | Notes | Envelope |
+| --- | --- | --- | --- |
+| main-hull | 1 | Wave-piercing ends; accommodation pod amidships | 8.0 m long; 1.5 m wide at most above the waterline; below the waterline from displacement; depth open |
+| ama | 1 | | 0.8 m wide at most; length and depth open |
+| beam | 2 | Identical; hull side to ama side; carries the fold linkage | Open |
+| board-unit | 2 | Sub-assembly: daggerboard with integrated rudder, cassette, crush block | Open |
+| mast | 1 | Single, stayed | Open |
+
+## 4. What moves, and the states
+
+- The ama moves on the main hull through the beams' fold. The linkage is to be decided; a parallelogram hinge mechanism of the kind Farrier's trimarans use is the reference.
+- Each daggerboard with its rudder moves in its cassette.
+
+| State | What holds |
+| --- | --- |
+| Sailing | Beams deployed and locked; boards down |
+| Folded | Afloat, the ama in the water; inside the folded width |
+| Aground | Boards raised; nothing below the hull bottoms |
+
+## 5. Ruled choices
+
+- Hulls and beams: vacuum-bagged GRP, with some carbon fibre.
+- Rig: a single stayed mast.
+- Boards: twin daggerboards with integrated rudders, each held in a cassette.
+
+## 6. Requirements
+
+- The beams fold and deploy while afloat.
+- The boat takes the ground.
+- On a board strike, the cassette's crush structure yields before the hull shell. (Needs loads: recorded, not yet testable.)
+
+## 7. Guidance
+
+None stated yet.
+
+## 8. Load cases
+
+None stated yet. The first figure needed is displacement, which sets the main hull below the waterline.
+
+## 9. Open questions
+
+By the rule for a valid brief, this brief is not yet valid: the frame of the whole is closed; the parts' envelopes are open.
+
+1. Displacement, and from it the main hull's form below the waterline.
+2. The envelope of each part: main hull depth; ama length and depth; beam section and length; board-unit; mast.
+3. The fold linkage: its type, where the ama sits when folded, and whether it is still afloat at that attitude.
+4. Where the folded linkage and the beams stow: the folded gap is 0.25 m at the width maxima.
+5. What locks a beam when deployed.
+6. Whether the accommodation pod overhangs the hull, and on which side; it counts inside the 1.5 m.
+7. The travel the cassettes need for the boards to clear the hull bottoms when aground.
+8. Where carbon is used.
+9. Names for the two beams and the two board-units as instances, on a boat that has no fixed bow.
+10. What sets the 2.55 m: a berth, a trailer, or the road limit.
+
+## Revision record
+
+| Version | Date | Change |
+| --- | --- | --- |
+| v0.1 | 2026-11-17 | First draft, from the owner's statements of 2026-11-17 |

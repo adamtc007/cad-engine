@@ -132,7 +132,7 @@ By the rule above this brief is not yet valid: the frame of the whole is closed,
 
 One refinement step, as an illustration. If the designer rules a pinned lug at the beam's end, the AI proposes level-2 words ("a lug; a bore of Ø? H7 through it; a second hole for the locking bolt") and mates the pin with words that exist (`interface`, `mate`). The board reads a journal in a bore twice as a hinge, so the fold is possible; the locking bolt removes the last freedom in the `sailing` state; the swept-interference check says whether the ama clears the hull through the fold; the folded width is measured from what was built. Level 3 is the definition of `bore` in today's base words and is the same on FreeCAD and Fusion.
 
-The hull's shape stays an envelope until the draughting set can say a hull; that is a named gap (Coverage: splines, loft). The proa's brief becomes its own file when its tranche opens, as the toolroom lathe's is.
+The hull's shape stays an envelope until the draughting set can say a hull; that is a named gap (Coverage: splines, loft). The proa's brief is its own file, `docs/eop/EOP-VS-PROA-001_v0.1.md`, as the toolroom lathe's is: the boat is refined there, and this document changes only when the method does.
 
 ### What exists and what is proposed
 
@@ -567,7 +567,7 @@ The end state (from v0.2) is a design taken from its brief to drawn parts and sh
 | T2 References and drawings | Named topology references; TechDraw sheets, views, sections, dimensions; `render` and `export` | A dimensioned drawing regenerates unchanged from source |
 | T3 Assembly | Runtime mate solver, App::Link instances with placements, BOM | A multi-part assembly placed by mates, tested in Rust |
 | T4 Solid ops and derived vocabulary | Part/OCCT operations; word definitions; a library of shop words; the board core extracted for CA and UBO (rule 16); the register's first run; the lathe's first real parts | Derived words reused across two projects; the register's proposals ruled; liveness ledger within gate on the spindle |
-| T5 A second substrate | Fusion 360 (Parasolid) through an add-in transport; the `cad-inspect` STEP reader as the kernel-neutral reader of what was built; the kernel profile (Appendix A2); one facts file per kernel | 102 designs built on Fusion from unchanged source, every word unchanged, the same fact statuses as on OCCT (Law 13 tested). Exit tollgate run 2026-11-02 (receipt cad-core-037); ruling pending |
+| T5 A second substrate | Fusion 360 (Parasolid) through an add-in transport; the `cad-inspect` STEP reader as the kernel-neutral reader of what was built; the kernel profile (Appendix A2); one facts file per kernel | 102 designs built on Fusion from unchanged source, every word unchanged, the same fact statuses as on OCCT (Law 13 tested). Exited 2026-11-17 (receipt cad-core-037) |
 | T6 The generic lathe, complete | `examples/lathe.cad` with no `tbd`, every mate solved, drawings and a nested bill for the whole machine; the gaps a first part meets closed | Closed; kept as the regression corpus |
 | T7 The toolroom lathe | The owner's machine from its own brief; the lexicon grown by ruling only | Closed 2026-10-30 (receipt cad-core-031) |
 | T8 After the lathe | T8.0 nine unused words removed (88 → 79) and T8.1 their remnants: closed. Candidates: T8.2 kernel-direct OCCT probe; T8.3 a design draughted through moves alone; the design-intent level on the proa's folding beam | T8's intent stated by the owner 2026-11-17 (see "Design intent") |
@@ -688,7 +688,7 @@ FreeCAD's GUI does its work by emitting Python sentences (`doCommand`), with a m
 
 ## Status and evidence
 
-**Status at v0.2 (2026-11-17).** The lexicon is 79 words (Appendix F), all at the instruction level. T6 and T7 are closed: the generic lathe and the toolroom lathe are drawn whole from source on FreeCAD 1.1.4. T5: 102 designs are built on Fusion 2706.1.17 (Parasolid) from unchanged source, 14,660 facts with the same statuses as on OCCT, the kernel profile verified (Appendix A2); the exit tollgate ran on 2026-11-02 and its receipt (cad-core-037) awaits ruling. T8.0 and T8.1 are closed.
+**Status at v0.2 (2026-11-17).** The lexicon is 79 words (Appendix F), all at the instruction level. T6 and T7 are closed: the generic lathe and the toolroom lathe are drawn whole from source on FreeCAD 1.1.4. T5: 102 designs are built on Fusion 2706.1.17 (Parasolid) from unchanged source, 14,660 facts with the same statuses as on OCCT, the kernel profile verified (Appendix A2); T5 exited on 2026-11-17 (receipt cad-core-037). T8.0 and T8.1 are closed.
 
 **Not yet evidenced.** (1) The design-intent level: no brief word exists, requirements are not words, and in both lathes the intent is carried by comments and names. (2) Drawings laid out without hand-given positions. (3) The loop of "Direction": a design draughted through validated moves alone, with no editor (T8.3). (4) OCCT in-process (T8.2). (5) Any requirement that needs loads.
 
