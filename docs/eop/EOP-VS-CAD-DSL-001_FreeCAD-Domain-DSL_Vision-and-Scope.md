@@ -133,6 +133,25 @@ One refinement step, as it was done (T8.4, receipt cad-core-038). The owner rule
 
 The hull's shape stays an envelope until the draughting set can say a hull; that is a named gap (Coverage: splines, loft). The proa's brief is its own file, `docs/eop/EOP-VS-PROA-001_v0.15.md`, as the toolroom lathe's is: the boat is refined there, and this document changes only when the method does.
 
+### Where the knowledge lives
+
+Ruled 2026-11-17 (owner: the AI is trained to know what a blind threaded hole means and how it is drawn; the lexicon between the brief and the draughtsman's instructions "is the key to this approach working").
+
+**The requirement.** What a draughtsman knows about a feature (for a blind threaded hole: the tapping drill for the thread, the extra depth for the tap's lead, the chamfer, the engagement the material needs, the wall left beneath, the callout) has to be applied the same way in every design and on every kernel. If the AI supplies it afresh each time, it is re-derived on every use, can differ between sessions, and nothing checks it.
+
+**So the knowledge lives in the word.** A draughting word is named for its purpose (`tapped-hole`, `keyway`, `knuckle`), not its shape, and carries three things: the standards data it needs (the thread table, as fits already carry ISO 286), the instructions it expands to, and the checks that belong to it (edge distance, wall thickness, engagement). The AI's knowledge is spent once, when the word is written and ruled; after that the AI chooses the word and gives it its values, and the engine applies it.
+
+**Where this stands** (T8.4, cad-core-038). The fold joint was drawn correctly in eleven derived words, and every one is named by shape (`flat-plate`, `pin-boss`, `bore-circles`). What a knuckle joint is stayed in the session and in the brief's prose, so the next design gains nothing from it. Three things are missing before a word can hold such knowledge: purpose-named words beyond the few in `shop.cad`; standards tables behind a word, and arithmetic so one size can follow from another (a `let` cannot yet do either); and checks attached to a word.
+
+**Domain packs.** Each trade has its own draughting vocabulary: mechanical engineering, marine, joinery, building, and others. They share the instruction set and the common words (holes, fasteners, fits) and differ in their words, their standards, their checks and the kinds of requirement a brief states. Some also need geometry the instruction set does not yet say: a hull needs lofted surfaces. A pack is not trained into a model; it is built up and kept as source:
+
+1. The AI drafts a word from what it knows and the standard it cites.
+2. The word lands only with a design that uses it, and its checks are tested red then green.
+3. The register proposes words from sequences that recur across designs.
+4. Someone competent in the trade rules each word. This is the scarce step: the AI is broad and quick at drafting, and its figures in a specialist field are not to be trusted unruled.
+
+This programme's pack is mechanical. The proa begins a marine one, of which only the metal fittings can be said today.
+
 ### What exists and what is proposed
 
 **Exists and is used above:** `tbd` parts with envelopes, `?` unknowns and the query list (Law 12), `let`, `variant`, `instance`, `ground`, `mate`, mobility, interference at rest and swept, mass, and derived words through `library`.
@@ -646,7 +665,7 @@ Q1, Q2, Q8 and Q12 are ruled; Q9 is settled by construction at the T1 entry gate
 | Q11 | Fit with SemOS and Sage | CAD state as a SemOS data domain with the lexicon as verbs; separate system | Prototype the intent tier in SemOS once Q1 and Q9 settle; test whether SemOS can hold the realised tier | |
 | Q12 | Board engine as a shared core | New core crate built against CAD, later adopted by CA and UBO; extend the constellation DAG in place; CAD-only graph | New core crate, CAD first, CA and UBO as paper walk-throughs during design | Ruled 2026-10-19: current DAG will not do it; capability is shared |
 | Q13 | The brief's words (level 1) | Candidates in the worked example: a requirement word with three forms (`at-most`, `at-least`, `target`), a word for one part moving on another, named states, a part's material and process, guidance, a load case | Names in the designer's words, saying what and never how; each word lands only with a design that uses it | Open. Evidence from T8.4 (cad-core-038), where each of these had to be a hand-written test: a requirement names two bodies and a state ("these two do not move on each other when sailing"); a turn needs its axis and its range; a distance at the end of a travel is a target; a sweep needs stations between the ends; "by one person, afloat" is not testable. |
-| Q14 | The first draughting pack (level 2) | Machined and fabricated metal (what `shop.cad` already begins); laminated composite (the proa's beam: vacuum-bagged GRP with carbon) | Whichever the first T8 design needs; a second process on the same brief is the test that the brief did not change | |
+| Q14 | The first draughting pack (level 2) | Machined and fabricated metal (what `shop.cad` already begins); laminated composite (the proa's beam: vacuum-bagged GRP with carbon) | Whichever the first T8 design needs; a second process on the same brief is the test that the brief did not change | Open. What it must provide is in "Where the knowledge lives": purpose-named words, standards tables and arithmetic behind them, and checks that belong to a word. |
 | Q15 | Requirements that need loads | Record them and report "not yet testable"; add an analysis step as a further referee beside the kernel | Record only; an analysis referee is its own tranche with its own V&S section | |
 
 
