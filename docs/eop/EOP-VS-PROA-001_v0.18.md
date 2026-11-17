@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.17 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.18 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -158,6 +158,11 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 15. Which of the three ways the beams move (4.1); what locks the joint when sailing; how the ama clamps to the pod.
 16. The lee pod's overhang and volume, set by the righting moment it must give; it lengthens the fold by its overhang. The working assumption (not yet a ruling): lee pod 0.8 m, hull body 0.9 m, ama-side pod 0.6 m, ama 0.55 m with 0.3 m under the pod; folding span 2.95 m.
 
+17. As first assembled (cad-engine T8.7), at the working-assumption figures and the drawn fittings: the sailing width comes to 4974, 26 short of 5000; folded it is 2550 with the ama's deck on both pads and 300 under the pod; the elbows are 226 apart; nothing clashes through the fold. What moves to recover the 26: the halves' length, the overlap, a pod, or the limit.
+18. The sockets stand at 750 and 550 and the pins are vertical, so one half of each beam must step 200. Either the brief says where the step is, or the two sockets stand at one height.
+19. The ama-side pod is only 50 deep where the seats stand (underside 600, seat foot 650).
+20. The hinge pin stands off the beam's line, so the elbow goes over centre: the ama moves out about 6 mm before it comes in. Whether that is wanted.
+
 ## Revision record
 
 | Version | Date | Change |
@@ -179,3 +184,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.15 | 2026-11-17 | The hinge pin is held so it can be withdrawn (owner); the fold joint drawn on two kernels (cad-engine T8.4): 16.45 kg at provisional sizes; a provisional form for the socket's clamp |
 | v0.16 | 2026-11-17 | The beam socket drawn on two kernels (cad-engine T8.5): 15.94 kg; the fold hardware's weight at provisional sizes noted against displacement |
 | v0.17 | 2026-11-17 | The stays are wire; the ama clamp is saddle pads and over-centre latches (owner); the stays' attachment assumed |
+| v0.18 | 2026-11-17 | The platform assembled in three states on two kernels (cad-engine T8.7); four open questions from it |
