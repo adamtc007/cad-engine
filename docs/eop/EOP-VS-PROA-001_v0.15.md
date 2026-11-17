@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.14 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.15 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -78,9 +78,9 @@ Draft of 2026-11-17, for the owner to rule. It follows from 4.1 with the flat el
 3. Folded: the halves lie side by side. The sockets are then about 0.2 m apart, so the pin sits to one side of the beam, as a door hinge does.
 4. It is made and broken afloat, by one person, without tools that can be dropped.
 
-**Form (ruled 2026-11-17: "2 pins — that's simple and fool proof").** A knuckle on each half, the two interleaved, with two vertical pins: a hinge pin that stays, and a lock pin beside it. Both pins in, the joint is rigid; the lock pin out, it is a hinge. The up-and-down bending from the ama is carried across both pins either way.
+**Form (ruled 2026-11-17: "2 pins — that's simple and fool proof").** A knuckle on each half, the two interleaved, with two vertical pins: a hinge pin that stays, and a lock pin beside it. The hinge pin is held so that it can be withdrawn; it is not pressed in (ruled 2026-11-17). Both pins in, the joint is rigid; the lock pin out, it is a hinge. The up-and-down bending from the ama is carried across both pins either way.
 
-**The beam socket** (4 off, one at each beam end; a sub-assembly of its own, separate from the fold joint). A tapered seat lined with polyurethane; the beam end is pulled down into it and clamped. For the flat fold each beam end must also turn about a vertical axis as the halves swing. So the socket has two states: lifted a little, the beam end turns in it; pulled down, it does not.
+**The beam socket** (4 off, one at each beam end; a sub-assembly of its own, separate from the fold joint). A tapered seat lined with polyurethane; the beam end is pulled down into it and clamped. For the flat fold each beam end must also turn about a vertical axis as the halves swing. So the socket has two states: lifted a little, the beam end turns in it; pulled down, it does not. How it is pulled down is open; the sandbox's provisional form, for the first drawing, is a single vertical draw bolt on the taper's axis, captive, eased to turn and tightened to seat.
 
 **The diagonal stay (ruled 2026-11-17).** Two beams, each turning at both ends, make a parallelogram with the hull and the ama. Sailing, a diagonal stay stops the ama swinging fore and aft; it needs to be strong. The taper can therefore be round. The boat sails both ways, so the load on a diagonal reverses at each shunt, and a stay only pulls: the stays are a crossed pair, in tension, one working on each tack (ruled 2026-11-17). They are let go before the beams fold.
 
@@ -173,3 +173,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.12 | 2026-11-17 | Beams about 3.7 m apart (owner); the fold joint and beam socket draughting brief, in draft |
 | v0.13 | 2026-11-17 | Two pins; a diagonal stay; stainless fittings (owner) |
 | v0.14 | 2026-11-17 | The stays are a crossed pair, in tension (owner) |
+| v0.15 | 2026-11-17 | The hinge pin is held so it can be withdrawn (owner); the fold joint drawn on two kernels (cad-engine T8.4): 16.45 kg at provisional sizes; a provisional form for the socket's clamp |
