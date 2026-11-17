@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.5 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.6 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -15,12 +15,12 @@ Tested on every build once the words exist (cad-engine Q13).
 | Limit | Figure | State |
 | --- | --- | --- |
 | Length overall | at most 8.0 m | every state |
-| Overall width | at least 5.0 m | sailing |
+| Width from the hull body's lee side to the ama's outer side | at least 5.0 m; the lee pod is additional to it | sailing |
 | Overall width | at most 2.55 m (set by trailer width and by avoiding a berthing surcharge) | folded |
 | Main hull width with its pods | not fixed (the earlier 1.5 m is withdrawn); bounded by the folded width, see 4.1 | every state |
 | Ama width | at most 0.8 m | every state |
 
-What follows from these: the fold takes up 2.45 m, all of it between the hull's ama-side pod and the ama, on one side. The width budget is in 4.1.
+What follows from these: the fold takes up 2.45 m plus the lee pod's overhang, all of it between the hull's ama-side pod and the ama, on one side. The width budget is in 4.1.
 
 ## 3. Structure
 
@@ -48,13 +48,14 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 ### 4.1 The beam and its fold (owner, 2026-11-17)
 
 - The main hull carries two pods: one on the lee side, as on CLC's proas, and one on the ama side.
+- The lee pod forms part of the cabin. It does not fold or detach: that is too complicated and structurally troublesome.
 - The ama-side pod carries the beams. The beams' hull-side sockets are on the pod, which moves them towards the ama and shortens the span that folds.
 - When folded, the ama tucks under the pod. The ama stays afloat throughout.
 - Each beam end seats in a tapered socket lined with polyurethane and is pulled down and clamped into it; the lining gives a little compliance. Seating is down and into the socket.
 - The hull-side beam ends are higher than the ama-side ends, but not by much.
 - The beam is jointed. It may fold at the hull side and at the ama side if one joint does not take up enough. A single solid deck between hull and ama is not wanted: it has nowhere to stow.
 
-The width budget, with o the ama's overlap under the ama-side pod: folded, the lee pod's overhang, the hull body, the ama-side pod's overhang and the ama less its overlap sum to at most 2.55 m. With the ama at 0.8 m, the hull with both pods may be 1.75 m + o wide, and the folding span is 2.45 m − o. The ama-side socket must stay outboard of the pod's edge when folded, so o is less than the ama's width; and the ama-side pod must overhang by at least o. Every 100 mm given to the lee pod is taken from the ama-side pod or the hull body, and moves the hull body 100 mm nearer the ama when sailing.
+The width budget, with o the ama's overlap under the ama-side pod: folded, the lee pod's overhang, the hull body, the ama-side pod's overhang and the ama less its overlap sum to at most 2.55 m. With the ama at 0.8 m and the lee pod overhanging by p, the hull body and the ama-side pod together may be 1.75 m − p + o wide, and the folding span is 2.45 m + p − o. The ama-side socket must stay outboard of the pod's edge when folded, so o is less than the ama's width; and the ama-side pod must overhang by at least o. Every 100 mm given to the lee pod is taken from the ama-side pod or the hull body and adds 100 mm to the folding span. The distance from the hull body's centre to the ama's centre does not depend on the pods: it is 5.0 m less half the hull body and half the ama.
 
 ## 5. Ruled choices
 
@@ -83,10 +84,10 @@ The owner's reference is Chesapeake Light Craft's Madness, John Harris's 31 ft P
 | | Madness | This boat |
 | --- | --- | --- |
 | Length overall | 9.35 m | 8.0 m |
-| Overall beam, sailing | 6.10 m | 5.0 m |
-| Hull centre to ama centre | 4.39 m | open: depends on the split between the two pods |
+| Overall beam, sailing | 6.10 m | 5.0 m plus the lee pod |
+| Hull centre to ama centre | 4.39 m | about 4.15 m with a 0.9 m hull body (assumed) |
 | Main hull width at the waterline | 0.72 m | from displacement |
-| Main hull width including the lee pod | 2.51 m | 1.75 m plus the ama's overlap, both pods included |
+| Main hull width including the lee pod | 2.51 m | 1.75 m plus the ama's overlap, both pods included (fixed by the folded width) |
 | Ama | 6.83 m long, 0.55 m wide | 0.8 m wide at most |
 | Main hull design displacement | about 900 kg | open |
 | Ama displacement at sailing lines | about 175 kg; up to 320 kg of water ballast | open |
@@ -96,7 +97,7 @@ The owner's reference is Chesapeake Light Craft's Madness, John Harris's 31 ft P
 | Sail area, cruising / racing | 27 / 34 m² | open |
 | Beams | bolted; demounted for the road | fold on the water |
 
-At 5.0 m this boat's beam is 62 % of its length against the reference's 65 %. The reference's hull-to-ama spacing scaled to 8 m is 3.76 m; this boat's depends on how wide the lee pod is.
+The reference's hull-to-ama spacing scaled to 8 m is 3.76 m; this boat's is wider, at about 4.15 m.
 
 ## 10. Open questions
 
@@ -118,7 +119,7 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 13. The split of the width budget: lee pod overhang, hull body at the deck, ama-side pod overhang.
 14. The ama's overlap under the pod, and the two heights that allow it: the ama's deck and the pod's underside.
 15. One joint in the beam or two, and where; what guides the fold; how high the folded beams may stand.
-16. Whether the 5.0 m sailing width includes the lee pod.
+16. The lee pod's overhang, which sets the cabin and lengthens the fold by the same amount.
 
 ## Revision record
 
@@ -129,3 +130,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.3 | 2026-11-17 | Sailing width raised from 4.0 m to 5.0 m (owner); the fold now takes up 2.45 m |
 | v0.4 | 2026-11-17 | The beam and its fold: pod on the ama side, the ama tucks under it, tapered polyurethane-lined sockets, a jointed beam (owner) |
 | v0.5 | 2026-11-17 | The 1.5 m hull width limit withdrawn; a lee pod as well as the ama-side pod (owner); the width budget |
+| v0.6 | 2026-11-17 | The lee pod is additional to the 5.0 m sailing width and is fixed, part of the cabin (owner) |
