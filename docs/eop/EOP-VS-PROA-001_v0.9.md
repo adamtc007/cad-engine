@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.8 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.9 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -29,7 +29,7 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 | Part | Off | Notes | Envelope |
 | --- | --- | --- | --- |
 | main-hull | 1 | Wave-piercing ends; accommodation pod amidships | 8.0 m long; A pod on each side; width with pods bounded by 4.1; below the waterline from displacement; depth open |
-| ama | 1 | | 0.55 m wide; length and depth open |
+| ama | 1 | | Narrow and deep: 0.55 m wide; it picks up displacement gradually as it is pressed down, so there is no snap roll; length and depth open |
 | beam | 2 | Identical; hull side to ama side; carries the fold linkage | Open |
 | board-unit | 2 | Sub-assembly: daggerboard with integrated rudder, cassette, crush block | Open |
 | mast | 1 | Single, stayed | Open |
@@ -120,7 +120,7 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 13. The split of the width budget: lee pod overhang, hull body at the deck, ama-side pod overhang.
 14. The ama's overlap under the pod, and the two heights that allow it: the ama's deck and the pod's underside.
 15. One joint in the beam or two, and where; what guides the fold; how high the folded beams may stand.
-16. The lee pod's overhang and volume, set by the righting moment it must give; it lengthens the fold by its overhang. A provisional split of the folded width, for the owner to rule: lee pod 0.8 m, hull body 0.9 m, ama-side pod 0.6 m, ama 0.55 m with 0.3 m under the pod; folding span 2.95 m.
+16. The lee pod's overhang and volume, set by the righting moment it must give; it lengthens the fold by its overhang. The working assumption (not yet a ruling), with a beam of two joints: lee pod 0.8 m, hull body 0.9 m, ama-side pod 0.6 m, ama 0.55 m with 0.3 m under the pod; folding span 2.95 m.
 
 ## Revision record
 
@@ -134,3 +134,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.6 | 2026-11-17 | The lee pod is additional to the 5.0 m sailing width and is fixed, part of the cabin (owner) |
 | v0.7 | 2026-11-17 | What each pod is for: lee pod for righting moment and storage; ama-side pod for seats and the helm (owner) |
 | v0.8 | 2026-11-17 | Ama narrowed to the reference's 0.55 m (owner) |
+| v0.9 | 2026-11-17 | The ama's form: narrow and deep, taking up displacement gradually (owner); the width split and two joints as the working assumption |
