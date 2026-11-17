@@ -1,0 +1,50 @@
+\ The proa's fold joint (T8.4, cad-core-038; EOP-VS-PROA-001 4.1, 4.2): every figure the joint's files read, each written
+\ once. The brief gives no size of the joint ("every size" is open, 4.2); the sizes marked `;; sandbox` are the sandbox's,
+\ provisional, from the cad-core-038 prompt; those marked `;; session` the session's layout, listed in its receipt; those
+\ marked `;; derived` follow from others (a let takes no arithmetic): a ruling that moves one moves its derived lines too.
+\ Frame: x along the beam from the hinge pin's line, the hull half at -x and the ama half at +x; y across, the beam's
+\ centre line at 0 and the hinge pin on the +y side; z up from the beam's underside at the joint.
+
+\ ---- the pins (4.2 "two vertical pins: a hinge pin that stays, and a lock pin beside it")
+let pin-dia Ø25 mm                   \ ;; sandbox
+let pin-centres 110 mm               \ ;; sandbox: the hinge pin's centre to the lock pin's
+let hinge-pin-offset 20 mm           \ the hinge pin's centre outboard of the beam's side, as a door hinge's (4.2 item 3) ;; session
+let hinge-pin-y 100 mm               \ ;; derived: half the beam half's width and the offset
+let lock-pin-y -10 mm                \ ;; derived: hinge-pin-y less pin-centres
+let pin-head-dia Ø40 mm              \ the head that stands on the top leaf ;; session
+let pin-head-thick 8 mm              \ ;; session
+let pin-length 100 mm                \ the shank, through the five leaves ;; derived: five leaves of leaf-thick
+
+\ ---- the leaves (4.2 "a knuckle on each half, the two interleaved"): five of 20, three on the hull half's knuckle and two
+\ on the ama half's, the stack centred on the beam's depth
+let leaf-thick 20 mm                 \ ;; sandbox
+let leaf-1-level 50 mm               \ the hull half's lowest leaf ;; derived: half of (beam-half-depth less five leaves)
+let leaf-2-level 70 mm               \ the ama half's lower leaf ;; derived
+let leaf-3-level 90 mm               \ the hull half's middle leaf ;; derived
+let leaf-4-level 110 mm              \ the ama half's upper leaf ;; derived
+let leaf-5-level 130 mm              \ the hull half's top leaf ;; derived
+let barrel-dia Ø50 mm                \ the leaf's round end about the hinge pin: a 12.5 wall ;; session
+let leaf-reach 25 mm                 \ how far a leaf runs past the pin line, round the lock pin: a 12.5 wall ;; session
+let leaf-back 40 mm                  \ the pin line to the end plate's face: past the barrel and the other leaves' reach, 15 clear ;; session
+let leaf-span 65 mm                  \ a leaf's web along the beam ;; derived: leaf-back and leaf-reach
+let leaf-width 180 mm                \ a leaf's web across, the beam's far side to the hinge pin's centre ;; derived
+let hull-leaf-x -40 mm               \ where the hull half's leaves start ;; derived: less leaf-back
+let ama-leaf-x -25 mm                \ where the ama half's leaves start ;; derived: less leaf-reach
+let beam-side-y -80 mm               \ the beam's far side from the hinge pin ;; derived: half of beam-half-width, negated
+let hull-knuckle-top 150 mm          \ the hull half's top leaf's top face ;; derived: leaf-5-level and leaf-thick
+let ama-knuckle-top 130 mm           \ the ama half's upper leaf's top face ;; derived: leaf-4-level and leaf-thick
+
+\ ---- the end plate: the knuckle's back, on the beam half's end (how it is bonded into the laminate is open, 4.2)
+let end-plate-thick 12 mm            \ ;; session
+let hull-plate-x -52 mm              \ the hull half's end plate's back ;; derived: less leaf-back and end-plate-thick
+let ama-plate-x 40 mm                \ the ama half's end plate's face ;; derived: leaf-back
+
+\ ---- the beam halves (4.1 "each half is about 1.74 m"; at the joint 160 wide by 200 deep)
+let beam-half-length 1740 mm         \ 4.1
+let beam-half-width 160 mm           \ ;; sandbox
+let beam-half-depth 200 mm           \ ;; sandbox
+let hull-half-x -1792 mm             \ where the hull half's envelope starts ;; derived: hull-plate-x less beam-half-length
+let ama-half-x 52 mm                 \ where the ama half's envelope starts ;; derived: ama-plate-x and end-plate-thick
+
+\ ---- the material (4.2 "stainless")
+let stainless-density 8000 kg/m3     \ ;; sandbox

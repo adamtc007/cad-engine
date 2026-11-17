@@ -1,0 +1,46 @@
+\ The proa's fittings library (T8.4, cad-core-038): the draughting words of a machined stainless fitting, each a
+\ drawing-office action defined once in base words and brought into a part with `library "fittings.cad"`. The plates,
+\ bosses and bores are drawn in the part's plan (an `xy` sketch at a level) and raised up z or bored down it; the pin is
+\ turned about x. Every size is the caller's, written after the word as a named value (`:thick 20 mm`), so the figures
+\ stay in fold-sizes.cad. Each word is factored into its outline and its feature, as shop.cad's are.
+
+\ ---- flat-plate: a plate cut from flat bar, standing on a level: a knuckle's end plate, a leaf's web
+: plate-outline ( :level length :corner point2 :w length :h length -- sketch )
+  gloss "a w by h rectangle from its corner, sketched in plan at the level" example "plate-outline :level 0 mm :corner -52 mm -80 mm :w 12 mm :h 160 mm :as outline"
+  xy sketch outline :at level corner w h rect end-sketch outline ;
+: flat-plate ( :level length :corner point2 :w length :h length :thick length -- solid )
+  gloss "a plate w by h in plan from its corner, thick, raised from the level" example "flat-plate :level 0 mm :corner -52 mm -80 mm :w 12 mm :h 160 mm :thick 200 mm :as end-plate"
+  plate-outline :level level :corner corner :w w :h h :as outline thick pad :as plate ;
+
+\ ---- pin-boss: a round boss about a pin's centre, standing on a level: a leaf's barrel
+: boss-circle ( :level length :centre point2 :dia diameter -- sketch )
+  gloss "a circle Ø dia about the centre, sketched in plan at the level" example "boss-circle :level 50 mm :centre 0 mm 100 mm :dia Ø50 mm :as round"
+  xy sketch round :at level centre dia circle end-sketch round ;
+: pin-boss ( :level length :centre point2 :dia diameter :thick length -- solid )
+  gloss "a round boss Ø dia about the centre, thick, raised from the level" example "pin-boss :level 50 mm :centre 0 mm 100 mm :dia Ø50 mm :thick 20 mm :as barrel-1"
+  boss-circle :level level :centre centre :dia dia :as round thick pad :as boss ;
+
+\ ---- pin-bores: the pin holes bored down through the knuckle from a level above it
+: bore-circles ( :level length :centres [point2…] :dia diameter -- sketch )
+  gloss "a circle Ø dia at each of the centres, sketched in plan at the level" example "bore-circles :level 150 mm :centres 0 mm 100 mm :dia Ø25 mm :as holes"
+  xy sketch holes :at level centres dia circle end-sketch holes ;
+: pin-bores ( :level length :centres [point2…] :dia diameter -- solid )
+  gloss "holes Ø dia bored down through from the level at each of the centres" example "pin-bores :level 150 mm :centres 0 mm 100 mm :dia Ø25 mm :as hinge-bored"
+  bore-circles :level level :centres centres :dia dia :as holes through pocket :as bored ;
+
+\ ---- headed-pin: a pin with a head, turned: its shank from the tip along x, its head at the far end
+: pin-shank ( point2 :dia diameter :long length -- point2 )
+  gloss "a turned pin's shank, Ø dia and long, from the tip" example "origin pin-shank :dia Ø25 mm :long 100 mm"
+  dia shoulder :as tip long journal :as shank ;
+: pin-head ( point2 :head diameter :head-thick length -- point2 )
+  gloss "a turned pin's head, Ø head and head-thick, on the shank's end, faced off" example "origin pin-head :head Ø40 mm :head-thick 8 mm"
+  head shoulder :as head-under head-thick journal :as cap Ø0 mm shoulder :as top ;
+: pin-outline ( point2 :dia diameter :long length :head diameter :head-thick length -- )
+  gloss "a headed pin's half section from the tip, its shank and head, closed back along its axis" example "origin pin-outline :dia Ø25 mm :long 100 mm :head Ø40 mm :head-thick 8 mm"
+  pin-shank :dia dia :long long pin-head :head head :head-thick head-thick origin line :as axis ;
+: pin-profile ( :dia diameter :long length :head diameter :head-thick length -- sketch )
+  gloss "a headed pin's half section, sketched on its axis" example "pin-profile :dia Ø25 mm :long 100 mm :head Ø40 mm :head-thick 8 mm :as profile"
+  xy sketch profile :at 0 mm origin pin-outline :dia dia :long long :head head :head-thick head-thick end-sketch profile ;
+: headed-pin ( :dia diameter :long length :head diameter :head-thick length -- solid )
+  gloss "a pin turned Ø dia, long, a head Ø head head-thick at its end" example "headed-pin :dia Ø25 mm :long 100 mm :head Ø40 mm :head-thick 8 mm :as pin"
+  pin-profile :dia dia :long long :head head :head-thick head-thick :as profile revolve :about x :as turned ;

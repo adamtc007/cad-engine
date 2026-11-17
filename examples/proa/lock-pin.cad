@@ -1,0 +1,9 @@
+\ The fold joint's lock pin (T8.4, cad-core-038; EOP-VS-PROA-001 4.2 "a lock pin beside it"): Ø25 through the five
+\ leaves, a head on the top leaf; a sliding fit in all five, drawn out by hand to fold, dropped in to sail.
+\ Stainless. Frame: x its axis (turned), the shank's tip at 0.
+library "fold-sizes.cad"                                            ( -- )
+library "fittings.cad"                                              ( -- )
+stainless-density density                                           ( density -- )
+headed-pin :dia pin-dia :long pin-length :head pin-head-dia :head-thick pin-head-thick :as pin  ( -- solid )
+pin.shank face-of expose :kind journal :nominal pin-dia :fit g6 :as shank                     ( faces -- interface )
+pin.head-under face-of expose :kind face :as head-under                                            ( faces -- interface )

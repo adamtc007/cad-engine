@@ -1,0 +1,28 @@
+\ The fold joint's knuckle on the hull half (T8.4, cad-core-038; EOP-VS-PROA-001 4.2): stainless, an end plate on the
+\ beam half's end and three leaves of five (the lowest, the middle and the top), each a web from the end plate to past
+\ the pin line, rounded about the hinge pin; the hinge pin pressed through all three, the lock pin's bores beside it.
+\ Frame: the joint's (fold-sizes.cad): x along the beam from the hinge pin's line, y across, z up from the underside.
+library "fold-sizes.cad"                                            ( -- )
+library "fittings.cad"                                              ( -- )
+stainless-density density                                           ( density -- )
+flat-plate :level 0 mm :corner hull-plate-x beam-side-y :w end-plate-thick :h beam-half-width :thick beam-half-depth :as end-plate  ( -- solid )
+flat-plate :level leaf-1-level :corner hull-leaf-x beam-side-y :w leaf-span :h leaf-width :thick leaf-thick :as leaf-1  ( -- solid )
+pin-boss :level leaf-1-level :centre 0 mm hinge-pin-y :dia barrel-dia :thick leaf-thick :as barrel-1  ( -- solid )
+flat-plate :level leaf-3-level :corner hull-leaf-x beam-side-y :w leaf-span :h leaf-width :thick leaf-thick :as leaf-3  ( -- solid )
+pin-boss :level leaf-3-level :centre 0 mm hinge-pin-y :dia barrel-dia :thick leaf-thick :as barrel-3  ( -- solid )
+flat-plate :level leaf-5-level :corner hull-leaf-x beam-side-y :w leaf-span :h leaf-width :thick leaf-thick :as leaf-5  ( -- solid )
+pin-boss :level leaf-5-level :centre 0 mm hinge-pin-y :dia barrel-dia :thick leaf-thick :as barrel-5  ( -- solid )
+pin-bores :level hull-knuckle-top :centres 0 mm hinge-pin-y :dia pin-dia :as hinge-bored  ( -- solid )
+pin-bores :level hull-knuckle-top :centres 0 mm lock-pin-y :dia pin-dia :as lock-bored  ( -- solid )
+\ what it offers: the beam half's end, underside and far side (a corner: fixed); the hinge's axis and the leaf the ama
+\ half's lower leaf turns on; the hinge pin's bore and the top leaf its head stands on; the lock pin's bore, and the lock
+\ as the two pins' holes in the top leaf, a layout of two, which locks the turn where both knuckles' holes meet
+end-plate left-of expose :kind face :as beam-end                                               ( faces -- interface )
+end-plate bottom-of expose :kind face :as beam-underside                                       ( faces -- interface )
+end-plate front-of expose :kind face :as beam-side                                             ( faces -- interface )
+hinge-bored walls-of expose :kind axis :as hinge-axis                                          ( faces -- interface )
+hinge-bored walls-of expose :kind bore :nominal pin-dia :fit H7 :as hinge-bore                 ( faces -- interface )
+leaf-1 top-of expose :kind face :as leaf-seat                                                  ( faces -- interface )
+leaf-5 top-of expose :kind face :as top-leaf                                                   ( faces -- interface )
+lock-bored walls-of expose :kind bore :nominal pin-dia :fit H7 :as lock-bore                   ( faces -- interface )
+hinge-bored walls-of leaf-5 top-of nearest lock-bored walls-of leaf-5 top-of nearest union expose :kind bolt-pattern :nominal pin-dia :count 2 off :across pin-centres :as lock           ( faces -- interface )
