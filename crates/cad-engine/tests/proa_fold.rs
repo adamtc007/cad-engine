@@ -76,7 +76,6 @@ fn moving(a: &AssemblyFacts) -> Vec<(String, Vec<String>, u32)> {
 /// free. The lock pin's own spin in its holes is the only freedom left, and
 /// moves neither half.
 #[test]
-#[ignore = "red until step 3 (cad-core-038): the fold joint is not drawn yet"]
 fn sailing_both_pins_in_leaves_the_halves_no_freedom() {
     let a = state(joint(), "sailing");
     assert_eq!(
@@ -105,7 +104,6 @@ fn sailing_both_pins_in_leaves_the_halves_no_freedom() {
 /// knuckle stands turned half round the hinge pin's centre (0, 100), beside
 /// the hull half's.
 #[test]
-#[ignore = "red until step 3 (cad-core-038): the fold joint is not drawn yet"]
 fn folding_lock_pin_out_leaves_one_turn_of_180_degrees() {
     let a = state(joint(), "folding");
     assert_eq!(
@@ -136,7 +134,6 @@ fn folding_lock_pin_out_leaves_one_turn_of_180_degrees() {
 /// with its travel's ends stepped through the turn, each step's interference
 /// read at both its ends; with the source's own 0 and 180, every 30 degrees.
 #[test]
-#[ignore = "red until step 3 (cad-core-038): the fold joint is not drawn yet"]
 fn folding_the_turn_is_clear_every_30_degrees() {
     let source = std::fs::read_to_string(examples().join("proa/fold-joint.cad")).unwrap();
     assert!(source.contains(TRAVEL), "the folding state's travel");

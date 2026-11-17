@@ -280,7 +280,7 @@ examples = ["plate.cad"]
 files = []
 
 [tests."cad-engine/proa_fold"]
-examples = []
+examples = ["proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/lock-pin.cad"]
 files = []
 
 [tests."cad-engine/profile_census"]

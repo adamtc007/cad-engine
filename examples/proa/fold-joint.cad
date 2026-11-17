@@ -1,0 +1,61 @@
+\ The proa's fold joint (T8.4, cad-core-038; EOP-VS-PROA-001 4.1, 4.2): a sub-assembly joining the two halves of one
+\ beam. Two knuckles, interleaved, five leaves of 20 (three on the hull half's, two on the ama half's); two vertical
+\ stainless pins, a hinge pin that stays (pressed in the hull half's knuckle) and a lock pin beside it. The beam halves
+\ are tbd, each the brief's envelope at the joint (160 x 200, about 1.74 m long), its knuckle's end plate on its end.
+\ Two states of the one design, as variants:
+\   sailing  both pins in: the knuckles turn on the hinge's axis, and the lock (both pins' holes) holds the turn at 0;
+\   folding  the lock pin out: the ama half turns about the hinge pin, 0 to 180 degrees, to lie beside the hull half.
+\ The hinge pin stands 20 outboard of the beam's side (fold-sizes.cad), as a door hinge's, so the folded halves lie
+\ side by side 40 apart, their centres 200 apart (4.2 item 3). Frame: the joint's (fold-sizes.cad).
+library "fold-sizes.cad"                                                           ( -- )
+part "knuckle-hull.cad" :as knuckle-hull                                           ( -- part )
+part "knuckle-ama.cad" :as knuckle-ama                                             ( -- part )
+part "hinge-pin.cad" :as hinge-pin                                                 ( -- part )
+part "lock-pin.cad" :as lock-pin                                                   ( -- part )
+tbd part :as hull-half :envelope beam-half-length beam-half-width beam-half-depth  ( -- part )
+hull-half expose :kind face :as end                                                ( part -- interface )
+hull-half expose :kind face :as underside                                          ( part -- interface )
+hull-half expose :kind face :as side                                               ( part -- interface )
+tbd part :as ama-half :envelope beam-half-length beam-half-width beam-half-depth   ( -- part )
+ama-half expose :kind face :as end                                                 ( part -- interface )
+ama-half expose :kind face :as underside                                           ( part -- interface )
+ama-half expose :kind face :as side                                                ( part -- interface )
+
+\ the hull half's knuckle stands for the joint's ground; the hull half on it, its end, underside and far side (a corner)
+knuckle-hull instance :as hull-knuckle-1                                           ( part -- instance )
+hull-knuckle-1 ground                                                              ( instance -- )
+hull-half instance :as hull-half-1                                                 ( part -- instance )
+hull-half-1 place :at hull-half-x beam-side-y 0 mm                                 ( instance -- instance )
+hull-half-1.end hull-knuckle-1.beam-end mate :as hull-half-on-end                  ( interface interface -- )
+hull-half-1.underside hull-knuckle-1.beam-underside mate :as hull-half-under        ( interface interface -- )
+hull-half-1.side hull-knuckle-1.beam-side mate :as hull-half-sided                 ( interface interface -- )
+\ the ama half's knuckle on the hinge: its leaves' axis on the hull knuckle's, its lower leaf on the lowest (revolute)
+knuckle-ama instance :as ama-knuckle-1                                             ( part -- instance )
+ama-knuckle-1.hinge-axis hull-knuckle-1.hinge-axis mate :as hinge                  ( interface interface -- )
+ama-knuckle-1.leaf-under hull-knuckle-1.leaf-seat mate :as leaf-on-leaf            ( interface interface -- )
+ama-half instance :as ama-half-1                                                   ( part -- instance )
+ama-half-1 place :at ama-half-x beam-side-y 0 mm                                   ( instance -- instance )
+ama-half-1.end ama-knuckle-1.beam-end mate :as ama-half-on-end                     ( interface interface -- )
+ama-half-1.underside ama-knuckle-1.beam-underside mate :as ama-half-under          ( interface interface -- )
+ama-half-1.side ama-knuckle-1.beam-side mate :as ama-half-sided                    ( interface interface -- )
+\ the hinge pin, pressed in the hull knuckle's three leaves, its head on the top one; the ama knuckle's two run on it
+hinge-pin instance :as hinge-pin-1                                                 ( part -- instance )
+hinge-pin-1.shank hull-knuckle-1.hinge-bore pressed :as hinge-pin-pressed          ( interface interface -- )
+hinge-pin-1.head-under hull-knuckle-1.top-leaf mate :as hinge-pin-head             ( interface interface -- )
+hinge-pin-1.shank ama-knuckle-1.hinge-bore mate :as ama-on-hinge-pin               ( interface interface -- )
+
+\ Sailing: the lock pin in, a sliding fit through all five leaves, its head on the top leaf; with the hinge pin, the
+\ two pins' holes lock the hinge's turn where both knuckles' holes meet (the locked-freedom row)
+variant :as sailing                                                                ( -- )
+ama-knuckle-1.lock hull-knuckle-1.lock mate :as pins-in                            ( interface interface -- )
+lock-pin instance :as lock-pin-1                                                   ( part -- instance )
+lock-pin-1.shank hull-knuckle-1.lock-bore mate :as lock-pin-in                     ( interface interface -- )
+lock-pin-1.head-under hull-knuckle-1.top-leaf mate :as lock-pin-head               ( interface interface -- )
+lock-pin-1.shank ama-knuckle-1.lock-bore mate :as lock-pin-through                 ( interface interface -- )
+
+\ Folding: the lock pin out (in the hand: off the joint); the ama half turns on the hinge pin through 180 degrees, its
+\ interference read at 0 and at 180, where the halves lie side by side
+variant :as folding                                                                ( -- )
+ama-knuckle-1 place :travel 0 deg 180 deg                                          ( instance -- instance )
+
+bom                                                                                ( -- )
