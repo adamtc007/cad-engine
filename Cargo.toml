@@ -1,4 +1,4 @@
-# cad-engine — workspace (EOP-VS-CAD-DSL-001 "FreeCAD Domain DSL — Vision & Scope").
+# cad-engine — workspace (EOP-VS-CAD-DSL-001 "CAD Domain DSL — Vision & Scope").
 #
 # Law of this file (same as corporate-actions-engine):
 #   * the SemOS core is imported ONLY by git tag — never by path, never with [patch];

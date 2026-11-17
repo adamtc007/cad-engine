@@ -1,15 +1,24 @@
-# FreeCAD Domain DSL — Vision & Scope
+# CAD Domain DSL — Vision & Scope
 
-EOP-VS-CAD-DSL-001 · v0.1 DRAFT · 2026-10-19 · Adam Cearns
+EOP-VS-CAD-DSL-001 · v0.2 DRAFT · 2026-11-17 · Adam Cearns (v0.1: 2026-10-19)
+**v0.2:** the intent is restated around three levels (design brief, draughting set, instruction set) with the Pacific proa's folding beam as the worked example; the kernel is named as a commodity throughout (FreeCAD on OCCT and Fusion on Parasolid are both built against); the lexicon table, the tranche table and the status are brought up to date. The file keeps its v0.1 name because scripts and README anchors cite it.
 Living copy: https://claude.ai/code/artifact/ff1bdedc-62c8-4634-93d1-d6345953e99b (this file is the repo export; rulings land in both).
 
 ## Intent
 
-**This framework is AI, intent-based CAD draughting: it leverages existing CAD engines to make the moves, and the AI assists the end designer to draught up faster and more effectively** (Adam, 2026-10-23). Everything below is in service of that sentence; a feature that does not make a designer's intent land on a snapshot faster, more safely or more legibly is out of scope.
+**The goal (owner, 2026-11-17): "an intent based dsl lexicon which can then 'do the draughting'".** A designer states what a thing is for, what it must fit within, what its parts are and what moves; the lexicon carries that statement down to drawn geometry on whichever CAD kernel is to hand. A feature that does not make a designer's intent land on a snapshot faster, more safely or more legibly is out of scope.
 
-**The owner's intent (2026-10-26): "decouple the CAD engine from the designer / draughtsman — the CAD engine becomes a commodity, like AI code-language targets are: Rust or Java, pick the best one."** The draughtsman's act — grasping the structure, its parts and the legal moves on them — lives above the line in the lexicon and the board; below the line a kernel realises what was understood and reports whether it agrees. **Where this sits (owner, 2026-10-26): "the DSL is a language; the AI's intent divination is the magic; the DAG / SemOS DSL is a framework for designing domain-specific games — this one happens to be draughting with CAD."** Three layers, kept apart: the *language* (lexicon and grammar — deterministic, checkable, no intelligence in it, so a kernel beneath it is a commodity); the *game* (a position, the legal moves from it, a ledger of what was played — the same framework as the KYC/UBO, corporate-actions and BPMN games, here with geometry as the position and a kernel as referee); the *divination* (the AI reading a designer's intent into a sequence of legal moves — the only layer where judgement lives, allowed to be wrong because the game refuses a wrong move before the language reaches a kernel). The model never touches the CAD API: it proposes, the game rules, the language says, the engine realises. **The value of the framework (owner, 2026-10-26): "it allows an LLM to bring all its skills and training to bear, in a constrained context, to plan the moves and submit them to be validated, then executed — AI does real work, not just research."** Full context and full training in; a *plan* of legal moves out, each validated by the game before the engine runs it; every move with its verdict, its receipt and its ruling trail — the only form of "AI did the work" a toolroom, a bank or an auditor can accept. Law 13 (the words name moves, not kernel calls) is this intent as a law; the second substrate (T5) is its falsification test; the toolroom lathe (T7) is the design that proves it on a machine someone means to build.
+The owner's earlier statements, each of which still stands and each of which this goal serves:
 
-Design and implement a DSL lexicon that covers mechanical design in FreeCAD end to end: parts, interfaces, assemblies and drawings. The proving case was a generic centre lathe designed top-down as sub-assemblies, from assembly intent to a native CAD assembly (complete at T6, `examples/lathe.cad`, kept as the regression corpus). **Intent (the owner's sentence, 2026-10-26): "cad-engine can be used to draught this machine tool" — the Fabricated Precision Toolroom Lathe.** Every item from here serves that sentence or is named as not serving it; the lexicon grows to what the machine needs said, and no further. From 2026-10-26 the proving case is the owner's own machine: the Fabricated Precision Toolroom Lathe of `docs/eop/EOP-VS-TOOLROOM-LATHE-001_v0.3.md` — the design's brief, which is *source* to this programme as a `.cad` file is, not intent about the DSL (that stays here, the one V&S); EOP-DISPATCH-CAD-T7 carries the entry sheet of what the brief changes in the lexicon (nine words, four rows, ruled at each item's entry). The DSL is the program; a Rust runtime executes it. FreeCAD's Python and C++ sit below the DSL as the execution substrate, never as the place where design intent lives.
+- **2026-10-23:** this framework is AI, intent-based CAD draughting: it leverages existing CAD engines to make the moves, and the AI assists the end designer to draught up faster and more effectively.
+- **2026-10-26:** "decouple the CAD engine from the designer / draughtsman — the CAD engine becomes a commodity, like AI code-language targets are: Rust or Java, pick the best one." Law 13 is this as a law; the second kernel (T5) is its test.
+- **2026-10-26:** "it allows an LLM to bring all its skills and training to bear, in a constrained context, to plan the moves and submit them to be validated, then executed — AI does real work, not just research."
+- **2026-10-26:** "cad-engine can be used to draught this machine tool" — the Fabricated Precision Toolroom Lathe (`docs/eop/EOP-VS-TOOLROOM-LATHE-001_v0.3.md`; that brief is the *design's* intent and is source to this programme, as a `.cad` file is).
+- **2026-11-17:** the lexicon is CAD-platform agnostic, and the route from a designer's intent to draughting is in two steps (see "Design intent: three levels, two translations").
+
+**Three layers, kept apart** (owner, 2026-10-26: "the DSL is a language; the AI's intent divination is the magic; the DAG / SemOS DSL is a framework for designing domain-specific games — this one happens to be draughting with CAD"). The *language* is the lexicon and grammar: deterministic and checkable, with no intelligence in it, which is what lets a kernel beneath it be a commodity. The *game* is a position, the legal moves from it and a ledger of what was played, with geometry as the position and a kernel as referee; it is the same framework as the KYC/UBO, corporate-actions and BPMN programmes. The *divination* is the AI reading a designer's intent into a sequence of legal moves; it is the only layer where judgement lives, and it may be wrong because the game refuses a wrong move before the language reaches a kernel. The model never touches a CAD API: it proposes, the game rules, the language says, the kernel realises. Every move leaves its verdict, its receipt and its ruling trail.
+
+**Proving cases.** A generic centre lathe designed top-down (T6, `examples/lathe.cad`, kept as the regression corpus); the owner's toolroom lathe from its own brief (T7); both built from unchanged source on a second kernel (T5). These proved the instruction level and the kernel's independence. From v0.2 the proving case for the intent level is the owner's Pacific proa, starting with its folding beam. The DSL is the program; a Rust runtime executes it; a kernel's own API sits below the DSL as the execution substrate, never as the place where design intent lives.
 
 The lexicon is domain vocabulary for mechanical design: sketches, constraints, features, patterns, assemblies, drawings. Words compose into larger words, so a shop's own vocabulary (a dovetail, a T-slot, a bearing seat) is built from the base lexicon rather than coded by hand.
 
@@ -19,23 +28,135 @@ The governing metaphor, ruled 2026-10-19: **design the pieces from the chemistry
 
 The governing metaphor's second half, ruled 2026-10-20: pieces and shaped edges say *what* is made; the drawing office says *who* makes it. The **designer** (Adam) owns intent: requirements, fits, judgement. The **draughtsman** (Sage) is active: he lays out, proposes, queries and checks, acting freely inside the legal set and asking at every decision that is design. He is never the designer. The **board** is `cad-board`; the **instruments** are the base words; the office's **standard details** are the derived words; **conventions** are the vocabulary discipline and the interface fit classes; the **checker** who signs off is the ledgers, the kernel and rehearsal; the **red-pencil query** is `Ambiguous`, `Lost`, `Pending`, `NeedsRehearsal` and `legal_moves`; the **register** is git, the receipts and the runbook.
 
+## Design intent: three levels, two translations
+
+Ruled 2026-11-17 (owner: "the intent — design a pacific proa, dimensions, with a folding beam — that's an intent; then the AI needs to link the dsl intents to the dsl draughting set, and this suggests a two step approach").
+
+**The requirement.** A designer's statement ("a Pacific proa, 8 m, with a beam that folds") and a kernel's operations (sketch, circle, pocket) are too far apart for one vocabulary to span. The 79 words of v0.1 sit at the kernel's end: in both lathes the intent is carried by comments and by `:as` names, and a requirement is not a word, so nothing checks it. The lexicon must also stay independent of the CAD platform (Law 13; FreeCAD and Fusion are both targets). Three levels answer this, with a translation between each pair.
+
+| Level | What it says | Who writes it | Example | Sees a kernel |
+| --- | --- | --- | --- | --- |
+| 1 The design brief | What the thing is for, what it must fit within, its named parts, what moves, what is required of it | The designer, with the AI asking | folded width at most 2.55 m | Never |
+| 2 The draughting set | What a draughtsman says: a lug, a bore of a fit, a keyway, a flange, a scarf, a laminate | The AI proposes, the board validates, the designer rules the design decisions | a lug with a Ø20 H7 bore through it | Never |
+| 3 The instruction set | The base words of Appendix F: `sketch`, `circle`, `pad`, `pocket`, `expose`, `mate` | Nobody: it is what level 2 is defined in | `sketch … circle … end-sketch through pocket` | The only level that does |
+
+**Brief to draughting set is refinement.** It needs judgement and is the AI's, in a constrained form: each step is a move the board validates, and each design decision is a question put to the designer. It may be wrong, because the board refuses a wrong move before anything is drawn.
+
+**Draughting set to instruction set is definition.** A draughting word is a derived word, defined once in the DSL from other words (as `examples/shop.cad` does today for `bearing-seat`, `counterbore`, `t-slot`). Expanding it is deterministic, carries no judgement, involves no AI, and gives the same instructions on every kernel.
+
+**Why the lines are drawn here.** Kernel independence requires that only one level faces a kernel. Repeatable builds require that nothing below the draughting set involves judgement. The designer's time requires that the brief can be checked before anything is drawn.
+
+### The design brief
+
+A brief is source: a `.cad` file, checked like any other. It holds five kinds of statement, kept apart because each has a different force. If they are mixed, a hint is tested as a requirement or a requirement is treated as a hint.
+
+| Kind | Example | What the board does with it |
+| --- | --- | --- |
+| Limit | folded width at most 2.55 m | Tests it on every build |
+| Named part with its envelope | the beam, within a stated box | Tests the part stays inside it |
+| Ruled choice | the beam is vacuum-bagged GRP with carbon | Fixes which draughting words may be used on that part |
+| Guidance | prefer carbon only where stiffness needs it | Steers the AI's proposals; never tested |
+| Load case | the ama's weight; the righting moment under full sail | Recorded; gives a requirement such as "rigid" something to be measured against |
+
+**When a brief is valid** (owner, 2026-11-17: "the initial brief needs limits / dimensions — the box or frame or envelope within which something needs to fit — this I think is minimum"; "naming the parts (very important)"; without guidance "the intent is so vague as to be pointless"). Three things must be stated: the envelope of the whole in each of its states; every main part by name, with its own envelope; what moves on what. An unknown (`?`, Law 12) is allowed inside the frame and never on it.
+
+**The manufacturing approach selects the draughting set.** The same beam in aluminium extrusion is cut lengths, drilled holes and bolted lugs; in laminate from a half mould it is draft, a split line and a laminate schedule; in glued timber it is laminations and scarfs. These are different level-2 vocabularies for one level-1 intent. The process is therefore a ruled choice per part, and it names the pack of draughting words the AI may use there. The requirement this answers: a brief must survive a change of process unedited.
+
+**A requirement takes one of three forms**, which are Taguchi's three: at most (smaller is better), at least (larger is better), and a target (nominal is best, with a loss that grows with the deviation, where a limit only passes or fails). The brief's open values are his control factors; ranges the designer cannot control (sea state, payload, build variation) are declared as noise factors; an experiment is a batch of rebuilds over a table of values, which is cheap here because the design is source.
+
+**What can be tested, stated plainly.** The engine measures geometry: envelope, mass from a stated density, clearance, interference at rest and through a motion, and the freedoms a set of mates leaves. It does not measure stiffness, strength or stability. A requirement that needs loads is recorded in the brief and reported as "not yet testable"; it is never reported as met. "Rigid" today means "no freedom left", nothing more.
+
+### Refinement
+
+A design is refined the way this programme refines software ("How this is built"), with the same roles.
+
+| In the software programme | In a design |
+| --- | --- |
+| The V&S | The brief |
+| The dispatch's scoreboard | The structure: parts, sub-assemblies and what is still `tbd` |
+| A session executing a prompt | The AI proposing moves |
+| The gate | The board, then the kernel |
+| A receipt's open questions | The board's queries |
+| The owner's ruling | The designer's decision, written into the brief |
+
+Refinement is closing the board's questions one ruling at a time. A brief with open questions is a valid brief (Law 12); a brief whose frame is open is not.
+
+### Worked example: the Pacific proa's folding beam
+
+The owner's brief, as stated on 2026-11-17. The notation below uses today's words where they exist (`let`, `tbd part`, `:envelope`, `instance`, `ground`, `variant`); the lines marked *proposed* have no word yet (Q13).
+
+```
+\ Pacific proa: Channel crossings, wave-piercing ends, takes the ground
+
+let length-overall   8000 mm
+let deployed-width   4000 mm
+let folded-width     2550 mm                  \ so 1450 mm is taken up by the fold
+
+tbd part :as main-hull    :envelope length-overall ? ?
+tbd part :as ama          :envelope ? ? ?
+tbd part :as beam         :envelope ? ? ?     \ one part, two off, hull side to ama side
+tbd part :as board-unit   :envelope ? ? ?     \ sub-assembly, two off: daggerboard with
+                                              \ integrated rudder, cassette, crush block
+tbd part :as mast         :envelope ? ? ?     \ single, stayed
+
+main-hull instance :as hull      hull ground
+
+\ proposed: ruled choices and guidance
+\   hulls and beams: vacuum-bagged GRP, carbon where ruled
+\   prefer carbon only where stiffness needs it
+
+\ proposed: what moves, and the states
+\   the ama moves on the hull through the beams' fold; linkage tbd (Farrier's is the reference)
+variant :as sailing        \ beams deployed and locked, boards down
+variant :as folded         \ afloat, the ama in the water
+variant :as aground        \ boards raised
+
+\ proposed: requirements
+\   overall length  at-most   length-overall      in every state
+\   overall width   at-least  deployed-width      sailing
+\   overall width   at-most   folded-width        folded
+\   the beams fold and deploy while afloat
+\   aground: nothing below the hull bottoms
+\   a board strike: the crush block yields before the hull shell    (not yet testable)
+```
+
+By the rule above this brief is not yet valid: the frame of the whole is closed, the parts' envelopes are open, and they are the first questions. What the board would ask from the brief alone, before anything is drawn:
+
+- Each part's envelope. The hull's width, the ama's width and the folded gap between them must sum to no more than 2550 mm, which bounds the hull before a hull is drawn.
+- The linkage must take up all 1450 mm on one side (a trimaran shares it between two floats).
+- Where the ama sits when folded, and whether it is still afloat at that attitude.
+- What holds the beam when deployed: a hinge alone leaves a freedom.
+- The travel the cassettes need for the boards to clear the hull bottoms.
+
+One refinement step, as an illustration. If the designer rules a pinned lug at the beam's end, the AI proposes level-2 words ("a lug; a bore of Ø? H7 through it; a second hole for the locking bolt") and mates the pin with words that exist (`interface`, `mate`). The board reads a journal in a bore twice as a hinge, so the fold is possible; the locking bolt removes the last freedom in the `sailing` state; the swept-interference check says whether the ama clears the hull through the fold; the folded width is measured from what was built. Level 3 is the definition of `bore` in today's base words and is the same on FreeCAD and Fusion.
+
+The hull's shape stays an envelope until the draughting set can say a hull; that is a named gap (Coverage: splines, loft). The proa's brief becomes its own file when its tranche opens, as the toolroom lathe's is.
+
+### What exists and what is proposed
+
+**Exists and is used above:** `tbd` parts with envelopes, `?` unknowns and the query list (Law 12), `let`, `variant`, `instance`, `ground`, `mate`, mobility, interference at rest and swept, mass, and derived words through `library`.
+
+**Proposed, and not in the lexicon:** the brief's words (Q13), a draughting pack per manufacturing process (Q14), and the handling of requirements that need loads (Q15). A word lands only by ruling at a dispatch item and only with a design that uses it; a word nothing draws is a liability.
+
+**Proposed for T8, for the owner to state:** the proa's folding beam taken from its brief to drawn parts through the three levels, on two kernels.
+
 ## Vision
 
 **The owner's statement of the value (2026-10-26):** "A draughtsman understands — grasps — the designer's assembly and the parts within it; then and only then does the drawing start. That is the value AI brings here, over running chains of functions." The hierarchy is intent → structure → parts → legal moves: the intent (the design's brief) constrains the structure (the mate tree, grounded, its datum stack and load paths); the structure decides which parts exist; a part's history and exposed interfaces decide which words are legal on it; the drawing is the last move and is legal only because every move above it was. The board does the grasping before a kernel call is made; a refusal at the structure is where the lexicon would be *wrong*, a refusal at a part where it is merely short. The lexicon is small for the same reason a draughtsman's moves are few: complete knowledge of when each is legal, not more functions.
 
-A part, an assembly and its drawings are a source file in a git repo. The file is checked, built and inspected from Zed, by Adam or by an agent, through an MCP server that is the DSL runtime. FreeCAD is the compile target: it produces the native document, STEP, STL and TechDraw output, and is opened only to look or to hand-finish.
+A part, an assembly and its drawings are a source file in a git repo. The file is checked, built and inspected from Zed, by Adam or by an agent, through an MCP server that is the DSL runtime. A CAD kernel is the compile target (FreeCAD on OCCT and Fusion on Parasolid today; OCCT in-process is the direction): it produces the native document, STEP, STL and drawing output, and its application is opened only to look or to hand-finish.
 
 What that means day to day:
 
-- **Edit, don't drive.** Change intent by editing the source; never by mutating a live FreeCAD session. History is git history.
-- **Check before build.** Name resolution, units, references and sketch DoF are verified in Rust before FreeCAD runs.
+- **Edit, don't drive.** Change intent by editing the source; never by mutating a live CAD session. History is git history.
+- **Check before build.** Name resolution, units, references and sketch DoF are verified in Rust before a kernel runs.
 - **Build is reproducible.** The same source always yields the same document; every build reports facts (solve state, feature health, volume, bounding box) that tests assert on.
 - **The agent learns the language from the runtime.** The lexicon is discoverable through MCP, with signatures and examples, so no prompt has to teach it.
 - **One vocabulary for mechanical design.** Every part, assembly and drawing capability is reachable through a lexicon word; where no word exists yet, the gap is explicit, not a silent drop to hand-written Python.
 
 ## Architectural laws
 
-These hold across every tranche; a design that breaks one needs an explicit ruling.
+These hold across every tranche; a design that breaks one needs an explicit ruling. Laws 1–7 were written against FreeCAD, the first kernel; where they name it, read "the kernel in use" (Law 13 governs, and T5 built the same source on Fusion).
 
 1. **Source is truth.** The DSL file owns design intent. FreeCAD documents are build outputs and are never edited to change intent.
 2. **The runtime is Rust.** Parsing, checking, lowering, scheduling and reporting are Rust, all safe code, designed to test.
@@ -90,19 +211,20 @@ Everything above the Python transport is Rust and testable without FreeCAD; ever
 
 ## Lexicon model
 
-The lexicon is a set of typed words. Each word has a signature (inputs, outputs, units), a check rule, and a lowering to substrate operations. Base words map close to FreeCAD capabilities; derived words are defined in the DSL from other words and carry no lowering of their own.
+The lexicon is a set of typed words. Each word has a signature (inputs, outputs, units), a check rule, and a lowering to kernel operations. **Base words are the instruction set** (level 3 of "Design intent"): each lowers through `cad-lower`. **Derived words** are defined in the DSL from other words and carry no lowering of their own; the draughting set (level 2) is made of them. Appendix F is the generated list; this table is its packs.
 
-| Domain | Example base words | FreeCAD substrate | Notes |
-| --- | --- | --- | --- |
-| Parameters | `param`, `expr`, units | Spreadsheet, expression engine (C++) | Single source for dimensions |
-| Sketch | `line`, `arc`, `circle`, `rect`, `coincident`, `distance`, `radius` | Sketcher (C++) | DoF accounted in Rust |
-| Part features | `pad`, `pocket`, `revolve`, `loft`, `sweep`, `hole`, `fillet`, `chamfer`, `pattern`, `mirror` | PartDesign (C++) | Ordered feature tree per body |
-| Solid ops | `offset`, `section` (`fuse`, `cut`, `common` removed at T8.0, 2026-10-30: no part of either corpus combines solids; they return with the first part that does) | Part / OCCT (C++) | Non-history operations |
-| References | `face`, `edge`, `datum`, named topology | Attacher, element maps (C++) | Names resolved in Rust, not by index |
-| Assembly | `mate`, `place`, `ground`, `instance` | App::Link + placements (C++) | Mating solved by the runtime (law 7) |
-| Drawing | `sheet`, `views`, `projection`, `section-view`, `dimension`, `balloon` (`view` removed at T8.0; `views :from` is the one form) | TechDraw (mostly C++) | References model features by name |
-| Output | `export`, `render`, `bom` | Import/Export, TechDraw output | Reproducible artefacts |
-| Other workbenches | Draft, CAM, FEM, Mesh, BIM | Largely Python | Out of scope; separate boards if ever |
+| Pack | Words (79, Appendix F) | Notes |
+| --- | --- | --- |
+| sketch (13) | `xy`, `sketch`, `end-sketch`, `rect`, `circle`, `line`, `arc`, `origin`, `at`; turned profiles: `shoulder`, `journal`, `taper`, `relief` | Degrees of freedom accounted in Rust |
+| feature (12) | `pad`, `pocket`, `revolve`, `groove`, `through`, `to-depth`, `linear`, `polar`, `fillet`, `chamfer`, `import`, `density` | Ordered feature history per part |
+| datum (2) | `plane-at`, `mid-plane` | |
+| reference (26) | `top-of`, `bottom-of`, `sides-of`, `front-of`, `back-of`, `left-of`, `right-of`, `walls-of`, `floor-of`, `edges-of`, `vertical`, `horizontal`, `around`, `centre-of`, `face-of`, `faces-of`, `between`, `nearest`, `largest`, `smallest`, `from`, `cylinders`, `planes`, `of-diameter`, `adopt`, `union` | Names resolved in Rust, never by index (Law 10) |
+| interface (1) | `expose` | Kinds, nominal sizes and ISO 286 fits |
+| assembly (12) | `tbd`, `part`, `instance`, `place`, `variant`, `frame-at`, `interface`, `mate`, `pressed`, `ground`, `bom`, `assembly` | Mating solved by the runtime (Law 7) |
+| drawing (11) | `sheet`, `views`, `section-view`, `dimension`, `balloon`, `bom-table`, `finish`, `datum-mark`, `note`, `options-table`, `export` | References the model by name |
+| library (2) | `library`, `let` | Definitions and named values shared across files |
+
+Not said, and named as such in the Coverage table: splines, sweep, loft, shell, draft, mirror; combining solids (`fuse`, `cut`, `common` were removed at T8.0 because no part of either corpus used them, and return with the first part that does). Machining, FEM, BIM and mesh work are out of scope (Scope).
 
 Derived words are where the vocabulary grows: `bearing-seat`, `dovetail`, `t-slot` are defined once and reused. The surface syntax is concatenative (Q1, ruled 2026-10-19).
 
@@ -125,7 +247,7 @@ The target reading is drawing-office speech, which is already a concatenative vo
 
 ### Stack value types
 
-The values on the stack are the board's layer 0 and 1 kinds (Length, Angle, Ratio, Diameter as a tagged Length; Point2, Point3, Direction, Axis, Plane, Placement), handles to board nodes (Sketch, Solid), reference sets (Faces, Edges) and operand kinds (Terminator; Count with unit `off`; Axis, which is both a stack value made by `axis-through` and a named operand of `polar :about`; Corner, InterfaceKind, Fit and Size, named-value only; Interface, Part and Instance, board-node handles, Part being made or `tbd`; Point3, Rotation and Envelope, named-value only) (extended 2026-10-20 and 2026-10-21 on receipts cad-ref-002, cad-ref-003, cad-ref-004 and cad-asm-001). A word may declare several alternative input sets (`expose` takes a site of faces, of edges, or a `tbd` part). A named value may be declared `:optional`; `vocabulary` serves it marked. Datums and interfaces take `:as` like features; `expose` requires it. A compound value is one stack item, built by a constructor word and consumed as a unit (`12 mm 10 mm at` yields a Point2; `origin` is a Point2; `circle` is `( point2 diameter -- )`). A word's name operand and named values follow the word and belong to it (the FORTH parsing-word convention); nothing is carried forward (ruled 2026-10-19 on receipt cad-vocab-001-R2). Nothing on the stack is untyped; the checker verifies kinds, and reads numbers only for profile containment (holes strictly inside an outline), which the Euler delta depends on (amended 2026-10-19 on receipt cad-vocab-002). Vectors as arguments are everywhere in CAD, so this keeps stack depth shallow and words readable (ruled 2026-10-19).
+The values on the stack are the board's layer 0 and 1 kinds (Length, Angle, Ratio, Diameter as a tagged Length; Point2, Point3, Direction, Axis, Plane, Placement), handles to board nodes (Sketch, Solid), reference sets (Faces, Edges) and operand kinds (Terminator; Count with unit `off`; Axis, a named operand of `polar :about` (the stack word `axis-through` was removed at T8.0); Corner, InterfaceKind, Fit and Size, named-value only; Interface, Part and Instance, board-node handles, Part being made or `tbd`; Point3, Rotation and Envelope, named-value only) (extended 2026-10-20 and 2026-10-21 on receipts cad-ref-002, cad-ref-003, cad-ref-004 and cad-asm-001). A word may declare several alternative input sets (`expose` takes a site of faces, of edges, or a `tbd` part). A named value may be declared `:optional`; `vocabulary` serves it marked. Datums and interfaces take `:as` like features; `expose` requires it. A compound value is one stack item, built by a constructor word and consumed as a unit (`12 mm 10 mm at` yields a Point2; `origin` is a Point2; `circle` is `( point2 diameter -- )`). A word's name operand and named values follow the word and belong to it (the FORTH parsing-word convention); nothing is carried forward (ruled 2026-10-19 on receipt cad-vocab-001-R2). Nothing on the stack is untyped; the checker verifies kinds, and reads numbers only for profile containment (holes strictly inside an outline), which the Euler delta depends on (amended 2026-10-19 on receipt cad-vocab-002). Vectors as arguments are everywhere in CAD, so this keeps stack depth shallow and words readable (ruled 2026-10-19).
 
 ## Substrate findings
 
@@ -430,11 +552,11 @@ Two executor backends sit behind `build`: a persistent headless `freecadcmd` wor
 
 ## Scope
 
-The end state is a centre lathe designed top-down: assembly intent, with its requirements (centre height, swing, spindle bore, bearing fits), decomposed into sub-assemblies (bed, headstock, tailstock, carriage, feed and leadscrew, drive) and pieces, generating the native CAD assembly and its drawings. Delivery is by tranche, ordered by how cleanly each area lowers to the document model.
+The end state (from v0.2) is a design taken from its brief to drawn parts and sheets through the three levels of "Design intent", on any supported kernel. Reached so far, at the instruction level: a generic centre lathe (T6) and the toolroom lathe (T7), each designed top-down as sub-assemblies with native assembly and drawings, and both built from unchanged source on a second kernel (T5). Delivery is by tranche.
 
-**In scope:** the DSL and its lexicon, the Rust runtime (parser, checker, lowering, executor, reporting), the MCP server for Zed, the tree-sitter grammar, and native FreeCAD output for every supported domain.
+**In scope:** the DSL and its lexicon, the Rust runtime (parser, checker, lowering, executor, reporting), the MCP server for Zed, the tree-sitter grammar, and native output on each supported kernel for every supported domain.
 
-**Out of scope:** modifying FreeCAD itself; a C++ plugin linked against FreeCAD internals; a replacement geometry kernel; driving FreeCAD's GUI commands; machining (CAM), FEM, BIM, Draft and Mesh, which are different games and would each need their own board; automated CI on GitHub (the local release and debug gate on the Mac is the gate).
+**Out of scope:** modifying a kernel or its application; a C++ plugin linked against FreeCAD internals; a replacement geometry kernel; driving FreeCAD's GUI commands; machining (CAM), FEM, BIM, Draft and Mesh, which are different games and would each need their own board; structural analysis (stiffness, strength, stability: a requirement that needs it is recorded and reported as not yet testable, see "Design intent"); automated CI on GitHub (the local release and debug gate on the Mac is the gate).
 
 | Tranche | Scope | Exit gate |
 | --- | --- | --- |
@@ -443,8 +565,11 @@ The end state is a centre lathe designed top-down: assembly intent, with its req
 | T2 References and drawings | Named topology references; TechDraw sheets, views, sections, dimensions; `render` and `export` | A dimensioned drawing regenerates unchanged from source |
 | T3 Assembly | Runtime mate solver, App::Link instances with placements, BOM | A multi-part assembly placed by mates, tested in Rust |
 | T4 Solid ops and derived vocabulary | Part/OCCT operations; word definitions; a library of shop words; the board core extracted for CA and UBO (rule 16); the register's first run; the lathe's first real parts | Derived words reused across two projects; the register's proposals ruled; liveness ledger within gate on the spindle |
-| T5 A second substrate | The `cad-inspect` STEP reader as the kernel-neutral realised-tier oracle (Snapshot and intent); a second emitter (Fusion 360 through an add-in transport, or Onshape through REST), the same `.cad` files, the same ledgers; the kernel profile for Euler deltas; conformance against two substrates | The plate, the housing and the headstock built on the second substrate from unchanged source; every word unchanged (Law 13 proven, not asserted) |
-| T6 Other workbenches | Out of scope; a workbench is admitted only with its own board, and none is planned | Per-workbench V&S addendum before build |
+| T5 A second substrate | Fusion 360 (Parasolid) through an add-in transport; the `cad-inspect` STEP reader as the kernel-neutral reader of what was built; the kernel profile (Appendix A2); one facts file per kernel | 102 designs built on Fusion from unchanged source, every word unchanged, the same fact statuses as on OCCT (Law 13 tested). Exit tollgate run 2026-11-02 (receipt cad-core-037); ruling pending |
+| T6 The generic lathe, complete | `examples/lathe.cad` with no `tbd`, every mate solved, drawings and a nested bill for the whole machine; the gaps a first part meets closed | Closed; kept as the regression corpus |
+| T7 The toolroom lathe | The owner's machine from its own brief; the lexicon grown by ruling only | Closed 2026-10-30 (receipt cad-core-031) |
+| T8 After the lathe | T8.0 nine unused words removed (88 → 79) and T8.1 their remnants: closed. Candidates: T8.2 kernel-direct OCCT probe; T8.3 a design draughted through moves alone; the design-intent level on the proa's folding beam | T8's intent is the owner's to state; proposed in "Design intent" |
+| Other workbenches | Out of scope; a workbench is admitted only with its own board, and none is planned | Per-workbench V&S addendum before build |
 
 **T1 entry gate (added 2026-10-19):** the formal board specification exists in Rust before any parser work: element kinds, DoF table, the Euler delta per reaction (ruled 2026-10-19, was "Euler operator subset in use"), the three ledgers, and the reference result type; tested red-then-green on the plate, including the Euler balance above.
 
@@ -503,7 +628,7 @@ The MCP server is fuzzed at the protocol level (malformed and adversarial JSON-R
 
 ## Open decisions
 
-Q1, Q2, Q8 and Q12 are ruled; Q9 is settled by construction at the T1 entry gate; the rest can be ruled as their tranche approaches.
+Q1, Q2, Q8 and Q12 are ruled; Q9 is settled by construction at the T1 entry gate; Q13–Q15 were opened at v0.2 by "Design intent"; the rest can be ruled as their tranche approaches.
 
 | # | Decision | Options | Recommendation | Ruling |
 | --- | --- | --- | --- | --- |
@@ -519,6 +644,9 @@ Q1, Q2, Q8 and Q12 are ruled; Q9 is settled by construction at the T1 entry gate
 | Q10 | Realised-state tier | Rebuild on every check; cache build facts against the source hash; speculative scratch builds | Cache facts per source hash, invalidated downstream of an edit; scratch builds in the REPL for speculative legality | |
 | Q11 | Fit with SemOS and Sage | CAD state as a SemOS data domain with the lexicon as verbs; separate system | Prototype the intent tier in SemOS once Q1 and Q9 settle; test whether SemOS can hold the realised tier | |
 | Q12 | Board engine as a shared core | New core crate built against CAD, later adopted by CA and UBO; extend the constellation DAG in place; CAD-only graph | New core crate, CAD first, CA and UBO as paper walk-throughs during design | Ruled 2026-10-19: current DAG will not do it; capability is shared |
+| Q13 | The brief's words (level 1) | Candidates in the worked example: a requirement word with three forms (`at-most`, `at-least`, `target`), a word for one part moving on another, named states, a part's material and process, guidance, a load case | Names in the designer's words, saying what and never how; each word lands only with a design that uses it | |
+| Q14 | The first draughting pack (level 2) | Machined and fabricated metal (what `shop.cad` already begins); laminated composite (the proa's beam: vacuum-bagged GRP with carbon) | Whichever the first T8 design needs; a second process on the same brief is the test that the brief did not change | |
+| Q15 | Requirements that need loads | Record them and report "not yet testable"; add an analysis step as a further referee beside the kernel | Record only; an analysis referee is its own tranche with its own V&S section | |
 
 
 ## How this is built: the spec drives the implementation
@@ -536,7 +664,7 @@ What this buys: velocity that does not cost quality (cad-engine: four working da
 
 ## The viewer link
 
-FreeCAD's GUI stays the engineer's viewer and the human's pointing surface; it is never the source of truth (Law 1). The link between Sage and FreeCAD has the shape of an editor-agent protocol (as Zed's ACP): **context up** — the designer selects a face or edge in FreeCAD, the link resolves it to a board reference (`block top-of`) and sends that to Sage; **changes down** — Sage edits `.cad` source, rebuilds, and the viewer reloads the document and highlights what changed; **GUI edits** are never silently absorbed: they are captured from FreeCAD's command journal and offered back as a source diff for the designer to accept, or disallowed. Mechanically it is a minimal FreeCAD addon in the GUI process (load, reload, highlight, report selection, stream the journal; no logic) on a local socket to the engine, and it is the same process as the GUI executor mode that renders page SVG/PDF (Appendix A), so the two converge into one live backend (Q7). The Sage web UI does not embed FreeCAD: the build exports glTF and the browser renders it for review. Three surfaces, one board: Zed for source, FreeCAD for deep work and selection, the Sage UI for review. Dispatch: T3 with the persistent worker (ruled 2026-10-20).
+Superseded 2026-10-31 by "Direction: a kernel-direct substrate" (Substrate findings). The requirement is unchanged: the designer must see what was built and be able to point at it. The answer changed: the feedback is a rendered snapshot (the kernel's meshes carrying part names, in a browser viewer that looks and selects but does not edit), so no CAD application's GUI is needed in the loop. Three things carry over from the v0.1 text: a selection goes up to Sage as a board reference; a change comes down as a source edit and a re-render; a hand edit made in any CAD application is never absorbed silently and is read as a proposed move (Snapshot and intent). The FreeCAD GUI addon and journal capture described at v0.1 are not pursued.
 
 ## The register
 
@@ -557,6 +685,12 @@ Two rules make the loop safe. Nothing is applied automatically: the pass emits p
 FreeCAD's GUI does its work by emitting Python sentences (`doCommand`), with a minority of commands calling `addObject` directly (Appendix A). The journal is therefore a near-complete record of UI action → object → property, and it serves two purposes. **Test oracle:** record the journal (FreeCAD's macro recorder) while a human performs an operation in the GUI, normalise names and numbers, and diff it against what the lowering emits for the same word; every new word gets this check. **Reverse mapping:** a reader for the journal subset the lowering emits turns GUI actions into words, which is how the viewer link offers GUI edits back as source diffs. A word's lowering is a table-driven expansion into journal sentences (the macro reading of `cad-lower`). Ruled 2026-10-20.
 
 ## Status and evidence
+
+**Status at v0.2 (2026-11-17).** The lexicon is 79 words (Appendix F), all at the instruction level. T6 and T7 are closed: the generic lathe and the toolroom lathe are drawn whole from source on FreeCAD 1.1.4. T5: 102 designs are built on Fusion 2706.1.17 (Parasolid) from unchanged source, 14,660 facts with the same statuses as on OCCT, the kernel profile verified (Appendix A2); the exit tollgate ran on 2026-11-02 and its receipt (cad-core-037) awaits ruling. T8.0 and T8.1 are closed.
+
+**Not yet evidenced.** (1) The design-intent level: no brief word exists, requirements are not words, and in both lathes the intent is carried by comments and names. (2) Drawings laid out without hand-given positions. (3) The loop of "Direction": a design draughted through validated moves alone, with no editor (T8.3). (4) OCCT in-process (T8.2). (5) Any requirement that needs loads.
+
+The entries below are the record at each earlier exit and are not restated.
 
 **T3 closed 2026-10-22** (receipts cad-asm-000 … cad-asm-007; EOP-DISPATCH-CAD-T3): parts as units and cross-document links; mates on interfaces with the ISO 286 fit, the assembly DoF ledger and the runtime solver (Law 7; 100 of 100 mates solved at volume, mobility 0); sub-assemblies, the nested BOM, balloons and a spreadsheet table on an ISO sheet; `:or` choice points with rehearsal by fork under a kernel budget; the legal-move generator reaching all 50 words, tier-2 properties over 15 M ledgers, protocol fuzz; the typed table carried three more layers with no method family returning, and the board-core boundary is proposed (T4). 608 tests. The T3 exit found the board over-conservative in three places (T4.0), which is Law 14's liveness measure doing its job.
 
