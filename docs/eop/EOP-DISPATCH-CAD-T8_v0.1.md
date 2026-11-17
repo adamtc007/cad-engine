@@ -11,7 +11,7 @@ Opened 2026-10-30 on the T7 exit (cad-core-031, `667d43b`; rulings `252d918`). T
 | **T8.4 — the proa's fold joint, drawn** (owner, 2026-11-17: "do that"; T8's intent, below) | `EOP-VS-PROA-001` 4.1–4.2: two interleaved knuckles, a hinge pin and a lock pin, stainless, as a sub-assembly in `examples/proa/`; two states (both pins in: no freedom; lock pin out: one turn of 180°, the halves closing flat, swept clear); from one source on FreeCAD and on Fusion; derived words only, each returned for ruling; sizes provisional and the sandbox's (pins Ø25, 110 apart; five leaves of 20; beam half 160 × 200 at the joint), each written once as a `let` | **closed 2026-11-17 (cad-core-038, cad-core-038-R1, `4a722c3`)** — drawn in derived words, two states, one source on FreeCAD and Fusion, every status equal |
 | **T8.5 — the proa's beam socket, drawn** (owner, 2026-11-17: "beam socket") | `EOP-VS-PROA-001` 4.2: a round tapered seat, its polyurethane liner, the beam end's plug and a clamp, as a sub-assembly in `examples/proa/`; two states (seated: the plug does not lift; lifted: it turns about the vertical axis through at least 90°, swept clear); the fold joint's hinge pin made withdrawable (owner, the same day: "held so it can be withdrawn"); one source on both kernels, recorded in the proa corpus; derived words only; sizes provisional and the sandbox's | **closed 2026-11-17 (cad-core-039, `f0c252e`)** — seated and lifted, the hinge pin withdrawable, 13 proa designs on both kernels, every status equal |
 | Arithmetic on named values (owner, 2026-11-17: "ok"; cad-core-038 deviation 11) | a `let` cannot follow from another, so a ruling on one size moves several hand-written lines; a named value written as a sum, difference, product or ratio of others, units checked (a length added to an angle is refused), evaluated at check; no loops, no conditionals | candidate |
-| **T8.6 — `between` on two solids is refused** (cad-core-039 OQ2; owner, 2026-11-17: "yes") | accepted at check, built, and the interface silently missing from the part; a remnant of T8.1; refused at check with a diagnostic, fixture first; the gloss corrected | **open 2026-11-17** — cad-core-040 |
+| **T8.6 — `between` on two solids is refused** (cad-core-039 OQ2; owner, 2026-11-17: "yes") | accepted at check, built, and the interface silently missing from the part; a remnant of T8.1; refused at check with a diagnostic, fixture first; the gloss corrected | **closed 2026-11-17 (cad-core-040, `ca24205`)** — C0096 at check |
 | Two cones of one angle on one axis read Ambiguous (cad-core-039 OQ3) | a sleeve's inside and outside cones cannot be told apart by `face-of`; the same family as the seam row below | carried |
 | A tightened thread said as `pressed` (cad-core-039 OQ1) | the freedom is right and the word reads wrongly; a word that says tightened, derived if it can be | carried |
 | Ledger term: two wires of one face sharing a vertex (cad-core-037 OQ1) | a hole tangent to a seam leaves a valid OCCT solid the Euler ledger calls unbalanced (gen-23, gen-45); the term measured, catalogued in Appendix B with its condition, fixture first | carried |
@@ -102,3 +102,23 @@ Accepted. The beam socket is drawn in derived words with no base word: seated, t
 6. **OQ5 — the fixed reading stands for a bonded liner;** a word for a bond comes with the laminate pack (V&S Q14).
 7. **Evidence, not rulings.** (a) Thirty-seven definitions for two fittings: the seven-word limit, counting labels, breaks a draughtsman's action into shape-named pieces; taken to V&S Q14. (b) A size rounded to 39.8939 to stop a 0.25 mm³ overlap that only rounding made: the arithmetic row's case. (c) Three more statements only a test could check: taken to V&S Q13.
 8. **For the brief:** the socket is 15.94 kg and the fold joint 16.45 kg at the sandbox's provisional sizes, so four sockets and two joints are about 97 kg.
+
+## Rulings on cad-core-040 (2026-11-17) — T8.6 closed
+
+Accepted. `between` of two solids is refused at check (C0096, at the word's span, saying what to write instead); its signature and gloss say only the two-face-set form; 79 words before and after; no facts file changed; check-item green.
+
+1. **One commit — accepted:** red observed, the fixture landed with the refusal.
+2. **The refusal tests for the word by name — accepted:** it is the refusal of a removed form, and replaces two generic mismatches with one that says what to do.
+3. **A solid with a face set still gets the generic mismatch — left:** a type mismatch is the right diagnosis there.
+4. **The session's saved note is ruled into this dispatch** (below), less the entry this item made false. A note a later session relies on is kept in the repository, in a receipt or here, not in a session's own store.
+
+## Notes for sessions writing derived words
+
+Found by use (cad-core-038, cad-core-039). Check each still holds before relying on it; the first three are carried rows above and go when their row closes.
+
+- The seven-word limit (W0003) counts `:as` labels and sketch names. Factor a turned profile into outline, then profile, then feature.
+- A circle named inside a word's sketch cannot be referred to in that word. Pattern the pocket instead (`… through pocket polar :count n :about z`).
+- Two cones of one angle on one axis read Ambiguous by `face-of`. Pick them by size or by place (`faces-of largest`; `… from :nth k off`).
+- A part's name in an assembly must differ from a solid's `:as` name in that part's own file.
+- A pressed instance cannot also be placed by hand; draw such a part where it stands.
+- Keep scratch tests out of `crates/*/tests` while the gate runs.
