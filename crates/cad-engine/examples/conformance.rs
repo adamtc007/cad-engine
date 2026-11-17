@@ -17,7 +17,8 @@
 //!
 //!     conformance --record          write each corpus's facts file
 //!     conformance [--baseline V]    compare with each corpus's V facts (default 1.1.4)
-//!     ... --corpus t6|toolroom      the one corpus
+//!     ... --corpus t6|toolroom|proa the one corpus; with `--record` that corpus alone is
+//!                                   recorded and the others' rows stay as they were
 //!     conformance --repeat N        build each example N times: byte-stable?
 //!                                   and was the machine quiet (load average)?
 //!     ... --gui                     and draw SVG and PDF with the GUI renderer
@@ -56,7 +57,9 @@
 use cad_board::api::ledger::KernelProfile;
 use cad_engine::api::{
     build::{Persistent, build_file_with},
-    conformance::{conformance_facts_on, differences, fusion_record, read_facts},
+    conformance::{
+        conformance_facts_on, differences, fusion_corpus_replaced, fusion_record, read_facts,
+    },
     outcome::Status,
 };
 use cad_fusion::api::{FusionKernel, Worker, port_file};
@@ -192,6 +195,16 @@ fn main() {
     let baseline = value("--baseline").unwrap_or_else(|| "1.1.4".to_owned());
     let work = root().join("target/conformance");
     let which = value("--corpus");
+    if let Some(w) = &which
+        && !CORPORA.iter().any(|(c, _)| c == w)
+    {
+        let names: Vec<&str> = CORPORA.iter().map(|(c, _)| *c).collect();
+        eprintln!(
+            "conformance: --corpus names one of {}, not {w}",
+            names.join(", ")
+        );
+        std::process::exit(2);
+    }
     let fusion = match value("--substrate").as_deref() {
         None => None,
         Some("fusion") => Some(fusion_version().unwrap_or_else(|why| {
@@ -511,7 +524,7 @@ fn main() {
             &together,
             &together_table,
             flag("--record"),
-            which.is_none(),
+            which.as_deref(),
         );
     }
     std::process::exit(i32::from(failed));
@@ -525,20 +538,28 @@ fn fusion_record_or_compare(
     lines: &[String],
     table: &[(String, usize, usize, usize)],
     record: bool,
-    whole: bool,
+    only_corpus: Option<&str>,
 ) -> bool {
     let facts_dir = root().join("conformance");
     let path = facts_dir.join(format!("fusion-{version}.facts"));
     if record {
-        assert!(whole, "--record records both corpora: no --corpus");
         std::fs::create_dir_all(&facts_dir).expect("conformance/");
-        let mut all: BTreeMap<(String, String), String> = BTreeMap::new();
+        let mut fresh: BTreeMap<(String, String), String> = BTreeMap::new();
         for l in lines {
             let mut p = l.splitn(3, '\t');
             if let (Some(e), Some(k), Some(v)) = (p.next(), p.next(), p.next()) {
-                all.insert((e.to_owned(), k.to_owned()), v.to_owned());
+                fresh.insert((e.to_owned(), k.to_owned()), v.to_owned());
             }
         }
+        // one corpus alone: its rows are replaced, the others' kept as recorded
+        let all = match only_corpus {
+            None => fresh,
+            Some(c) => fusion_corpus_replaced(
+                &read_facts(&std::fs::read_to_string(&path).unwrap_or_default()),
+                (c != "t6").then(|| other_dir(c)),
+                &fresh,
+            ),
+        };
         let mut text = format!(
             "# conformance facts: every examples/*.cad and examples/toolroom-lathe/*.cad built on Fusion {version}\n# example\tkey\tvalue (scripts/conformance.sh --substrate fusion --record); `seconds` is informational, never compared\n"
         );

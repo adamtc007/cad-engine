@@ -1018,6 +1018,29 @@ pub fn fusion_record(dir: &Path, version: &str, record: bool) -> Result<PathBuf,
     }
 }
 
+/// Fusion's one facts file after a corpus alone is recorded: the rows of the
+/// corpus `dir` (`None` for the T6 corpus, whose designs carry no directory;
+/// `Some("proa")` for the designs named `proa/<name>`) are the `new` ones, and
+/// every other corpus's rows stay as `existing` has them.
+pub fn fusion_corpus_replaced(
+    existing: &BTreeMap<(String, String), String>,
+    dir: Option<&str>,
+    new: &BTreeMap<(String, String), String>,
+) -> BTreeMap<(String, String), String> {
+    let in_corpus = |design: &str| match dir {
+        None => !design.contains('/'),
+        Some(d) => design
+            .strip_prefix(d)
+            .is_some_and(|rest| rest.starts_with('/')),
+    };
+    existing
+        .iter()
+        .filter(|((e, _), _)| !in_corpus(e))
+        .chain(new)
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect()
+}
+
 /// A facts file (`conformance/<version>.facts`): `example`, `key`, `value`,
 /// tab-separated, one a line; a line from `#` is a comment.
 pub fn read_facts(text: &str) -> BTreeMap<(String, String), String> {
@@ -1189,5 +1212,55 @@ mod fusion_record_tests {
             fusion_record(&d, "2707.0.1", true).unwrap(),
             d.join("fusion-2707.0.1.facts")
         );
+    }
+}
+
+#[cfg(test)]
+mod fusion_corpus_tests {
+    use super::fusion_corpus_replaced;
+    use std::collections::BTreeMap;
+
+    fn facts(rows: &[(&str, &str, &str)]) -> BTreeMap<(String, String), String> {
+        rows.iter()
+            .map(|(e, k, v)| ((e.to_string(), k.to_string()), v.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn a_corpus_recorded_alone_replaces_its_rows_and_leaves_the_others() {
+        let existing = facts(&[
+            ("bed", "status", "built"),
+            ("toolroom-lathe/bed", "status", "built"),
+            ("proa/old-pin", "status", "built"),
+        ]);
+        let new = facts(&[
+            ("proa/hinge-pin", "status", "built"),
+            ("proa/fold-joint", "status", "built"),
+        ]);
+        let got = fusion_corpus_replaced(&existing, Some("proa"), &new);
+        let names: Vec<&str> = got.keys().map(|(e, _)| e.as_str()).collect();
+        assert_eq!(
+            names,
+            [
+                "bed",
+                "proa/fold-joint",
+                "proa/hinge-pin",
+                "toolroom-lathe/bed"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_t6_corpus_is_the_rows_with_no_directory() {
+        let existing = facts(&[
+            ("bed", "status", "old"),
+            ("gone", "status", "built"),
+            ("proa/pin", "status", "built"),
+        ]);
+        let new = facts(&[("bed", "status", "new")]);
+        let got = fusion_corpus_replaced(&existing, None, &new);
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[&("bed".to_owned(), "status".to_owned())], "new");
+        assert!(got.contains_key(&("proa/pin".to_owned(), "status".to_owned())));
     }
 }
