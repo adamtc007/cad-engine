@@ -19,7 +19,7 @@ cad-core-038 · branch `main` · HEAD at receipt: see the receipt's own commit (
 ## Done
 - The fold joint is drawn in `examples/proa/`: two stainless knuckles (3 + 2 leaves of 20), a pressed hinge pin, a lock pin, two tbd beam halves. Sailing and folding are variants of one source, and the board reads them as wanted. Sailing: `ama-knuckle-1 about z, locked at 0 deg` (0 freedoms between the halves). Folding: one freedom, `about z`, travel 0→180°, nothing interfering at 0, 30, 60, 90, 120, 150 and 180°.
 - Steps 1–3 landed, each check-step green. **Step 4 (Fusion) not run**: Fusion is not running on this Mac (no add-in port file, no process). **Step 5 stopped** because it needs more than adding a path (Open question 1).
-- Nine derived words, no base word, no pack change. Every size is written once as a `let` in `fold-sizes.cad`.
+- Eleven derived definitions in four families (flat-plate, pin-boss, pin-bores, headed-pin), no base word, no pack change. Every size is written once as a `let` in `fold-sizes.cad`.
 
 ## Files
 - `examples/proa/fold-sizes.cad` — every figure, a `let` (new)
