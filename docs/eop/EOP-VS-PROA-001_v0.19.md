@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.18 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.19 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -57,7 +57,7 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 - The ama-side pod carries the beams. The beams' hull-side sockets are on the pod, which moves them towards the ama and shortens the span that folds.
 - When folded, the ama tucks under the pod. The ama stays afloat throughout.
 - Each beam end seats in a tapered socket lined with polyurethane and is pulled down and clamped into it; the lining gives a little compliance. Seating is down and into the socket.
-- The hull-side beam ends are higher than the ama-side ends, but not by much.
+- The two sockets of a beam stand at the same height, so the beam is straight (ruled 2026-11-17; this replaces "the hull-side ends are higher, but not by much", which with vertical pins made one half step 200). The height itself is open, with the pod's depth at the seats.
 - Two jobs, kept apart. Sailing: the two beams carry the ama, seated in their sockets. Folded: the ama clamps directly to the ama-side pod and the beams carry nothing. The reason: reducing the beam on the water and staying stable on a mooring when folded were costing a lot when one structure had to do both.
 - Each beam has one joint: simpler.
 - The two beams are about 3.7 m apart along the hull.
@@ -158,10 +158,10 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 15. Which of the three ways the beams move (4.1); what locks the joint when sailing; how the ama clamps to the pod.
 16. The lee pod's overhang and volume, set by the righting moment it must give; it lengthens the fold by its overhang. The working assumption (not yet a ruling): lee pod 0.8 m, hull body 0.9 m, ama-side pod 0.6 m, ama 0.55 m with 0.3 m under the pod; folding span 2.95 m.
 
-17. As first assembled (cad-engine T8.7), at the working-assumption figures and the drawn fittings: the sailing width comes to 4974, 26 short of 5000; folded it is 2550 with the ama's deck on both pads and 300 under the pod; the elbows are 226 apart; nothing clashes through the fold. What moves to recover the 26: the halves' length, the overlap, a pod, or the limit.
-18. The sockets stand at 750 and 550 and the pins are vertical, so one half of each beam must step 200. Either the brief says where the step is, or the two sockets stand at one height.
-19. The ama-side pod is only 50 deep where the seats stand (underside 600, seat foot 650).
-20. The hinge pin stands off the beam's line, so the elbow goes over centre: the ama moves out about 6 mm before it comes in. Whether that is wanted.
+17. As first assembled (cad-engine T8.7), at the working-assumption figures and the drawn fittings: the sailing width comes to 4974, 26 short of 5000; folded it is 2550 with the ama's deck on both pads and 300 under the pod; the elbows are 226 apart; nothing clashes through the fold. Ruled 2026-11-17: each beam half is 13 longer.
+18. The sockets stand at 750 and 550 and the pins are vertical, so one half of each beam must step 200. Ruled 2026-11-17: one height (4.1).
+19. The ama-side pod is only 50 deep where the seats stand (underside 600, seat foot 650). To be thought through (owner, 2026-11-17); it sets the sockets' common height.
+20. The hinge pin stands off the beam's line, so the elbow goes over centre: the ama moves out about 6 mm before it comes in. Ruled 2026-11-17: kept; the beam has to be pushed past centre to fold.
 
 ## Revision record
 
@@ -185,3 +185,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.16 | 2026-11-17 | The beam socket drawn on two kernels (cad-engine T8.5): 15.94 kg; the fold hardware's weight at provisional sizes noted against displacement |
 | v0.17 | 2026-11-17 | The stays are wire; the ama clamp is saddle pads and over-centre latches (owner); the stays' attachment assumed |
 | v0.18 | 2026-11-17 | The platform assembled in three states on two kernels (cad-engine T8.7); four open questions from it |
+| v0.19 | 2026-11-17 | Each beam half 13 longer; both sockets at one height, the beam straight; the over-centre elbow kept (owner); the pod's depth at the seats left open |
