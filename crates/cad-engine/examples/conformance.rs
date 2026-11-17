@@ -13,7 +13,7 @@
 //! Three corpora, each its own group (cad-core-024): the T6 lathe's
 //! `examples/*.cad` in `conformance/<version>.facts`, the toolroom
 //! lathe's `examples/toolroom-lathe/*.cad` in
-//! `conformance/<version>.toolroom.facts`, and the proa's fold joint,
+//! `conformance/<version>.toolroom.facts`, and the proa's fold joint and beam socket,
 //! `examples/proa/*.cad`, in `conformance/<version>.proa.facts`.
 //!
 //!     conformance --record          write each corpus's facts file

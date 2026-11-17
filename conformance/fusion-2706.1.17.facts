@@ -1967,20 +1967,52 @@ plate	kernel_budget	1/200 shared 0 repeated 0
 plate	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 plate	seconds	0.3
 plate	status	built
+proa/draw-bolt	body.bbox	24.0000,24.0000,131.0000
+proa/draw-bolt	body.mass	0.230819 kg at -0.0000,0.0000,-27.2300
+proa/draw-bolt	body.solids	1
+proa/draw-bolt	body.valid	true
+proa/draw-bolt	body.volume	28852.3869
+proa/draw-bolt	feature.head.boss	settled (4,4,5,8,1,0) solids 1
+proa/draw-bolt	feature.shank.boss	predicted (2,2,3,4,1,0) solids 1
+proa/draw-bolt	inspect.agrees	yes
+proa/draw-bolt	inspect.bbox	24.0000,24.0000,131.0000
+proa/draw-bolt	inspect.counts	(4,6,5,6,1,0) solids 1
+proa/draw-bolt	inspect.faces	cylinder 2, plane 3
+proa/draw-bolt	inspect.seams	2
+proa/draw-bolt	inspect.step.head.boss.agrees	yes
+proa/draw-bolt	inspect.step.head.boss.counts	(4,6,5,6,1,0) solids 1
+proa/draw-bolt	inspect.step.head.boss.faces	cylinder 2, plane 3
+proa/draw-bolt	inspect.step.head.boss.seams	2
+proa/draw-bolt	inspect.step.head.boss.volume	28852.3869
+proa/draw-bolt	inspect.step.shank.boss.agrees	yes
+proa/draw-bolt	inspect.step.shank.boss.counts	(2,3,3,3,1,0) solids 1
+proa/draw-bolt	inspect.step.shank.boss.faces	cylinder 1, plane 2
+proa/draw-bolt	inspect.step.shank.boss.seams	1
+proa/draw-bolt	inspect.step.shank.boss.volume	24328.4935
+proa/draw-bolt	inspect.volume	28852.3869
+proa/draw-bolt	interface.axis	resolved to Face4
+proa/draw-bolt	interface.head-under	resolved to Face1
+proa/draw-bolt	interface.thread	resolved to Face4
+proa/draw-bolt	interface.thread.thread	M16x2
+proa/draw-bolt	kernel_budget	1/200 shared 0 repeated 1
+proa/draw-bolt	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+proa/draw-bolt	needs-rehearsal.head.boss	NeedsRehearsal(BooleanWithBase)
+proa/draw-bolt	seconds	0.7
+proa/draw-bolt	status	built
 proa/fittings	kernel_budget	0/200 shared 0 repeated 0
 proa/fittings	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 proa/fittings	seconds	0.0
 proa/fittings	status	built
-proa/fold-joint	assembly	6 instances, volume 2056280.9634, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-pressed", 7), ("hinge-pin-head", 7), ("ama-on-hinge-pin", 7), ("pins-in", 6), ("lock-pin-in", 2), ("lock-pin-head", 1), ("lock-pin-through", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/fold-joint	assembly	6 instances, volume 2063155.8510, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 28, mobility: 2, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-in", 9), ("hinge-pin-head", 8), ("ama-on-hinge-pin", 8), ("pins-in", 7), ("lock-pin-in", 3), ("lock-pin-head", 2), ("lock-pin-through", 2)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/fold-joint	body.bbox	3584.0000,205.0000,200.0000
 proa/fold-joint	body.solids	6
 proa/fold-joint	body.valid	true
-proa/fold-joint	body.volume	2056280.9634
+proa/fold-joint	body.volume	2063155.8510
 proa/fold-joint	instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
 proa/fold-joint	instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
 proa/fold-joint	instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
-proa/fold-joint	instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
-proa/fold-joint	instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+proa/fold-joint	instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 35.0], [20.0, 120.0, 158.0])) volume Some(66015.3693)
+proa/fold-joint	instance.hinge-pin-1.mass	0.528123 kg at 0.0000,99.9999,102.2390
 proa/fold-joint	instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
 proa/fold-joint	instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
 proa/fold-joint	instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
@@ -2013,8 +2045,9 @@ proa/fold-joint	interference.hull-knuckle-1.lock-pin-1	0.0000 interferes false
 proa/fold-joint	interference.hull-knuckle-1.lock-pin-1.distance	0.0000 touching true
 proa/fold-joint	kernel_budget	5/200 shared 0 repeated 4
 proa/fold-joint	kernel_budget.design	12
-proa/fold-joint	liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
-proa/fold-joint	mass	16.450248 kg at -0.8535,11.4109,100.5280
+proa/fold-joint	liveness	resolved 56 ambiguous 0 lost 0 pending 12 needs-rehearsal 15
+proa/fold-joint	mass	16.505247 kg at -0.8506,11.7060,100.3348
+proa/fold-joint	needs-rehearsal.hinge-pin.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
@@ -2029,25 +2062,30 @@ proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-1.plate	NeedsRehearsal(Boolean
 proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
-proa/fold-joint	seconds	6.9
+proa/fold-joint	seconds	8.1
 proa/fold-joint	status	partial
-proa/fold-joint	variant.folding.assembly	5 instances, volume 1997140.4817, dof AssemblyDofFacts { instances: 5, grounded: 1, removed: 23, mobility: 1, pending: 6, after: [("hull-half-on-end", 21), ("hull-half-under", 19), ("hull-half-sided", 18), ("hinge", 14), ("leaf-on-leaf", 13), ("ama-half-on-end", 10), ("ama-half-under", 8), ("ama-half-sided", 7), ("hinge-pin-pressed", 1), ("hinge-pin-head", 1), ("ama-on-hinge-pin", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/fold-joint	variant.folding.assembly	5 instances, volume 2004015.3693, dof AssemblyDofFacts { instances: 5, grounded: 1, removed: 22, mobility: 2, pending: 6, after: [("hull-half-on-end", 21), ("hull-half-under", 19), ("hull-half-sided", 18), ("hinge", 14), ("leaf-on-leaf", 13), ("ama-half-on-end", 10), ("ama-half-under", 8), ("ama-half-sided", 7), ("hinge-pin-in", 3), ("hinge-pin-head", 2), ("ama-on-hinge-pin", 2)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/fold-joint	variant.folding.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin
 proa/fold-joint	variant.folding.body.bbox	3584.0000,205.0000,200.0000
 proa/fold-joint	variant.folding.body.solids	5
 proa/fold-joint	variant.folding.body.valid	true
-proa/fold-joint	variant.folding.body.volume	1997140.4817
+proa/fold-joint	variant.folding.body.volume	2004015.3693
 proa/fold-joint	variant.folding.inspect.hinge-pin.agrees	yes
-proa/fold-joint	variant.folding.inspect.hinge-pin.bbox	108.0000,40.0000,40.0000
-proa/fold-joint	variant.folding.inspect.hinge-pin.counts	(4,6,5,6,1,0) solids 1
-proa/fold-joint	variant.folding.inspect.hinge-pin.faces	cylinder 2, plane 3
-proa/fold-joint	variant.folding.inspect.hinge-pin.seams	2
+proa/fold-joint	variant.folding.inspect.hinge-pin.bbox	unmeasured: a curve not boxed exactly
+proa/fold-joint	variant.folding.inspect.hinge-pin.counts	(8,11,6,9,1,1) solids 1
+proa/fold-joint	variant.folding.inspect.hinge-pin.faces	cylinder 3, plane 3
+proa/fold-joint	variant.folding.inspect.hinge-pin.seams	3
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.agrees	yes
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.counts	(8,11,6,9,1,1) solids 1
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.faces	cylinder 3, plane 3
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.seams	3
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.volume	unmeasured: #94: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.agrees	yes
 proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
 proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.faces	cylinder 2, plane 3
 proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.seams	2
-proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.volume	59140.4817
-proa/fold-joint	variant.folding.inspect.hinge-pin.volume	59140.4817
+proa/fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.volume	66503.5895
+proa/fold-joint	variant.folding.inspect.hinge-pin.volume	unmeasured: #94: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 proa/fold-joint	variant.folding.inspect.knuckle-ama.agrees	yes
 proa/fold-joint	variant.folding.inspect.knuckle-ama.bbox	77.0000,205.0000,200.0000
 proa/fold-joint	variant.folding.inspect.knuckle-ama.counts	(40,62,24,32,1,4) solids 1
@@ -2154,8 +2192,8 @@ proa/fold-joint	variant.folding.inspect.lock-pin.volume	59140.4817
 proa/fold-joint	variant.folding.instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
 proa/fold-joint	variant.folding.instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
 proa/fold-joint	variant.folding.instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
-proa/fold-joint	variant.folding.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
-proa/fold-joint	variant.folding.instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+proa/fold-joint	variant.folding.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 35.0], [20.0, 120.0, 158.0])) volume Some(66015.3693)
+proa/fold-joint	variant.folding.instance.hinge-pin-1.mass	0.528123 kg at 0.0000,99.9999,102.2390
 proa/fold-joint	variant.folding.instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
 proa/fold-joint	variant.folding.instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
 proa/fold-joint	variant.folding.instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
@@ -2178,8 +2216,9 @@ proa/fold-joint	variant.folding.interference.hull-knuckle-1.hinge-pin-1.distance
 proa/fold-joint	variant.folding.interference.hull-knuckle-1.hull-half-1	0.0000 interferes false
 proa/fold-joint	variant.folding.interference.hull-knuckle-1.hull-half-1.distance	0.0000 touching true
 proa/fold-joint	variant.folding.kernel_budget	7/200 shared 0 repeated 8
-proa/fold-joint	variant.folding.liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
-proa/fold-joint	variant.folding.mass	15.977124 kg at -0.8788,12.0449,100.2718
+proa/fold-joint	variant.folding.liveness	resolved 56 ambiguous 0 lost 0 pending 12 needs-rehearsal 15
+proa/fold-joint	variant.folding.mass	16.032123 kg at -0.8757,12.3466,100.0738
+proa/fold-joint	variant.folding.needs-rehearsal.hinge-pin.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	variant.folding.needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
@@ -2197,23 +2236,28 @@ proa/fold-joint	variant.folding.needs-rehearsal.knuckle-hull.lock-bored.bored	Ne
 proa/fold-joint	variant.folding.status	partial
 proa/fold-joint	variant.folding.travel.ama-knuckle-1.0	interferes []
 proa/fold-joint	variant.folding.travel.ama-knuckle-1.180	interferes []
-proa/fold-joint	variant.sailing.assembly	6 instances, volume 2056280.9634, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-pressed", 7), ("hinge-pin-head", 7), ("ama-on-hinge-pin", 7), ("pins-in", 6), ("lock-pin-in", 2), ("lock-pin-head", 1), ("lock-pin-through", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/fold-joint	variant.sailing.assembly	6 instances, volume 2063155.8510, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 28, mobility: 2, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-in", 9), ("hinge-pin-head", 8), ("ama-on-hinge-pin", 8), ("pins-in", 7), ("lock-pin-in", 3), ("lock-pin-head", 2), ("lock-pin-through", 2)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/fold-joint	variant.sailing.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin, 1 lock-pin
 proa/fold-joint	variant.sailing.body.bbox	3584.0000,205.0000,200.0000
 proa/fold-joint	variant.sailing.body.solids	6
 proa/fold-joint	variant.sailing.body.valid	true
-proa/fold-joint	variant.sailing.body.volume	2056280.9634
+proa/fold-joint	variant.sailing.body.volume	2063155.8510
 proa/fold-joint	variant.sailing.inspect.hinge-pin.agrees	yes
-proa/fold-joint	variant.sailing.inspect.hinge-pin.bbox	108.0000,40.0000,40.0000
-proa/fold-joint	variant.sailing.inspect.hinge-pin.counts	(4,6,5,6,1,0) solids 1
-proa/fold-joint	variant.sailing.inspect.hinge-pin.faces	cylinder 2, plane 3
-proa/fold-joint	variant.sailing.inspect.hinge-pin.seams	2
+proa/fold-joint	variant.sailing.inspect.hinge-pin.bbox	unmeasured: a curve not boxed exactly
+proa/fold-joint	variant.sailing.inspect.hinge-pin.counts	(8,11,6,9,1,1) solids 1
+proa/fold-joint	variant.sailing.inspect.hinge-pin.faces	cylinder 3, plane 3
+proa/fold-joint	variant.sailing.inspect.hinge-pin.seams	3
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.agrees	yes
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.counts	(8,11,6,9,1,1) solids 1
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.faces	cylinder 3, plane 3
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.seams	3
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.volume	unmeasured: #94: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.agrees	yes
 proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
 proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.faces	cylinder 2, plane 3
 proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.seams	2
-proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.volume	59140.4817
-proa/fold-joint	variant.sailing.inspect.hinge-pin.volume	59140.4817
+proa/fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.volume	66503.5895
+proa/fold-joint	variant.sailing.inspect.hinge-pin.volume	unmeasured: #94: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 proa/fold-joint	variant.sailing.inspect.knuckle-ama.agrees	yes
 proa/fold-joint	variant.sailing.inspect.knuckle-ama.bbox	77.0000,205.0000,200.0000
 proa/fold-joint	variant.sailing.inspect.knuckle-ama.counts	(40,62,24,32,1,4) solids 1
@@ -2320,8 +2364,8 @@ proa/fold-joint	variant.sailing.inspect.lock-pin.volume	59140.4817
 proa/fold-joint	variant.sailing.instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
 proa/fold-joint	variant.sailing.instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
 proa/fold-joint	variant.sailing.instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
-proa/fold-joint	variant.sailing.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
-proa/fold-joint	variant.sailing.instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+proa/fold-joint	variant.sailing.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 35.0], [20.0, 120.0, 158.0])) volume Some(66015.3693)
+proa/fold-joint	variant.sailing.instance.hinge-pin-1.mass	0.528123 kg at 0.0000,99.9999,102.2390
 proa/fold-joint	variant.sailing.instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
 proa/fold-joint	variant.sailing.instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
 proa/fold-joint	variant.sailing.instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
@@ -2353,8 +2397,9 @@ proa/fold-joint	variant.sailing.interference.hull-knuckle-1.hull-half-1.distance
 proa/fold-joint	variant.sailing.interference.hull-knuckle-1.lock-pin-1	0.0000 interferes false
 proa/fold-joint	variant.sailing.interference.hull-knuckle-1.lock-pin-1.distance	0.0000 touching true
 proa/fold-joint	variant.sailing.kernel_budget	5/200 shared 0 repeated 4
-proa/fold-joint	variant.sailing.liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
-proa/fold-joint	variant.sailing.mass	16.450248 kg at -0.8535,11.4109,100.5280
+proa/fold-joint	variant.sailing.liveness	resolved 56 ambiguous 0 lost 0 pending 12 needs-rehearsal 15
+proa/fold-joint	variant.sailing.mass	16.505247 kg at -0.8506,11.7060,100.3348
+proa/fold-joint	variant.sailing.needs-rehearsal.hinge-pin.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
@@ -2374,27 +2419,35 @@ proa/fold-sizes	kernel_budget	0/200 shared 0 repeated 0
 proa/fold-sizes	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 proa/fold-sizes	seconds	0.0
 proa/fold-sizes	status	built
-proa/hinge-pin	body.bbox	108.0000,40.0000,40.0000
-proa/hinge-pin	body.mass	0.473124 kg at 59.1793,-0.0000,0.0000
+proa/hinge-pin	body.bbox	123.0000,40.0000,40.0000
+proa/hinge-pin	body.mass	0.528123 kg at 67.2390,-0.0001,0.0000
 proa/hinge-pin	body.solids	1
 proa/hinge-pin	body.valid	true
-proa/hinge-pin	body.volume	59140.4817
+proa/hinge-pin	body.volume	66015.3693
+proa/hinge-pin	feature.clip-bored.bored	settled (6,6,6,12,1,1) solids 1
 proa/hinge-pin	feature.pin.turned	predicted (4,4,5,8,1,0) solids 1
 proa/hinge-pin	inspect.agrees	yes
-proa/hinge-pin	inspect.bbox	108.0000,40.0000,40.0000
-proa/hinge-pin	inspect.counts	(4,6,5,6,1,0) solids 1
-proa/hinge-pin	inspect.faces	cylinder 2, plane 3
-proa/hinge-pin	inspect.seams	2
+proa/hinge-pin	inspect.bbox	unmeasured: a curve not boxed exactly
+proa/hinge-pin	inspect.counts	(8,11,6,9,1,1) solids 1
+proa/hinge-pin	inspect.faces	cylinder 3, plane 3
+proa/hinge-pin	inspect.seams	3
+proa/hinge-pin	inspect.step.clip-bored.bored.agrees	yes
+proa/hinge-pin	inspect.step.clip-bored.bored.counts	(8,11,6,9,1,1) solids 1
+proa/hinge-pin	inspect.step.clip-bored.bored.faces	cylinder 3, plane 3
+proa/hinge-pin	inspect.step.clip-bored.bored.seams	3
+proa/hinge-pin	inspect.step.clip-bored.bored.volume	unmeasured: #94: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 proa/hinge-pin	inspect.step.pin.turned.agrees	yes
 proa/hinge-pin	inspect.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
 proa/hinge-pin	inspect.step.pin.turned.faces	cylinder 2, plane 3
 proa/hinge-pin	inspect.step.pin.turned.seams	2
-proa/hinge-pin	inspect.step.pin.turned.volume	59140.4817
-proa/hinge-pin	inspect.volume	59140.4817
-proa/hinge-pin	interface.head-under	resolved to Face3
-proa/hinge-pin	interface.shank	resolved to Face2
+proa/hinge-pin	inspect.step.pin.turned.volume	66503.5895
+proa/hinge-pin	inspect.volume	unmeasured: #94: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
+proa/hinge-pin	interface.clip-hole	resolved to Face1
+proa/hinge-pin	interface.head-under	resolved to Face4
+proa/hinge-pin	interface.shank	resolved to Face3
 proa/hinge-pin	kernel_budget	1/200 shared 0 repeated 1
-proa/hinge-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+proa/hinge-pin	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+proa/hinge-pin	needs-rehearsal.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
 proa/hinge-pin	seconds	0.4
 proa/hinge-pin	status	built
 proa/knuckle-ama	body.bbox	77.0000,205.0000,200.0000
@@ -2552,8 +2605,32 @@ proa/knuckle-hull	needs-rehearsal.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
-proa/knuckle-hull	seconds	1.0
+proa/knuckle-hull	seconds	1.1
 proa/knuckle-hull	status	built
+proa/liner	body.bbox	80.0000,120.0000,120.0000
+proa/liner	body.mass	0.180763 kg at 41.8829,-0.0000,0.0000
+proa/liner	body.solids	1
+proa/liner	body.valid	true
+proa/liner	body.volume	150635.8165
+proa/liner	feature.liner.turned	predicted (4,4,4,8,1,1) solids 1
+proa/liner	inspect.agrees	yes
+proa/liner	inspect.bbox	80.0000,120.0000,120.0000
+proa/liner	inspect.counts	(4,6,4,6,1,1) solids 1
+proa/liner	inspect.faces	cone 2, plane 2
+proa/liner	inspect.seams	2
+proa/liner	inspect.step.liner.turned.agrees	yes
+proa/liner	inspect.step.liner.turned.counts	(4,6,4,6,1,1) solids 1
+proa/liner	inspect.step.liner.turned.faces	cone 2, plane 2
+proa/liner	inspect.step.liner.turned.seams	2
+proa/liner	inspect.step.liner.turned.volume	150635.8165
+proa/liner	inspect.volume	150635.8165
+proa/liner	interface.bore-cone	resolved to Face1
+proa/liner	interface.foot	resolved to Face2
+proa/liner	interface.seat-cone	resolved to Face3
+proa/liner	kernel_budget	1/200 shared 0 repeated 1
+proa/liner	liveness	resolved 9 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+proa/liner	seconds	0.4
+proa/liner	status	built
 proa/lock-pin	body.bbox	108.0000,40.0000,40.0000
 proa/lock-pin	body.mass	0.473124 kg at 59.1793,-0.0000,0.0000
 proa/lock-pin	body.solids	1
@@ -2577,6 +2654,425 @@ proa/lock-pin	kernel_budget	1/200 shared 0 repeated 1
 proa/lock-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 proa/lock-pin	seconds	0.4
 proa/lock-pin	status	built
+proa/plug	body.bbox	105.0000,160.0000,160.0000
+proa/plug	body.mass	7.659865 kg at 63.8277,0.0000,-0.0000
+proa/plug	body.solids	1
+proa/plug	body.valid	true
+proa/plug	body.volume	957483.1596
+proa/plug	feature.beam-bolted.drilled	settled (17,17,13,34,1,5) solids 1
+proa/plug	feature.beam-bolted.pocket	settled (11,11,10,22,1,2) solids 1
+proa/plug	feature.bored.cut	settled (9,9,9,18,1,1) solids 1
+proa/plug	feature.plug.turned	predicted (5,5,6,10,1,0) solids 1
+proa/plug	inspect.agrees	yes
+proa/plug	inspect.bbox	105.0000,160.0000,160.0000
+proa/plug	inspect.counts	(17,26,13,25,1,5) solids 1
+proa/plug	inspect.faces	cone 1, cylinder 8, plane 4
+proa/plug	inspect.seams	9
+proa/plug	inspect.step.beam-bolted.drilled.agrees	yes
+proa/plug	inspect.step.beam-bolted.drilled.counts	(17,26,13,25,1,5) solids 1
+proa/plug	inspect.step.beam-bolted.drilled.faces	cone 1, cylinder 8, plane 4
+proa/plug	inspect.step.beam-bolted.drilled.seams	9
+proa/plug	inspect.step.beam-bolted.drilled.volume	957483.1596
+proa/plug	inspect.step.beam-bolted.pocket.agrees	yes
+proa/plug	inspect.step.beam-bolted.pocket.counts	(11,17,10,16,1,2) solids 1
+proa/plug	inspect.step.beam-bolted.pocket.faces	cone 1, cylinder 5, plane 4
+proa/plug	inspect.step.beam-bolted.pocket.seams	6
+proa/plug	inspect.step.beam-bolted.pocket.volume	961759.6526
+proa/plug	inspect.step.bored.cut.agrees	yes
+proa/plug	inspect.step.bored.cut.counts	(9,14,9,13,1,1) solids 1
+proa/plug	inspect.step.bored.cut.faces	cone 1, cylinder 4, plane 4
+proa/plug	inspect.step.bored.cut.seams	5
+proa/plug	inspect.step.bored.cut.volume	963185.1502
+proa/plug	inspect.step.plug.turned.agrees	yes
+proa/plug	inspect.step.plug.turned.counts	(5,8,6,7,1,0) solids 1
+proa/plug	inspect.step.plug.turned.faces	cone 1, cylinder 2, plane 3
+proa/plug	inspect.step.plug.turned.seams	3
+proa/plug	inspect.step.plug.turned.volume	990665.4466
+proa/plug	inspect.volume	957483.1596
+proa/plug	interface.axis	resolved to Face5
+proa/plug	interface.beam-bolts	resolved to Face1 Face2 Face3 Face4
+proa/plug	interface.cone	resolved to Face9
+proa/plug	interface.head-seat	resolved to Face6
+proa/plug	interface.head-top	resolved to Face13
+proa/plug	kernel_budget	2/200 shared 0 repeated 1
+proa/plug	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+proa/plug	needs-rehearsal.beam-bolted.drilled	NeedsRehearsal(Transform)
+proa/plug	needs-rehearsal.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+proa/plug	needs-rehearsal.bored.cut	NeedsRehearsal(BooleanWithBase)
+proa/plug	seconds	1.2
+proa/plug	status	built
+proa/seat	body.bbox	100.0000,200.0000,200.0000
+proa/seat	body.mass	7.864243 kg at 33.2483,0.0000,0.0000
+proa/seat	body.solids	1
+proa/seat	body.valid	true
+proa/seat	body.volume	983030.3983
+proa/seat	feature.pod-bolted.drilled	settled (20,20,14,40,1,7) solids 1
+proa/seat	feature.pod-bolted.pocket	settled (10,10,9,20,1,2) solids 1
+proa/seat	feature.seat.turned	predicted (4,4,5,8,1,0) solids 1
+proa/seat	feature.socket.bored	settled (8,8,8,16,1,1) solids 1
+proa/seat	inspect.agrees	yes
+proa/seat	inspect.bbox	100.0000,200.0000,200.0000
+proa/seat	inspect.counts	(20,30,14,30,1,7) solids 1
+proa/seat	inspect.faces	cone 1, cylinder 9, plane 4
+proa/seat	inspect.seams	10
+proa/seat	inspect.step.pod-bolted.drilled.agrees	yes
+proa/seat	inspect.step.pod-bolted.drilled.counts	(20,30,14,30,1,7) solids 1
+proa/seat	inspect.step.pod-bolted.drilled.faces	cone 1, cylinder 9, plane 4
+proa/seat	inspect.step.pod-bolted.drilled.seams	10
+proa/seat	inspect.step.pod-bolted.drilled.volume	983030.3983
+proa/seat	inspect.step.pod-bolted.pocket.agrees	yes
+proa/seat	inspect.step.pod-bolted.pocket.counts	(10,15,9,15,1,2) solids 1
+proa/seat	inspect.step.pod-bolted.pocket.faces	cone 1, cylinder 4, plane 4
+proa/seat	inspect.step.pod-bolted.pocket.seams	5
+proa/seat	inspect.step.pod-bolted.pocket.volume	986211.2608
+proa/seat	inspect.step.seat.turned.agrees	yes
+proa/seat	inspect.step.seat.turned.counts	(4,6,5,6,1,0) solids 1
+proa/seat	inspect.step.seat.turned.faces	cylinder 2, plane 3
+proa/seat	inspect.step.seat.turned.seams	2
+proa/seat	inspect.step.seat.turned.volume	1699601.6256
+proa/seat	inspect.step.socket.bored.agrees	yes
+proa/seat	inspect.step.socket.bored.counts	(8,12,8,12,1,1) solids 1
+proa/seat	inspect.step.socket.bored.faces	cone 1, cylinder 3, plane 4
+proa/seat	inspect.step.socket.bored.seams	4
+proa/seat	inspect.step.socket.bored.volume	986847.4334
+proa/seat	inspect.volume	983030.3983
+proa/seat	interface.base	resolved to Face10
+proa/seat	interface.floor	resolved to Face8
+proa/seat	interface.pod-bolts	resolved to Face1 Face2 Face3 Face4 Face5 Face6
+proa/seat	interface.seat-cone	resolved to Face9
+proa/seat	interface.tapped	resolved to Face7
+proa/seat	interface.tapped.thread	M16x2
+proa/seat	kernel_budget	2/200 shared 0 repeated 1
+proa/seat	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+proa/seat	needs-rehearsal.pod-bolted.drilled	NeedsRehearsal(Transform)
+proa/seat	needs-rehearsal.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+proa/seat	needs-rehearsal.socket.bored	NeedsRehearsal(BooleanWithBase)
+proa/seat	seconds	1.2
+proa/seat	status	built
+proa/socket	assembly	6 instances, volume 2120001.7613, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 4, after: [("seat-on-pod", 27), ("seat-bolted", 24), ("liner-in-seat", 19), ("liner-on-floor", 18), ("beam-on-plug", 15), ("beam-bolted", 12), ("plug-seated", 7), ("bolt-tight", 1), ("bolt-on-plug", 1)], each: [InstanceDofFacts { name: "seat-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pod-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "liner-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "draw-bolt-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "plug-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "beam-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "plug-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/socket	body.bbox	1860.0000,400.0000,635.0000
+proa/socket	body.solids	6
+proa/socket	body.valid	true
+proa/socket	body.volume	2120001.7613
+proa/socket	instance.beam-half-1	beam-half ok bbox Some(([-80.0, -80.0, 35.0], [1660.0, 80.0, 235.0])) volume Some(55680000.0)
+proa/socket	instance.draw-bolt-1	draw-bolt ok bbox Some(([-12.0, -12.0, -98.0], [12.0, 12.0, 33.0])) volume Some(28852.3869)
+proa/socket	instance.draw-bolt-1.mass	0.230819 kg at 0.0000,0.0000,-27.2300
+proa/socket	instance.liner-1	seat-liner ok bbox Some(([-60.0, -60.0, -80.0], [60.0, 60.0, 0.0])) volume Some(150635.8165)
+proa/socket	instance.liner-1.mass	0.180763 kg at 0.0000,0.0000,-38.1171
+proa/socket	instance.plug-1	beam-plug ok bbox Some(([-80.0, -80.0, -70.0], [80.0, 80.0, 35.0])) volume Some(957483.1596)
+proa/socket	instance.plug-1.mass	7.659865 kg at 0.0000,0.0000,-6.1723
+proa/socket	instance.pod-1	pod ok bbox Some(([-200.0, -200.0, -400.0], [200.0, 200.0, -100.0])) volume Some(48000000.0)
+proa/socket	instance.seat-1	taper-seat ok bbox Some(([-100.0, -100.0, -100.0], [100.0, 100.0, 0.0])) volume Some(983030.3983)
+proa/socket	instance.seat-1.mass	7.864243 kg at 0.0000,0.0000,-66.7517
+proa/socket	interface.bolts	pending: the part itself: `beam-half` is tbd (`beam-half`)
+proa/socket	interface.deck	pending: the part itself: `pod` is tbd (`pod`)
+proa/socket	interface.underside	pending: the part itself: `beam-half` is tbd (`beam-half`)
+proa/socket	interference.draw-bolt-1.beam-half-1	clear by bounds
+proa/socket	interference.liner-1.beam-half-1	clear by bounds
+proa/socket	interference.liner-1.draw-bolt-1	0.0000 interferes false
+proa/socket	interference.liner-1.draw-bolt-1.distance	31.8939 touching false
+proa/socket	interference.liner-1.plug-1	0.0000 interferes false
+proa/socket	interference.liner-1.plug-1.distance	0.0000 touching true
+proa/socket	interference.plug-1.beam-half-1	0.0000 interferes false
+proa/socket	interference.plug-1.beam-half-1.distance	0.0000 touching true
+proa/socket	interference.plug-1.draw-bolt-1	0.0000 interferes false
+proa/socket	interference.plug-1.draw-bolt-1.distance	0.0000 touching true
+proa/socket	interference.pod-1.beam-half-1	clear by bounds
+proa/socket	interference.pod-1.draw-bolt-1	clear by bounds
+proa/socket	interference.pod-1.liner-1	clear by bounds
+proa/socket	interference.pod-1.plug-1	clear by bounds
+proa/socket	interference.seat-1.beam-half-1	clear by bounds
+proa/socket	interference.seat-1.draw-bolt-1	0.0000 interferes false
+proa/socket	interference.seat-1.draw-bolt-1.distance	0.0000 touching true
+proa/socket	interference.seat-1.liner-1	0.0000 interferes false
+proa/socket	interference.seat-1.liner-1.distance	0.0000 touching true
+proa/socket	interference.seat-1.plug-1	0.0000 interferes false
+proa/socket	interference.seat-1.plug-1.distance	5.9088 touching false
+proa/socket	interference.seat-1.pod-1	0.0000 interferes false
+proa/socket	interference.seat-1.pod-1.distance	0.0000 touching true
+proa/socket	kernel_budget	7/200 shared 0 repeated 4
+proa/socket	kernel_budget.design	16
+proa/socket	liveness	resolved 39 ambiguous 0 lost 0 pending 8 needs-rehearsal 7
+proa/socket	mass	15.935691 kg at 0.0000,0.0000,-36.7355
+proa/socket	needs-rehearsal.beam-plug.beam-bolted.drilled	NeedsRehearsal(Transform)
+proa/socket	needs-rehearsal.beam-plug.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+proa/socket	needs-rehearsal.beam-plug.bored.cut	NeedsRehearsal(BooleanWithBase)
+proa/socket	needs-rehearsal.draw-bolt.head.boss	NeedsRehearsal(BooleanWithBase)
+proa/socket	needs-rehearsal.taper-seat.pod-bolted.drilled	NeedsRehearsal(Transform)
+proa/socket	needs-rehearsal.taper-seat.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+proa/socket	needs-rehearsal.taper-seat.socket.bored	NeedsRehearsal(BooleanWithBase)
+proa/socket	seconds	6.8
+proa/socket	status	partial
+proa/socket	variant.lifted.assembly	6 instances, volume 2120001.7613, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 28, mobility: 2, pending: 4, after: [("seat-on-pod", 27), ("seat-bolted", 24), ("liner-in-seat", 19), ("liner-on-floor", 18), ("beam-on-plug", 15), ("beam-bolted", 12), ("bolt-eased", 7), ("plug-on-bolt", 4), ("plug-about-bolt", 2)], each: [InstanceDofFacts { name: "seat-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pod-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "liner-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "draw-bolt-1", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "plug-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "beam-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "draw-bolt-1", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "plug-1", against: Some("draw-bolt-1"), freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/socket	variant.lifted.bill	1 taper-seat, 1 pod, 1 seat-liner, 1 beam-plug, 1 draw-bolt, 1 beam-half
+proa/socket	variant.lifted.body.bbox	1860.0000,400.0000,645.0000
+proa/socket	variant.lifted.body.solids	6
+proa/socket	variant.lifted.body.valid	true
+proa/socket	variant.lifted.body.volume	2120001.7613
+proa/socket	variant.lifted.inspect.draw-bolt.agrees	yes
+proa/socket	variant.lifted.inspect.draw-bolt.bbox	24.0000,24.0000,131.0000
+proa/socket	variant.lifted.inspect.draw-bolt.counts	(4,6,5,6,1,0) solids 1
+proa/socket	variant.lifted.inspect.draw-bolt.faces	cylinder 2, plane 3
+proa/socket	variant.lifted.inspect.draw-bolt.seams	2
+proa/socket	variant.lifted.inspect.draw-bolt.step.head.boss.agrees	yes
+proa/socket	variant.lifted.inspect.draw-bolt.step.head.boss.counts	(4,6,5,6,1,0) solids 1
+proa/socket	variant.lifted.inspect.draw-bolt.step.head.boss.faces	cylinder 2, plane 3
+proa/socket	variant.lifted.inspect.draw-bolt.step.head.boss.seams	2
+proa/socket	variant.lifted.inspect.draw-bolt.step.head.boss.volume	28852.3869
+proa/socket	variant.lifted.inspect.draw-bolt.step.shank.boss.agrees	yes
+proa/socket	variant.lifted.inspect.draw-bolt.step.shank.boss.counts	(2,3,3,3,1,0) solids 1
+proa/socket	variant.lifted.inspect.draw-bolt.step.shank.boss.faces	cylinder 1, plane 2
+proa/socket	variant.lifted.inspect.draw-bolt.step.shank.boss.seams	1
+proa/socket	variant.lifted.inspect.draw-bolt.step.shank.boss.volume	24328.4935
+proa/socket	variant.lifted.inspect.draw-bolt.volume	28852.3869
+proa/socket	variant.lifted.inspect.liner.agrees	yes
+proa/socket	variant.lifted.inspect.liner.bbox	80.0000,120.0000,120.0000
+proa/socket	variant.lifted.inspect.liner.counts	(4,6,4,6,1,1) solids 1
+proa/socket	variant.lifted.inspect.liner.faces	cone 2, plane 2
+proa/socket	variant.lifted.inspect.liner.seams	2
+proa/socket	variant.lifted.inspect.liner.step.liner.turned.agrees	yes
+proa/socket	variant.lifted.inspect.liner.step.liner.turned.counts	(4,6,4,6,1,1) solids 1
+proa/socket	variant.lifted.inspect.liner.step.liner.turned.faces	cone 2, plane 2
+proa/socket	variant.lifted.inspect.liner.step.liner.turned.seams	2
+proa/socket	variant.lifted.inspect.liner.step.liner.turned.volume	150635.8165
+proa/socket	variant.lifted.inspect.liner.volume	150635.8165
+proa/socket	variant.lifted.inspect.plug.agrees	yes
+proa/socket	variant.lifted.inspect.plug.bbox	105.0000,160.0000,160.0000
+proa/socket	variant.lifted.inspect.plug.counts	(17,26,13,25,1,5) solids 1
+proa/socket	variant.lifted.inspect.plug.faces	cone 1, cylinder 8, plane 4
+proa/socket	variant.lifted.inspect.plug.seams	9
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.agrees	yes
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.counts	(17,26,13,25,1,5) solids 1
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.faces	cone 1, cylinder 8, plane 4
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.seams	9
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.volume	957483.1596
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.agrees	yes
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.counts	(11,17,10,16,1,2) solids 1
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.faces	cone 1, cylinder 5, plane 4
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.seams	6
+proa/socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.volume	961759.6526
+proa/socket	variant.lifted.inspect.plug.step.bored.cut.agrees	yes
+proa/socket	variant.lifted.inspect.plug.step.bored.cut.counts	(9,14,9,13,1,1) solids 1
+proa/socket	variant.lifted.inspect.plug.step.bored.cut.faces	cone 1, cylinder 4, plane 4
+proa/socket	variant.lifted.inspect.plug.step.bored.cut.seams	5
+proa/socket	variant.lifted.inspect.plug.step.bored.cut.volume	963185.1502
+proa/socket	variant.lifted.inspect.plug.step.plug.turned.agrees	yes
+proa/socket	variant.lifted.inspect.plug.step.plug.turned.counts	(5,8,6,7,1,0) solids 1
+proa/socket	variant.lifted.inspect.plug.step.plug.turned.faces	cone 1, cylinder 2, plane 3
+proa/socket	variant.lifted.inspect.plug.step.plug.turned.seams	3
+proa/socket	variant.lifted.inspect.plug.step.plug.turned.volume	990665.4466
+proa/socket	variant.lifted.inspect.plug.volume	957483.1596
+proa/socket	variant.lifted.inspect.seat.agrees	yes
+proa/socket	variant.lifted.inspect.seat.bbox	100.0000,200.0000,200.0000
+proa/socket	variant.lifted.inspect.seat.counts	(20,30,14,30,1,7) solids 1
+proa/socket	variant.lifted.inspect.seat.faces	cone 1, cylinder 9, plane 4
+proa/socket	variant.lifted.inspect.seat.seams	10
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.agrees	yes
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.counts	(20,30,14,30,1,7) solids 1
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.faces	cone 1, cylinder 9, plane 4
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.seams	10
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.volume	983030.3983
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.agrees	yes
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.counts	(10,15,9,15,1,2) solids 1
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.faces	cone 1, cylinder 4, plane 4
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.seams	5
+proa/socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.volume	986211.2608
+proa/socket	variant.lifted.inspect.seat.step.seat.turned.agrees	yes
+proa/socket	variant.lifted.inspect.seat.step.seat.turned.counts	(4,6,5,6,1,0) solids 1
+proa/socket	variant.lifted.inspect.seat.step.seat.turned.faces	cylinder 2, plane 3
+proa/socket	variant.lifted.inspect.seat.step.seat.turned.seams	2
+proa/socket	variant.lifted.inspect.seat.step.seat.turned.volume	1699601.6256
+proa/socket	variant.lifted.inspect.seat.step.socket.bored.agrees	yes
+proa/socket	variant.lifted.inspect.seat.step.socket.bored.counts	(8,12,8,12,1,1) solids 1
+proa/socket	variant.lifted.inspect.seat.step.socket.bored.faces	cone 1, cylinder 3, plane 4
+proa/socket	variant.lifted.inspect.seat.step.socket.bored.seams	4
+proa/socket	variant.lifted.inspect.seat.step.socket.bored.volume	986847.4334
+proa/socket	variant.lifted.inspect.seat.volume	983030.3983
+proa/socket	variant.lifted.instance.beam-half-1	beam-half ok bbox Some(([-80.0, -80.0, 45.0], [1660.0, 80.0, 245.0])) volume Some(55680000.0)
+proa/socket	variant.lifted.instance.draw-bolt-1	draw-bolt ok bbox Some(([-12.0, -12.0, -88.0], [12.0, 12.0, 43.0])) volume Some(28852.3869)
+proa/socket	variant.lifted.instance.draw-bolt-1.mass	0.230819 kg at 0.0000,0.0000,-17.2300
+proa/socket	variant.lifted.instance.liner-1	seat-liner ok bbox Some(([-60.0, -60.0, -80.0], [60.0, 60.0, 0.0])) volume Some(150635.8165)
+proa/socket	variant.lifted.instance.liner-1.mass	0.180763 kg at 0.0000,0.0000,-38.1171
+proa/socket	variant.lifted.instance.plug-1	beam-plug ok bbox Some(([-80.0, -80.0, -60.0], [80.0, 80.0, 45.0])) volume Some(957483.1596)
+proa/socket	variant.lifted.instance.plug-1.mass	7.659865 kg at 0.0000,0.0000,3.8277
+proa/socket	variant.lifted.instance.pod-1	pod ok bbox Some(([-200.0, -200.0, -400.0], [200.0, 200.0, -100.0])) volume Some(48000000.0)
+proa/socket	variant.lifted.instance.seat-1	taper-seat ok bbox Some(([-100.0, -100.0, -100.0], [100.0, 100.0, 0.0])) volume Some(983030.3983)
+proa/socket	variant.lifted.instance.seat-1.mass	7.864243 kg at 0.0000,0.0000,-66.7517
+proa/socket	variant.lifted.interface.bolts	pending: the part itself: `beam-half` is tbd (`beam-half`)
+proa/socket	variant.lifted.interface.deck	pending: the part itself: `pod` is tbd (`pod`)
+proa/socket	variant.lifted.interface.underside	pending: the part itself: `beam-half` is tbd (`beam-half`)
+proa/socket	variant.lifted.interference.draw-bolt-1.beam-half-1	clear by bounds
+proa/socket	variant.lifted.interference.liner-1.beam-half-1	clear by bounds
+proa/socket	variant.lifted.interference.liner-1.draw-bolt-1	0.0000 interferes false
+proa/socket	variant.lifted.interference.liner-1.draw-bolt-1.distance	31.8939 touching false
+proa/socket	variant.lifted.interference.liner-1.plug-1	0.0000 interferes false
+proa/socket	variant.lifted.interference.liner-1.plug-1.distance	1.7365 touching false
+proa/socket	variant.lifted.interference.plug-1.beam-half-1	0.0000 interferes false
+proa/socket	variant.lifted.interference.plug-1.beam-half-1.distance	0.0000 touching true
+proa/socket	variant.lifted.interference.plug-1.draw-bolt-1	0.0000 interferes false
+proa/socket	variant.lifted.interference.plug-1.draw-bolt-1.distance	0.0000 touching true
+proa/socket	variant.lifted.interference.pod-1.beam-half-1	clear by bounds
+proa/socket	variant.lifted.interference.pod-1.draw-bolt-1	clear by bounds
+proa/socket	variant.lifted.interference.pod-1.liner-1	clear by bounds
+proa/socket	variant.lifted.interference.pod-1.plug-1	clear by bounds
+proa/socket	variant.lifted.interference.seat-1.beam-half-1	clear by bounds
+proa/socket	variant.lifted.interference.seat-1.draw-bolt-1	0.0000 interferes false
+proa/socket	variant.lifted.interference.seat-1.draw-bolt-1.distance	0.0000 touching true
+proa/socket	variant.lifted.interference.seat-1.liner-1	0.0000 interferes false
+proa/socket	variant.lifted.interference.seat-1.liner-1.distance	0.0000 touching true
+proa/socket	variant.lifted.interference.seat-1.plug-1	0.0000 interferes false
+proa/socket	variant.lifted.interference.seat-1.plug-1.distance	7.6453 touching false
+proa/socket	variant.lifted.interference.seat-1.pod-1	0.0000 interferes false
+proa/socket	variant.lifted.interference.seat-1.pod-1.distance	0.0000 touching true
+proa/socket	variant.lifted.kernel_budget	9/200 shared 0 repeated 8
+proa/socket	variant.lifted.liveness	resolved 39 ambiguous 0 lost 0 pending 8 needs-rehearsal 7
+proa/socket	variant.lifted.mass	15.935691 kg at 0.0000,0.0000,-31.7840
+proa/socket	variant.lifted.needs-rehearsal.beam-plug.beam-bolted.drilled	NeedsRehearsal(Transform)
+proa/socket	variant.lifted.needs-rehearsal.beam-plug.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.lifted.needs-rehearsal.beam-plug.bored.cut	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.lifted.needs-rehearsal.draw-bolt.head.boss	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.lifted.needs-rehearsal.taper-seat.pod-bolted.drilled	NeedsRehearsal(Transform)
+proa/socket	variant.lifted.needs-rehearsal.taper-seat.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.lifted.needs-rehearsal.taper-seat.socket.bored	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.lifted.status	partial
+proa/socket	variant.lifted.travel.plug-1.0	interferes []
+proa/socket	variant.lifted.travel.plug-1.90	interferes []
+proa/socket	variant.seated.assembly	6 instances, volume 2120001.7613, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 4, after: [("seat-on-pod", 27), ("seat-bolted", 24), ("liner-in-seat", 19), ("liner-on-floor", 18), ("beam-on-plug", 15), ("beam-bolted", 12), ("plug-seated", 7), ("bolt-tight", 1), ("bolt-on-plug", 1)], each: [InstanceDofFacts { name: "seat-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pod-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "liner-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "draw-bolt-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "plug-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "beam-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "plug-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+proa/socket	variant.seated.bill	1 taper-seat, 1 pod, 1 seat-liner, 1 beam-plug, 1 draw-bolt, 1 beam-half
+proa/socket	variant.seated.body.bbox	1860.0000,400.0000,635.0000
+proa/socket	variant.seated.body.solids	6
+proa/socket	variant.seated.body.valid	true
+proa/socket	variant.seated.body.volume	2120001.7613
+proa/socket	variant.seated.inspect.draw-bolt.agrees	yes
+proa/socket	variant.seated.inspect.draw-bolt.bbox	24.0000,24.0000,131.0000
+proa/socket	variant.seated.inspect.draw-bolt.counts	(4,6,5,6,1,0) solids 1
+proa/socket	variant.seated.inspect.draw-bolt.faces	cylinder 2, plane 3
+proa/socket	variant.seated.inspect.draw-bolt.seams	2
+proa/socket	variant.seated.inspect.draw-bolt.step.head.boss.agrees	yes
+proa/socket	variant.seated.inspect.draw-bolt.step.head.boss.counts	(4,6,5,6,1,0) solids 1
+proa/socket	variant.seated.inspect.draw-bolt.step.head.boss.faces	cylinder 2, plane 3
+proa/socket	variant.seated.inspect.draw-bolt.step.head.boss.seams	2
+proa/socket	variant.seated.inspect.draw-bolt.step.head.boss.volume	28852.3869
+proa/socket	variant.seated.inspect.draw-bolt.step.shank.boss.agrees	yes
+proa/socket	variant.seated.inspect.draw-bolt.step.shank.boss.counts	(2,3,3,3,1,0) solids 1
+proa/socket	variant.seated.inspect.draw-bolt.step.shank.boss.faces	cylinder 1, plane 2
+proa/socket	variant.seated.inspect.draw-bolt.step.shank.boss.seams	1
+proa/socket	variant.seated.inspect.draw-bolt.step.shank.boss.volume	24328.4935
+proa/socket	variant.seated.inspect.draw-bolt.volume	28852.3869
+proa/socket	variant.seated.inspect.liner.agrees	yes
+proa/socket	variant.seated.inspect.liner.bbox	80.0000,120.0000,120.0000
+proa/socket	variant.seated.inspect.liner.counts	(4,6,4,6,1,1) solids 1
+proa/socket	variant.seated.inspect.liner.faces	cone 2, plane 2
+proa/socket	variant.seated.inspect.liner.seams	2
+proa/socket	variant.seated.inspect.liner.step.liner.turned.agrees	yes
+proa/socket	variant.seated.inspect.liner.step.liner.turned.counts	(4,6,4,6,1,1) solids 1
+proa/socket	variant.seated.inspect.liner.step.liner.turned.faces	cone 2, plane 2
+proa/socket	variant.seated.inspect.liner.step.liner.turned.seams	2
+proa/socket	variant.seated.inspect.liner.step.liner.turned.volume	150635.8165
+proa/socket	variant.seated.inspect.liner.volume	150635.8165
+proa/socket	variant.seated.inspect.plug.agrees	yes
+proa/socket	variant.seated.inspect.plug.bbox	105.0000,160.0000,160.0000
+proa/socket	variant.seated.inspect.plug.counts	(17,26,13,25,1,5) solids 1
+proa/socket	variant.seated.inspect.plug.faces	cone 1, cylinder 8, plane 4
+proa/socket	variant.seated.inspect.plug.seams	9
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.drilled.agrees	yes
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.drilled.counts	(17,26,13,25,1,5) solids 1
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.drilled.faces	cone 1, cylinder 8, plane 4
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.drilled.seams	9
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.drilled.volume	957483.1596
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.pocket.agrees	yes
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.pocket.counts	(11,17,10,16,1,2) solids 1
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.pocket.faces	cone 1, cylinder 5, plane 4
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.pocket.seams	6
+proa/socket	variant.seated.inspect.plug.step.beam-bolted.pocket.volume	961759.6526
+proa/socket	variant.seated.inspect.plug.step.bored.cut.agrees	yes
+proa/socket	variant.seated.inspect.plug.step.bored.cut.counts	(9,14,9,13,1,1) solids 1
+proa/socket	variant.seated.inspect.plug.step.bored.cut.faces	cone 1, cylinder 4, plane 4
+proa/socket	variant.seated.inspect.plug.step.bored.cut.seams	5
+proa/socket	variant.seated.inspect.plug.step.bored.cut.volume	963185.1502
+proa/socket	variant.seated.inspect.plug.step.plug.turned.agrees	yes
+proa/socket	variant.seated.inspect.plug.step.plug.turned.counts	(5,8,6,7,1,0) solids 1
+proa/socket	variant.seated.inspect.plug.step.plug.turned.faces	cone 1, cylinder 2, plane 3
+proa/socket	variant.seated.inspect.plug.step.plug.turned.seams	3
+proa/socket	variant.seated.inspect.plug.step.plug.turned.volume	990665.4466
+proa/socket	variant.seated.inspect.plug.volume	957483.1596
+proa/socket	variant.seated.inspect.seat.agrees	yes
+proa/socket	variant.seated.inspect.seat.bbox	100.0000,200.0000,200.0000
+proa/socket	variant.seated.inspect.seat.counts	(20,30,14,30,1,7) solids 1
+proa/socket	variant.seated.inspect.seat.faces	cone 1, cylinder 9, plane 4
+proa/socket	variant.seated.inspect.seat.seams	10
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.drilled.agrees	yes
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.drilled.counts	(20,30,14,30,1,7) solids 1
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.drilled.faces	cone 1, cylinder 9, plane 4
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.drilled.seams	10
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.drilled.volume	983030.3983
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.pocket.agrees	yes
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.pocket.counts	(10,15,9,15,1,2) solids 1
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.pocket.faces	cone 1, cylinder 4, plane 4
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.pocket.seams	5
+proa/socket	variant.seated.inspect.seat.step.pod-bolted.pocket.volume	986211.2608
+proa/socket	variant.seated.inspect.seat.step.seat.turned.agrees	yes
+proa/socket	variant.seated.inspect.seat.step.seat.turned.counts	(4,6,5,6,1,0) solids 1
+proa/socket	variant.seated.inspect.seat.step.seat.turned.faces	cylinder 2, plane 3
+proa/socket	variant.seated.inspect.seat.step.seat.turned.seams	2
+proa/socket	variant.seated.inspect.seat.step.seat.turned.volume	1699601.6256
+proa/socket	variant.seated.inspect.seat.step.socket.bored.agrees	yes
+proa/socket	variant.seated.inspect.seat.step.socket.bored.counts	(8,12,8,12,1,1) solids 1
+proa/socket	variant.seated.inspect.seat.step.socket.bored.faces	cone 1, cylinder 3, plane 4
+proa/socket	variant.seated.inspect.seat.step.socket.bored.seams	4
+proa/socket	variant.seated.inspect.seat.step.socket.bored.volume	986847.4334
+proa/socket	variant.seated.inspect.seat.volume	983030.3983
+proa/socket	variant.seated.instance.beam-half-1	beam-half ok bbox Some(([-80.0, -80.0, 35.0], [1660.0, 80.0, 235.0])) volume Some(55680000.0)
+proa/socket	variant.seated.instance.draw-bolt-1	draw-bolt ok bbox Some(([-12.0, -12.0, -98.0], [12.0, 12.0, 33.0])) volume Some(28852.3869)
+proa/socket	variant.seated.instance.draw-bolt-1.mass	0.230819 kg at 0.0000,0.0000,-27.2300
+proa/socket	variant.seated.instance.liner-1	seat-liner ok bbox Some(([-60.0, -60.0, -80.0], [60.0, 60.0, 0.0])) volume Some(150635.8165)
+proa/socket	variant.seated.instance.liner-1.mass	0.180763 kg at 0.0000,0.0000,-38.1171
+proa/socket	variant.seated.instance.plug-1	beam-plug ok bbox Some(([-80.0, -80.0, -70.0], [80.0, 80.0, 35.0])) volume Some(957483.1596)
+proa/socket	variant.seated.instance.plug-1.mass	7.659865 kg at 0.0000,0.0000,-6.1723
+proa/socket	variant.seated.instance.pod-1	pod ok bbox Some(([-200.0, -200.0, -400.0], [200.0, 200.0, -100.0])) volume Some(48000000.0)
+proa/socket	variant.seated.instance.seat-1	taper-seat ok bbox Some(([-100.0, -100.0, -100.0], [100.0, 100.0, 0.0])) volume Some(983030.3983)
+proa/socket	variant.seated.instance.seat-1.mass	7.864243 kg at 0.0000,0.0000,-66.7517
+proa/socket	variant.seated.interface.bolts	pending: the part itself: `beam-half` is tbd (`beam-half`)
+proa/socket	variant.seated.interface.deck	pending: the part itself: `pod` is tbd (`pod`)
+proa/socket	variant.seated.interface.underside	pending: the part itself: `beam-half` is tbd (`beam-half`)
+proa/socket	variant.seated.interference.draw-bolt-1.beam-half-1	clear by bounds
+proa/socket	variant.seated.interference.liner-1.beam-half-1	clear by bounds
+proa/socket	variant.seated.interference.liner-1.draw-bolt-1	0.0000 interferes false
+proa/socket	variant.seated.interference.liner-1.draw-bolt-1.distance	31.8939 touching false
+proa/socket	variant.seated.interference.liner-1.plug-1	0.0000 interferes false
+proa/socket	variant.seated.interference.liner-1.plug-1.distance	0.0000 touching true
+proa/socket	variant.seated.interference.plug-1.beam-half-1	0.0000 interferes false
+proa/socket	variant.seated.interference.plug-1.beam-half-1.distance	0.0000 touching true
+proa/socket	variant.seated.interference.plug-1.draw-bolt-1	0.0000 interferes false
+proa/socket	variant.seated.interference.plug-1.draw-bolt-1.distance	0.0000 touching true
+proa/socket	variant.seated.interference.pod-1.beam-half-1	clear by bounds
+proa/socket	variant.seated.interference.pod-1.draw-bolt-1	clear by bounds
+proa/socket	variant.seated.interference.pod-1.liner-1	clear by bounds
+proa/socket	variant.seated.interference.pod-1.plug-1	clear by bounds
+proa/socket	variant.seated.interference.seat-1.beam-half-1	clear by bounds
+proa/socket	variant.seated.interference.seat-1.draw-bolt-1	0.0000 interferes false
+proa/socket	variant.seated.interference.seat-1.draw-bolt-1.distance	0.0000 touching true
+proa/socket	variant.seated.interference.seat-1.liner-1	0.0000 interferes false
+proa/socket	variant.seated.interference.seat-1.liner-1.distance	0.0000 touching true
+proa/socket	variant.seated.interference.seat-1.plug-1	0.0000 interferes false
+proa/socket	variant.seated.interference.seat-1.plug-1.distance	5.9088 touching false
+proa/socket	variant.seated.interference.seat-1.pod-1	0.0000 interferes false
+proa/socket	variant.seated.interference.seat-1.pod-1.distance	0.0000 touching true
+proa/socket	variant.seated.kernel_budget	7/200 shared 0 repeated 4
+proa/socket	variant.seated.liveness	resolved 39 ambiguous 0 lost 0 pending 8 needs-rehearsal 7
+proa/socket	variant.seated.mass	15.935691 kg at 0.0000,0.0000,-36.7355
+proa/socket	variant.seated.needs-rehearsal.beam-plug.beam-bolted.drilled	NeedsRehearsal(Transform)
+proa/socket	variant.seated.needs-rehearsal.beam-plug.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.seated.needs-rehearsal.beam-plug.bored.cut	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.seated.needs-rehearsal.draw-bolt.head.boss	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.seated.needs-rehearsal.taper-seat.pod-bolted.drilled	NeedsRehearsal(Transform)
+proa/socket	variant.seated.needs-rehearsal.taper-seat.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.seated.needs-rehearsal.taper-seat.socket.bored	NeedsRehearsal(BooleanWithBase)
+proa/socket	variant.seated.status	partial
+proa/socket-sizes	kernel_budget	0/200 shared 0 repeated 0
+proa/socket-sizes	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+proa/socket-sizes	seconds	0.0
+proa/socket-sizes	status	built
 shop	kernel_budget	0/200 shared 0 repeated 0
 shop	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 shop	seconds	0.0

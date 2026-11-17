@@ -1,18 +1,69 @@
 # conformance facts: every examples/proa/*.cad built on kernel 1.1.4 (20260928 (Git shallow)), OCCT 7.8.1, set hash d597c48ccbdc87e8, chain hash cb16fe94bd2dae59, pinned substrate/1.1.4.json
 # example	key	value (scripts/conformance.sh --record)
+draw-bolt	body.bbox	24.0000,24.0000,131.0000
+draw-bolt	body.mass	0.230819 kg at -0.0000,0.0000,-27.2300
+draw-bolt	body.solids	1
+draw-bolt	body.valid	true
+draw-bolt	body.volume	28852.3869
+draw-bolt	fcstd.Document.xml	1c002928f764ceba
+draw-bolt	fcstd.Part.Shape.Map.txt	0dd60a0f5e937303
+draw-bolt	fcstd.Part.Shape.brp	39810781b8804b99
+draw-bolt	fcstd.StringHasher.Table.txt	f60dda45274b8377
+draw-bolt	fcstd.head_boss.AddSubShape.Map.txt	af7ec982f1a7059a
+draw-bolt	fcstd.head_boss.AddSubShape.brp	7eb58bcab4803aa4
+draw-bolt	fcstd.head_boss.Shape.Map.txt	32c356dcbc2c223e
+draw-bolt	fcstd.head_boss.Shape.brp	1d453123a8168c81
+draw-bolt	fcstd.head_boss.SuppressedShape.brp	cbf29ce484222325
+draw-bolt	fcstd.head_round_round.InternalShape.brp	cbf29ce484222325
+draw-bolt	fcstd.head_round_round.Shape.Map.txt	aff3e6f3651fdb9a
+draw-bolt	fcstd.head_round_round.Shape.brp	df5f6f3a4477aa20
+draw-bolt	fcstd.shank_boss.AddSubShape.Map.txt	73ab1a46ad79f548
+draw-bolt	fcstd.shank_boss.AddSubShape.brp	9ed2f48651fb9606
+draw-bolt	fcstd.shank_boss.Shape.Map.txt	3dbb962b11e02fc6
+draw-bolt	fcstd.shank_boss.Shape.brp	c9f93def369dc5df
+draw-bolt	fcstd.shank_boss.SuppressedShape.brp	cbf29ce484222325
+draw-bolt	fcstd.shank_round_round.InternalShape.brp	cbf29ce484222325
+draw-bolt	fcstd.shank_round_round.Shape.Map.txt	a59af1c13da9efee
+draw-bolt	fcstd.shank_round_round.Shape.brp	6ece712b7f8ff807
+draw-bolt	feature.head.boss	settled (4,6,5,6,1,0) solids 1
+draw-bolt	feature.shank.boss	predicted (2,3,3,3,1,0) solids 1
+draw-bolt	inspect.agrees	yes
+draw-bolt	inspect.bbox	24.0000,24.0000,131.0000
+draw-bolt	inspect.counts	(4,6,5,6,1,0) solids 1
+draw-bolt	inspect.faces	cylinder 2, plane 3
+draw-bolt	inspect.seams	2
+draw-bolt	inspect.step.head.boss.agrees	yes
+draw-bolt	inspect.step.head.boss.counts	(4,6,5,6,1,0) solids 1
+draw-bolt	inspect.step.head.boss.faces	cylinder 2, plane 3
+draw-bolt	inspect.step.head.boss.seams	2
+draw-bolt	inspect.step.head.boss.volume	28852.3869
+draw-bolt	inspect.step.shank.boss.agrees	yes
+draw-bolt	inspect.step.shank.boss.counts	(2,3,3,3,1,0) solids 1
+draw-bolt	inspect.step.shank.boss.faces	cylinder 1, plane 2
+draw-bolt	inspect.step.shank.boss.seams	1
+draw-bolt	inspect.step.shank.boss.volume	24328.4935
+draw-bolt	inspect.volume	28852.3869
+draw-bolt	interface.axis	resolved to Face1
+draw-bolt	interface.head-under	resolved to Face3
+draw-bolt	interface.thread	resolved to Face1
+draw-bolt	interface.thread.thread	M16x2
+draw-bolt	kernel_budget	1/200 shared 0 repeated 1
+draw-bolt	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+draw-bolt	needs-rehearsal.head.boss	NeedsRehearsal(BooleanWithBase)
+draw-bolt	status	built
 fittings	kernel_budget	0/200 shared 0 repeated 0
 fittings	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 fittings	status	built
-fold-joint	assembly	6 instances, volume 2056280.9634, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-pressed", 7), ("hinge-pin-head", 7), ("ama-on-hinge-pin", 7), ("pins-in", 6), ("lock-pin-in", 2), ("lock-pin-head", 1), ("lock-pin-through", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+fold-joint	assembly	6 instances, volume 2063155.7917, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 28, mobility: 2, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-in", 9), ("hinge-pin-head", 8), ("ama-on-hinge-pin", 8), ("pins-in", 7), ("lock-pin-in", 3), ("lock-pin-head", 2), ("lock-pin-through", 2)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 fold-joint	body.bbox	3584.0000,205.0000,200.0000
 fold-joint	body.solids	6
 fold-joint	body.valid	true
-fold-joint	body.volume	2056280.9634
+fold-joint	body.volume	2063155.7917
 fold-joint	instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
 fold-joint	instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
 fold-joint	instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
-fold-joint	instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
-fold-joint	instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+fold-joint	instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 35.0], [20.0, 120.0, 158.0])) volume Some(66015.31)
+fold-joint	instance.hinge-pin-1.mass	0.528122 kg at 0.0000,100.0000,102.2390
 fold-joint	instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
 fold-joint	instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
 fold-joint	instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
@@ -45,8 +96,9 @@ fold-joint	interference.hull-knuckle-1.lock-pin-1	0.0000 interferes false
 fold-joint	interference.hull-knuckle-1.lock-pin-1.distance	0.0000 touching true
 fold-joint	kernel_budget	5/200 shared 0 repeated 4
 fold-joint	kernel_budget.design	12
-fold-joint	liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
-fold-joint	mass	16.450248 kg at -0.8535,11.4109,100.5280
+fold-joint	liveness	resolved 56 ambiguous 0 lost 0 pending 12 needs-rehearsal 15
+fold-joint	mass	16.505246 kg at -0.8506,11.7060,100.3348
+fold-joint	needs-rehearsal.hinge-pin.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
 fold-joint	needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
 fold-joint	needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
 fold-joint	needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
@@ -62,13 +114,13 @@ fold-joint	needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithB
 fold-joint	needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
 fold-joint	needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
 fold-joint	status	partial
-fold-joint	variant.folding.assembly	5 instances, volume 1997140.4817, dof AssemblyDofFacts { instances: 5, grounded: 1, removed: 23, mobility: 1, pending: 6, after: [("hull-half-on-end", 21), ("hull-half-under", 19), ("hull-half-sided", 18), ("hinge", 14), ("leaf-on-leaf", 13), ("ama-half-on-end", 10), ("ama-half-under", 8), ("ama-half-sided", 7), ("hinge-pin-pressed", 1), ("hinge-pin-head", 1), ("ama-on-hinge-pin", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+fold-joint	variant.folding.assembly	5 instances, volume 2004015.3100, dof AssemblyDofFacts { instances: 5, grounded: 1, removed: 22, mobility: 2, pending: 6, after: [("hull-half-on-end", 21), ("hull-half-under", 19), ("hull-half-sided", 18), ("hinge", 14), ("leaf-on-leaf", 13), ("ama-half-on-end", 10), ("ama-half-under", 8), ("ama-half-sided", 7), ("hinge-pin-in", 3), ("hinge-pin-head", 2), ("ama-on-hinge-pin", 2)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 fold-joint	variant.folding.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin
 fold-joint	variant.folding.body.bbox	3584.0000,205.0000,200.0000
 fold-joint	variant.folding.body.solids	5
 fold-joint	variant.folding.body.valid	true
-fold-joint	variant.folding.body.volume	1997140.4817
-fold-joint	variant.folding.fcstd.Assembly.FCStd.Document.xml	4125d9d115e29487
+fold-joint	variant.folding.body.volume	2004015.3100
+fold-joint	variant.folding.fcstd.Assembly.FCStd.Document.xml	7b92e834b137e635
 fold-joint	variant.folding.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 fold-joint	variant.folding.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 fold-joint	variant.folding.fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -79,17 +131,25 @@ fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
 fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
 fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
 fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Document.xml	ac80bb918ffc0804
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Part.Shape.Map.txt	8887de1884b75ae7
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Part.Shape.brp	d0e36ac220e7ac35
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.StringHasher.Table.txt	a0802eb24ac83eb4
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Document.xml	16753ff42026f5b4
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Part.Shape.Map.txt	5496ed54cdda7286
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Part.Shape.brp	798a90e35a78a53b
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.StringHasher.Table.txt	32849f27ec9f8618
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.AddSubShape.Map.txt	672a7d7ebf91ec10
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.AddSubShape.brp	a15ad745eedffe68
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.Shape.Map.txt	41cb6460f07cdde8
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.Shape.brp	1e981d4e54413a46
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.clip_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.clip_bored_holes_holes.Shape.Map.txt	48859fadabe7e37e
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.clip_bored_holes_holes.Shape.brp	25ac7c3a3e4a5d09
 fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
 fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.brp	df9562b152b38c90
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
-fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.brp	81e65bde87fdf1b3
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.brp	03fc7a8fa1a291b5
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.Map.txt	638343d135100dea
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.brp	db98608fc379159e
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.Map.txt	e2a2280dad40c252
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.brp	5f2b1c2f29d12170
 fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.SuppressedShape.brp	cbf29ce484222325
 fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.Document.xml	d8fcf64c081f6351
 fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.Part.Shape.Map.txt	5b064dceae01d9d8
@@ -244,16 +304,21 @@ fold-joint	variant.folding.fcstd.tbd-ama_half.FCStd.Envelope.Shape.brp	937ca6edf
 fold-joint	variant.folding.fcstd.tbd-hull_half.FCStd.Document.xml	995b961b9902006d
 fold-joint	variant.folding.fcstd.tbd-hull_half.FCStd.Envelope.Shape.brp	937ca6edf9f7c565
 fold-joint	variant.folding.inspect.hinge-pin.agrees	yes
-fold-joint	variant.folding.inspect.hinge-pin.bbox	108.0000,40.0000,40.0000
-fold-joint	variant.folding.inspect.hinge-pin.counts	(4,6,5,6,1,0) solids 1
-fold-joint	variant.folding.inspect.hinge-pin.faces	cylinder 2, plane 3
-fold-joint	variant.folding.inspect.hinge-pin.seams	2
+fold-joint	variant.folding.inspect.hinge-pin.bbox	unmeasured: a curve not boxed exactly
+fold-joint	variant.folding.inspect.hinge-pin.counts	(6,9,6,9,1,1) solids 1
+fold-joint	variant.folding.inspect.hinge-pin.faces	cylinder 3, plane 3
+fold-joint	variant.folding.inspect.hinge-pin.seams	3
+fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.agrees	yes
+fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.counts	(6,9,6,9,1,1) solids 1
+fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.faces	cylinder 3, plane 3
+fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.seams	3
+fold-joint	variant.folding.inspect.hinge-pin.step.clip-bored.bored.volume	unmeasured: #173: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.agrees	yes
 fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
 fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.faces	cylinder 2, plane 3
 fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.seams	2
-fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.volume	59140.4817
-fold-joint	variant.folding.inspect.hinge-pin.volume	59140.4817
+fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.volume	66503.5895
+fold-joint	variant.folding.inspect.hinge-pin.volume	unmeasured: #173: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 fold-joint	variant.folding.inspect.knuckle-ama.agrees	yes
 fold-joint	variant.folding.inspect.knuckle-ama.bbox	77.0000,205.0000,200.0000
 fold-joint	variant.folding.inspect.knuckle-ama.counts	(40,62,24,32,1,4) solids 1
@@ -360,8 +425,8 @@ fold-joint	variant.folding.inspect.lock-pin.volume	59140.4817
 fold-joint	variant.folding.instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
 fold-joint	variant.folding.instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
 fold-joint	variant.folding.instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
-fold-joint	variant.folding.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
-fold-joint	variant.folding.instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+fold-joint	variant.folding.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 35.0], [20.0, 120.0, 158.0])) volume Some(66015.31)
+fold-joint	variant.folding.instance.hinge-pin-1.mass	0.528122 kg at 0.0000,100.0000,102.2390
 fold-joint	variant.folding.instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
 fold-joint	variant.folding.instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
 fold-joint	variant.folding.instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
@@ -384,8 +449,9 @@ fold-joint	variant.folding.interference.hull-knuckle-1.hinge-pin-1.distance	0.00
 fold-joint	variant.folding.interference.hull-knuckle-1.hull-half-1	0.0000 interferes false
 fold-joint	variant.folding.interference.hull-knuckle-1.hull-half-1.distance	0.0000 touching true
 fold-joint	variant.folding.kernel_budget	7/200 shared 0 repeated 8
-fold-joint	variant.folding.liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
-fold-joint	variant.folding.mass	15.977124 kg at -0.8788,12.0449,100.2718
+fold-joint	variant.folding.liveness	resolved 56 ambiguous 0 lost 0 pending 12 needs-rehearsal 15
+fold-joint	variant.folding.mass	16.032122 kg at -0.8757,12.3466,100.0738
+fold-joint	variant.folding.needs-rehearsal.hinge-pin.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
 fold-joint	variant.folding.needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
 fold-joint	variant.folding.needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
 fold-joint	variant.folding.needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
@@ -403,13 +469,13 @@ fold-joint	variant.folding.needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRe
 fold-joint	variant.folding.status	partial
 fold-joint	variant.folding.travel.ama-knuckle-1.0	interferes []
 fold-joint	variant.folding.travel.ama-knuckle-1.180	interferes []
-fold-joint	variant.sailing.assembly	6 instances, volume 2056280.9634, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-pressed", 7), ("hinge-pin-head", 7), ("ama-on-hinge-pin", 7), ("pins-in", 6), ("lock-pin-in", 2), ("lock-pin-head", 1), ("lock-pin-through", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+fold-joint	variant.sailing.assembly	6 instances, volume 2063155.7917, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 28, mobility: 2, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-in", 9), ("hinge-pin-head", 8), ("ama-on-hinge-pin", 8), ("pins-in", 7), ("lock-pin-in", 3), ("lock-pin-head", 2), ("lock-pin-through", 2)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 fold-joint	variant.sailing.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin, 1 lock-pin
 fold-joint	variant.sailing.body.bbox	3584.0000,205.0000,200.0000
 fold-joint	variant.sailing.body.solids	6
 fold-joint	variant.sailing.body.valid	true
-fold-joint	variant.sailing.body.volume	2056280.9634
-fold-joint	variant.sailing.fcstd.Assembly.FCStd.Document.xml	96bd8f7b6fdd20da
+fold-joint	variant.sailing.body.volume	2063155.7917
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.Document.xml	5f71b65a214c40a4
 fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
 fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
 fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
@@ -422,17 +488,25 @@ fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
 fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
 fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
 fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList5	e4bc59d9252bfa4d
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Document.xml	ac80bb918ffc0804
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Part.Shape.Map.txt	8887de1884b75ae7
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Part.Shape.brp	d0e36ac220e7ac35
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.StringHasher.Table.txt	a0802eb24ac83eb4
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Document.xml	16753ff42026f5b4
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Part.Shape.Map.txt	5496ed54cdda7286
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Part.Shape.brp	798a90e35a78a53b
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.StringHasher.Table.txt	32849f27ec9f8618
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.AddSubShape.Map.txt	672a7d7ebf91ec10
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.AddSubShape.brp	a15ad745eedffe68
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.Shape.Map.txt	41cb6460f07cdde8
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.Shape.brp	1e981d4e54413a46
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.clip_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.clip_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.clip_bored_holes_holes.Shape.Map.txt	48859fadabe7e37e
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.clip_bored_holes_holes.Shape.brp	25ac7c3a3e4a5d09
 fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
 fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.brp	df9562b152b38c90
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
-fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.brp	81e65bde87fdf1b3
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.brp	03fc7a8fa1a291b5
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.Map.txt	638343d135100dea
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.brp	db98608fc379159e
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.Map.txt	e2a2280dad40c252
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.brp	5f2b1c2f29d12170
 fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.SuppressedShape.brp	cbf29ce484222325
 fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.Document.xml	d8fcf64c081f6351
 fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.Part.Shape.Map.txt	5b064dceae01d9d8
@@ -587,16 +661,21 @@ fold-joint	variant.sailing.fcstd.tbd-ama_half.FCStd.Envelope.Shape.brp	937ca6edf
 fold-joint	variant.sailing.fcstd.tbd-hull_half.FCStd.Document.xml	995b961b9902006d
 fold-joint	variant.sailing.fcstd.tbd-hull_half.FCStd.Envelope.Shape.brp	937ca6edf9f7c565
 fold-joint	variant.sailing.inspect.hinge-pin.agrees	yes
-fold-joint	variant.sailing.inspect.hinge-pin.bbox	108.0000,40.0000,40.0000
-fold-joint	variant.sailing.inspect.hinge-pin.counts	(4,6,5,6,1,0) solids 1
-fold-joint	variant.sailing.inspect.hinge-pin.faces	cylinder 2, plane 3
-fold-joint	variant.sailing.inspect.hinge-pin.seams	2
+fold-joint	variant.sailing.inspect.hinge-pin.bbox	unmeasured: a curve not boxed exactly
+fold-joint	variant.sailing.inspect.hinge-pin.counts	(6,9,6,9,1,1) solids 1
+fold-joint	variant.sailing.inspect.hinge-pin.faces	cylinder 3, plane 3
+fold-joint	variant.sailing.inspect.hinge-pin.seams	3
+fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.agrees	yes
+fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.counts	(6,9,6,9,1,1) solids 1
+fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.faces	cylinder 3, plane 3
+fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.seams	3
+fold-joint	variant.sailing.inspect.hinge-pin.step.clip-bored.bored.volume	unmeasured: #173: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.agrees	yes
 fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
 fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.faces	cylinder 2, plane 3
 fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.seams	2
-fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.volume	59140.4817
-fold-joint	variant.sailing.inspect.hinge-pin.volume	59140.4817
+fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.volume	66503.5895
+fold-joint	variant.sailing.inspect.hinge-pin.volume	unmeasured: #173: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 fold-joint	variant.sailing.inspect.knuckle-ama.agrees	yes
 fold-joint	variant.sailing.inspect.knuckle-ama.bbox	77.0000,205.0000,200.0000
 fold-joint	variant.sailing.inspect.knuckle-ama.counts	(40,62,24,32,1,4) solids 1
@@ -703,8 +782,8 @@ fold-joint	variant.sailing.inspect.lock-pin.volume	59140.4817
 fold-joint	variant.sailing.instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
 fold-joint	variant.sailing.instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
 fold-joint	variant.sailing.instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
-fold-joint	variant.sailing.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
-fold-joint	variant.sailing.instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+fold-joint	variant.sailing.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 35.0], [20.0, 120.0, 158.0])) volume Some(66015.31)
+fold-joint	variant.sailing.instance.hinge-pin-1.mass	0.528122 kg at 0.0000,100.0000,102.2390
 fold-joint	variant.sailing.instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
 fold-joint	variant.sailing.instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
 fold-joint	variant.sailing.instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
@@ -736,8 +815,9 @@ fold-joint	variant.sailing.interference.hull-knuckle-1.hull-half-1.distance	0.00
 fold-joint	variant.sailing.interference.hull-knuckle-1.lock-pin-1	0.0000 interferes false
 fold-joint	variant.sailing.interference.hull-knuckle-1.lock-pin-1.distance	0.0000 touching true
 fold-joint	variant.sailing.kernel_budget	5/200 shared 0 repeated 4
-fold-joint	variant.sailing.liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
-fold-joint	variant.sailing.mass	16.450248 kg at -0.8535,11.4109,100.5280
+fold-joint	variant.sailing.liveness	resolved 56 ambiguous 0 lost 0 pending 12 needs-rehearsal 15
+fold-joint	variant.sailing.mass	16.505246 kg at -0.8506,11.7060,100.3348
+fold-joint	variant.sailing.needs-rehearsal.hinge-pin.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
 fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
 fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
 fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
@@ -756,39 +836,55 @@ fold-joint	variant.sailing.status	partial
 fold-sizes	kernel_budget	0/200 shared 0 repeated 0
 fold-sizes	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 fold-sizes	status	built
-hinge-pin	body.bbox	108.0000,40.0000,40.0000
-hinge-pin	body.mass	0.473124 kg at 59.1793,0.0000,0.0000
+hinge-pin	body.bbox	123.0000,40.0000,40.0000
+hinge-pin	body.mass	0.528122 kg at 67.2390,-0.0000,0.0000
 hinge-pin	body.solids	1
 hinge-pin	body.valid	true
-hinge-pin	body.volume	59140.4817
-hinge-pin	fcstd.Document.xml	ac80bb918ffc0804
-hinge-pin	fcstd.Part.Shape.Map.txt	8887de1884b75ae7
-hinge-pin	fcstd.Part.Shape.brp	d0e36ac220e7ac35
-hinge-pin	fcstd.StringHasher.Table.txt	a0802eb24ac83eb4
+hinge-pin	body.volume	66015.3100
+hinge-pin	fcstd.Document.xml	16753ff42026f5b4
+hinge-pin	fcstd.Part.Shape.Map.txt	5496ed54cdda7286
+hinge-pin	fcstd.Part.Shape.brp	798a90e35a78a53b
+hinge-pin	fcstd.StringHasher.Table.txt	32849f27ec9f8618
+hinge-pin	fcstd.clip_bored_bored.AddSubShape.Map.txt	672a7d7ebf91ec10
+hinge-pin	fcstd.clip_bored_bored.AddSubShape.brp	a15ad745eedffe68
+hinge-pin	fcstd.clip_bored_bored.Shape.Map.txt	41cb6460f07cdde8
+hinge-pin	fcstd.clip_bored_bored.Shape.brp	1e981d4e54413a46
+hinge-pin	fcstd.clip_bored_bored.SuppressedShape.brp	cbf29ce484222325
+hinge-pin	fcstd.clip_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+hinge-pin	fcstd.clip_bored_holes_holes.Shape.Map.txt	48859fadabe7e37e
+hinge-pin	fcstd.clip_bored_holes_holes.Shape.brp	25ac7c3a3e4a5d09
 hinge-pin	fcstd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
 hinge-pin	fcstd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
-hinge-pin	fcstd.pin_profile_profile.Shape.brp	df9562b152b38c90
-hinge-pin	fcstd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
-hinge-pin	fcstd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
-hinge-pin	fcstd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
-hinge-pin	fcstd.pin_turned.Shape.brp	81e65bde87fdf1b3
+hinge-pin	fcstd.pin_profile_profile.Shape.brp	03fc7a8fa1a291b5
+hinge-pin	fcstd.pin_turned.AddSubShape.Map.txt	638343d135100dea
+hinge-pin	fcstd.pin_turned.AddSubShape.brp	db98608fc379159e
+hinge-pin	fcstd.pin_turned.Shape.Map.txt	e2a2280dad40c252
+hinge-pin	fcstd.pin_turned.Shape.brp	5f2b1c2f29d12170
 hinge-pin	fcstd.pin_turned.SuppressedShape.brp	cbf29ce484222325
+hinge-pin	feature.clip-bored.bored	settled (6,9,6,9,1,1) solids 1
 hinge-pin	feature.pin.turned	predicted (4,6,5,6,1,0) solids 1
 hinge-pin	inspect.agrees	yes
-hinge-pin	inspect.bbox	108.0000,40.0000,40.0000
-hinge-pin	inspect.counts	(4,6,5,6,1,0) solids 1
-hinge-pin	inspect.faces	cylinder 2, plane 3
-hinge-pin	inspect.seams	2
+hinge-pin	inspect.bbox	unmeasured: a curve not boxed exactly
+hinge-pin	inspect.counts	(6,9,6,9,1,1) solids 1
+hinge-pin	inspect.faces	cylinder 3, plane 3
+hinge-pin	inspect.seams	3
+hinge-pin	inspect.step.clip-bored.bored.agrees	yes
+hinge-pin	inspect.step.clip-bored.bored.counts	(6,9,6,9,1,1) solids 1
+hinge-pin	inspect.step.clip-bored.bored.faces	cylinder 3, plane 3
+hinge-pin	inspect.step.clip-bored.bored.seams	3
+hinge-pin	inspect.step.clip-bored.bored.volume	unmeasured: #173: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
 hinge-pin	inspect.step.pin.turned.agrees	yes
 hinge-pin	inspect.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
 hinge-pin	inspect.step.pin.turned.faces	cylinder 2, plane 3
 hinge-pin	inspect.step.pin.turned.seams	2
-hinge-pin	inspect.step.pin.turned.volume	59140.4817
-hinge-pin	inspect.volume	59140.4817
+hinge-pin	inspect.step.pin.turned.volume	66503.5895
+hinge-pin	inspect.volume	unmeasured: #173: a B_SPLINE_CURVE_WITH_KNOTS on a cylinder is not integrated exactly
+hinge-pin	interface.clip-hole	resolved to Face4
 hinge-pin	interface.head-under	resolved to Face3
 hinge-pin	interface.shank	resolved to Face2
 hinge-pin	kernel_budget	1/200 shared 0 repeated 1
-hinge-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+hinge-pin	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
+hinge-pin	needs-rehearsal.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
 hinge-pin	status	built
 knuckle-ama	body.bbox	77.0000,205.0000,200.0000
 knuckle-ama	body.mass	6.816000 kg at 24.8521,8.5170,100.0000
@@ -1081,6 +1177,41 @@ knuckle-hull	needs-rehearsal.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
 knuckle-hull	needs-rehearsal.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
 knuckle-hull	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
 knuckle-hull	status	built
+liner	body.bbox	80.0000,120.0000,120.0000
+liner	body.mass	0.180763 kg at 41.8829,0.0000,0.0000
+liner	body.solids	1
+liner	body.valid	true
+liner	body.volume	150635.8165
+liner	fcstd.Document.xml	6941bae796926eb6
+liner	fcstd.Part.Shape.Map.txt	7aca58599c79cde3
+liner	fcstd.Part.Shape.brp	1695a0880b4e21ac
+liner	fcstd.StringHasher.Table.txt	8a74f3515a2da0ca
+liner	fcstd.liner_sleeve_sleeve.InternalShape.brp	cbf29ce484222325
+liner	fcstd.liner_sleeve_sleeve.Shape.Map.txt	b224c5fbfef0d9db
+liner	fcstd.liner_sleeve_sleeve.Shape.brp	7be446d83286650b
+liner	fcstd.liner_turned.AddSubShape.Map.txt	f45f938de2233ad6
+liner	fcstd.liner_turned.AddSubShape.brp	59d1c44f66341d3b
+liner	fcstd.liner_turned.Shape.Map.txt	ad2214e9131ee2c0
+liner	fcstd.liner_turned.Shape.brp	c0824f3367f73f5b
+liner	fcstd.liner_turned.SuppressedShape.brp	cbf29ce484222325
+liner	feature.liner.turned	predicted (4,6,4,6,1,1) solids 1
+liner	inspect.agrees	yes
+liner	inspect.bbox	80.0000,120.0000,120.0000
+liner	inspect.counts	(4,6,4,6,1,1) solids 1
+liner	inspect.faces	cone 2, plane 2
+liner	inspect.seams	2
+liner	inspect.step.liner.turned.agrees	yes
+liner	inspect.step.liner.turned.counts	(4,6,4,6,1,1) solids 1
+liner	inspect.step.liner.turned.faces	cone 2, plane 2
+liner	inspect.step.liner.turned.seams	2
+liner	inspect.step.liner.turned.volume	150635.8165
+liner	inspect.volume	150635.8165
+liner	interface.bore-cone	resolved to Face4
+liner	interface.foot	resolved to Face1
+liner	interface.seat-cone	resolved to Face2
+liner	kernel_budget	1/200 shared 0 repeated 1
+liner	liveness	resolved 9 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+liner	status	built
 lock-pin	body.bbox	108.0000,40.0000,40.0000
 lock-pin	body.mass	0.473124 kg at 59.1793,0.0000,0.0000
 lock-pin	body.solids	1
@@ -1115,3 +1246,714 @@ lock-pin	interface.shank	resolved to Face2
 lock-pin	kernel_budget	1/200 shared 0 repeated 1
 lock-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 lock-pin	status	built
+plug	body.bbox	105.0000,160.0000,160.0000
+plug	body.mass	7.659865 kg at 63.8277,-0.0000,0.0000
+plug	body.solids	1
+plug	body.valid	true
+plug	body.volume	957483.1596
+plug	fcstd.Document.xml	08952c54641d4fcd
+plug	fcstd.Part.Shape.Map.txt	b7c0140190028d44
+plug	fcstd.Part.Shape.brp	943f973652149f12
+plug	fcstd.SpacingPattern	eca4c7251670a56a
+plug	fcstd.Spacings	062da67cf84f7ca5
+plug	fcstd.StringHasher.Table.txt	8842d1dbca56d555
+plug	fcstd.beam_bolted_drilled.Shape.Map.txt	1638b22fcfb3e47d
+plug	fcstd.beam_bolted_drilled.Shape.brp	b6eab37a7eddf972
+plug	fcstd.beam_bolted_drilled.SuppressedShape.brp	cbf29ce484222325
+plug	fcstd.beam_bolted_hole_hole.InternalShape.brp	cbf29ce484222325
+plug	fcstd.beam_bolted_hole_hole.Shape.Map.txt	020989926a8f4b92
+plug	fcstd.beam_bolted_hole_hole.Shape.brp	8eb689c208b7865e
+plug	fcstd.beam_bolted_pocket.AddSubShape.Map.txt	1e8634f440b91ff8
+plug	fcstd.beam_bolted_pocket.AddSubShape.brp	04abbc9aa8dd72fd
+plug	fcstd.beam_bolted_pocket.Shape.Map.txt	c94f689f5983b688
+plug	fcstd.beam_bolted_pocket.Shape.brp	7b6c692de93df780
+plug	fcstd.beam_bolted_pocket.SuppressedShape.brp	cbf29ce484222325
+plug	fcstd.bored_bore_bore.InternalShape.brp	cbf29ce484222325
+plug	fcstd.bored_bore_bore.Shape.Map.txt	7f6672d09f30771a
+plug	fcstd.bored_bore_bore.Shape.brp	493845f18af29895
+plug	fcstd.bored_cut.AddSubShape.Map.txt	d92ad9e25b009db3
+plug	fcstd.bored_cut.AddSubShape.brp	6232a470fa4440a6
+plug	fcstd.bored_cut.Shape.Map.txt	55066275d2d99a36
+plug	fcstd.bored_cut.Shape.brp	3fc045667ec23f52
+plug	fcstd.bored_cut.SuppressedShape.brp	cbf29ce484222325
+plug	fcstd.plug_profile_profile.InternalShape.brp	cbf29ce484222325
+plug	fcstd.plug_profile_profile.Shape.Map.txt	d989f0a3e0f9399f
+plug	fcstd.plug_profile_profile.Shape.brp	ed254b3d66bbfe26
+plug	fcstd.plug_turned.AddSubShape.Map.txt	35b88419fe1eeeb8
+plug	fcstd.plug_turned.AddSubShape.brp	71c4b0975e459e01
+plug	fcstd.plug_turned.Shape.Map.txt	7abdaafd35bc0dbc
+plug	fcstd.plug_turned.Shape.brp	7b7161de043d1060
+plug	fcstd.plug_turned.SuppressedShape.brp	cbf29ce484222325
+plug	feature.beam-bolted.drilled	settled (17,26,13,25,1,5) solids 1
+plug	feature.beam-bolted.pocket	settled (11,17,10,16,1,2) solids 1
+plug	feature.bored.cut	settled (9,14,9,13,1,1) solids 1
+plug	feature.plug.turned	predicted (5,8,6,7,1,0) solids 1
+plug	inspect.agrees	yes
+plug	inspect.bbox	105.0000,160.0000,160.0000
+plug	inspect.counts	(17,26,13,25,1,5) solids 1
+plug	inspect.faces	cone 1, cylinder 8, plane 4
+plug	inspect.seams	9
+plug	inspect.step.beam-bolted.drilled.agrees	yes
+plug	inspect.step.beam-bolted.drilled.counts	(17,26,13,25,1,5) solids 1
+plug	inspect.step.beam-bolted.drilled.faces	cone 1, cylinder 8, plane 4
+plug	inspect.step.beam-bolted.drilled.seams	9
+plug	inspect.step.beam-bolted.drilled.volume	957483.1596
+plug	inspect.step.beam-bolted.pocket.agrees	yes
+plug	inspect.step.beam-bolted.pocket.counts	(11,17,10,16,1,2) solids 1
+plug	inspect.step.beam-bolted.pocket.faces	cone 1, cylinder 5, plane 4
+plug	inspect.step.beam-bolted.pocket.seams	6
+plug	inspect.step.beam-bolted.pocket.volume	961759.6526
+plug	inspect.step.bored.cut.agrees	yes
+plug	inspect.step.bored.cut.counts	(9,14,9,13,1,1) solids 1
+plug	inspect.step.bored.cut.faces	cone 1, cylinder 4, plane 4
+plug	inspect.step.bored.cut.seams	5
+plug	inspect.step.bored.cut.volume	963185.1502
+plug	inspect.step.plug.turned.agrees	yes
+plug	inspect.step.plug.turned.counts	(5,8,6,7,1,0) solids 1
+plug	inspect.step.plug.turned.faces	cone 1, cylinder 2, plane 3
+plug	inspect.step.plug.turned.seams	3
+plug	inspect.step.plug.turned.volume	990665.4466
+plug	inspect.volume	957483.1596
+plug	interface.axis	resolved to Face3
+plug	interface.beam-bolts	resolved to Face10 Face11 Face12 Face9
+plug	interface.cone	resolved to Face2
+plug	interface.head-seat	resolved to Face5
+plug	interface.head-top	resolved to Face13
+plug	kernel_budget	2/200 shared 0 repeated 1
+plug	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+plug	needs-rehearsal.beam-bolted.drilled	NeedsRehearsal(Transform)
+plug	needs-rehearsal.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+plug	needs-rehearsal.bored.cut	NeedsRehearsal(BooleanWithBase)
+plug	status	built
+seat	body.bbox	100.0000,200.0000,200.0000
+seat	body.mass	7.864243 kg at 33.2483,0.0000,0.0000
+seat	body.solids	1
+seat	body.valid	true
+seat	body.volume	983030.3983
+seat	fcstd.Document.xml	58b9234b0639eb9f
+seat	fcstd.Part.Shape.Map.txt	154b491800840b3e
+seat	fcstd.Part.Shape.brp	ca6f9b72fc4ac4a4
+seat	fcstd.SpacingPattern	eca4c7251670a56a
+seat	fcstd.Spacings	bd82b759106bdf6d
+seat	fcstd.StringHasher.Table.txt	86e37ecf6c655264
+seat	fcstd.pod_bolted_drilled.Shape.Map.txt	d3af542cac77bf1f
+seat	fcstd.pod_bolted_drilled.Shape.brp	eaca7ed9ae2a4689
+seat	fcstd.pod_bolted_drilled.SuppressedShape.brp	cbf29ce484222325
+seat	fcstd.pod_bolted_hole_hole.InternalShape.brp	cbf29ce484222325
+seat	fcstd.pod_bolted_hole_hole.Shape.Map.txt	020989926a8f4b92
+seat	fcstd.pod_bolted_hole_hole.Shape.brp	d6374179faed632e
+seat	fcstd.pod_bolted_pocket.AddSubShape.Map.txt	08c1e841e520981f
+seat	fcstd.pod_bolted_pocket.AddSubShape.brp	ec174b84fc9fa8bb
+seat	fcstd.pod_bolted_pocket.Shape.Map.txt	b7477880b75aeb51
+seat	fcstd.pod_bolted_pocket.Shape.brp	50183e383c8247a4
+seat	fcstd.pod_bolted_pocket.SuppressedShape.brp	cbf29ce484222325
+seat	fcstd.seat_profile_profile.InternalShape.brp	cbf29ce484222325
+seat	fcstd.seat_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+seat	fcstd.seat_profile_profile.Shape.brp	9db7439b9e182db8
+seat	fcstd.seat_turned.AddSubShape.Map.txt	638343d135100dea
+seat	fcstd.seat_turned.AddSubShape.brp	fb63518e49e1fc7b
+seat	fcstd.seat_turned.Shape.Map.txt	e2a2280dad40c252
+seat	fcstd.seat_turned.Shape.brp	f9d70b0166fa1a6f
+seat	fcstd.seat_turned.SuppressedShape.brp	cbf29ce484222325
+seat	fcstd.socket_bored.AddSubShape.Map.txt	729663041a00fc5e
+seat	fcstd.socket_bored.AddSubShape.brp	f4535b74b9e9d57a
+seat	fcstd.socket_bored.Shape.Map.txt	4ef7db32715de46c
+seat	fcstd.socket_bored.Shape.brp	40b60cb083670941
+seat	fcstd.socket_bored.SuppressedShape.brp	cbf29ce484222325
+seat	fcstd.socket_socket_socket.InternalShape.brp	cbf29ce484222325
+seat	fcstd.socket_socket_socket.Shape.Map.txt	97852662ceeeb14f
+seat	fcstd.socket_socket_socket.Shape.brp	4f7d67ff415380f9
+seat	feature.pod-bolted.drilled	settled (20,30,14,30,1,7) solids 1
+seat	feature.pod-bolted.pocket	settled (10,15,9,15,1,2) solids 1
+seat	feature.seat.turned	predicted (4,6,5,6,1,0) solids 1
+seat	feature.socket.bored	settled (8,12,8,12,1,1) solids 1
+seat	inspect.agrees	yes
+seat	inspect.bbox	100.0000,200.0000,200.0000
+seat	inspect.counts	(20,30,14,30,1,7) solids 1
+seat	inspect.faces	cone 1, cylinder 9, plane 4
+seat	inspect.seams	10
+seat	inspect.step.pod-bolted.drilled.agrees	yes
+seat	inspect.step.pod-bolted.drilled.counts	(20,30,14,30,1,7) solids 1
+seat	inspect.step.pod-bolted.drilled.faces	cone 1, cylinder 9, plane 4
+seat	inspect.step.pod-bolted.drilled.seams	10
+seat	inspect.step.pod-bolted.drilled.volume	983030.3983
+seat	inspect.step.pod-bolted.pocket.agrees	yes
+seat	inspect.step.pod-bolted.pocket.counts	(10,15,9,15,1,2) solids 1
+seat	inspect.step.pod-bolted.pocket.faces	cone 1, cylinder 4, plane 4
+seat	inspect.step.pod-bolted.pocket.seams	5
+seat	inspect.step.pod-bolted.pocket.volume	986211.2608
+seat	inspect.step.seat.turned.agrees	yes
+seat	inspect.step.seat.turned.counts	(4,6,5,6,1,0) solids 1
+seat	inspect.step.seat.turned.faces	cylinder 2, plane 3
+seat	inspect.step.seat.turned.seams	2
+seat	inspect.step.seat.turned.volume	1699601.6256
+seat	inspect.step.socket.bored.agrees	yes
+seat	inspect.step.socket.bored.counts	(8,12,8,12,1,1) solids 1
+seat	inspect.step.socket.bored.faces	cone 1, cylinder 3, plane 4
+seat	inspect.step.socket.bored.seams	4
+seat	inspect.step.socket.bored.volume	986847.4334
+seat	inspect.volume	983030.3983
+seat	interface.base	resolved to Face1
+seat	interface.floor	resolved to Face11
+seat	interface.pod-bolts	resolved to Face3 Face4 Face5 Face7 Face8 Face9
+seat	interface.seat-cone	resolved to Face13
+seat	interface.tapped	resolved to Face6
+seat	interface.tapped.thread	M16x2
+seat	kernel_budget	2/200 shared 0 repeated 1
+seat	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
+seat	needs-rehearsal.pod-bolted.drilled	NeedsRehearsal(Transform)
+seat	needs-rehearsal.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+seat	needs-rehearsal.socket.bored	NeedsRehearsal(BooleanWithBase)
+seat	status	built
+socket	assembly	6 instances, volume 2120001.7613, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 4, after: [("seat-on-pod", 27), ("seat-bolted", 24), ("liner-in-seat", 19), ("liner-on-floor", 18), ("beam-on-plug", 15), ("beam-bolted", 12), ("plug-seated", 7), ("bolt-tight", 1), ("bolt-on-plug", 1)], each: [InstanceDofFacts { name: "seat-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pod-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "liner-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "draw-bolt-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "plug-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "beam-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "plug-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+socket	body.bbox	1860.0000,400.0000,635.0000
+socket	body.solids	6
+socket	body.valid	true
+socket	body.volume	2120001.7613
+socket	instance.beam-half-1	beam-half ok bbox Some(([-80.0, -80.0, 35.0], [1660.0, 80.0, 235.0])) volume Some(55680000.0)
+socket	instance.draw-bolt-1	draw-bolt ok bbox Some(([-12.0, -12.0, -98.0], [12.0, 12.0, 33.0])) volume Some(28852.3869)
+socket	instance.draw-bolt-1.mass	0.230819 kg at 0.0000,0.0000,-27.2300
+socket	instance.liner-1	seat-liner ok bbox Some(([-60.0, -60.0, -80.0], [60.0, 60.0, 0.0])) volume Some(150635.8165)
+socket	instance.liner-1.mass	0.180763 kg at 0.0000,0.0000,-38.1171
+socket	instance.plug-1	beam-plug ok bbox Some(([-80.0, -80.0, -70.0], [80.0, 80.0, 35.0])) volume Some(957483.1596)
+socket	instance.plug-1.mass	7.659865 kg at 0.0000,0.0000,-6.1723
+socket	instance.pod-1	pod ok bbox Some(([-200.0, -200.0, -400.0], [200.0, 200.0, -100.0])) volume Some(48000000.0)
+socket	instance.seat-1	taper-seat ok bbox Some(([-100.0, -100.0, -100.0], [100.0, 100.0, 0.0])) volume Some(983030.3983)
+socket	instance.seat-1.mass	7.864243 kg at 0.0000,0.0000,-66.7517
+socket	interface.bolts	pending: the part itself: `beam-half` is tbd (`beam-half`)
+socket	interface.deck	pending: the part itself: `pod` is tbd (`pod`)
+socket	interface.underside	pending: the part itself: `beam-half` is tbd (`beam-half`)
+socket	interference.draw-bolt-1.beam-half-1	clear by bounds
+socket	interference.liner-1.beam-half-1	clear by bounds
+socket	interference.liner-1.draw-bolt-1	0.0000 interferes false
+socket	interference.liner-1.draw-bolt-1.distance	31.8939 touching false
+socket	interference.liner-1.plug-1	0.0000 interferes false
+socket	interference.liner-1.plug-1.distance	0.0000 touching true
+socket	interference.plug-1.beam-half-1	0.0000 interferes false
+socket	interference.plug-1.beam-half-1.distance	0.0000 touching true
+socket	interference.plug-1.draw-bolt-1	0.0000 interferes false
+socket	interference.plug-1.draw-bolt-1.distance	0.0000 touching true
+socket	interference.pod-1.beam-half-1	clear by bounds
+socket	interference.pod-1.draw-bolt-1	clear by bounds
+socket	interference.pod-1.liner-1	clear by bounds
+socket	interference.pod-1.plug-1	clear by bounds
+socket	interference.seat-1.beam-half-1	clear by bounds
+socket	interference.seat-1.draw-bolt-1	0.0000 interferes false
+socket	interference.seat-1.draw-bolt-1.distance	0.0000 touching true
+socket	interference.seat-1.liner-1	0.0000 interferes false
+socket	interference.seat-1.liner-1.distance	0.0000 touching true
+socket	interference.seat-1.plug-1	0.0000 interferes false
+socket	interference.seat-1.plug-1.distance	5.9088 touching false
+socket	interference.seat-1.pod-1	0.0000 interferes false
+socket	interference.seat-1.pod-1.distance	0.0000 touching true
+socket	kernel_budget	7/200 shared 0 repeated 4
+socket	kernel_budget.design	16
+socket	liveness	resolved 39 ambiguous 0 lost 0 pending 8 needs-rehearsal 7
+socket	mass	15.935691 kg at 0.0000,0.0000,-36.7355
+socket	needs-rehearsal.beam-plug.beam-bolted.drilled	NeedsRehearsal(Transform)
+socket	needs-rehearsal.beam-plug.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+socket	needs-rehearsal.beam-plug.bored.cut	NeedsRehearsal(BooleanWithBase)
+socket	needs-rehearsal.draw-bolt.head.boss	NeedsRehearsal(BooleanWithBase)
+socket	needs-rehearsal.taper-seat.pod-bolted.drilled	NeedsRehearsal(Transform)
+socket	needs-rehearsal.taper-seat.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+socket	needs-rehearsal.taper-seat.socket.bored	NeedsRehearsal(BooleanWithBase)
+socket	status	partial
+socket	variant.lifted.assembly	6 instances, volume 2120001.7613, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 28, mobility: 2, pending: 4, after: [("seat-on-pod", 27), ("seat-bolted", 24), ("liner-in-seat", 19), ("liner-on-floor", 18), ("beam-on-plug", 15), ("beam-bolted", 12), ("bolt-eased", 7), ("plug-on-bolt", 4), ("plug-about-bolt", 2)], each: [InstanceDofFacts { name: "seat-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pod-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "liner-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "draw-bolt-1", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "plug-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "beam-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "draw-bolt-1", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "plug-1", against: Some("draw-bolt-1"), freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+socket	variant.lifted.bill	1 taper-seat, 1 pod, 1 seat-liner, 1 beam-plug, 1 draw-bolt, 1 beam-half
+socket	variant.lifted.body.bbox	1860.0000,400.0000,645.0000
+socket	variant.lifted.body.solids	6
+socket	variant.lifted.body.valid	true
+socket	variant.lifted.body.volume	2120001.7613
+socket	variant.lifted.fcstd.Assembly.FCStd.Document.xml	d5a1fddc786f36a1
+socket	variant.lifted.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.PlacementList4	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.PlacementList5	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.Assembly.FCStd.ScaleList5	e4bc59d9252bfa4d
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.Document.xml	1c002928f764ceba
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.Part.Shape.Map.txt	0dd60a0f5e937303
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.Part.Shape.brp	39810781b8804b99
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.StringHasher.Table.txt	f60dda45274b8377
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.head_boss.AddSubShape.Map.txt	af7ec982f1a7059a
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.head_boss.AddSubShape.brp	7eb58bcab4803aa4
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.head_boss.Shape.Map.txt	32c356dcbc2c223e
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.head_boss.Shape.brp	1d453123a8168c81
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.head_boss.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.head_round_round.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.head_round_round.Shape.Map.txt	aff3e6f3651fdb9a
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.head_round_round.Shape.brp	df5f6f3a4477aa20
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.shank_boss.AddSubShape.Map.txt	73ab1a46ad79f548
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.shank_boss.AddSubShape.brp	9ed2f48651fb9606
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.shank_boss.Shape.Map.txt	3dbb962b11e02fc6
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.shank_boss.Shape.brp	c9f93def369dc5df
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.shank_boss.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.shank_round_round.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.shank_round_round.Shape.Map.txt	a59af1c13da9efee
+socket	variant.lifted.fcstd.draw-bolt/Part.FCStd.shank_round_round.Shape.brp	6ece712b7f8ff807
+socket	variant.lifted.fcstd.liner/Part.FCStd.Document.xml	6941bae796926eb6
+socket	variant.lifted.fcstd.liner/Part.FCStd.Part.Shape.Map.txt	7aca58599c79cde3
+socket	variant.lifted.fcstd.liner/Part.FCStd.Part.Shape.brp	1695a0880b4e21ac
+socket	variant.lifted.fcstd.liner/Part.FCStd.StringHasher.Table.txt	8a74f3515a2da0ca
+socket	variant.lifted.fcstd.liner/Part.FCStd.liner_sleeve_sleeve.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.liner/Part.FCStd.liner_sleeve_sleeve.Shape.Map.txt	b224c5fbfef0d9db
+socket	variant.lifted.fcstd.liner/Part.FCStd.liner_sleeve_sleeve.Shape.brp	7be446d83286650b
+socket	variant.lifted.fcstd.liner/Part.FCStd.liner_turned.AddSubShape.Map.txt	f45f938de2233ad6
+socket	variant.lifted.fcstd.liner/Part.FCStd.liner_turned.AddSubShape.brp	59d1c44f66341d3b
+socket	variant.lifted.fcstd.liner/Part.FCStd.liner_turned.Shape.Map.txt	ad2214e9131ee2c0
+socket	variant.lifted.fcstd.liner/Part.FCStd.liner_turned.Shape.brp	c0824f3367f73f5b
+socket	variant.lifted.fcstd.liner/Part.FCStd.liner_turned.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.plug/Part.FCStd.Document.xml	08952c54641d4fcd
+socket	variant.lifted.fcstd.plug/Part.FCStd.Part.Shape.Map.txt	b7c0140190028d44
+socket	variant.lifted.fcstd.plug/Part.FCStd.Part.Shape.brp	943f973652149f12
+socket	variant.lifted.fcstd.plug/Part.FCStd.SpacingPattern	eca4c7251670a56a
+socket	variant.lifted.fcstd.plug/Part.FCStd.Spacings	062da67cf84f7ca5
+socket	variant.lifted.fcstd.plug/Part.FCStd.StringHasher.Table.txt	8842d1dbca56d555
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_drilled.Shape.Map.txt	1638b22fcfb3e47d
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_drilled.Shape.brp	b6eab37a7eddf972
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_drilled.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_hole_hole.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_hole_hole.Shape.Map.txt	020989926a8f4b92
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_hole_hole.Shape.brp	8eb689c208b7865e
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_pocket.AddSubShape.Map.txt	1e8634f440b91ff8
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_pocket.AddSubShape.brp	04abbc9aa8dd72fd
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_pocket.Shape.Map.txt	c94f689f5983b688
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_pocket.Shape.brp	7b6c692de93df780
+socket	variant.lifted.fcstd.plug/Part.FCStd.beam_bolted_pocket.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.plug/Part.FCStd.bored_bore_bore.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.plug/Part.FCStd.bored_bore_bore.Shape.Map.txt	7f6672d09f30771a
+socket	variant.lifted.fcstd.plug/Part.FCStd.bored_bore_bore.Shape.brp	493845f18af29895
+socket	variant.lifted.fcstd.plug/Part.FCStd.bored_cut.AddSubShape.Map.txt	d92ad9e25b009db3
+socket	variant.lifted.fcstd.plug/Part.FCStd.bored_cut.AddSubShape.brp	6232a470fa4440a6
+socket	variant.lifted.fcstd.plug/Part.FCStd.bored_cut.Shape.Map.txt	55066275d2d99a36
+socket	variant.lifted.fcstd.plug/Part.FCStd.bored_cut.Shape.brp	3fc045667ec23f52
+socket	variant.lifted.fcstd.plug/Part.FCStd.bored_cut.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.plug/Part.FCStd.plug_profile_profile.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.plug/Part.FCStd.plug_profile_profile.Shape.Map.txt	d989f0a3e0f9399f
+socket	variant.lifted.fcstd.plug/Part.FCStd.plug_profile_profile.Shape.brp	ed254b3d66bbfe26
+socket	variant.lifted.fcstd.plug/Part.FCStd.plug_turned.AddSubShape.Map.txt	35b88419fe1eeeb8
+socket	variant.lifted.fcstd.plug/Part.FCStd.plug_turned.AddSubShape.brp	71c4b0975e459e01
+socket	variant.lifted.fcstd.plug/Part.FCStd.plug_turned.Shape.Map.txt	7abdaafd35bc0dbc
+socket	variant.lifted.fcstd.plug/Part.FCStd.plug_turned.Shape.brp	7b7161de043d1060
+socket	variant.lifted.fcstd.plug/Part.FCStd.plug_turned.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.seat/Part.FCStd.Document.xml	58b9234b0639eb9f
+socket	variant.lifted.fcstd.seat/Part.FCStd.Part.Shape.Map.txt	154b491800840b3e
+socket	variant.lifted.fcstd.seat/Part.FCStd.Part.Shape.brp	ca6f9b72fc4ac4a4
+socket	variant.lifted.fcstd.seat/Part.FCStd.SpacingPattern	eca4c7251670a56a
+socket	variant.lifted.fcstd.seat/Part.FCStd.Spacings	bd82b759106bdf6d
+socket	variant.lifted.fcstd.seat/Part.FCStd.StringHasher.Table.txt	86e37ecf6c655264
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_drilled.Shape.Map.txt	d3af542cac77bf1f
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_drilled.Shape.brp	eaca7ed9ae2a4689
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_drilled.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_hole_hole.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_hole_hole.Shape.Map.txt	020989926a8f4b92
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_hole_hole.Shape.brp	d6374179faed632e
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_pocket.AddSubShape.Map.txt	08c1e841e520981f
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_pocket.AddSubShape.brp	ec174b84fc9fa8bb
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_pocket.Shape.Map.txt	b7477880b75aeb51
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_pocket.Shape.brp	50183e383c8247a4
+socket	variant.lifted.fcstd.seat/Part.FCStd.pod_bolted_pocket.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.seat/Part.FCStd.seat_profile_profile.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.seat/Part.FCStd.seat_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+socket	variant.lifted.fcstd.seat/Part.FCStd.seat_profile_profile.Shape.brp	9db7439b9e182db8
+socket	variant.lifted.fcstd.seat/Part.FCStd.seat_turned.AddSubShape.Map.txt	638343d135100dea
+socket	variant.lifted.fcstd.seat/Part.FCStd.seat_turned.AddSubShape.brp	fb63518e49e1fc7b
+socket	variant.lifted.fcstd.seat/Part.FCStd.seat_turned.Shape.Map.txt	e2a2280dad40c252
+socket	variant.lifted.fcstd.seat/Part.FCStd.seat_turned.Shape.brp	f9d70b0166fa1a6f
+socket	variant.lifted.fcstd.seat/Part.FCStd.seat_turned.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.seat/Part.FCStd.socket_bored.AddSubShape.Map.txt	729663041a00fc5e
+socket	variant.lifted.fcstd.seat/Part.FCStd.socket_bored.AddSubShape.brp	f4535b74b9e9d57a
+socket	variant.lifted.fcstd.seat/Part.FCStd.socket_bored.Shape.Map.txt	4ef7db32715de46c
+socket	variant.lifted.fcstd.seat/Part.FCStd.socket_bored.Shape.brp	40b60cb083670941
+socket	variant.lifted.fcstd.seat/Part.FCStd.socket_bored.SuppressedShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.seat/Part.FCStd.socket_socket_socket.InternalShape.brp	cbf29ce484222325
+socket	variant.lifted.fcstd.seat/Part.FCStd.socket_socket_socket.Shape.Map.txt	97852662ceeeb14f
+socket	variant.lifted.fcstd.seat/Part.FCStd.socket_socket_socket.Shape.brp	4f7d67ff415380f9
+socket	variant.lifted.fcstd.tbd-beam_half.FCStd.Document.xml	693bff4b669267cd
+socket	variant.lifted.fcstd.tbd-beam_half.FCStd.Envelope.Shape.brp	937ca6edf9f7c565
+socket	variant.lifted.fcstd.tbd-pod.FCStd.Document.xml	2a713a755db16553
+socket	variant.lifted.fcstd.tbd-pod.FCStd.Envelope.Shape.brp	703e114a3e942e5f
+socket	variant.lifted.inspect.draw-bolt.agrees	yes
+socket	variant.lifted.inspect.draw-bolt.bbox	24.0000,24.0000,131.0000
+socket	variant.lifted.inspect.draw-bolt.counts	(4,6,5,6,1,0) solids 1
+socket	variant.lifted.inspect.draw-bolt.faces	cylinder 2, plane 3
+socket	variant.lifted.inspect.draw-bolt.seams	2
+socket	variant.lifted.inspect.draw-bolt.step.head.boss.agrees	yes
+socket	variant.lifted.inspect.draw-bolt.step.head.boss.counts	(4,6,5,6,1,0) solids 1
+socket	variant.lifted.inspect.draw-bolt.step.head.boss.faces	cylinder 2, plane 3
+socket	variant.lifted.inspect.draw-bolt.step.head.boss.seams	2
+socket	variant.lifted.inspect.draw-bolt.step.head.boss.volume	28852.3869
+socket	variant.lifted.inspect.draw-bolt.step.shank.boss.agrees	yes
+socket	variant.lifted.inspect.draw-bolt.step.shank.boss.counts	(2,3,3,3,1,0) solids 1
+socket	variant.lifted.inspect.draw-bolt.step.shank.boss.faces	cylinder 1, plane 2
+socket	variant.lifted.inspect.draw-bolt.step.shank.boss.seams	1
+socket	variant.lifted.inspect.draw-bolt.step.shank.boss.volume	24328.4935
+socket	variant.lifted.inspect.draw-bolt.volume	28852.3869
+socket	variant.lifted.inspect.liner.agrees	yes
+socket	variant.lifted.inspect.liner.bbox	80.0000,120.0000,120.0000
+socket	variant.lifted.inspect.liner.counts	(4,6,4,6,1,1) solids 1
+socket	variant.lifted.inspect.liner.faces	cone 2, plane 2
+socket	variant.lifted.inspect.liner.seams	2
+socket	variant.lifted.inspect.liner.step.liner.turned.agrees	yes
+socket	variant.lifted.inspect.liner.step.liner.turned.counts	(4,6,4,6,1,1) solids 1
+socket	variant.lifted.inspect.liner.step.liner.turned.faces	cone 2, plane 2
+socket	variant.lifted.inspect.liner.step.liner.turned.seams	2
+socket	variant.lifted.inspect.liner.step.liner.turned.volume	150635.8165
+socket	variant.lifted.inspect.liner.volume	150635.8165
+socket	variant.lifted.inspect.plug.agrees	yes
+socket	variant.lifted.inspect.plug.bbox	105.0000,160.0000,160.0000
+socket	variant.lifted.inspect.plug.counts	(17,26,13,25,1,5) solids 1
+socket	variant.lifted.inspect.plug.faces	cone 1, cylinder 8, plane 4
+socket	variant.lifted.inspect.plug.seams	9
+socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.agrees	yes
+socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.counts	(17,26,13,25,1,5) solids 1
+socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.faces	cone 1, cylinder 8, plane 4
+socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.seams	9
+socket	variant.lifted.inspect.plug.step.beam-bolted.drilled.volume	957483.1596
+socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.agrees	yes
+socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.counts	(11,17,10,16,1,2) solids 1
+socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.faces	cone 1, cylinder 5, plane 4
+socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.seams	6
+socket	variant.lifted.inspect.plug.step.beam-bolted.pocket.volume	961759.6526
+socket	variant.lifted.inspect.plug.step.bored.cut.agrees	yes
+socket	variant.lifted.inspect.plug.step.bored.cut.counts	(9,14,9,13,1,1) solids 1
+socket	variant.lifted.inspect.plug.step.bored.cut.faces	cone 1, cylinder 4, plane 4
+socket	variant.lifted.inspect.plug.step.bored.cut.seams	5
+socket	variant.lifted.inspect.plug.step.bored.cut.volume	963185.1502
+socket	variant.lifted.inspect.plug.step.plug.turned.agrees	yes
+socket	variant.lifted.inspect.plug.step.plug.turned.counts	(5,8,6,7,1,0) solids 1
+socket	variant.lifted.inspect.plug.step.plug.turned.faces	cone 1, cylinder 2, plane 3
+socket	variant.lifted.inspect.plug.step.plug.turned.seams	3
+socket	variant.lifted.inspect.plug.step.plug.turned.volume	990665.4466
+socket	variant.lifted.inspect.plug.volume	957483.1596
+socket	variant.lifted.inspect.seat.agrees	yes
+socket	variant.lifted.inspect.seat.bbox	100.0000,200.0000,200.0000
+socket	variant.lifted.inspect.seat.counts	(20,30,14,30,1,7) solids 1
+socket	variant.lifted.inspect.seat.faces	cone 1, cylinder 9, plane 4
+socket	variant.lifted.inspect.seat.seams	10
+socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.agrees	yes
+socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.counts	(20,30,14,30,1,7) solids 1
+socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.faces	cone 1, cylinder 9, plane 4
+socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.seams	10
+socket	variant.lifted.inspect.seat.step.pod-bolted.drilled.volume	983030.3983
+socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.agrees	yes
+socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.counts	(10,15,9,15,1,2) solids 1
+socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.faces	cone 1, cylinder 4, plane 4
+socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.seams	5
+socket	variant.lifted.inspect.seat.step.pod-bolted.pocket.volume	986211.2608
+socket	variant.lifted.inspect.seat.step.seat.turned.agrees	yes
+socket	variant.lifted.inspect.seat.step.seat.turned.counts	(4,6,5,6,1,0) solids 1
+socket	variant.lifted.inspect.seat.step.seat.turned.faces	cylinder 2, plane 3
+socket	variant.lifted.inspect.seat.step.seat.turned.seams	2
+socket	variant.lifted.inspect.seat.step.seat.turned.volume	1699601.6256
+socket	variant.lifted.inspect.seat.step.socket.bored.agrees	yes
+socket	variant.lifted.inspect.seat.step.socket.bored.counts	(8,12,8,12,1,1) solids 1
+socket	variant.lifted.inspect.seat.step.socket.bored.faces	cone 1, cylinder 3, plane 4
+socket	variant.lifted.inspect.seat.step.socket.bored.seams	4
+socket	variant.lifted.inspect.seat.step.socket.bored.volume	986847.4334
+socket	variant.lifted.inspect.seat.volume	983030.3983
+socket	variant.lifted.instance.beam-half-1	beam-half ok bbox Some(([-80.0, -80.0, 45.0], [1660.0, 80.0, 245.0])) volume Some(55680000.0)
+socket	variant.lifted.instance.draw-bolt-1	draw-bolt ok bbox Some(([-12.0, -12.0, -88.0], [12.0, 12.0, 43.0])) volume Some(28852.3869)
+socket	variant.lifted.instance.draw-bolt-1.mass	0.230819 kg at 0.0000,0.0000,-17.2300
+socket	variant.lifted.instance.liner-1	seat-liner ok bbox Some(([-60.0, -60.0, -80.0], [60.0, 60.0, 0.0])) volume Some(150635.8165)
+socket	variant.lifted.instance.liner-1.mass	0.180763 kg at 0.0000,0.0000,-38.1171
+socket	variant.lifted.instance.plug-1	beam-plug ok bbox Some(([-80.0, -80.0, -60.0], [80.0, 80.0, 45.0])) volume Some(957483.1596)
+socket	variant.lifted.instance.plug-1.mass	7.659865 kg at 0.0000,0.0000,3.8277
+socket	variant.lifted.instance.pod-1	pod ok bbox Some(([-200.0, -200.0, -400.0], [200.0, 200.0, -100.0])) volume Some(48000000.0)
+socket	variant.lifted.instance.seat-1	taper-seat ok bbox Some(([-100.0, -100.0, -100.0], [100.0, 100.0, 0.0])) volume Some(983030.3983)
+socket	variant.lifted.instance.seat-1.mass	7.864243 kg at 0.0000,0.0000,-66.7517
+socket	variant.lifted.interface.bolts	pending: the part itself: `beam-half` is tbd (`beam-half`)
+socket	variant.lifted.interface.deck	pending: the part itself: `pod` is tbd (`pod`)
+socket	variant.lifted.interface.underside	pending: the part itself: `beam-half` is tbd (`beam-half`)
+socket	variant.lifted.interference.draw-bolt-1.beam-half-1	clear by bounds
+socket	variant.lifted.interference.liner-1.beam-half-1	clear by bounds
+socket	variant.lifted.interference.liner-1.draw-bolt-1	0.0000 interferes false
+socket	variant.lifted.interference.liner-1.draw-bolt-1.distance	31.8939 touching false
+socket	variant.lifted.interference.liner-1.plug-1	0.0000 interferes false
+socket	variant.lifted.interference.liner-1.plug-1.distance	1.7365 touching false
+socket	variant.lifted.interference.plug-1.beam-half-1	0.0000 interferes false
+socket	variant.lifted.interference.plug-1.beam-half-1.distance	0.0000 touching true
+socket	variant.lifted.interference.plug-1.draw-bolt-1	0.0000 interferes false
+socket	variant.lifted.interference.plug-1.draw-bolt-1.distance	0.0000 touching true
+socket	variant.lifted.interference.pod-1.beam-half-1	clear by bounds
+socket	variant.lifted.interference.pod-1.draw-bolt-1	clear by bounds
+socket	variant.lifted.interference.pod-1.liner-1	clear by bounds
+socket	variant.lifted.interference.pod-1.plug-1	clear by bounds
+socket	variant.lifted.interference.seat-1.beam-half-1	clear by bounds
+socket	variant.lifted.interference.seat-1.draw-bolt-1	0.0000 interferes false
+socket	variant.lifted.interference.seat-1.draw-bolt-1.distance	0.0000 touching true
+socket	variant.lifted.interference.seat-1.liner-1	0.0000 interferes false
+socket	variant.lifted.interference.seat-1.liner-1.distance	0.0000 touching true
+socket	variant.lifted.interference.seat-1.plug-1	0.0000 interferes false
+socket	variant.lifted.interference.seat-1.plug-1.distance	7.6453 touching false
+socket	variant.lifted.interference.seat-1.pod-1	0.0000 interferes false
+socket	variant.lifted.interference.seat-1.pod-1.distance	0.0000 touching true
+socket	variant.lifted.kernel_budget	9/200 shared 0 repeated 8
+socket	variant.lifted.liveness	resolved 39 ambiguous 0 lost 0 pending 8 needs-rehearsal 7
+socket	variant.lifted.mass	15.935691 kg at 0.0000,0.0000,-31.7840
+socket	variant.lifted.needs-rehearsal.beam-plug.beam-bolted.drilled	NeedsRehearsal(Transform)
+socket	variant.lifted.needs-rehearsal.beam-plug.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+socket	variant.lifted.needs-rehearsal.beam-plug.bored.cut	NeedsRehearsal(BooleanWithBase)
+socket	variant.lifted.needs-rehearsal.draw-bolt.head.boss	NeedsRehearsal(BooleanWithBase)
+socket	variant.lifted.needs-rehearsal.taper-seat.pod-bolted.drilled	NeedsRehearsal(Transform)
+socket	variant.lifted.needs-rehearsal.taper-seat.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+socket	variant.lifted.needs-rehearsal.taper-seat.socket.bored	NeedsRehearsal(BooleanWithBase)
+socket	variant.lifted.status	partial
+socket	variant.lifted.travel.plug-1.0	interferes []
+socket	variant.lifted.travel.plug-1.90	interferes []
+socket	variant.seated.assembly	6 instances, volume 2120001.7613, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 4, after: [("seat-on-pod", 27), ("seat-bolted", 24), ("liner-in-seat", 19), ("liner-on-floor", 18), ("beam-on-plug", 15), ("beam-bolted", 12), ("plug-seated", 7), ("bolt-tight", 1), ("bolt-on-plug", 1)], each: [InstanceDofFacts { name: "seat-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pod-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "liner-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "draw-bolt-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "plug-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "beam-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "plug-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+socket	variant.seated.bill	1 taper-seat, 1 pod, 1 seat-liner, 1 beam-plug, 1 draw-bolt, 1 beam-half
+socket	variant.seated.body.bbox	1860.0000,400.0000,635.0000
+socket	variant.seated.body.solids	6
+socket	variant.seated.body.valid	true
+socket	variant.seated.body.volume	2120001.7613
+socket	variant.seated.fcstd.Assembly.FCStd.Document.xml	b5274cb5d4778f21
+socket	variant.seated.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.PlacementList4	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.PlacementList5	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.Assembly.FCStd.ScaleList5	e4bc59d9252bfa4d
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.Document.xml	1c002928f764ceba
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.Part.Shape.Map.txt	0dd60a0f5e937303
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.Part.Shape.brp	39810781b8804b99
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.StringHasher.Table.txt	f60dda45274b8377
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.head_boss.AddSubShape.Map.txt	af7ec982f1a7059a
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.head_boss.AddSubShape.brp	7eb58bcab4803aa4
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.head_boss.Shape.Map.txt	32c356dcbc2c223e
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.head_boss.Shape.brp	1d453123a8168c81
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.head_boss.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.head_round_round.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.head_round_round.Shape.Map.txt	aff3e6f3651fdb9a
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.head_round_round.Shape.brp	df5f6f3a4477aa20
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.shank_boss.AddSubShape.Map.txt	73ab1a46ad79f548
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.shank_boss.AddSubShape.brp	9ed2f48651fb9606
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.shank_boss.Shape.Map.txt	3dbb962b11e02fc6
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.shank_boss.Shape.brp	c9f93def369dc5df
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.shank_boss.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.shank_round_round.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.shank_round_round.Shape.Map.txt	a59af1c13da9efee
+socket	variant.seated.fcstd.draw-bolt/Part.FCStd.shank_round_round.Shape.brp	6ece712b7f8ff807
+socket	variant.seated.fcstd.liner/Part.FCStd.Document.xml	6941bae796926eb6
+socket	variant.seated.fcstd.liner/Part.FCStd.Part.Shape.Map.txt	7aca58599c79cde3
+socket	variant.seated.fcstd.liner/Part.FCStd.Part.Shape.brp	1695a0880b4e21ac
+socket	variant.seated.fcstd.liner/Part.FCStd.StringHasher.Table.txt	8a74f3515a2da0ca
+socket	variant.seated.fcstd.liner/Part.FCStd.liner_sleeve_sleeve.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.liner/Part.FCStd.liner_sleeve_sleeve.Shape.Map.txt	b224c5fbfef0d9db
+socket	variant.seated.fcstd.liner/Part.FCStd.liner_sleeve_sleeve.Shape.brp	7be446d83286650b
+socket	variant.seated.fcstd.liner/Part.FCStd.liner_turned.AddSubShape.Map.txt	f45f938de2233ad6
+socket	variant.seated.fcstd.liner/Part.FCStd.liner_turned.AddSubShape.brp	59d1c44f66341d3b
+socket	variant.seated.fcstd.liner/Part.FCStd.liner_turned.Shape.Map.txt	ad2214e9131ee2c0
+socket	variant.seated.fcstd.liner/Part.FCStd.liner_turned.Shape.brp	c0824f3367f73f5b
+socket	variant.seated.fcstd.liner/Part.FCStd.liner_turned.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.plug/Part.FCStd.Document.xml	08952c54641d4fcd
+socket	variant.seated.fcstd.plug/Part.FCStd.Part.Shape.Map.txt	b7c0140190028d44
+socket	variant.seated.fcstd.plug/Part.FCStd.Part.Shape.brp	943f973652149f12
+socket	variant.seated.fcstd.plug/Part.FCStd.SpacingPattern	eca4c7251670a56a
+socket	variant.seated.fcstd.plug/Part.FCStd.Spacings	062da67cf84f7ca5
+socket	variant.seated.fcstd.plug/Part.FCStd.StringHasher.Table.txt	8842d1dbca56d555
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_drilled.Shape.Map.txt	1638b22fcfb3e47d
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_drilled.Shape.brp	b6eab37a7eddf972
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_drilled.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_hole_hole.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_hole_hole.Shape.Map.txt	020989926a8f4b92
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_hole_hole.Shape.brp	8eb689c208b7865e
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_pocket.AddSubShape.Map.txt	1e8634f440b91ff8
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_pocket.AddSubShape.brp	04abbc9aa8dd72fd
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_pocket.Shape.Map.txt	c94f689f5983b688
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_pocket.Shape.brp	7b6c692de93df780
+socket	variant.seated.fcstd.plug/Part.FCStd.beam_bolted_pocket.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.plug/Part.FCStd.bored_bore_bore.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.plug/Part.FCStd.bored_bore_bore.Shape.Map.txt	7f6672d09f30771a
+socket	variant.seated.fcstd.plug/Part.FCStd.bored_bore_bore.Shape.brp	493845f18af29895
+socket	variant.seated.fcstd.plug/Part.FCStd.bored_cut.AddSubShape.Map.txt	d92ad9e25b009db3
+socket	variant.seated.fcstd.plug/Part.FCStd.bored_cut.AddSubShape.brp	6232a470fa4440a6
+socket	variant.seated.fcstd.plug/Part.FCStd.bored_cut.Shape.Map.txt	55066275d2d99a36
+socket	variant.seated.fcstd.plug/Part.FCStd.bored_cut.Shape.brp	3fc045667ec23f52
+socket	variant.seated.fcstd.plug/Part.FCStd.bored_cut.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.plug/Part.FCStd.plug_profile_profile.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.plug/Part.FCStd.plug_profile_profile.Shape.Map.txt	d989f0a3e0f9399f
+socket	variant.seated.fcstd.plug/Part.FCStd.plug_profile_profile.Shape.brp	ed254b3d66bbfe26
+socket	variant.seated.fcstd.plug/Part.FCStd.plug_turned.AddSubShape.Map.txt	35b88419fe1eeeb8
+socket	variant.seated.fcstd.plug/Part.FCStd.plug_turned.AddSubShape.brp	71c4b0975e459e01
+socket	variant.seated.fcstd.plug/Part.FCStd.plug_turned.Shape.Map.txt	7abdaafd35bc0dbc
+socket	variant.seated.fcstd.plug/Part.FCStd.plug_turned.Shape.brp	7b7161de043d1060
+socket	variant.seated.fcstd.plug/Part.FCStd.plug_turned.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.seat/Part.FCStd.Document.xml	58b9234b0639eb9f
+socket	variant.seated.fcstd.seat/Part.FCStd.Part.Shape.Map.txt	154b491800840b3e
+socket	variant.seated.fcstd.seat/Part.FCStd.Part.Shape.brp	ca6f9b72fc4ac4a4
+socket	variant.seated.fcstd.seat/Part.FCStd.SpacingPattern	eca4c7251670a56a
+socket	variant.seated.fcstd.seat/Part.FCStd.Spacings	bd82b759106bdf6d
+socket	variant.seated.fcstd.seat/Part.FCStd.StringHasher.Table.txt	86e37ecf6c655264
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_drilled.Shape.Map.txt	d3af542cac77bf1f
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_drilled.Shape.brp	eaca7ed9ae2a4689
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_drilled.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_hole_hole.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_hole_hole.Shape.Map.txt	020989926a8f4b92
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_hole_hole.Shape.brp	d6374179faed632e
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_pocket.AddSubShape.Map.txt	08c1e841e520981f
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_pocket.AddSubShape.brp	ec174b84fc9fa8bb
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_pocket.Shape.Map.txt	b7477880b75aeb51
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_pocket.Shape.brp	50183e383c8247a4
+socket	variant.seated.fcstd.seat/Part.FCStd.pod_bolted_pocket.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.seat/Part.FCStd.seat_profile_profile.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.seat/Part.FCStd.seat_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+socket	variant.seated.fcstd.seat/Part.FCStd.seat_profile_profile.Shape.brp	9db7439b9e182db8
+socket	variant.seated.fcstd.seat/Part.FCStd.seat_turned.AddSubShape.Map.txt	638343d135100dea
+socket	variant.seated.fcstd.seat/Part.FCStd.seat_turned.AddSubShape.brp	fb63518e49e1fc7b
+socket	variant.seated.fcstd.seat/Part.FCStd.seat_turned.Shape.Map.txt	e2a2280dad40c252
+socket	variant.seated.fcstd.seat/Part.FCStd.seat_turned.Shape.brp	f9d70b0166fa1a6f
+socket	variant.seated.fcstd.seat/Part.FCStd.seat_turned.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.seat/Part.FCStd.socket_bored.AddSubShape.Map.txt	729663041a00fc5e
+socket	variant.seated.fcstd.seat/Part.FCStd.socket_bored.AddSubShape.brp	f4535b74b9e9d57a
+socket	variant.seated.fcstd.seat/Part.FCStd.socket_bored.Shape.Map.txt	4ef7db32715de46c
+socket	variant.seated.fcstd.seat/Part.FCStd.socket_bored.Shape.brp	40b60cb083670941
+socket	variant.seated.fcstd.seat/Part.FCStd.socket_bored.SuppressedShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.seat/Part.FCStd.socket_socket_socket.InternalShape.brp	cbf29ce484222325
+socket	variant.seated.fcstd.seat/Part.FCStd.socket_socket_socket.Shape.Map.txt	97852662ceeeb14f
+socket	variant.seated.fcstd.seat/Part.FCStd.socket_socket_socket.Shape.brp	4f7d67ff415380f9
+socket	variant.seated.fcstd.tbd-beam_half.FCStd.Document.xml	693bff4b669267cd
+socket	variant.seated.fcstd.tbd-beam_half.FCStd.Envelope.Shape.brp	937ca6edf9f7c565
+socket	variant.seated.fcstd.tbd-pod.FCStd.Document.xml	2a713a755db16553
+socket	variant.seated.fcstd.tbd-pod.FCStd.Envelope.Shape.brp	703e114a3e942e5f
+socket	variant.seated.inspect.draw-bolt.agrees	yes
+socket	variant.seated.inspect.draw-bolt.bbox	24.0000,24.0000,131.0000
+socket	variant.seated.inspect.draw-bolt.counts	(4,6,5,6,1,0) solids 1
+socket	variant.seated.inspect.draw-bolt.faces	cylinder 2, plane 3
+socket	variant.seated.inspect.draw-bolt.seams	2
+socket	variant.seated.inspect.draw-bolt.step.head.boss.agrees	yes
+socket	variant.seated.inspect.draw-bolt.step.head.boss.counts	(4,6,5,6,1,0) solids 1
+socket	variant.seated.inspect.draw-bolt.step.head.boss.faces	cylinder 2, plane 3
+socket	variant.seated.inspect.draw-bolt.step.head.boss.seams	2
+socket	variant.seated.inspect.draw-bolt.step.head.boss.volume	28852.3869
+socket	variant.seated.inspect.draw-bolt.step.shank.boss.agrees	yes
+socket	variant.seated.inspect.draw-bolt.step.shank.boss.counts	(2,3,3,3,1,0) solids 1
+socket	variant.seated.inspect.draw-bolt.step.shank.boss.faces	cylinder 1, plane 2
+socket	variant.seated.inspect.draw-bolt.step.shank.boss.seams	1
+socket	variant.seated.inspect.draw-bolt.step.shank.boss.volume	24328.4935
+socket	variant.seated.inspect.draw-bolt.volume	28852.3869
+socket	variant.seated.inspect.liner.agrees	yes
+socket	variant.seated.inspect.liner.bbox	80.0000,120.0000,120.0000
+socket	variant.seated.inspect.liner.counts	(4,6,4,6,1,1) solids 1
+socket	variant.seated.inspect.liner.faces	cone 2, plane 2
+socket	variant.seated.inspect.liner.seams	2
+socket	variant.seated.inspect.liner.step.liner.turned.agrees	yes
+socket	variant.seated.inspect.liner.step.liner.turned.counts	(4,6,4,6,1,1) solids 1
+socket	variant.seated.inspect.liner.step.liner.turned.faces	cone 2, plane 2
+socket	variant.seated.inspect.liner.step.liner.turned.seams	2
+socket	variant.seated.inspect.liner.step.liner.turned.volume	150635.8165
+socket	variant.seated.inspect.liner.volume	150635.8165
+socket	variant.seated.inspect.plug.agrees	yes
+socket	variant.seated.inspect.plug.bbox	105.0000,160.0000,160.0000
+socket	variant.seated.inspect.plug.counts	(17,26,13,25,1,5) solids 1
+socket	variant.seated.inspect.plug.faces	cone 1, cylinder 8, plane 4
+socket	variant.seated.inspect.plug.seams	9
+socket	variant.seated.inspect.plug.step.beam-bolted.drilled.agrees	yes
+socket	variant.seated.inspect.plug.step.beam-bolted.drilled.counts	(17,26,13,25,1,5) solids 1
+socket	variant.seated.inspect.plug.step.beam-bolted.drilled.faces	cone 1, cylinder 8, plane 4
+socket	variant.seated.inspect.plug.step.beam-bolted.drilled.seams	9
+socket	variant.seated.inspect.plug.step.beam-bolted.drilled.volume	957483.1596
+socket	variant.seated.inspect.plug.step.beam-bolted.pocket.agrees	yes
+socket	variant.seated.inspect.plug.step.beam-bolted.pocket.counts	(11,17,10,16,1,2) solids 1
+socket	variant.seated.inspect.plug.step.beam-bolted.pocket.faces	cone 1, cylinder 5, plane 4
+socket	variant.seated.inspect.plug.step.beam-bolted.pocket.seams	6
+socket	variant.seated.inspect.plug.step.beam-bolted.pocket.volume	961759.6526
+socket	variant.seated.inspect.plug.step.bored.cut.agrees	yes
+socket	variant.seated.inspect.plug.step.bored.cut.counts	(9,14,9,13,1,1) solids 1
+socket	variant.seated.inspect.plug.step.bored.cut.faces	cone 1, cylinder 4, plane 4
+socket	variant.seated.inspect.plug.step.bored.cut.seams	5
+socket	variant.seated.inspect.plug.step.bored.cut.volume	963185.1502
+socket	variant.seated.inspect.plug.step.plug.turned.agrees	yes
+socket	variant.seated.inspect.plug.step.plug.turned.counts	(5,8,6,7,1,0) solids 1
+socket	variant.seated.inspect.plug.step.plug.turned.faces	cone 1, cylinder 2, plane 3
+socket	variant.seated.inspect.plug.step.plug.turned.seams	3
+socket	variant.seated.inspect.plug.step.plug.turned.volume	990665.4466
+socket	variant.seated.inspect.plug.volume	957483.1596
+socket	variant.seated.inspect.seat.agrees	yes
+socket	variant.seated.inspect.seat.bbox	100.0000,200.0000,200.0000
+socket	variant.seated.inspect.seat.counts	(20,30,14,30,1,7) solids 1
+socket	variant.seated.inspect.seat.faces	cone 1, cylinder 9, plane 4
+socket	variant.seated.inspect.seat.seams	10
+socket	variant.seated.inspect.seat.step.pod-bolted.drilled.agrees	yes
+socket	variant.seated.inspect.seat.step.pod-bolted.drilled.counts	(20,30,14,30,1,7) solids 1
+socket	variant.seated.inspect.seat.step.pod-bolted.drilled.faces	cone 1, cylinder 9, plane 4
+socket	variant.seated.inspect.seat.step.pod-bolted.drilled.seams	10
+socket	variant.seated.inspect.seat.step.pod-bolted.drilled.volume	983030.3983
+socket	variant.seated.inspect.seat.step.pod-bolted.pocket.agrees	yes
+socket	variant.seated.inspect.seat.step.pod-bolted.pocket.counts	(10,15,9,15,1,2) solids 1
+socket	variant.seated.inspect.seat.step.pod-bolted.pocket.faces	cone 1, cylinder 4, plane 4
+socket	variant.seated.inspect.seat.step.pod-bolted.pocket.seams	5
+socket	variant.seated.inspect.seat.step.pod-bolted.pocket.volume	986211.2608
+socket	variant.seated.inspect.seat.step.seat.turned.agrees	yes
+socket	variant.seated.inspect.seat.step.seat.turned.counts	(4,6,5,6,1,0) solids 1
+socket	variant.seated.inspect.seat.step.seat.turned.faces	cylinder 2, plane 3
+socket	variant.seated.inspect.seat.step.seat.turned.seams	2
+socket	variant.seated.inspect.seat.step.seat.turned.volume	1699601.6256
+socket	variant.seated.inspect.seat.step.socket.bored.agrees	yes
+socket	variant.seated.inspect.seat.step.socket.bored.counts	(8,12,8,12,1,1) solids 1
+socket	variant.seated.inspect.seat.step.socket.bored.faces	cone 1, cylinder 3, plane 4
+socket	variant.seated.inspect.seat.step.socket.bored.seams	4
+socket	variant.seated.inspect.seat.step.socket.bored.volume	986847.4334
+socket	variant.seated.inspect.seat.volume	983030.3983
+socket	variant.seated.instance.beam-half-1	beam-half ok bbox Some(([-80.0, -80.0, 35.0], [1660.0, 80.0, 235.0])) volume Some(55680000.0)
+socket	variant.seated.instance.draw-bolt-1	draw-bolt ok bbox Some(([-12.0, -12.0, -98.0], [12.0, 12.0, 33.0])) volume Some(28852.3869)
+socket	variant.seated.instance.draw-bolt-1.mass	0.230819 kg at 0.0000,0.0000,-27.2300
+socket	variant.seated.instance.liner-1	seat-liner ok bbox Some(([-60.0, -60.0, -80.0], [60.0, 60.0, 0.0])) volume Some(150635.8165)
+socket	variant.seated.instance.liner-1.mass	0.180763 kg at 0.0000,0.0000,-38.1171
+socket	variant.seated.instance.plug-1	beam-plug ok bbox Some(([-80.0, -80.0, -70.0], [80.0, 80.0, 35.0])) volume Some(957483.1596)
+socket	variant.seated.instance.plug-1.mass	7.659865 kg at 0.0000,0.0000,-6.1723
+socket	variant.seated.instance.pod-1	pod ok bbox Some(([-200.0, -200.0, -400.0], [200.0, 200.0, -100.0])) volume Some(48000000.0)
+socket	variant.seated.instance.seat-1	taper-seat ok bbox Some(([-100.0, -100.0, -100.0], [100.0, 100.0, 0.0])) volume Some(983030.3983)
+socket	variant.seated.instance.seat-1.mass	7.864243 kg at 0.0000,0.0000,-66.7517
+socket	variant.seated.interface.bolts	pending: the part itself: `beam-half` is tbd (`beam-half`)
+socket	variant.seated.interface.deck	pending: the part itself: `pod` is tbd (`pod`)
+socket	variant.seated.interface.underside	pending: the part itself: `beam-half` is tbd (`beam-half`)
+socket	variant.seated.interference.draw-bolt-1.beam-half-1	clear by bounds
+socket	variant.seated.interference.liner-1.beam-half-1	clear by bounds
+socket	variant.seated.interference.liner-1.draw-bolt-1	0.0000 interferes false
+socket	variant.seated.interference.liner-1.draw-bolt-1.distance	31.8939 touching false
+socket	variant.seated.interference.liner-1.plug-1	0.0000 interferes false
+socket	variant.seated.interference.liner-1.plug-1.distance	0.0000 touching true
+socket	variant.seated.interference.plug-1.beam-half-1	0.0000 interferes false
+socket	variant.seated.interference.plug-1.beam-half-1.distance	0.0000 touching true
+socket	variant.seated.interference.plug-1.draw-bolt-1	0.0000 interferes false
+socket	variant.seated.interference.plug-1.draw-bolt-1.distance	0.0000 touching true
+socket	variant.seated.interference.pod-1.beam-half-1	clear by bounds
+socket	variant.seated.interference.pod-1.draw-bolt-1	clear by bounds
+socket	variant.seated.interference.pod-1.liner-1	clear by bounds
+socket	variant.seated.interference.pod-1.plug-1	clear by bounds
+socket	variant.seated.interference.seat-1.beam-half-1	clear by bounds
+socket	variant.seated.interference.seat-1.draw-bolt-1	0.0000 interferes false
+socket	variant.seated.interference.seat-1.draw-bolt-1.distance	0.0000 touching true
+socket	variant.seated.interference.seat-1.liner-1	0.0000 interferes false
+socket	variant.seated.interference.seat-1.liner-1.distance	0.0000 touching true
+socket	variant.seated.interference.seat-1.plug-1	0.0000 interferes false
+socket	variant.seated.interference.seat-1.plug-1.distance	5.9088 touching false
+socket	variant.seated.interference.seat-1.pod-1	0.0000 interferes false
+socket	variant.seated.interference.seat-1.pod-1.distance	0.0000 touching true
+socket	variant.seated.kernel_budget	7/200 shared 0 repeated 4
+socket	variant.seated.liveness	resolved 39 ambiguous 0 lost 0 pending 8 needs-rehearsal 7
+socket	variant.seated.mass	15.935691 kg at 0.0000,0.0000,-36.7355
+socket	variant.seated.needs-rehearsal.beam-plug.beam-bolted.drilled	NeedsRehearsal(Transform)
+socket	variant.seated.needs-rehearsal.beam-plug.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+socket	variant.seated.needs-rehearsal.beam-plug.bored.cut	NeedsRehearsal(BooleanWithBase)
+socket	variant.seated.needs-rehearsal.draw-bolt.head.boss	NeedsRehearsal(BooleanWithBase)
+socket	variant.seated.needs-rehearsal.taper-seat.pod-bolted.drilled	NeedsRehearsal(Transform)
+socket	variant.seated.needs-rehearsal.taper-seat.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+socket	variant.seated.needs-rehearsal.taper-seat.socket.bored	NeedsRehearsal(BooleanWithBase)
+socket	variant.seated.status	partial
+socket-sizes	kernel_budget	0/200 shared 0 repeated 0
+socket-sizes	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+socket-sizes	status	built
