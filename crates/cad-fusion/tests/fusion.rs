@@ -1,7 +1,7 @@
 //! The plate through a live Fusion (T5.4), from unchanged source: emitted,
 //! sent by the worker to the cad-transport add-in, realised as facts on the
 //! plate's board, its STEP read by cad-inspect, and all of it held beside
-//! OCCT's facts for the same file and against the Parasolid profile table.
+//! OCCT's facts for the same file and against the ShapeManager profile table.
 //! Ignored: run by check-exit only (dispatch T5, standing ruling 3), and
 //! even then only where `CAD_FUSION=1` and the add-in's port file exists;
 //! otherwise it says why and stops.
@@ -55,7 +55,7 @@ fn occt(design: &str, key: &str) -> String {
         .to_owned()
 }
 
-/// The Parasolid profile's row for a step of a design: B-rep, STEP, seam term.
+/// The ShapeManager profile's row for a step of a design: B-rep, STEP, seam term.
 fn profile_row(design: &str, step: &str) -> Option<[String; 3]> {
     let table =
         std::fs::read_to_string(format!("../../substrate/fusion-{FUSION}.profile")).unwrap();

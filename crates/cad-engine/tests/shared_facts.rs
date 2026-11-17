@@ -1,5 +1,5 @@
 //! The two kernels' facts files, side by side (T5.5): `conformance/1.1.4*.facts`
-//! (FreeCAD, OCCT) and `conformance/fusion-2706.1.17.facts` (Fusion, Parasolid),
+//! (FreeCAD, OCCT) and `conformance/fusion-2706.1.17.facts` (Fusion, ShapeManager),
 //! one design a row. What the two kernels are asked to agree on is equal between
 //! the files: the status, the body's solids, validity and volume (to a tolerance),
 //! the counts of every step under the profile each kernel reports, the interfaces
@@ -143,7 +143,7 @@ fn counts(v: &str) -> Option<([i64; 6], i64, String)> {
     ))
 }
 
-/// The predicted steps at which Parasolid's profile also drops vertices, not only a
+/// The predicted steps at which ShapeManager's profile also drops vertices, not only a
 /// seam's edge and loop: a pocket across a turned wall, the cut's ends on the cylinder
 /// being arcs of its own and not the wall's seam's (`substrate/fusion-2706.1.17.profile`,
 /// the keyed, bolted and slotted rows). Exactly these; one more, or one fewer, is read.
@@ -238,7 +238,7 @@ fn counts_differ_only_by_the_profiles_seam_term() {
         if fsrc == "predicted" && osrc == "predicted" {
             predicted += 1;
             // a prediction on each profile: a periodic wall's seam is an edge and a loop
-            // OCCT has and Parasolid has not, nothing else
+            // OCCT has and ShapeManager has not, nothing else
             if VERTEX_TERMS.contains(&(e.as_str(), k.as_str())) {
                 // two vertices fewer, balanced by the Euler check above
                 vertex_terms += 1;

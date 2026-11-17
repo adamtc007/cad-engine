@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate V&S Appendix A2, the Fusion (Parasolid) substrate, in place (AGENTS rule 13).
+"""Regenerate V&S Appendix A2, the Fusion (ShapeManager) substrate, in place (AGENTS rule 13).
 
 Ruled 2026-11-01 on cad-core-036-R3 OQ4: a script, as F and G are, over what
 was measured on the Fusion version the corpus is recorded on, between the
@@ -10,7 +10,7 @@ markers the owner put in the appendix:
   * the kernel profile rows, from `substrate/fusion-<version>.profile` (each
     step's B-rep counts against its STEP's, the seam term between, the
     receipt that measured it);
-  * the findings, quoted verbatim from the V&S's own "Fusion (Parasolid) —
+  * the findings, quoted verbatim from the V&S's own "Fusion (ShapeManager) —
     findings" list (the owner's prose; quoted, never rewritten).
 
     scripts/fusion-appendix.py [--check]
@@ -33,7 +33,7 @@ VS = next((ROOT / "docs/eop").glob("EOP-VS-CAD-DSL-001_*.md"))
 SUBSTRATE = ROOT / "substrate"
 BEGIN = "<!-- BEGIN fusion-appendix:"
 END = "<!-- END fusion-appendix -->"
-FINDINGS = "### Fusion (Parasolid) — findings"
+FINDINGS = "### Fusion (ShapeManager) — findings"
 # where the scripts name Fusion's API: the emitter and the add-in
 SOURCES = [*sorted((ROOT / "crates/cad-fusion/src").rglob("*.rs")), SUBSTRATE / "fusion/cad-transport/cad-transport.py"]
 
@@ -148,7 +148,7 @@ def body(text):
         "",
         "## A2.3 Findings",
         "",
-        'Quoted from "Fusion (Parasolid) — findings" under Substrate findings (the owner\'s prose, not rewritten here):',
+        'Quoted from "Fusion (ShapeManager) — findings" under Substrate findings (the owner\'s prose, not rewritten here):',
         "",
         *findings(text),
     ]

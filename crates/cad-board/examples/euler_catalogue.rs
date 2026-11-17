@@ -735,9 +735,9 @@ fn main() {
             or_gap(entry_on(before, &steps, unseamed).map(fixed)),
             unseamed.name(),
             if operation == "through cut (a bore)" {
-                "verified: Parasolid B-rep, Fusion 2706.1.17, the plate (cad-core-034-R3)"
+                "verified: ShapeManager B-rep, Fusion 2706.1.17, the plate (cad-core-034-R3)"
             } else if operation == "blind cut" {
-                "verified: Parasolid B-rep, Fusion 2706.1.17, a plate's stopped bore (cad-core-034-R4)"
+                "verified: ShapeManager B-rep, Fusion 2706.1.17, a plate's stopped bore (cad-core-034-R4)"
             } else if unseamed.verified() {
                 "verified"
             } else {

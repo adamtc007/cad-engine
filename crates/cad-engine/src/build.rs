@@ -720,7 +720,7 @@ fn inside(p: [f64; 3], curve: &Curve) -> bool {
 
 /// Whether `p`, on the circle of `edge`, lies within its arc and clear of its
 /// ends: the arc runs counter-clockwise about the circle's axis from its start
-/// to its end (Parasolid's), and a closed edge, its two ends one vertex, is
+/// to its end (ShapeManager's), and a closed edge, its two ends one vertex, is
 /// the whole circle but for that vertex.
 fn within_arc(p: [f64; 3], edge: &EdgeInfo) -> bool {
     let Curve::Circle { centre, axis, .. } = &edge.curve else {
@@ -2185,7 +2185,7 @@ mod tests {
         assert_eq!(step_solids_over(&dir.join("fusion-split.step"), 1), None);
     }
 
-    /// A closed round edge's vertex sits where Parasolid made it and the STEP writer
+    /// A closed round edge's vertex sits where ShapeManager made it and the STEP writer
     /// seams the edge elsewhere: the B-rep's vertex and the STEP's are two points of
     /// one circle, the STEP's a seam's end. Measured on `qsm-spindle` (the turned
     /// profile's vertices at +y in the B-rep, at −y in the STEP). A B-rep vertex
