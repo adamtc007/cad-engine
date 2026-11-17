@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.15 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.16 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -146,7 +146,7 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 7. The travel the cassettes need for the boards to clear the hull bottoms when aground.
 8. Where carbon is used.
 9. Names for the two beams and the two board-units as instances, on a boat that has no fixed bow.
-10. Displacement. Payload is ruled at about 430 kg. The reference's empty weight scaled by length cubed is about 400 kg; the fold joints add to that by an amount not yet known. A provisional design displacement of about 880 kg (an estimate, not a ruling), of which about 740 kg on the main hull and 140 kg on the ama in the reference's proportion. That gives a main hull about 0.7 m wide at the waterline, as the reference's.
+10. Displacement. Payload is ruled at about 430 kg. The reference's empty weight scaled by length cubed is about 400 kg; the fold joints add to that by an amount not yet known. A provisional design displacement of about 880 kg (an estimate, not a ruling), of which about 740 kg on the main hull and 140 kg on the ama in the reference's proportion. That gives a main hull about 0.7 m wide at the waterline, as the reference's. As first drawn (cad-engine T8.4, T8.5) at provisional sizes in solid stainless, a fold joint is 16.45 kg and a beam socket 15.94 kg, so two joints and four sockets are about 97 kg: roughly twice the allowance in this estimate, and a quarter of the empty weight. The sizes and the material are to be reconsidered before displacement is ruled.
 11. Sail area, set from the righting moment this beam gives and not copied from the reference.
 12. The beam attachment pads on hull and ama: their size and height, and whether enlarging them shortens the folding span.
 
@@ -174,3 +174,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.13 | 2026-11-17 | Two pins; a diagonal stay; stainless fittings (owner) |
 | v0.14 | 2026-11-17 | The stays are a crossed pair, in tension (owner) |
 | v0.15 | 2026-11-17 | The hinge pin is held so it can be withdrawn (owner); the fold joint drawn on two kernels (cad-engine T8.4): 16.45 kg at provisional sizes; a provisional form for the socket's clamp |
+| v0.16 | 2026-11-17 | The beam socket drawn on two kernels (cad-engine T8.5): 15.94 kg; the fold hardware's weight at provisional sizes noted against displacement |
