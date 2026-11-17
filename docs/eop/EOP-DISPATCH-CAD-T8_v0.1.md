@@ -55,7 +55,7 @@ From `EOP-VS-PROA-001` 4.2. Not opened; each row is ruled at entry.
 | What the design needs said | Today | Asks for |
 |---|---|---|
 | A knuckle with two vertical pins; pins; a round tapered seat and its liner | Sayable in base words: pads, pockets, a turned profile with `taper`, `expose` of bores, journals and tapers, `mate` | Derived words only, in a pack for machined fittings: no base word |
-| A taper that is not round (square or oval), if ruled | Not sayable: draft is a named gap | One base word, with the first part that uses it |
+| A taper that is not round | Not needed: the owner ruled a diagonal stay (2026-11-17), so the taper is round | Nothing |
 | Both pins in is rigid, one pin out is a hinge; the fold swept for interference; the socket lifted or seated | Mobility, travel and swept interference exist; `variant` holds the states | Nothing, if the states are variants |
 | Sailing, the ama must not swing fore and aft (two beams turning at both ends are a parallelogram) | The mobility report would show the freedom | A requirement word (V&S Q13) so that the freedom is a failure and not only a figure |
 | The beam halves, the pods, the hulls: laminate over foam | Not sayable: shell and loft are named gaps | The laminate pack (V&S Q14); not needed for the joint itself |
