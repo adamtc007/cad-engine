@@ -131,6 +131,20 @@ outboard-half-a place :at outboard-half-a-sailing-x outboard-half-a-sailing-y am
 inboard-half-b place :at inboard-half-b-sailing-x inboard-half-b-sailing-y hull-joint-z :rotate z knuckle-b-sailing-turn  ( instance -- instance )
 outboard-half-b place :at outboard-half-b-sailing-x outboard-half-b-sailing-y ama-half-z :rotate z knuckle-b-sailing-turn  ( instance -- instance )
 
+variant :as folding                                                                ( -- )
+ama-1 place :at ama-corner-x ama-folding-y ama-bottom                              ( instance -- instance )
+outboard-seat-a place :at beam-a-x ama-socket-folding-y ama-seat-z :rotate y -90 deg  ( instance -- instance )
+outboard-seat-b place :at beam-b-x ama-socket-folding-y ama-seat-z :rotate y -90 deg  ( instance -- instance )
+outboard-lug-a place :at outboard-lug-a-x outboard-lug-folding-y ama-lug-z :rotate z lug-2-ama-turn  ( instance -- instance )
+outboard-lug-b place :at outboard-lug-b-x outboard-lug-folding-y ama-lug-z :rotate z lug-1-ama-turn  ( instance -- instance )
+inboard-knuckle-a place :at inboard-knuckle-a-folding-x inboard-knuckle-a-folding-y hull-joint-lifted-z :rotate z inboard-knuckle-a-folding-turn  ( instance -- instance )
+outboard-knuckle-a place :at outboard-knuckle-a-folding-x outboard-knuckle-a-folding-y hull-joint-lifted-z :rotate z outboard-knuckle-a-folding-turn  ( instance -- instance )
+inboard-knuckle-b place :at inboard-knuckle-b-folding-x inboard-knuckle-b-folding-y hull-joint-lifted-z :rotate z inboard-knuckle-b-folding-turn  ( instance -- instance )
+outboard-knuckle-b place :at outboard-knuckle-b-folding-x outboard-knuckle-b-folding-y hull-joint-lifted-z :rotate z outboard-knuckle-b-folding-turn  ( instance -- instance )
+inboard-half-a place :at inboard-half-a-folding-x inboard-half-a-folding-y hull-joint-lifted-z :rotate z inboard-knuckle-a-folding-turn  ( instance -- instance )
+outboard-half-a place :at outboard-half-a-folding-x outboard-half-a-folding-y ama-half-lifted-z :rotate z outboard-knuckle-a-folding-turn  ( instance -- instance )
+inboard-half-b place :at inboard-half-b-folding-x inboard-half-b-folding-y hull-joint-lifted-z :rotate z inboard-knuckle-b-folding-turn  ( instance -- instance )
+outboard-half-b place :at outboard-half-b-folding-x outboard-half-b-folding-y ama-half-lifted-z :rotate z outboard-knuckle-b-folding-turn  ( instance -- instance )
 
 variant :as folded                                                                 ( -- )
 ama-1 place :at ama-corner-x ama-folded-y ama-bottom                               ( instance -- instance )
@@ -257,6 +271,23 @@ stay-2.ama-end outboard-lug-a.face mate :as stay-2-on-ama-lug                   
 
 \ Folding: every bolt eased the lift in its thread, each plug up on its bolt's head and about its axis (socket.cad's
 \ lifted state, where each socket stands); the lock pins out, in the hand; the stays let go, off the boat
+variant :as folding                                                                ( -- )
+inboard-bolt-a place :at beam-a-x hull-socket-y hull-bolt-lifted-z                 ( instance -- instance )
+inboard-bolt-a.thread inboard-seat-a.tapped mate :as inboard-bolt-a-eased          ( interface interface -- )
+inboard-bolt-a.head-under inboard-plug-a.head-seat mate :as inboard-plug-a-on-bolt  ( interface interface -- )
+inboard-bolt-a.axis inboard-plug-a.axis mate :as inboard-plug-a-about-bolt         ( interface interface -- )
+outboard-bolt-a place :at beam-a-x ama-socket-folding-y ama-bolt-lifted-z          ( instance -- instance )
+outboard-bolt-a.thread outboard-seat-a.tapped mate :as outboard-bolt-a-eased       ( interface interface -- )
+outboard-bolt-a.head-under outboard-plug-a.head-seat mate :as outboard-plug-a-on-bolt  ( interface interface -- )
+outboard-bolt-a.axis outboard-plug-a.axis mate :as outboard-plug-a-about-bolt      ( interface interface -- )
+inboard-bolt-b place :at beam-b-x hull-socket-y hull-bolt-lifted-z                 ( instance -- instance )
+inboard-bolt-b.thread inboard-seat-b.tapped mate :as inboard-bolt-b-eased          ( interface interface -- )
+inboard-bolt-b.head-under inboard-plug-b.head-seat mate :as inboard-plug-b-on-bolt  ( interface interface -- )
+inboard-bolt-b.axis inboard-plug-b.axis mate :as inboard-plug-b-about-bolt         ( interface interface -- )
+outboard-bolt-b place :at beam-b-x ama-socket-folding-y ama-bolt-lifted-z          ( instance -- instance )
+outboard-bolt-b.thread outboard-seat-b.tapped mate :as outboard-bolt-b-eased       ( interface interface -- )
+outboard-bolt-b.head-under outboard-plug-b.head-seat mate :as outboard-plug-b-on-bolt  ( interface interface -- )
+outboard-bolt-b.axis outboard-plug-b.axis mate :as outboard-plug-b-about-bolt      ( interface interface -- )
 
 \ Folded: every socket seated again, its bolt run down; the lock pins out; the ama's deck on the two pads (pending: the
 \ ama is tbd)

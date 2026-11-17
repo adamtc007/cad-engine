@@ -42,7 +42,7 @@ fn platform() -> &'static Outcome {
 }
 
 /// The states the platform is written in, in order.
-const STATES: [&str; 2] = ["sailing", "folded"];
+const STATES: [&str; 3] = ["sailing", "folding", "folded"];
 
 /// A state: built (partial: its envelopes are tbd), no failure, every mate
 /// placed, verified or waiting on a tbd part, and nothing interfering.
@@ -402,5 +402,208 @@ fn folded_the_elbows_stand_226_apart() {
         let (olo, _) = bounds(&v, &format!("outboard-half-{beam}"));
         near(ihi[0] - ilo[0], 1740.0, "along the hull");
         near(olo[1] - ihi[1], 40.0, "beside each other");
+    }
+}
+
+// ---- 6. Through the fold: nothing clashes
+
+/// The fold, as this file's arithmetic says it (the board cannot close the
+/// loop through the tbd halves, so it cannot move the linkage): each
+/// hull-side half turned `beta` about its socket toward the other beam, the
+/// joint open twice that, the ama-side half turned `beta` back about its own
+/// socket; with the hinge pin offset beside the beam the two halves are
+/// equal links about it, and the ama comes straight in. The folding state's
+/// `let`s, by name, at `beta`.
+fn station(beta: f64) -> Vec<(String, f64)> {
+    let l = lets();
+    let rot = |deg: f64, p: [f64; 2]| {
+        let (s, c) = deg.to_radians().sin_cos();
+        [c * p[0] - s * p[1], s * p[0] + c * p[1]]
+    };
+    let add = |a: [f64; 2], b: [f64; 2]| [a[0] + b[0], a[1] + b[1]];
+    let sub = |a: [f64; 2], b: [f64; 2]| [a[0] - b[0], a[1] - b[1]];
+    // the joint's frame: the hull-side socket's axis 1712 from the pin line
+    let reach = -l["hull-half-x"] + l["beam-end-x"];
+    let pin = [0.0, l["hinge-pin-y"]];
+    let side = l["beam-side-y"];
+    let hull_corner = [l["hull-half-x"], side];
+    let ama_corner = [l["ama-half-x"], side];
+    let norm = |a: f64| {
+        let a = (a + 180.0).rem_euclid(360.0) - 180.0;
+        if a == -180.0 { 180.0 } else { a }
+    };
+    let mut out = Vec::new();
+    let mut socket_y = Vec::new();
+    for (beam, x, sign) in [("a", l["beam-a-x"], 1.0), ("b", l["beam-b-x"], -1.0)] {
+        let hull = [x, l["hull-socket-y"]];
+        let phi = sign * (90.0 - beta);
+        let gamma = sign * 2.0 * beta;
+        // beam a's hull side is the joint's -x, beam b's its +x
+        let t = add(hull, rot(phi, [sign * reach, 0.0]));
+        let (inb, outb) = if sign > 0.0 {
+            (hull_corner, ama_corner)
+        } else {
+            (ama_corner, hull_corner)
+        };
+        let ok = add(t, rot(phi, sub(pin, rot(gamma, pin))));
+        let ih = add(t, rot(phi, inb));
+        let oh = add(t, rot(phi, add(pin, rot(gamma, sub(outb, pin)))));
+        let socket = add(
+            t,
+            rot(phi, add(pin, rot(gamma, [sign * reach, -l["hinge-pin-y"]]))),
+        );
+        near(socket[0], x, "the ama comes straight in");
+        socket_y.push(socket[1]);
+        for (name, v) in [
+            (format!("inboard-knuckle-{beam}-folding-x"), t[0]),
+            (format!("inboard-knuckle-{beam}-folding-y"), t[1]),
+            (format!("inboard-knuckle-{beam}-folding-turn"), norm(phi)),
+            (format!("outboard-knuckle-{beam}-folding-x"), ok[0]),
+            (format!("outboard-knuckle-{beam}-folding-y"), ok[1]),
+            (
+                format!("outboard-knuckle-{beam}-folding-turn"),
+                norm(phi + gamma),
+            ),
+            (format!("inboard-half-{beam}-folding-x"), ih[0]),
+            (format!("inboard-half-{beam}-folding-y"), ih[1]),
+            (format!("outboard-half-{beam}-folding-x"), oh[0]),
+            (format!("outboard-half-{beam}-folding-y"), oh[1]),
+        ] {
+            out.push((name, v));
+        }
+    }
+    near(socket_y[0], socket_y[1], "both ama-side sockets abreast");
+    let y = socket_y[0];
+    let lug = l["lug-in"] * (-l["lug-2-ama-turn"]).to_radians().sin();
+    out.push(("ama-socket-folding-y".to_owned(), y));
+    out.push((
+        "ama-folding-y".to_owned(),
+        y - l["ama-socket-off"] - l["ama-width"] / 2.0,
+    ));
+    out.push(("outboard-lug-folding-y".to_owned(), y - lug));
+    out
+}
+
+/// The folding state as written is the fold's middle station: its `let`s are
+/// the arithmetic's at 45 degrees; at the ends the arithmetic gives the
+/// sailing and folded states' sockets.
+#[test]
+fn folding_as_written_is_the_middle_station() {
+    let l = lets();
+    for (name, v) in station(45.0) {
+        assert!(
+            (l[&name] - v).abs() < 1e-9,
+            "{name}: {} against {v}",
+            l[&name]
+        );
+    }
+    let at = |beta: f64| {
+        station(beta)
+            .into_iter()
+            .find(|(n, _)| n == "ama-socket-folding-y")
+            .unwrap()
+            .1
+    };
+    near(at(0.0), l["ama-socket-sailing-y"], "unfolded");
+    near(at(90.0), l["ama-socket-folded-y"], "folded");
+    // the elbow passes over centre: the hinge pin stands beside the beam's
+    // line, so straight the two halves (each 1712 along and 100 across to
+    // the pin) are not quite in line, and the ama first goes out, at most by
+    // the two in line less the span, 5.836, about 3.3 degrees in, before it
+    // comes in
+    let reach = -l["hull-half-x"] + l["beam-end-x"];
+    let span = l["ama-socket-sailing-y"] - l["hull-socket-y"];
+    let in_line = 2.0 * reach.hypot(l["hinge-pin-y"]) - span;
+    near(in_line, 5.8361, "the two links in line, less the span");
+    let (out, at_deg) = (0..=60)
+        .map(|k| {
+            (
+                at(f64::from(k) * 0.1) - l["ama-socket-sailing-y"],
+                f64::from(k) * 0.1,
+            )
+        })
+        .fold(
+            (f64::NEG_INFINITY, 0.0),
+            |m, x| if x.0 > m.0 { x } else { m },
+        );
+    assert!(
+        out <= in_line && out > in_line - 0.01,
+        "{out} against {in_line}"
+    );
+    assert!((3.0..=3.6).contains(&at_deg), "{at_deg}");
+}
+
+/// The folding state at a station: the copied corpus with the folding
+/// `let`s at `beta` and the other two states' blocks taken out.
+fn build_station(beta: f64) -> Outcome {
+    let d = PathBuf::from(format!("target/proa-platform/station-{beta}"));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    for e in std::fs::read_dir(examples().join("proa")).unwrap() {
+        let p = e.unwrap().path();
+        if p.extension().is_some_and(|x| x == "cad") {
+            std::fs::copy(&p, d.join(p.file_name().unwrap())).unwrap();
+        }
+    }
+    let sizes = std::fs::read_to_string(d.join("platform-sizes.cad")).unwrap();
+    let values = station(beta);
+    let stepped: Vec<String> = sizes
+        .lines()
+        .map(|line| {
+            let w: Vec<&str> = line.split_whitespace().collect();
+            match values
+                .iter()
+                .find(|(n, _)| w.len() > 3 && w[0] == "let" && w[1] == n)
+            {
+                Some((n, v)) => format!("let {n} {v:.10} {}", w[3]),
+                None => line.to_owned(),
+            }
+        })
+        .collect();
+    std::fs::write(d.join("platform-sizes.cad"), stepped.join("\n")).unwrap();
+    let source = std::fs::read_to_string(d.join("platform.cad")).unwrap();
+    let mut kept = Vec::new();
+    let mut skipping = false;
+    for line in source.lines() {
+        if line.starts_with("variant :as sailing") || line.starts_with("variant :as folded") {
+            skipping = true;
+        }
+        if line.trim().is_empty() {
+            skipping = false;
+        }
+        if !skipping {
+            kept.push(line);
+        }
+    }
+    std::fs::write(d.join("platform.cad"), kept.join("\n")).unwrap();
+    build_file(&d.join("platform.cad"), &d.join("out"))
+}
+
+/// Nothing clashes at the fold's middle station (the state as written) or at
+/// 15, 30, 60 and 75 degrees, each the same source with the folding `let`s
+/// stepped; at each the ama is where the arithmetic puts it, straight in.
+#[test]
+fn folding_nothing_clashes_at_15_30_45_60_75_degrees() {
+    let v = state(platform(), "folding");
+    let (lo, _) = bounds(&v, "ama-1");
+    near(
+        lo[1],
+        lets()["ama-folding-y"],
+        "the ama at the middle station",
+    );
+    for beta in [15.0, 30.0, 60.0, 75.0] {
+        let o = build_station(beta);
+        let names: Vec<&str> = o.variants().iter().map(|(n, _)| n.as_str()).collect();
+        assert_eq!(names, ["folding"], "{beta}");
+        let (_, s) = &o.variants()[0];
+        standing(s, &format!("folding at {beta} deg"));
+        let y = station(beta)
+            .into_iter()
+            .find(|(n, _)| n == "ama-folding-y")
+            .unwrap()
+            .1;
+        let (lo, _) = bounds(s, "ama-1");
+        near(lo[1], y, "the ama where the arithmetic puts it");
+        near(lo[0], lets()["ama-corner-x"], "straight in");
     }
 }
