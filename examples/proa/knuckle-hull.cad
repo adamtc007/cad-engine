@@ -1,6 +1,7 @@
 \ The fold joint's knuckle on the hull half (T8.4, cad-core-038; EOP-VS-PROA-001 4.2): stainless, an end plate on the
 \ beam half's end and three leaves of five (the lowest, the middle and the top), each a web from the end plate to past
-\ the pin line, rounded about the hinge pin; the hinge pin pressed through all three, the lock pin's bores beside it.
+\ the pin line, rounded about the hinge pin; the hinge pin through all three, a sliding fit (cad-core-039: held so it can
+\ be withdrawn), the lock pin's bores beside it.
 \ Frame: the joint's (fold-sizes.cad): x along the beam from the hinge pin's line, y across, z up from the underside.
 library "fold-sizes.cad"                                            ( -- )
 library "fittings.cad"                                              ( -- )

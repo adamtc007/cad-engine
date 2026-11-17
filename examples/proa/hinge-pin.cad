@@ -1,9 +1,13 @@
 \ The fold joint's hinge pin (T8.4, cad-core-038; EOP-VS-PROA-001 4.2 "a hinge pin that stays"): Ø25 through the five
-\ leaves, a head on the top leaf; pressed into the hull half's three leaves (it stays), the ama half's two turning on it.
-\ Stainless. Frame: x its axis (turned), the shank's tip at 0.
+\ leaves, a head on the top leaf. Held so it can be withdrawn, not pressed in (owner, 2026-11-17; cad-core-039): a sliding
+\ fit in all five leaves, kept by its head on the top leaf and, 15 under the lowest leaf, an R-clip through a Ø5 cross
+\ hole in its tip (the clip, bought and on a lanyard, is not drawn). Stainless. Frame: x its axis (turned), the shank's
+\ tip at 0.
 library "fold-sizes.cad"                                            ( -- )
 library "fittings.cad"                                              ( -- )
 stainless-density density                                           ( density -- )
-headed-pin :dia pin-dia :long pin-length :head pin-head-dia :head-thick pin-head-thick :as pin  ( -- solid )
-pin.shank face-of expose :kind journal :nominal pin-dia :fit p6 :as shank                     ( faces -- interface )
+headed-pin :dia pin-dia :long hinge-pin-length :head pin-head-dia :head-thick pin-head-thick :as pin  ( -- solid )
+pin-bores :level clip-hole-level :centres clip-hole-x 0 mm :dia clip-hole-dia :as clip-bored  ( -- solid )
+pin.shank face-of expose :kind journal :nominal pin-dia :fit g6 :as shank                     ( faces -- interface )
 pin.head-under face-of expose :kind face :as head-under                                            ( faces -- interface )
+clip-bored walls-of expose :kind bore :nominal clip-hole-dia :as clip-hole                         ( faces -- interface )

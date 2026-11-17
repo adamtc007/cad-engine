@@ -13,7 +13,13 @@ let hinge-pin-y 100 mm               \ ;; derived: half the beam half's width an
 let lock-pin-y -10 mm                \ ;; derived: hinge-pin-y less pin-centres
 let pin-head-dia Ø40 mm              \ the head that stands on the top leaf ;; session
 let pin-head-thick 8 mm              \ ;; session
-let pin-length 100 mm                \ the shank, through the five leaves ;; derived: five leaves of leaf-thick
+let pin-length 100 mm                \ the lock pin's shank, through the five leaves ;; derived: five leaves of leaf-thick
+\ the hinge pin is held so it can be withdrawn, not pressed in (owner, 2026-11-17; cad-core-039): a sliding fit, its head
+\ on the top leaf, and under the lowest leaf a clip through a cross hole in its tip
+let hinge-pin-length 115 mm          \ the hinge pin's shank: the five leaves and 15 under the lowest for its clip ;; session
+let clip-hole-dia Ø5 mm              \ for an R-clip of Ø4 wire ;; session
+let clip-hole-x 7 mm                 \ the cross hole's centre from the hinge pin's tip, 8 under the lowest leaf ;; session
+let clip-hole-level 13 mm            \ where the cross hole is drilled down from: over the pin's side ;; derived: half pin-dia and 0.5
 
 \ ---- the leaves (4.2 "a knuckle on each half, the two interleaved"): five of 20, three on the hull half's knuckle and two
 \ on the ama half's, the stack centred on the beam's depth

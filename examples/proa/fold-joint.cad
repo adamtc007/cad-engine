@@ -1,6 +1,7 @@
 \ The proa's fold joint (T8.4, cad-core-038; EOP-VS-PROA-001 4.1, 4.2): a sub-assembly joining the two halves of one
 \ beam. Two knuckles, interleaved, five leaves of 20 (three on the hull half's, two on the ama half's); two vertical
-\ stainless pins, a hinge pin that stays (pressed in the hull half's knuckle) and a lock pin beside it. The beam halves
+\ stainless pins, a hinge pin that stays and a lock pin beside it; the hinge pin held so it can be withdrawn, not pressed
+\ in (owner, 2026-11-17; cad-core-039): a sliding fit, kept by its head and a clip under the lowest leaf. The beam halves
 \ are tbd, each the brief's envelope at the joint (160 x 200, about 1.74 m long), its knuckle's end plate on its end.
 \ Two states of the one design, as variants:
 \   sailing  both pins in: the knuckles turn on the hinge's axis, and the lock (both pins' holes) holds the turn at 0;
@@ -38,9 +39,10 @@ ama-half-1 place :at ama-half-x beam-side-y 0 mm                                
 ama-half-1.end ama-knuckle-1.beam-end mate :as ama-half-on-end                     ( interface interface -- )
 ama-half-1.underside ama-knuckle-1.beam-underside mate :as ama-half-under          ( interface interface -- )
 ama-half-1.side ama-knuckle-1.beam-side mate :as ama-half-sided                    ( interface interface -- )
-\ the hinge pin, pressed in the hull knuckle's three leaves, its head on the top one; the ama knuckle's two run on it
+\ the hinge pin, a sliding fit in the hull knuckle's three leaves, its head on the top one (it turns in them, and is
+\ drawn out upward once its clip is off); the ama knuckle's two run on it
 hinge-pin instance :as hinge-pin-1                                                 ( part -- instance )
-hinge-pin-1.shank hull-knuckle-1.hinge-bore pressed :as hinge-pin-pressed          ( interface interface -- )
+hinge-pin-1.shank hull-knuckle-1.hinge-bore mate :as hinge-pin-in                  ( interface interface -- )
 hinge-pin-1.head-under hull-knuckle-1.top-leaf mate :as hinge-pin-head             ( interface interface -- )
 hinge-pin-1.shank ama-knuckle-1.hinge-bore mate :as ama-on-hinge-pin               ( interface interface -- )
 

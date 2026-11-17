@@ -1,6 +1,9 @@
 //! The proa's fold joint (T8.4, cad-core-038; EOP-VS-PROA-001 4.2, "What it
 //! must do", items 1–3): two knuckles interleaved on a hinge pin, with a lock
 //! pin beside it, in two states of one design (`examples/proa/fold-joint.cad`).
+//! The hinge pin is held so it can be withdrawn, not pressed in (owner,
+//! 2026-11-17; cad-core-039): a sliding fit in all five leaves, kept by its
+//! head on the top leaf and a clip through its tip under the lowest.
 //! Sailing, both pins in: the two halves have no freedom between them.
 //! Folding, the lock pin out: one freedom, a turn about the hinge pin through
 //! 180 degrees, at the end of which the halves lie side by side; nothing
@@ -73,8 +76,8 @@ fn moving(a: &AssemblyFacts) -> Vec<(String, Vec<String>, u32)> {
 
 /// Sailing, both pins in: the ama half's knuckle turns on the hinge's axis
 /// and the two pins' holes lock that turn at 0; nothing between the halves is
-/// free. The lock pin's own spin in its holes is the only freedom left, and
-/// moves neither half.
+/// free. The two pins' own spins in their holes are the only freedoms left,
+/// and move neither half.
 #[test]
 fn sailing_both_pins_in_leaves_the_halves_no_freedom() {
     let a = state(joint(), "sailing");
@@ -86,11 +89,12 @@ fn sailing_both_pins_in_leaves_the_halves_no_freedom() {
                 vec!["about z, locked at 0 deg".to_owned()],
                 0
             ),
+            ("hinge-pin-1".to_owned(), vec!["about z".to_owned()], 1),
             ("lock-pin-1".to_owned(), vec!["about z".to_owned()], 1),
         ]
     );
     for i in &a.dof.each {
-        if i.name != "lock-pin-1" {
+        if !["hinge-pin-1", "lock-pin-1"].contains(&i.name.as_str()) {
             assert_eq!(i.dof, 0, "{i:?}");
         }
     }
@@ -99,18 +103,22 @@ fn sailing_both_pins_in_leaves_the_halves_no_freedom() {
     assert!(a.travel.is_empty(), "{:?}", a.travel);
 }
 
-/// Folding, the lock pin out: one freedom, the ama half's knuckle about the
-/// hinge pin (z), travelling 0 to 180 degrees; clear at both ends; at 180 the
-/// knuckle stands turned half round the hinge pin's centre (0, 100), beside
-/// the hull half's.
+/// Folding, the lock pin out: one freedom between the halves, the ama half's
+/// knuckle about the hinge pin (z), travelling 0 to 180 degrees; clear at
+/// both ends; at 180 the knuckle stands turned half round the hinge pin's
+/// centre (0, 100), beside the hull half's. The hinge pin's own spin is the
+/// other freedom, and moves neither half.
 #[test]
 fn folding_lock_pin_out_leaves_one_turn_of_180_degrees() {
     let a = state(joint(), "folding");
     assert_eq!(
         moving(a),
-        [("ama-knuckle-1".to_owned(), vec!["about z".to_owned()], 1)]
+        [
+            ("ama-knuckle-1".to_owned(), vec!["about z".to_owned()], 1),
+            ("hinge-pin-1".to_owned(), vec!["about z".to_owned()], 1),
+        ]
     );
-    assert_eq!(a.dof.mobility, 1);
+    assert_eq!(a.dof.mobility, 2);
     assert!(a.dof.each.iter().all(|i| i.name != "lock-pin-1"));
     let ends: Vec<(f64, &str)> = a.travel.iter().map(|t| (t.at, t.unit.as_str())).collect();
     assert_eq!(ends, [(0.0, "deg"), (180.0, "deg")]);
@@ -128,6 +136,31 @@ fn folding_lock_pin_out_leaves_one_turn_of_180_degrees() {
     assert!((c1[0] + c0[0]).abs() < 1e-6, "{c0:?} {c1:?}");
     assert!((c1[1] - (200.0 - c0[1])).abs() < 1e-6, "{c0:?} {c1:?}");
     assert!((c1[2] - c0[2]).abs() < 1e-6, "{c0:?} {c1:?}");
+}
+
+/// The hinge pin held so it can be withdrawn (owner, 2026-11-17): in both
+/// states no mate on it is pressed, its shank runs in the hull knuckle's bore
+/// with clearance, and its head is down on the top leaf.
+#[test]
+fn the_hinge_pin_is_held_so_it_can_be_withdrawn() {
+    for name in ["sailing", "folding"] {
+        let a = state(joint(), name);
+        let on_pin: Vec<_> = a
+            .mates
+            .iter()
+            .filter(|m| m.ends.iter().any(|e| e.starts_with("hinge-pin-1")))
+            .collect();
+        assert_eq!(on_pin.len(), 3, "{name}: {on_pin:?}");
+        for m in &on_pin {
+            assert_ne!(m.mating, "journal-pressed-in-bore", "{name}: {m:?}");
+        }
+        let held = on_pin.iter().find(|m| m.name == "hinge-pin-in").unwrap();
+        assert_eq!(held.mating, "journal-in-bore", "{name}: {held:?}");
+        let fit = held.fit.as_deref().unwrap();
+        assert!(fit.contains("clearance"), "{name}: {fit}");
+        let head = on_pin.iter().find(|m| m.name == "hinge-pin-head").unwrap();
+        assert_eq!(head.mating, "face-on-face", "{name}: {head:?}");
+    }
 }
 
 /// The turn swept clear: the folding state built again from the same source
