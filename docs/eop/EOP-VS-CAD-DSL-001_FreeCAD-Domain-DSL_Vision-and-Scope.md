@@ -152,6 +152,8 @@ Ruled 2026-11-17 (owner: the AI is trained to know what a blind threaded hole me
 
 This programme's pack is mechanical. The proa begins a marine one, of which only the metal fittings can be said today.
 
+**Choosing the process is choosing the vocabulary** (owner, 2026-11-17: fabrication, machining, additive and assembly are domains "a designer of something implicitly chooses", and the choice "needs to map into the DSL", as in an IDE: "select your target language, then code"). The choice is made per part, because one design mixes them: on the proa the hull is laminated and the fittings are metal. It is stated once, at the head of the part, and does three things: it brings that process's words into scope; it makes a word from another process an error in that part; and it turns on that process's checks (for machining: tool access, inside corner radii, least wall; for additive: overhang, least feature, build volume; for fabrication: stock thicknesses, bend radii, weld access). How parts are joined (bolted, welded, bonded, pressed) is the same kind of choice, made at the assembly. Changing the process changes the part's draughting and leaves the brief as it was. Today `library` brings a file's words into scope by name and is the mechanism this grows from; refusing out-of-process words and process checks do not exist yet.
+
 ### What exists and what is proposed
 
 **Exists and is used above:** `tbd` parts with envelopes, `?` unknowns and the query list (Law 12), `let`, `variant`, `instance`, `ground`, `mate`, mobility, interference at rest and swept, mass, and derived words through `library`.
