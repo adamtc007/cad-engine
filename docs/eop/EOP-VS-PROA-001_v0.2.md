@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.1 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.2 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -16,7 +16,7 @@ Tested on every build once the words exist (cad-engine Q13).
 | --- | --- | --- |
 | Length overall | at most 8.0 m | every state |
 | Overall width | at least 4.0 m | sailing |
-| Overall width | at most 2.55 m | folded |
+| Overall width | at most 2.55 m (set by trailer width and by avoiding a berthing surcharge) | folded |
 | Main hull width above the waterline | at most 1.5 m, at the accommodation pod amidships | every state |
 | Ama width | at most 0.8 m | every state |
 
@@ -65,7 +65,29 @@ None stated yet.
 
 None stated yet. The first figure needed is displacement, which sets the main hull below the waterline.
 
-## 9. Open questions
+## 9. Reference design
+
+The owner's reference is Chesapeake Light Craft's Madness, John Harris's 31 ft Pacific proa (figures from CLC's published page, converted). It is a reference for proportion and weight, not a parent design.
+
+| | Madness | This boat |
+| --- | --- | --- |
+| Length overall | 9.35 m | 8.0 m |
+| Overall beam, sailing | 6.10 m | 4.0 m |
+| Hull centre to ama centre | 4.39 m | about 2.85 m at the width maxima |
+| Main hull width at the waterline | 0.72 m | from displacement |
+| Main hull width including the lee pod | 2.51 m | 1.5 m at most |
+| Ama | 6.83 m long, 0.55 m wide | 0.8 m wide at most |
+| Main hull design displacement | about 900 kg | open |
+| Ama displacement at sailing lines | about 175 kg; up to 320 kg of water ballast | open |
+| Empty weight | about 635 kg | open |
+| Payload | about 430 kg | open |
+| Draft, boards up / down | 0.43 m / 1.08 m | open |
+| Sail area, cruising / racing | 27 / 34 m² | open |
+| Beams | bolted; demounted for the road | fold on the water |
+
+This boat is narrower for its length than the reference (beam 50 % of length against 65 %), so the ama's righting moment is lower in proportion.
+
+## 10. Open questions
 
 By the rule for a valid brief, this brief is not yet valid: the frame of the whole is closed; the parts' envelopes are open.
 
@@ -78,10 +100,13 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 7. The travel the cassettes need for the boards to clear the hull bottoms when aground.
 8. Where carbon is used.
 9. Names for the two beams and the two board-units as instances, on a boat that has no fixed bow.
-10. What sets the 2.55 m: a berth, a trailer, or the road limit.
+10. Displacement and payload: scaled from the reference by length cubed, about 680 kg all-up (an estimate, not a ruling); with the reference's payload carried unscaled, nearer 800 to 850 kg.
+11. Sail area, set from the righting moment this beam gives and not copied from the reference.
+12. The beam attachment pads on hull and ama: their size and height, and whether enlarging them shortens the folding span.
 
 ## Revision record
 
 | Version | Date | Change |
 | --- | --- | --- |
 | v0.1 | 2026-11-17 | First draft, from the owner's statements of 2026-11-17 |
+| v0.2 | 2026-11-17 | Reference design added (CLC Madness); what sets the folded width; three open questions added |
