@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.11 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.12 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -31,6 +31,7 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 | main-hull | 1 | Wave-piercing ends; accommodation pod amidships | 8.0 m long; A pod on each side; width with pods bounded by 4.1; below the waterline from displacement; depth open |
 | ama | 1 | | Narrow and deep: 0.55 m wide; it picks up displacement gradually as it is pressed down, so there is no snap roll; length and depth open |
 | beam | 2 | Identical; hull side to ama side; jointed | Open |
+| beam socket | 4, one at each beam end | Sub-assembly: tapered seat, polyurethane liner, clamp | Open |
 | fold joint | 2, one per beam | Sub-assembly: the folding hinge and its pad socket; where the fold's weight and complexity are concentrated | Open |
 | board-unit | 2 | Sub-assembly: daggerboard with integrated rudder, cassette, crush block | Open |
 | mast | 1 | Single, stayed | Open |
@@ -57,11 +58,34 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 - The hull-side beam ends are higher than the ama-side ends, but not by much.
 - Two jobs, kept apart. Sailing: the two beams carry the ama, seated in their sockets. Folded: the ama clamps directly to the ama-side pod and the beams carry nothing. The reason: reducing the beam on the water and staying stable on a mooring when folded were costing a lot when one structure had to do both.
 - Each beam has one joint: simpler.
-- The two beams are about 3.5 m apart along the hull.
-- How the unloaded beams get out of the way is not ruled. Three candidates: each beam has an elbow and the two fold flat towards each other, drawing the ama straight in (the working assumption: one step, low, inside the folded width; each half is about 1.74 m, so the two just fit in 3.5 m); the joint rises as a tent, standing about 1.7 m above the sockets; the beams slide inboard on rails as the ama is winched in, then are unpinned and stowed along the deck (a rigid beam of about 3.5 m is longer than the folded boat is wide).
+- The two beams are about 3.7 m apart along the hull.
+- How the unloaded beams get out of the way is not ruled. Three candidates: each beam has an elbow and the two fold flat towards each other, drawing the ama straight in (the working assumption: one step, low, inside the folded width; each half is about 1.74 m, so the two fit in 3.7 m with about 0.2 m to spare); the joint rises as a tent, standing about 1.7 m above the sockets; the beams slide inboard on rails as the ama is winched in, then are unpinned and stowed along the deck (a rigid beam of about 3.5 m is longer than the folded boat is wide).
 - A single solid deck between hull and ama is not wanted: it has nowhere to stow.
 
 The width budget, with o the ama's overlap under the ama-side pod: folded, the lee pod's overhang, the hull body, the ama-side pod's overhang and the ama less its overlap sum to at most 2.55 m. With the ama at 0.55 m and the lee pod overhanging by p, the hull body and the ama-side pod together may be 2.0 m − p + o wide, and the folding span is 2.45 m + p − o whatever the ama's width. The ama-side socket must stay outboard of the pod's edge when folded, so o is less than the ama's width; and the ama-side pod must overhang by at least o. Every 100 mm given to the lee pod is taken from the ama-side pod or the hull body and adds 100 mm to the folding span. The distance from the hull body's centre to the ama's centre does not depend on the pods: it is 5.0 m less half the hull body and half the ama.
+
+### 4.2 The fold joint and the beam socket: draughting brief
+
+Draft of 2026-11-17, for the owner to rule. It follows from 4.1 with the flat elbow fold as the working assumption.
+
+**What the fold joint is for.** It joins the two halves of a beam. Sailing, it makes them one beam. Folding, it lets them close flat against each other, like a hairpin, pointing along the hull towards the other beam.
+
+**What it must do.**
+
+1. Sailing: the two halves have no freedom between them.
+2. Folding: one freedom only, a turn about a vertical pin, through 180 degrees.
+3. Folded: the halves lie side by side. The sockets are then about 0.2 m apart, so the pin sits to one side of the beam, as a door hinge does.
+4. It is made and broken afloat, by one person, without tools that can be dropped.
+
+**Proposed form.** A knuckle on each half, the two interleaved, with two vertical pins: a hinge pin that stays, and a lock pin beside it. Both pins in, the joint is rigid; the lock pin out, it is a hinge. The up-and-down bending from the ama is carried across both pins either way.
+
+**The beam socket** (4 off, one at each beam end; a sub-assembly of its own, separate from the fold joint). A tapered seat lined with polyurethane; the beam end is pulled down into it and clamped. For the flat fold each beam end must also turn about a vertical axis as the halves swing. So the socket has two states: lifted a little, the beam end turns in it; pulled down, it does not.
+
+**A question the fold raises.** Two beams, each turning at both ends, make a parallelogram with the hull and the ama. Sailing, something must stop the ama swinging fore and aft. Candidates: a taper that is not round (square or oval), which cannot turn once seated; a key; a diagonal stay.
+
+**Mating parts.** Fold joint: beam half (hull side), beam half (ama side), hinge pin, lock pin. Beam socket: the ama-side pod or the ama, the beam end, the liner, the clamp.
+
+**What is open.** The lock's form; the taper's shape; what the fittings are made of and how they are bonded into the laminate; every size (pin diameters, knuckle width, taper angle); the clamp that holds the ama to the pod.
 
 ## 5. Ruled choices
 
@@ -144,3 +168,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.9 | 2026-11-17 | The ama's form: narrow and deep, taking up displacement gradually (owner); the width split and two joints as the working assumption |
 | v0.10 | 2026-11-17 | Payload and lightness matched to the reference; foam sandwich; the fold joint named as a sub-assembly (owner) |
 | v0.11 | 2026-11-17 | The ama clamps to the pod when folded, so the beams are unloaded; one joint per beam; beams about 3.5 m apart; stable on a mooring when folded as a requirement (owner) |
+| v0.12 | 2026-11-17 | Beams about 3.7 m apart (owner); the fold joint and beam socket draughting brief, in draft |

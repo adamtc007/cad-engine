@@ -47,3 +47,15 @@ Accepted whole: box A (the boolean's board machinery, the Euler kind row leaving
 ## Owner's intent for T8 (2026-11-17)
 
 **"The proa's folding beam taken from its brief to drawn parts through the three levels, on two kernels"** (stated "as written"). The levels, the brief's validity rule and the worked example are V&S v0.2, "Design intent: three levels, two translations". Items are not yet opened: the brief's words (Q13) and the first draughting pack (Q14) are ruled at entry. T8.2 and T8.3 stay candidates; the T5 exit (cad-core-037) is ruled first.
+
+## Entry sheet, in draft (2026-11-17) — what the proa's fold joint asks of the lexicon
+
+From `EOP-VS-PROA-001` 4.2. Not opened; each row is ruled at entry.
+
+| What the design needs said | Today | Asks for |
+|---|---|---|
+| A knuckle with two vertical pins; pins; a round tapered seat and its liner | Sayable in base words: pads, pockets, a turned profile with `taper`, `expose` of bores, journals and tapers, `mate` | Derived words only, in a pack for machined fittings: no base word |
+| A taper that is not round (square or oval), if ruled | Not sayable: draft is a named gap | One base word, with the first part that uses it |
+| Both pins in is rigid, one pin out is a hinge; the fold swept for interference; the socket lifted or seated | Mobility, travel and swept interference exist; `variant` holds the states | Nothing, if the states are variants |
+| Sailing, the ama must not swing fore and aft (two beams turning at both ends are a parallelogram) | The mobility report would show the freedom | A requirement word (V&S Q13) so that the freedom is a failure and not only a figure |
+| The beam halves, the pods, the hulls: laminate over foam | Not sayable: shell and loft are named gaps | The laminate pack (V&S Q14); not needed for the joint itself |
