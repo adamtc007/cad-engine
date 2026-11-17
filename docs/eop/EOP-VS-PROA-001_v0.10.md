@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.9 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.10 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -30,7 +30,8 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 | --- | --- | --- | --- |
 | main-hull | 1 | Wave-piercing ends; accommodation pod amidships | 8.0 m long; A pod on each side; width with pods bounded by 4.1; below the waterline from displacement; depth open |
 | ama | 1 | | Narrow and deep: 0.55 m wide; it picks up displacement gradually as it is pressed down, so there is no snap roll; length and depth open |
-| beam | 2 | Identical; hull side to ama side; carries the fold linkage | Open |
+| beam | 2 | Identical; hull side to ama side; jointed | Open |
+| fold joint | per beam, count open | Sub-assembly: the folding hinge and its pad socket; where the fold's weight and complexity are concentrated | Open |
 | board-unit | 2 | Sub-assembly: daggerboard with integrated rudder, cassette, crush block | Open |
 | mast | 1 | Single, stayed | Open |
 
@@ -60,7 +61,8 @@ The width budget, with o the ama's overlap under the ama-side pod: folded, the l
 
 ## 5. Ruled choices
 
-- Hulls and beams: vacuum-bagged GRP, with some carbon fibre.
+- Hulls and beams: vacuum-bagged GRP in foam sandwich, with some carbon fibre.
+- Weight: as light as the reference, which is light; the folding parts are additional weight and complexity, and are kept together in one sub-assembly.
 - Rig: a single stayed mast.
 - Boards: twin daggerboards with integrated rudders, each held in a cassette.
 
@@ -76,7 +78,7 @@ None stated yet.
 
 ## 8. Load cases
 
-None stated yet. The first figure needed is displacement, which sets the main hull below the waterline.
+Payload as the reference: about 430 kg (two people cruising, with stores). Displacement follows from it and the empty weight; see open question 10. No structural load case is stated yet.
 
 ## 9. Reference design
 
@@ -93,7 +95,7 @@ The owner's reference is Chesapeake Light Craft's Madness, John Harris's 31 ft P
 | Main hull design displacement | about 900 kg | open |
 | Ama displacement at sailing lines | about 175 kg; up to 320 kg of water ballast | open |
 | Empty weight | about 635 kg | open |
-| Payload | about 430 kg | open |
+| Payload | about 430 kg | about 430 kg, matched |
 | Draft, boards up / down | 0.43 m / 1.08 m | open |
 | Sail area, cruising / racing | 27 / 34 m² | open |
 | Beams | bolted; demounted for the road | fold on the water |
@@ -113,7 +115,7 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 7. The travel the cassettes need for the boards to clear the hull bottoms when aground.
 8. Where carbon is used.
 9. Names for the two beams and the two board-units as instances, on a boat that has no fixed bow.
-10. Displacement and payload: scaled from the reference by length cubed, about 680 kg all-up (an estimate, not a ruling); with the reference's payload carried unscaled, nearer 800 to 850 kg.
+10. Displacement. Payload is ruled at about 430 kg. The reference's empty weight scaled by length cubed is about 400 kg; the fold joints add to that by an amount not yet known. A provisional design displacement of about 880 kg (an estimate, not a ruling), of which about 740 kg on the main hull and 140 kg on the ama in the reference's proportion. That gives a main hull about 0.7 m wide at the waterline, as the reference's.
 11. Sail area, set from the righting moment this beam gives and not copied from the reference.
 12. The beam attachment pads on hull and ama: their size and height, and whether enlarging them shortens the folding span.
 
@@ -135,3 +137,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.7 | 2026-11-17 | What each pod is for: lee pod for righting moment and storage; ama-side pod for seats and the helm (owner) |
 | v0.8 | 2026-11-17 | Ama narrowed to the reference's 0.55 m (owner) |
 | v0.9 | 2026-11-17 | The ama's form: narrow and deep, taking up displacement gradually (owner); the width split and two joints as the working assumption |
+| v0.10 | 2026-11-17 | Payload and lightness matched to the reference; foam sandwich; the fold joint named as a sub-assembly (owner) |
