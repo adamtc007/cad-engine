@@ -279,6 +279,10 @@ files = []
 examples = ["plate.cad"]
 files = []
 
+[tests."cad-engine/proa_fold"]
+examples = []
+files = []
+
 [tests."cad-engine/profile_census"]
 examples = []
 files = []
