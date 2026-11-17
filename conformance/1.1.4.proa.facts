@@ -1,0 +1,1117 @@
+# conformance facts: every examples/proa/*.cad built on kernel 1.1.4 (20260928 (Git shallow)), OCCT 7.8.1, set hash d597c48ccbdc87e8, chain hash cb16fe94bd2dae59, pinned substrate/1.1.4.json
+# example	key	value (scripts/conformance.sh --record)
+fittings	kernel_budget	0/200 shared 0 repeated 0
+fittings	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+fittings	status	built
+fold-joint	assembly	6 instances, volume 2056280.9634, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-pressed", 7), ("hinge-pin-head", 7), ("ama-on-hinge-pin", 7), ("pins-in", 6), ("lock-pin-in", 2), ("lock-pin-head", 1), ("lock-pin-through", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+fold-joint	body.bbox	3584.0000,205.0000,200.0000
+fold-joint	body.solids	6
+fold-joint	body.valid	true
+fold-joint	body.volume	2056280.9634
+fold-joint	instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
+fold-joint	instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
+fold-joint	instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
+fold-joint	instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
+fold-joint	instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+fold-joint	instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
+fold-joint	instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
+fold-joint	instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
+fold-joint	instance.lock-pin-1	lock-pin ok bbox Some(([-20.0, -30.0, 50.0], [20.0, 10.0, 158.0])) volume Some(59140.4817)
+fold-joint	instance.lock-pin-1.mass	0.473124 kg at 0.0000,-10.0000,109.1793
+fold-joint	interface.end	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	interface.side	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	interface.underside	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	interference.ama-half-1.hinge-pin-1	clear by bounds
+fold-joint	interference.ama-half-1.lock-pin-1	clear by bounds
+fold-joint	interference.ama-knuckle-1.ama-half-1	0.0000 interferes false
+fold-joint	interference.ama-knuckle-1.ama-half-1.distance	0.0000 touching true
+fold-joint	interference.ama-knuckle-1.hinge-pin-1	0.0000 interferes false
+fold-joint	interference.ama-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+fold-joint	interference.ama-knuckle-1.lock-pin-1	0.0000 interferes false
+fold-joint	interference.ama-knuckle-1.lock-pin-1.distance	0.0000 touching true
+fold-joint	interference.hinge-pin-1.lock-pin-1	clear by bounds
+fold-joint	interference.hull-half-1.ama-half-1	clear by bounds
+fold-joint	interference.hull-half-1.ama-knuckle-1	clear by bounds
+fold-joint	interference.hull-half-1.hinge-pin-1	clear by bounds
+fold-joint	interference.hull-half-1.lock-pin-1	clear by bounds
+fold-joint	interference.hull-knuckle-1.ama-half-1	clear by bounds
+fold-joint	interference.hull-knuckle-1.ama-knuckle-1	0.0000 interferes false
+fold-joint	interference.hull-knuckle-1.ama-knuckle-1.distance	0.0000 touching true
+fold-joint	interference.hull-knuckle-1.hinge-pin-1	0.0000 interferes false
+fold-joint	interference.hull-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+fold-joint	interference.hull-knuckle-1.hull-half-1	0.0000 interferes false
+fold-joint	interference.hull-knuckle-1.hull-half-1.distance	0.0000 touching true
+fold-joint	interference.hull-knuckle-1.lock-pin-1	0.0000 interferes false
+fold-joint	interference.hull-knuckle-1.lock-pin-1.distance	0.0000 touching true
+fold-joint	kernel_budget	5/200 shared 0 repeated 4
+fold-joint	kernel_budget.design	12
+fold-joint	liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
+fold-joint	mass	16.450248 kg at -0.8535,11.4109,100.5280
+fold-joint	needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-ama.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-ama.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-ama.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-hull.barrel-1.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-hull.barrel-3.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-hull.barrel-5.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-hull.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-hull.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	status	partial
+fold-joint	variant.folding.assembly	5 instances, volume 1997140.4817, dof AssemblyDofFacts { instances: 5, grounded: 1, removed: 23, mobility: 1, pending: 6, after: [("hull-half-on-end", 21), ("hull-half-under", 19), ("hull-half-sided", 18), ("hinge", 14), ("leaf-on-leaf", 13), ("ama-half-on-end", 10), ("ama-half-under", 8), ("ama-half-sided", 7), ("hinge-pin-pressed", 1), ("hinge-pin-head", 1), ("ama-on-hinge-pin", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+fold-joint	variant.folding.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin
+fold-joint	variant.folding.body.bbox	3584.0000,205.0000,200.0000
+fold-joint	variant.folding.body.solids	5
+fold-joint	variant.folding.body.valid	true
+fold-joint	variant.folding.body.volume	1997140.4817
+fold-joint	variant.folding.fcstd.Assembly.FCStd.Document.xml	4125d9d115e29487
+fold-joint	variant.folding.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.PlacementList4	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Document.xml	ac80bb918ffc0804
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Part.Shape.Map.txt	8887de1884b75ae7
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.Part.Shape.brp	d0e36ac220e7ac35
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.StringHasher.Table.txt	a0802eb24ac83eb4
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.brp	df9562b152b38c90
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.brp	81e65bde87fdf1b3
+fold-joint	variant.folding.fcstd.hinge-pin/Part.FCStd.pin_turned.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.Document.xml	d8fcf64c081f6351
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.Part.Shape.Map.txt	5b064dceae01d9d8
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.Part.Shape.brp	51e3ff539d5aeef7
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.StringHasher.Table.txt	7229a1c45a1c0160
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.AddSubShape.Map.txt	e63c296696d7c54c
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.AddSubShape.brp	b78890842aa7f7dd
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.Shape.Map.txt	976c3ce93881b667
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.Shape.brp	061fb8df173cebd5
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_2_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_2_round_round.Shape.Map.txt	a2ab1460c3c2d77e
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_2_round_round.Shape.brp	da9d0e64c41ab214
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.AddSubShape.Map.txt	2a0738aa5e56b422
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.AddSubShape.brp	04dcf7a8a24ff0af
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.Shape.Map.txt	8994af7bc4a4f227
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.Shape.brp	4a3b4fc079145531
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_4_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_4_round_round.Shape.Map.txt	1d87762376e9dc02
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.barrel_4_round_round.Shape.brp	97177ca80e210e0b
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.end_plate_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.end_plate_outline_outline.Shape.Map.txt	b224c5fbfef0d9db
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.end_plate_outline_outline.Shape.brp	31d930eb694b9ada
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.AddSubShape.Map.txt	00a12442944d6cca
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.AddSubShape.brp	7d18cff0f76e9bc4
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.Shape.Map.txt	8a9f73ed463437d0
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.Shape.brp	bc8a5acb1d9abefd
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.AddSubShape.Map.txt	17f5cc8c1b984844
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.AddSubShape.brp	8e68454302572808
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.Shape.Map.txt	906608c67e822c7a
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.Shape.brp	c6960a30488bdff6
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.hinge_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.hinge_bored_holes_holes.Shape.Map.txt	a7a430795d25e2a4
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.hinge_bored_holes_holes.Shape.brp	7adf1515372785d3
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_2_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_2_outline_outline.Shape.Map.txt	8e15a866c64d5977
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_2_outline_outline.Shape.brp	cb6e4c1131f05481
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.AddSubShape.Map.txt	5c9b741990584b6a
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.AddSubShape.brp	4e7f063889b884d7
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.Shape.Map.txt	e407a96e0f0a7b5b
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.Shape.brp	75573686257a0611
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_4_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_4_outline_outline.Shape.Map.txt	bed97fd07a00f6e5
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_4_outline_outline.Shape.brp	e538e364ed88cad0
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.AddSubShape.Map.txt	bfd0a8376070d607
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.AddSubShape.brp	aae82909987a7651
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.Shape.Map.txt	b96d9b8f0c7248dd
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.Shape.brp	d5b94e610807d231
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.AddSubShape.Map.txt	cb4c11d8f6412808
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.AddSubShape.brp	46f0fb57e3993841
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.Shape.Map.txt	411a29aebe0ffd45
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.Shape.brp	e6bdddfbe5ffd39d
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.lock_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.lock_bored_holes_holes.Shape.Map.txt	505d89d9d8ebc2d8
+fold-joint	variant.folding.fcstd.knuckle-ama/Part.FCStd.lock_bored_holes_holes.Shape.brp	c6ebd06db85cbde3
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.Document.xml	dd47d7d82f2a1e64
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.Part.Shape.Map.txt	e06f8cdda15084e0
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.Part.Shape.brp	22ec11ff019c10b1
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.StringHasher.Table.txt	1ea6d6767cf60d85
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.AddSubShape.Map.txt	e63c296696d7c54c
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.AddSubShape.brp	3367763d41004d7d
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.Shape.Map.txt	0f40b27aa1e9b845
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.Shape.brp	7565248d5a14ca94
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_1_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_1_round_round.Shape.Map.txt	a2ab1460c3c2d77e
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_1_round_round.Shape.brp	844296eddd8f1e3a
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.AddSubShape.Map.txt	9d31a8efa465411c
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.AddSubShape.brp	770c9e3b1e6adead
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.Shape.Map.txt	4a338de466bb5d44
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.Shape.brp	e94ac4ea2a48fece
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_3_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_3_round_round.Shape.Map.txt	1d87762376e9dc02
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_3_round_round.Shape.brp	c2d3ea147b101c76
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.AddSubShape.Map.txt	5f7b5c0b811bf302
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.AddSubShape.brp	4f45d09b0ed9d5a3
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.Shape.Map.txt	ee4c6deea83d961d
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.Shape.brp	9e8110263769e34b
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_5_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_5_round_round.Shape.Map.txt	505d89d9d8ebc2d8
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.barrel_5_round_round.Shape.brp	abd8f731d9042359
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.end_plate_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.end_plate_outline_outline.Shape.Map.txt	b224c5fbfef0d9db
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.end_plate_outline_outline.Shape.brp	2c5b5e5367952760
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.AddSubShape.Map.txt	00a12442944d6cca
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.AddSubShape.brp	6118e13e23418827
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.Shape.Map.txt	8a9f73ed463437d0
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.Shape.brp	b6e9c67b613b024c
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.AddSubShape.Map.txt	ab6e93321a477148
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.AddSubShape.brp	7df2f9eb8f9f2160
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.Shape.Map.txt	5213488e8f8442b7
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.Shape.brp	e007958a6a6ff37a
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.hinge_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.hinge_bored_holes_holes.Shape.Map.txt	0375ef6bfb4f0e22
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.hinge_bored_holes_holes.Shape.brp	02a5a53c08158b21
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_1_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_1_outline_outline.Shape.Map.txt	8e15a866c64d5977
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_1_outline_outline.Shape.brp	647ec7ff5b19aaf5
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.AddSubShape.Map.txt	5c9b741990584b6a
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.AddSubShape.brp	aac4a1340a05b16c
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.Shape.Map.txt	5d60a270a8e9fb5f
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.Shape.brp	fe1f80f4e11907ed
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_3_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_3_outline_outline.Shape.Map.txt	bed97fd07a00f6e5
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_3_outline_outline.Shape.brp	35374ef437a0e3c1
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.AddSubShape.Map.txt	995330fd2afb96d3
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.AddSubShape.brp	83a9bba643d2c2c4
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.Shape.Map.txt	a4ed8779cf6bec41
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.Shape.brp	92a58b48ed0da8e5
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_5_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_5_outline_outline.Shape.Map.txt	3f3babf3505017ad
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_5_outline_outline.Shape.brp	ac4a824f23be3d94
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.AddSubShape.Map.txt	0d5268ec7e410edd
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.AddSubShape.brp	6d32ddac36173160
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.Shape.Map.txt	514aae68ed6b68ba
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.Shape.brp	0c095de5cccd8d9d
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.AddSubShape.Map.txt	b587ee08cb20d8de
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.AddSubShape.brp	67caeb0e2d3ee30d
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.Shape.Map.txt	1f499915b5bcb907
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.Shape.brp	b65a297fa30aa59a
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.lock_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.lock_bored_holes_holes.Shape.Map.txt	40271dbbac954074
+fold-joint	variant.folding.fcstd.knuckle-hull/Part.FCStd.lock_bored_holes_holes.Shape.brp	f9f65394134489e1
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.Document.xml	ac80bb918ffc0804
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.Part.Shape.Map.txt	8887de1884b75ae7
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.Part.Shape.brp	d0e36ac220e7ac35
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.StringHasher.Table.txt	a0802eb24ac83eb4
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.pin_profile_profile.Shape.brp	df9562b152b38c90
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.pin_turned.Shape.brp	81e65bde87fdf1b3
+fold-joint	variant.folding.fcstd.lock-pin/Part.FCStd.pin_turned.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.folding.fcstd.tbd-ama_half.FCStd.Document.xml	1cb5310c4a4d90c9
+fold-joint	variant.folding.fcstd.tbd-ama_half.FCStd.Envelope.Shape.brp	937ca6edf9f7c565
+fold-joint	variant.folding.fcstd.tbd-hull_half.FCStd.Document.xml	995b961b9902006d
+fold-joint	variant.folding.fcstd.tbd-hull_half.FCStd.Envelope.Shape.brp	937ca6edf9f7c565
+fold-joint	variant.folding.inspect.hinge-pin.agrees	yes
+fold-joint	variant.folding.inspect.hinge-pin.bbox	108.0000,40.0000,40.0000
+fold-joint	variant.folding.inspect.hinge-pin.counts	(4,6,5,6,1,0) solids 1
+fold-joint	variant.folding.inspect.hinge-pin.faces	cylinder 2, plane 3
+fold-joint	variant.folding.inspect.hinge-pin.seams	2
+fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.agrees	yes
+fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.faces	cylinder 2, plane 3
+fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.seams	2
+fold-joint	variant.folding.inspect.hinge-pin.step.pin.turned.volume	59140.4817
+fold-joint	variant.folding.inspect.hinge-pin.volume	59140.4817
+fold-joint	variant.folding.inspect.knuckle-ama.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-ama.bbox	77.0000,205.0000,200.0000
+fold-joint	variant.folding.inspect.knuckle-ama.counts	(40,62,24,32,1,4) solids 1
+fold-joint	variant.folding.inspect.knuckle-ama.faces	cylinder 6, plane 18
+fold-joint	variant.folding.inspect.knuckle-ama.seams	4
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.counts	(20,31,13,13,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.faces	cylinder 1, plane 12
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.seams	0
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-2.boss.volume	637634.9541
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.counts	(32,50,20,20,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.faces	cylinder 2, plane 18
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.seams	0
+fold-joint	variant.folding.inspect.knuckle-ama.step.barrel-4.boss.volume	891269.9082
+fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.faces	plane 6
+fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.seams	0
+fold-joint	variant.folding.inspect.knuckle-ama.step.end-plate.plate.volume	384000.0000
+fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.counts	(36,56,22,26,1,2) solids 1
+fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.faces	cylinder 4, plane 18
+fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.seams	2
+fold-joint	variant.folding.inspect.knuckle-ama.step.hinge-bored.bored.volume	871634.9541
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.counts	(18,28,12,12,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.faces	plane 12
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.seams	0
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-2.plate.volume	618000.0000
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.counts	(30,47,19,19,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.faces	cylinder 1, plane 18
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.seams	0
+fold-joint	variant.folding.inspect.knuckle-ama.step.leaf-4.plate.volume	871634.9541
+fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.counts	(40,62,24,32,1,4) solids 1
+fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.faces	cylinder 6, plane 18
+fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.seams	4
+fold-joint	variant.folding.inspect.knuckle-ama.step.lock-bored.bored.volume	852000.0000
+fold-joint	variant.folding.inspect.knuckle-ama.volume	852000.0000
+fold-joint	variant.folding.inspect.knuckle-hull.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.bbox	77.0000,205.0000,200.0000
+fold-joint	variant.folding.inspect.knuckle-hull.counts	(56,87,33,45,1,6) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.faces	cylinder 9, plane 24
+fold-joint	variant.folding.inspect.knuckle-hull.seams	6
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.counts	(20,31,13,13,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.faces	cylinder 1, plane 12
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.seams	0
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-1.boss.volume	637634.9541
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.counts	(32,50,20,20,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.faces	cylinder 2, plane 18
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.seams	0
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-3.boss.volume	891269.9082
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.counts	(44,69,27,27,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.faces	cylinder 3, plane 24
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.seams	0
+fold-joint	variant.folding.inspect.knuckle-hull.step.barrel-5.boss.volume	1144904.8623
+fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.faces	plane 6
+fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.seams	0
+fold-joint	variant.folding.inspect.knuckle-hull.step.end-plate.plate.volume	384000.0000
+fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.counts	(50,78,30,36,1,3) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.faces	cylinder 6, plane 24
+fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.seams	3
+fold-joint	variant.folding.inspect.knuckle-hull.step.hinge-bored.bored.volume	1115452.4311
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.counts	(18,28,12,12,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.faces	plane 12
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.seams	0
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-1.plate.volume	618000.0000
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.counts	(30,47,19,19,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.faces	cylinder 1, plane 18
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.seams	0
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-3.plate.volume	871634.9541
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.counts	(42,66,26,26,1,0) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.faces	cylinder 2, plane 24
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.seams	0
+fold-joint	variant.folding.inspect.knuckle-hull.step.leaf-5.plate.volume	1125269.9082
+fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.agrees	yes
+fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.counts	(56,87,33,45,1,6) solids 1
+fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.faces	cylinder 9, plane 24
+fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.seams	6
+fold-joint	variant.folding.inspect.knuckle-hull.step.lock-bored.bored.volume	1086000.0000
+fold-joint	variant.folding.inspect.knuckle-hull.volume	1086000.0000
+fold-joint	variant.folding.inspect.lock-pin.agrees	yes
+fold-joint	variant.folding.inspect.lock-pin.bbox	108.0000,40.0000,40.0000
+fold-joint	variant.folding.inspect.lock-pin.counts	(4,6,5,6,1,0) solids 1
+fold-joint	variant.folding.inspect.lock-pin.faces	cylinder 2, plane 3
+fold-joint	variant.folding.inspect.lock-pin.seams	2
+fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.agrees	yes
+fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.faces	cylinder 2, plane 3
+fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.seams	2
+fold-joint	variant.folding.inspect.lock-pin.step.pin.turned.volume	59140.4817
+fold-joint	variant.folding.inspect.lock-pin.volume	59140.4817
+fold-joint	variant.folding.instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
+fold-joint	variant.folding.instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
+fold-joint	variant.folding.instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
+fold-joint	variant.folding.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
+fold-joint	variant.folding.instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+fold-joint	variant.folding.instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
+fold-joint	variant.folding.instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
+fold-joint	variant.folding.instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
+fold-joint	variant.folding.interface.end	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	variant.folding.interface.side	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	variant.folding.interface.underside	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	variant.folding.interference.ama-half-1.hinge-pin-1	clear by bounds
+fold-joint	variant.folding.interference.ama-knuckle-1.ama-half-1	0.0000 interferes false
+fold-joint	variant.folding.interference.ama-knuckle-1.ama-half-1.distance	0.0000 touching true
+fold-joint	variant.folding.interference.ama-knuckle-1.hinge-pin-1	0.0000 interferes false
+fold-joint	variant.folding.interference.ama-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+fold-joint	variant.folding.interference.hull-half-1.ama-half-1	clear by bounds
+fold-joint	variant.folding.interference.hull-half-1.ama-knuckle-1	clear by bounds
+fold-joint	variant.folding.interference.hull-half-1.hinge-pin-1	clear by bounds
+fold-joint	variant.folding.interference.hull-knuckle-1.ama-half-1	clear by bounds
+fold-joint	variant.folding.interference.hull-knuckle-1.ama-knuckle-1	0.0000 interferes false
+fold-joint	variant.folding.interference.hull-knuckle-1.ama-knuckle-1.distance	0.0000 touching true
+fold-joint	variant.folding.interference.hull-knuckle-1.hinge-pin-1	0.0000 interferes false
+fold-joint	variant.folding.interference.hull-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+fold-joint	variant.folding.interference.hull-knuckle-1.hull-half-1	0.0000 interferes false
+fold-joint	variant.folding.interference.hull-knuckle-1.hull-half-1.distance	0.0000 touching true
+fold-joint	variant.folding.kernel_budget	7/200 shared 0 repeated 8
+fold-joint	variant.folding.liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
+fold-joint	variant.folding.mass	15.977124 kg at -0.8788,12.0449,100.2718
+fold-joint	variant.folding.needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-ama.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-ama.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-ama.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-hull.barrel-1.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-hull.barrel-3.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-hull.barrel-5.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-hull.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-hull.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.folding.status	partial
+fold-joint	variant.folding.travel.ama-knuckle-1.0	interferes []
+fold-joint	variant.folding.travel.ama-knuckle-1.180	interferes []
+fold-joint	variant.sailing.assembly	6 instances, volume 2056280.9634, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 6, after: [("hull-half-on-end", 27), ("hull-half-under", 25), ("hull-half-sided", 24), ("hinge", 20), ("leaf-on-leaf", 19), ("ama-half-on-end", 16), ("ama-half-under", 14), ("ama-half-sided", 13), ("hinge-pin-pressed", 7), ("hinge-pin-head", 7), ("ama-on-hinge-pin", 7), ("pins-in", 6), ("lock-pin-in", 2), ("lock-pin-head", 1), ("lock-pin-through", 1)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lock-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "lock-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
+fold-joint	variant.sailing.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin, 1 lock-pin
+fold-joint	variant.sailing.body.bbox	3584.0000,205.0000,200.0000
+fold-joint	variant.sailing.body.solids	6
+fold-joint	variant.sailing.body.valid	true
+fold-joint	variant.sailing.body.volume	2056280.9634
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.Document.xml	96bd8f7b6fdd20da
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList1	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList2	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList3	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList4	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.PlacementList5	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList1	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList2	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList3	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList4	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.Assembly.FCStd.ScaleList5	e4bc59d9252bfa4d
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Document.xml	ac80bb918ffc0804
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Part.Shape.Map.txt	8887de1884b75ae7
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.Part.Shape.brp	d0e36ac220e7ac35
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.StringHasher.Table.txt	a0802eb24ac83eb4
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_profile_profile.Shape.brp	df9562b152b38c90
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.Shape.brp	81e65bde87fdf1b3
+fold-joint	variant.sailing.fcstd.hinge-pin/Part.FCStd.pin_turned.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.Document.xml	d8fcf64c081f6351
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.Part.Shape.Map.txt	5b064dceae01d9d8
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.Part.Shape.brp	51e3ff539d5aeef7
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.StringHasher.Table.txt	7229a1c45a1c0160
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.AddSubShape.Map.txt	e63c296696d7c54c
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.AddSubShape.brp	b78890842aa7f7dd
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.Shape.Map.txt	976c3ce93881b667
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.Shape.brp	061fb8df173cebd5
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_2_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_2_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_2_round_round.Shape.Map.txt	a2ab1460c3c2d77e
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_2_round_round.Shape.brp	da9d0e64c41ab214
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.AddSubShape.Map.txt	2a0738aa5e56b422
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.AddSubShape.brp	04dcf7a8a24ff0af
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.Shape.Map.txt	8994af7bc4a4f227
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.Shape.brp	4a3b4fc079145531
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_4_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_4_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_4_round_round.Shape.Map.txt	1d87762376e9dc02
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.barrel_4_round_round.Shape.brp	97177ca80e210e0b
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.end_plate_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.end_plate_outline_outline.Shape.Map.txt	b224c5fbfef0d9db
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.end_plate_outline_outline.Shape.brp	31d930eb694b9ada
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.AddSubShape.Map.txt	00a12442944d6cca
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.AddSubShape.brp	7d18cff0f76e9bc4
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.Shape.Map.txt	8a9f73ed463437d0
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.Shape.brp	bc8a5acb1d9abefd
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.end_plate_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.AddSubShape.Map.txt	17f5cc8c1b984844
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.AddSubShape.brp	8e68454302572808
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.Shape.Map.txt	906608c67e822c7a
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.Shape.brp	c6960a30488bdff6
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.hinge_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.hinge_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.hinge_bored_holes_holes.Shape.Map.txt	a7a430795d25e2a4
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.hinge_bored_holes_holes.Shape.brp	7adf1515372785d3
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_2_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_2_outline_outline.Shape.Map.txt	8e15a866c64d5977
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_2_outline_outline.Shape.brp	cb6e4c1131f05481
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.AddSubShape.Map.txt	5c9b741990584b6a
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.AddSubShape.brp	4e7f063889b884d7
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.Shape.Map.txt	e407a96e0f0a7b5b
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.Shape.brp	75573686257a0611
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_2_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_4_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_4_outline_outline.Shape.Map.txt	bed97fd07a00f6e5
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_4_outline_outline.Shape.brp	e538e364ed88cad0
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.AddSubShape.Map.txt	bfd0a8376070d607
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.AddSubShape.brp	aae82909987a7651
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.Shape.Map.txt	b96d9b8f0c7248dd
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.Shape.brp	d5b94e610807d231
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.leaf_4_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.AddSubShape.Map.txt	cb4c11d8f6412808
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.AddSubShape.brp	46f0fb57e3993841
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.Shape.Map.txt	411a29aebe0ffd45
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.Shape.brp	e6bdddfbe5ffd39d
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.lock_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.lock_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.lock_bored_holes_holes.Shape.Map.txt	505d89d9d8ebc2d8
+fold-joint	variant.sailing.fcstd.knuckle-ama/Part.FCStd.lock_bored_holes_holes.Shape.brp	c6ebd06db85cbde3
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.Document.xml	dd47d7d82f2a1e64
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.Part.Shape.Map.txt	e06f8cdda15084e0
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.Part.Shape.brp	22ec11ff019c10b1
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.StringHasher.Table.txt	1ea6d6767cf60d85
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.AddSubShape.Map.txt	e63c296696d7c54c
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.AddSubShape.brp	3367763d41004d7d
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.Shape.Map.txt	0f40b27aa1e9b845
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.Shape.brp	7565248d5a14ca94
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_1_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_1_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_1_round_round.Shape.Map.txt	a2ab1460c3c2d77e
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_1_round_round.Shape.brp	844296eddd8f1e3a
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.AddSubShape.Map.txt	9d31a8efa465411c
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.AddSubShape.brp	770c9e3b1e6adead
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.Shape.Map.txt	4a338de466bb5d44
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.Shape.brp	e94ac4ea2a48fece
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_3_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_3_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_3_round_round.Shape.Map.txt	1d87762376e9dc02
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_3_round_round.Shape.brp	c2d3ea147b101c76
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.AddSubShape.Map.txt	5f7b5c0b811bf302
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.AddSubShape.brp	4f45d09b0ed9d5a3
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.Shape.Map.txt	ee4c6deea83d961d
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.Shape.brp	9e8110263769e34b
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_5_boss.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_5_round_round.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_5_round_round.Shape.Map.txt	505d89d9d8ebc2d8
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.barrel_5_round_round.Shape.brp	abd8f731d9042359
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.end_plate_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.end_plate_outline_outline.Shape.Map.txt	b224c5fbfef0d9db
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.end_plate_outline_outline.Shape.brp	2c5b5e5367952760
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.AddSubShape.Map.txt	00a12442944d6cca
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.AddSubShape.brp	6118e13e23418827
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.Shape.Map.txt	8a9f73ed463437d0
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.Shape.brp	b6e9c67b613b024c
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.end_plate_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.AddSubShape.Map.txt	ab6e93321a477148
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.AddSubShape.brp	7df2f9eb8f9f2160
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.Shape.Map.txt	5213488e8f8442b7
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.Shape.brp	e007958a6a6ff37a
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.hinge_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.hinge_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.hinge_bored_holes_holes.Shape.Map.txt	0375ef6bfb4f0e22
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.hinge_bored_holes_holes.Shape.brp	02a5a53c08158b21
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_1_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_1_outline_outline.Shape.Map.txt	8e15a866c64d5977
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_1_outline_outline.Shape.brp	647ec7ff5b19aaf5
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.AddSubShape.Map.txt	5c9b741990584b6a
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.AddSubShape.brp	aac4a1340a05b16c
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.Shape.Map.txt	5d60a270a8e9fb5f
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.Shape.brp	fe1f80f4e11907ed
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_1_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_3_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_3_outline_outline.Shape.Map.txt	bed97fd07a00f6e5
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_3_outline_outline.Shape.brp	35374ef437a0e3c1
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.AddSubShape.Map.txt	995330fd2afb96d3
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.AddSubShape.brp	83a9bba643d2c2c4
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.Shape.Map.txt	a4ed8779cf6bec41
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.Shape.brp	92a58b48ed0da8e5
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_3_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_5_outline_outline.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_5_outline_outline.Shape.Map.txt	3f3babf3505017ad
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_5_outline_outline.Shape.brp	ac4a824f23be3d94
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.AddSubShape.Map.txt	0d5268ec7e410edd
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.AddSubShape.brp	6d32ddac36173160
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.Shape.Map.txt	514aae68ed6b68ba
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.Shape.brp	0c095de5cccd8d9d
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.leaf_5_plate.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.AddSubShape.Map.txt	b587ee08cb20d8de
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.AddSubShape.brp	67caeb0e2d3ee30d
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.Shape.Map.txt	1f499915b5bcb907
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.Shape.brp	b65a297fa30aa59a
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.lock_bored_bored.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.lock_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.lock_bored_holes_holes.Shape.Map.txt	40271dbbac954074
+fold-joint	variant.sailing.fcstd.knuckle-hull/Part.FCStd.lock_bored_holes_holes.Shape.brp	f9f65394134489e1
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.Document.xml	ac80bb918ffc0804
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.Part.Shape.Map.txt	8887de1884b75ae7
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.Part.Shape.brp	d0e36ac220e7ac35
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.StringHasher.Table.txt	a0802eb24ac83eb4
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.pin_profile_profile.Shape.brp	df9562b152b38c90
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.pin_turned.Shape.brp	81e65bde87fdf1b3
+fold-joint	variant.sailing.fcstd.lock-pin/Part.FCStd.pin_turned.SuppressedShape.brp	cbf29ce484222325
+fold-joint	variant.sailing.fcstd.tbd-ama_half.FCStd.Document.xml	1cb5310c4a4d90c9
+fold-joint	variant.sailing.fcstd.tbd-ama_half.FCStd.Envelope.Shape.brp	937ca6edf9f7c565
+fold-joint	variant.sailing.fcstd.tbd-hull_half.FCStd.Document.xml	995b961b9902006d
+fold-joint	variant.sailing.fcstd.tbd-hull_half.FCStd.Envelope.Shape.brp	937ca6edf9f7c565
+fold-joint	variant.sailing.inspect.hinge-pin.agrees	yes
+fold-joint	variant.sailing.inspect.hinge-pin.bbox	108.0000,40.0000,40.0000
+fold-joint	variant.sailing.inspect.hinge-pin.counts	(4,6,5,6,1,0) solids 1
+fold-joint	variant.sailing.inspect.hinge-pin.faces	cylinder 2, plane 3
+fold-joint	variant.sailing.inspect.hinge-pin.seams	2
+fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.agrees	yes
+fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.faces	cylinder 2, plane 3
+fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.seams	2
+fold-joint	variant.sailing.inspect.hinge-pin.step.pin.turned.volume	59140.4817
+fold-joint	variant.sailing.inspect.hinge-pin.volume	59140.4817
+fold-joint	variant.sailing.inspect.knuckle-ama.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-ama.bbox	77.0000,205.0000,200.0000
+fold-joint	variant.sailing.inspect.knuckle-ama.counts	(40,62,24,32,1,4) solids 1
+fold-joint	variant.sailing.inspect.knuckle-ama.faces	cylinder 6, plane 18
+fold-joint	variant.sailing.inspect.knuckle-ama.seams	4
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.counts	(20,31,13,13,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.faces	cylinder 1, plane 12
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.seams	0
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-2.boss.volume	637634.9541
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.counts	(32,50,20,20,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.faces	cylinder 2, plane 18
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.seams	0
+fold-joint	variant.sailing.inspect.knuckle-ama.step.barrel-4.boss.volume	891269.9082
+fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.faces	plane 6
+fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.seams	0
+fold-joint	variant.sailing.inspect.knuckle-ama.step.end-plate.plate.volume	384000.0000
+fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.counts	(36,56,22,26,1,2) solids 1
+fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.faces	cylinder 4, plane 18
+fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.seams	2
+fold-joint	variant.sailing.inspect.knuckle-ama.step.hinge-bored.bored.volume	871634.9541
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.counts	(18,28,12,12,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.faces	plane 12
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.seams	0
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-2.plate.volume	618000.0000
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.counts	(30,47,19,19,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.faces	cylinder 1, plane 18
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.seams	0
+fold-joint	variant.sailing.inspect.knuckle-ama.step.leaf-4.plate.volume	871634.9541
+fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.counts	(40,62,24,32,1,4) solids 1
+fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.faces	cylinder 6, plane 18
+fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.seams	4
+fold-joint	variant.sailing.inspect.knuckle-ama.step.lock-bored.bored.volume	852000.0000
+fold-joint	variant.sailing.inspect.knuckle-ama.volume	852000.0000
+fold-joint	variant.sailing.inspect.knuckle-hull.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.bbox	77.0000,205.0000,200.0000
+fold-joint	variant.sailing.inspect.knuckle-hull.counts	(56,87,33,45,1,6) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.faces	cylinder 9, plane 24
+fold-joint	variant.sailing.inspect.knuckle-hull.seams	6
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.counts	(20,31,13,13,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.faces	cylinder 1, plane 12
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.seams	0
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-1.boss.volume	637634.9541
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.counts	(32,50,20,20,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.faces	cylinder 2, plane 18
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.seams	0
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-3.boss.volume	891269.9082
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.counts	(44,69,27,27,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.faces	cylinder 3, plane 24
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.seams	0
+fold-joint	variant.sailing.inspect.knuckle-hull.step.barrel-5.boss.volume	1144904.8623
+fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.faces	plane 6
+fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.seams	0
+fold-joint	variant.sailing.inspect.knuckle-hull.step.end-plate.plate.volume	384000.0000
+fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.counts	(50,78,30,36,1,3) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.faces	cylinder 6, plane 24
+fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.seams	3
+fold-joint	variant.sailing.inspect.knuckle-hull.step.hinge-bored.bored.volume	1115452.4311
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.counts	(18,28,12,12,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.faces	plane 12
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.seams	0
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-1.plate.volume	618000.0000
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.counts	(30,47,19,19,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.faces	cylinder 1, plane 18
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.seams	0
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-3.plate.volume	871634.9541
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.counts	(42,66,26,26,1,0) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.faces	cylinder 2, plane 24
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.seams	0
+fold-joint	variant.sailing.inspect.knuckle-hull.step.leaf-5.plate.volume	1125269.9082
+fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.agrees	yes
+fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.counts	(56,87,33,45,1,6) solids 1
+fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.faces	cylinder 9, plane 24
+fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.seams	6
+fold-joint	variant.sailing.inspect.knuckle-hull.step.lock-bored.bored.volume	1086000.0000
+fold-joint	variant.sailing.inspect.knuckle-hull.volume	1086000.0000
+fold-joint	variant.sailing.inspect.lock-pin.agrees	yes
+fold-joint	variant.sailing.inspect.lock-pin.bbox	108.0000,40.0000,40.0000
+fold-joint	variant.sailing.inspect.lock-pin.counts	(4,6,5,6,1,0) solids 1
+fold-joint	variant.sailing.inspect.lock-pin.faces	cylinder 2, plane 3
+fold-joint	variant.sailing.inspect.lock-pin.seams	2
+fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.agrees	yes
+fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.faces	cylinder 2, plane 3
+fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.seams	2
+fold-joint	variant.sailing.inspect.lock-pin.step.pin.turned.volume	59140.4817
+fold-joint	variant.sailing.inspect.lock-pin.volume	59140.4817
+fold-joint	variant.sailing.instance.ama-half-1	ama-half ok bbox Some(([52.0, -80.0, 0.0], [1792.0, 80.0, 200.0])) volume Some(55680000.0)
+fold-joint	variant.sailing.instance.ama-knuckle-1	knuckle-ama ok bbox Some(([-25.0, -80.0, 0.0], [52.0, 125.0, 200.0])) volume Some(852000.0)
+fold-joint	variant.sailing.instance.ama-knuckle-1.mass	6.816000 kg at 24.8521,8.5170,100.0000
+fold-joint	variant.sailing.instance.hinge-pin-1	hinge-pin ok bbox Some(([-20.0, 80.0, 50.0], [20.0, 120.0, 158.0])) volume Some(59140.4817)
+fold-joint	variant.sailing.instance.hinge-pin-1.mass	0.473124 kg at 0.0000,100.0000,109.1793
+fold-joint	variant.sailing.instance.hull-half-1	hull-half ok bbox Some(([-1792.0, -80.0, 0.0], [-52.0, 80.0, 200.0])) volume Some(55680000.0)
+fold-joint	variant.sailing.instance.hull-knuckle-1	knuckle-hull ok bbox Some(([-52.0, -80.0, 0.0], [25.0, 125.0, 200.0])) volume Some(1086000.0)
+fold-joint	variant.sailing.instance.hull-knuckle-1.mass	8.688000 kg at -21.1133,10.0228,100.0000
+fold-joint	variant.sailing.instance.lock-pin-1	lock-pin ok bbox Some(([-20.0, -30.0, 50.0], [20.0, 10.0, 158.0])) volume Some(59140.4817)
+fold-joint	variant.sailing.instance.lock-pin-1.mass	0.473124 kg at 0.0000,-10.0000,109.1793
+fold-joint	variant.sailing.interface.end	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	variant.sailing.interface.side	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	variant.sailing.interface.underside	pending: the part itself: `ama-half` is tbd (`ama-half`)
+fold-joint	variant.sailing.interference.ama-half-1.hinge-pin-1	clear by bounds
+fold-joint	variant.sailing.interference.ama-half-1.lock-pin-1	clear by bounds
+fold-joint	variant.sailing.interference.ama-knuckle-1.ama-half-1	0.0000 interferes false
+fold-joint	variant.sailing.interference.ama-knuckle-1.ama-half-1.distance	0.0000 touching true
+fold-joint	variant.sailing.interference.ama-knuckle-1.hinge-pin-1	0.0000 interferes false
+fold-joint	variant.sailing.interference.ama-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+fold-joint	variant.sailing.interference.ama-knuckle-1.lock-pin-1	0.0000 interferes false
+fold-joint	variant.sailing.interference.ama-knuckle-1.lock-pin-1.distance	0.0000 touching true
+fold-joint	variant.sailing.interference.hinge-pin-1.lock-pin-1	clear by bounds
+fold-joint	variant.sailing.interference.hull-half-1.ama-half-1	clear by bounds
+fold-joint	variant.sailing.interference.hull-half-1.ama-knuckle-1	clear by bounds
+fold-joint	variant.sailing.interference.hull-half-1.hinge-pin-1	clear by bounds
+fold-joint	variant.sailing.interference.hull-half-1.lock-pin-1	clear by bounds
+fold-joint	variant.sailing.interference.hull-knuckle-1.ama-half-1	clear by bounds
+fold-joint	variant.sailing.interference.hull-knuckle-1.ama-knuckle-1	0.0000 interferes false
+fold-joint	variant.sailing.interference.hull-knuckle-1.ama-knuckle-1.distance	0.0000 touching true
+fold-joint	variant.sailing.interference.hull-knuckle-1.hinge-pin-1	0.0000 interferes false
+fold-joint	variant.sailing.interference.hull-knuckle-1.hinge-pin-1.distance	0.0000 touching true
+fold-joint	variant.sailing.interference.hull-knuckle-1.hull-half-1	0.0000 interferes false
+fold-joint	variant.sailing.interference.hull-knuckle-1.hull-half-1.distance	0.0000 touching true
+fold-joint	variant.sailing.interference.hull-knuckle-1.lock-pin-1	0.0000 interferes false
+fold-joint	variant.sailing.interference.hull-knuckle-1.lock-pin-1.distance	0.0000 touching true
+fold-joint	variant.sailing.kernel_budget	5/200 shared 0 repeated 4
+fold-joint	variant.sailing.liveness	resolved 54 ambiguous 0 lost 0 pending 12 needs-rehearsal 14
+fold-joint	variant.sailing.mass	16.450248 kg at -0.8535,11.4109,100.5280
+fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-ama.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.barrel-1.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.barrel-3.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.barrel-5.boss	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+fold-joint	variant.sailing.status	partial
+fold-sizes	kernel_budget	0/200 shared 0 repeated 0
+fold-sizes	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+fold-sizes	status	built
+hinge-pin	body.bbox	108.0000,40.0000,40.0000
+hinge-pin	body.mass	0.473124 kg at 59.1793,0.0000,0.0000
+hinge-pin	body.solids	1
+hinge-pin	body.valid	true
+hinge-pin	body.volume	59140.4817
+hinge-pin	fcstd.Document.xml	ac80bb918ffc0804
+hinge-pin	fcstd.Part.Shape.Map.txt	8887de1884b75ae7
+hinge-pin	fcstd.Part.Shape.brp	d0e36ac220e7ac35
+hinge-pin	fcstd.StringHasher.Table.txt	a0802eb24ac83eb4
+hinge-pin	fcstd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
+hinge-pin	fcstd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+hinge-pin	fcstd.pin_profile_profile.Shape.brp	df9562b152b38c90
+hinge-pin	fcstd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
+hinge-pin	fcstd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
+hinge-pin	fcstd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
+hinge-pin	fcstd.pin_turned.Shape.brp	81e65bde87fdf1b3
+hinge-pin	fcstd.pin_turned.SuppressedShape.brp	cbf29ce484222325
+hinge-pin	feature.pin.turned	predicted (4,6,5,6,1,0) solids 1
+hinge-pin	inspect.agrees	yes
+hinge-pin	inspect.bbox	108.0000,40.0000,40.0000
+hinge-pin	inspect.counts	(4,6,5,6,1,0) solids 1
+hinge-pin	inspect.faces	cylinder 2, plane 3
+hinge-pin	inspect.seams	2
+hinge-pin	inspect.step.pin.turned.agrees	yes
+hinge-pin	inspect.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+hinge-pin	inspect.step.pin.turned.faces	cylinder 2, plane 3
+hinge-pin	inspect.step.pin.turned.seams	2
+hinge-pin	inspect.step.pin.turned.volume	59140.4817
+hinge-pin	inspect.volume	59140.4817
+hinge-pin	interface.head-under	resolved to Face3
+hinge-pin	interface.shank	resolved to Face2
+hinge-pin	kernel_budget	1/200 shared 0 repeated 1
+hinge-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+hinge-pin	status	built
+knuckle-ama	body.bbox	77.0000,205.0000,200.0000
+knuckle-ama	body.mass	6.816000 kg at 24.8521,8.5170,100.0000
+knuckle-ama	body.solids	1
+knuckle-ama	body.valid	true
+knuckle-ama	body.volume	852000.0000
+knuckle-ama	fcstd.Document.xml	d8fcf64c081f6351
+knuckle-ama	fcstd.Part.Shape.Map.txt	5b064dceae01d9d8
+knuckle-ama	fcstd.Part.Shape.brp	51e3ff539d5aeef7
+knuckle-ama	fcstd.StringHasher.Table.txt	7229a1c45a1c0160
+knuckle-ama	fcstd.barrel_2_boss.AddSubShape.Map.txt	e63c296696d7c54c
+knuckle-ama	fcstd.barrel_2_boss.AddSubShape.brp	b78890842aa7f7dd
+knuckle-ama	fcstd.barrel_2_boss.Shape.Map.txt	976c3ce93881b667
+knuckle-ama	fcstd.barrel_2_boss.Shape.brp	061fb8df173cebd5
+knuckle-ama	fcstd.barrel_2_boss.SuppressedShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.barrel_2_round_round.InternalShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.barrel_2_round_round.Shape.Map.txt	a2ab1460c3c2d77e
+knuckle-ama	fcstd.barrel_2_round_round.Shape.brp	da9d0e64c41ab214
+knuckle-ama	fcstd.barrel_4_boss.AddSubShape.Map.txt	2a0738aa5e56b422
+knuckle-ama	fcstd.barrel_4_boss.AddSubShape.brp	04dcf7a8a24ff0af
+knuckle-ama	fcstd.barrel_4_boss.Shape.Map.txt	8994af7bc4a4f227
+knuckle-ama	fcstd.barrel_4_boss.Shape.brp	4a3b4fc079145531
+knuckle-ama	fcstd.barrel_4_boss.SuppressedShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.barrel_4_round_round.InternalShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.barrel_4_round_round.Shape.Map.txt	1d87762376e9dc02
+knuckle-ama	fcstd.barrel_4_round_round.Shape.brp	97177ca80e210e0b
+knuckle-ama	fcstd.end_plate_outline_outline.InternalShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.end_plate_outline_outline.Shape.Map.txt	b224c5fbfef0d9db
+knuckle-ama	fcstd.end_plate_outline_outline.Shape.brp	31d930eb694b9ada
+knuckle-ama	fcstd.end_plate_plate.AddSubShape.Map.txt	00a12442944d6cca
+knuckle-ama	fcstd.end_plate_plate.AddSubShape.brp	7d18cff0f76e9bc4
+knuckle-ama	fcstd.end_plate_plate.Shape.Map.txt	8a9f73ed463437d0
+knuckle-ama	fcstd.end_plate_plate.Shape.brp	bc8a5acb1d9abefd
+knuckle-ama	fcstd.end_plate_plate.SuppressedShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.hinge_bored_bored.AddSubShape.Map.txt	17f5cc8c1b984844
+knuckle-ama	fcstd.hinge_bored_bored.AddSubShape.brp	8e68454302572808
+knuckle-ama	fcstd.hinge_bored_bored.Shape.Map.txt	906608c67e822c7a
+knuckle-ama	fcstd.hinge_bored_bored.Shape.brp	c6960a30488bdff6
+knuckle-ama	fcstd.hinge_bored_bored.SuppressedShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.hinge_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.hinge_bored_holes_holes.Shape.Map.txt	a7a430795d25e2a4
+knuckle-ama	fcstd.hinge_bored_holes_holes.Shape.brp	7adf1515372785d3
+knuckle-ama	fcstd.leaf_2_outline_outline.InternalShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.leaf_2_outline_outline.Shape.Map.txt	8e15a866c64d5977
+knuckle-ama	fcstd.leaf_2_outline_outline.Shape.brp	cb6e4c1131f05481
+knuckle-ama	fcstd.leaf_2_plate.AddSubShape.Map.txt	5c9b741990584b6a
+knuckle-ama	fcstd.leaf_2_plate.AddSubShape.brp	4e7f063889b884d7
+knuckle-ama	fcstd.leaf_2_plate.Shape.Map.txt	e407a96e0f0a7b5b
+knuckle-ama	fcstd.leaf_2_plate.Shape.brp	75573686257a0611
+knuckle-ama	fcstd.leaf_2_plate.SuppressedShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.leaf_4_outline_outline.InternalShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.leaf_4_outline_outline.Shape.Map.txt	bed97fd07a00f6e5
+knuckle-ama	fcstd.leaf_4_outline_outline.Shape.brp	e538e364ed88cad0
+knuckle-ama	fcstd.leaf_4_plate.AddSubShape.Map.txt	bfd0a8376070d607
+knuckle-ama	fcstd.leaf_4_plate.AddSubShape.brp	aae82909987a7651
+knuckle-ama	fcstd.leaf_4_plate.Shape.Map.txt	b96d9b8f0c7248dd
+knuckle-ama	fcstd.leaf_4_plate.Shape.brp	d5b94e610807d231
+knuckle-ama	fcstd.leaf_4_plate.SuppressedShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.lock_bored_bored.AddSubShape.Map.txt	cb4c11d8f6412808
+knuckle-ama	fcstd.lock_bored_bored.AddSubShape.brp	46f0fb57e3993841
+knuckle-ama	fcstd.lock_bored_bored.Shape.Map.txt	411a29aebe0ffd45
+knuckle-ama	fcstd.lock_bored_bored.Shape.brp	e6bdddfbe5ffd39d
+knuckle-ama	fcstd.lock_bored_bored.SuppressedShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.lock_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+knuckle-ama	fcstd.lock_bored_holes_holes.Shape.Map.txt	505d89d9d8ebc2d8
+knuckle-ama	fcstd.lock_bored_holes_holes.Shape.brp	c6ebd06db85cbde3
+knuckle-ama	feature.barrel-2.boss	settled (20,31,13,13,1,0) solids 1
+knuckle-ama	feature.barrel-4.boss	settled (32,50,20,20,1,0) solids 1
+knuckle-ama	feature.end-plate.plate	predicted (8,12,6,6,1,0) solids 1
+knuckle-ama	feature.hinge-bored.bored	settled (36,56,22,26,1,2) solids 1
+knuckle-ama	feature.leaf-2.plate	settled (18,28,12,12,1,0) solids 1
+knuckle-ama	feature.leaf-4.plate	settled (30,47,19,19,1,0) solids 1
+knuckle-ama	feature.lock-bored.bored	settled (40,62,24,32,1,4) solids 1
+knuckle-ama	inspect.agrees	yes
+knuckle-ama	inspect.bbox	77.0000,205.0000,200.0000
+knuckle-ama	inspect.counts	(40,62,24,32,1,4) solids 1
+knuckle-ama	inspect.faces	cylinder 6, plane 18
+knuckle-ama	inspect.seams	4
+knuckle-ama	inspect.step.barrel-2.boss.agrees	yes
+knuckle-ama	inspect.step.barrel-2.boss.counts	(20,31,13,13,1,0) solids 1
+knuckle-ama	inspect.step.barrel-2.boss.faces	cylinder 1, plane 12
+knuckle-ama	inspect.step.barrel-2.boss.seams	0
+knuckle-ama	inspect.step.barrel-2.boss.volume	637634.9541
+knuckle-ama	inspect.step.barrel-4.boss.agrees	yes
+knuckle-ama	inspect.step.barrel-4.boss.counts	(32,50,20,20,1,0) solids 1
+knuckle-ama	inspect.step.barrel-4.boss.faces	cylinder 2, plane 18
+knuckle-ama	inspect.step.barrel-4.boss.seams	0
+knuckle-ama	inspect.step.barrel-4.boss.volume	891269.9082
+knuckle-ama	inspect.step.end-plate.plate.agrees	yes
+knuckle-ama	inspect.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+knuckle-ama	inspect.step.end-plate.plate.faces	plane 6
+knuckle-ama	inspect.step.end-plate.plate.seams	0
+knuckle-ama	inspect.step.end-plate.plate.volume	384000.0000
+knuckle-ama	inspect.step.hinge-bored.bored.agrees	yes
+knuckle-ama	inspect.step.hinge-bored.bored.counts	(36,56,22,26,1,2) solids 1
+knuckle-ama	inspect.step.hinge-bored.bored.faces	cylinder 4, plane 18
+knuckle-ama	inspect.step.hinge-bored.bored.seams	2
+knuckle-ama	inspect.step.hinge-bored.bored.volume	871634.9541
+knuckle-ama	inspect.step.leaf-2.plate.agrees	yes
+knuckle-ama	inspect.step.leaf-2.plate.counts	(18,28,12,12,1,0) solids 1
+knuckle-ama	inspect.step.leaf-2.plate.faces	plane 12
+knuckle-ama	inspect.step.leaf-2.plate.seams	0
+knuckle-ama	inspect.step.leaf-2.plate.volume	618000.0000
+knuckle-ama	inspect.step.leaf-4.plate.agrees	yes
+knuckle-ama	inspect.step.leaf-4.plate.counts	(30,47,19,19,1,0) solids 1
+knuckle-ama	inspect.step.leaf-4.plate.faces	cylinder 1, plane 18
+knuckle-ama	inspect.step.leaf-4.plate.seams	0
+knuckle-ama	inspect.step.leaf-4.plate.volume	871634.9541
+knuckle-ama	inspect.step.lock-bored.bored.agrees	yes
+knuckle-ama	inspect.step.lock-bored.bored.counts	(40,62,24,32,1,4) solids 1
+knuckle-ama	inspect.step.lock-bored.bored.faces	cylinder 6, plane 18
+knuckle-ama	inspect.step.lock-bored.bored.seams	4
+knuckle-ama	inspect.step.lock-bored.bored.volume	852000.0000
+knuckle-ama	inspect.volume	852000.0000
+knuckle-ama	interface.beam-end	resolved to Face1
+knuckle-ama	interface.beam-side	resolved to Face2
+knuckle-ama	interface.beam-underside	resolved to Face4
+knuckle-ama	interface.hinge-axis	resolved to Face20 Face24
+knuckle-ama	interface.hinge-bore	resolved to Face20 Face24
+knuckle-ama	interface.leaf-under	resolved to Face14
+knuckle-ama	interface.lock	resolved to Face19 Face20
+knuckle-ama	interface.lock-bore	resolved to Face19 Face23
+knuckle-ama	kernel_budget	1/200 shared 0 repeated 1
+knuckle-ama	liveness	resolved 22 ambiguous 0 lost 0 pending 0 needs-rehearsal 6
+knuckle-ama	needs-rehearsal.barrel-2.boss	NeedsRehearsal(BooleanWithBase)
+knuckle-ama	needs-rehearsal.barrel-4.boss	NeedsRehearsal(BooleanWithBase)
+knuckle-ama	needs-rehearsal.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+knuckle-ama	needs-rehearsal.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
+knuckle-ama	needs-rehearsal.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
+knuckle-ama	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+knuckle-ama	status	built
+knuckle-hull	body.bbox	77.0000,205.0000,200.0000
+knuckle-hull	body.mass	8.688000 kg at -21.1133,10.0228,100.0000
+knuckle-hull	body.solids	1
+knuckle-hull	body.valid	true
+knuckle-hull	body.volume	1086000.0000
+knuckle-hull	fcstd.Document.xml	dd47d7d82f2a1e64
+knuckle-hull	fcstd.Part.Shape.Map.txt	e06f8cdda15084e0
+knuckle-hull	fcstd.Part.Shape.brp	22ec11ff019c10b1
+knuckle-hull	fcstd.StringHasher.Table.txt	1ea6d6767cf60d85
+knuckle-hull	fcstd.barrel_1_boss.AddSubShape.Map.txt	e63c296696d7c54c
+knuckle-hull	fcstd.barrel_1_boss.AddSubShape.brp	3367763d41004d7d
+knuckle-hull	fcstd.barrel_1_boss.Shape.Map.txt	0f40b27aa1e9b845
+knuckle-hull	fcstd.barrel_1_boss.Shape.brp	7565248d5a14ca94
+knuckle-hull	fcstd.barrel_1_boss.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.barrel_1_round_round.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.barrel_1_round_round.Shape.Map.txt	a2ab1460c3c2d77e
+knuckle-hull	fcstd.barrel_1_round_round.Shape.brp	844296eddd8f1e3a
+knuckle-hull	fcstd.barrel_3_boss.AddSubShape.Map.txt	9d31a8efa465411c
+knuckle-hull	fcstd.barrel_3_boss.AddSubShape.brp	770c9e3b1e6adead
+knuckle-hull	fcstd.barrel_3_boss.Shape.Map.txt	4a338de466bb5d44
+knuckle-hull	fcstd.barrel_3_boss.Shape.brp	e94ac4ea2a48fece
+knuckle-hull	fcstd.barrel_3_boss.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.barrel_3_round_round.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.barrel_3_round_round.Shape.Map.txt	1d87762376e9dc02
+knuckle-hull	fcstd.barrel_3_round_round.Shape.brp	c2d3ea147b101c76
+knuckle-hull	fcstd.barrel_5_boss.AddSubShape.Map.txt	5f7b5c0b811bf302
+knuckle-hull	fcstd.barrel_5_boss.AddSubShape.brp	4f45d09b0ed9d5a3
+knuckle-hull	fcstd.barrel_5_boss.Shape.Map.txt	ee4c6deea83d961d
+knuckle-hull	fcstd.barrel_5_boss.Shape.brp	9e8110263769e34b
+knuckle-hull	fcstd.barrel_5_boss.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.barrel_5_round_round.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.barrel_5_round_round.Shape.Map.txt	505d89d9d8ebc2d8
+knuckle-hull	fcstd.barrel_5_round_round.Shape.brp	abd8f731d9042359
+knuckle-hull	fcstd.end_plate_outline_outline.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.end_plate_outline_outline.Shape.Map.txt	b224c5fbfef0d9db
+knuckle-hull	fcstd.end_plate_outline_outline.Shape.brp	2c5b5e5367952760
+knuckle-hull	fcstd.end_plate_plate.AddSubShape.Map.txt	00a12442944d6cca
+knuckle-hull	fcstd.end_plate_plate.AddSubShape.brp	6118e13e23418827
+knuckle-hull	fcstd.end_plate_plate.Shape.Map.txt	8a9f73ed463437d0
+knuckle-hull	fcstd.end_plate_plate.Shape.brp	b6e9c67b613b024c
+knuckle-hull	fcstd.end_plate_plate.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.hinge_bored_bored.AddSubShape.Map.txt	ab6e93321a477148
+knuckle-hull	fcstd.hinge_bored_bored.AddSubShape.brp	7df2f9eb8f9f2160
+knuckle-hull	fcstd.hinge_bored_bored.Shape.Map.txt	5213488e8f8442b7
+knuckle-hull	fcstd.hinge_bored_bored.Shape.brp	e007958a6a6ff37a
+knuckle-hull	fcstd.hinge_bored_bored.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.hinge_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.hinge_bored_holes_holes.Shape.Map.txt	0375ef6bfb4f0e22
+knuckle-hull	fcstd.hinge_bored_holes_holes.Shape.brp	02a5a53c08158b21
+knuckle-hull	fcstd.leaf_1_outline_outline.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.leaf_1_outline_outline.Shape.Map.txt	8e15a866c64d5977
+knuckle-hull	fcstd.leaf_1_outline_outline.Shape.brp	647ec7ff5b19aaf5
+knuckle-hull	fcstd.leaf_1_plate.AddSubShape.Map.txt	5c9b741990584b6a
+knuckle-hull	fcstd.leaf_1_plate.AddSubShape.brp	aac4a1340a05b16c
+knuckle-hull	fcstd.leaf_1_plate.Shape.Map.txt	5d60a270a8e9fb5f
+knuckle-hull	fcstd.leaf_1_plate.Shape.brp	fe1f80f4e11907ed
+knuckle-hull	fcstd.leaf_1_plate.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.leaf_3_outline_outline.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.leaf_3_outline_outline.Shape.Map.txt	bed97fd07a00f6e5
+knuckle-hull	fcstd.leaf_3_outline_outline.Shape.brp	35374ef437a0e3c1
+knuckle-hull	fcstd.leaf_3_plate.AddSubShape.Map.txt	995330fd2afb96d3
+knuckle-hull	fcstd.leaf_3_plate.AddSubShape.brp	83a9bba643d2c2c4
+knuckle-hull	fcstd.leaf_3_plate.Shape.Map.txt	a4ed8779cf6bec41
+knuckle-hull	fcstd.leaf_3_plate.Shape.brp	92a58b48ed0da8e5
+knuckle-hull	fcstd.leaf_3_plate.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.leaf_5_outline_outline.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.leaf_5_outline_outline.Shape.Map.txt	3f3babf3505017ad
+knuckle-hull	fcstd.leaf_5_outline_outline.Shape.brp	ac4a824f23be3d94
+knuckle-hull	fcstd.leaf_5_plate.AddSubShape.Map.txt	0d5268ec7e410edd
+knuckle-hull	fcstd.leaf_5_plate.AddSubShape.brp	6d32ddac36173160
+knuckle-hull	fcstd.leaf_5_plate.Shape.Map.txt	514aae68ed6b68ba
+knuckle-hull	fcstd.leaf_5_plate.Shape.brp	0c095de5cccd8d9d
+knuckle-hull	fcstd.leaf_5_plate.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.lock_bored_bored.AddSubShape.Map.txt	b587ee08cb20d8de
+knuckle-hull	fcstd.lock_bored_bored.AddSubShape.brp	67caeb0e2d3ee30d
+knuckle-hull	fcstd.lock_bored_bored.Shape.Map.txt	1f499915b5bcb907
+knuckle-hull	fcstd.lock_bored_bored.Shape.brp	b65a297fa30aa59a
+knuckle-hull	fcstd.lock_bored_bored.SuppressedShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.lock_bored_holes_holes.InternalShape.brp	cbf29ce484222325
+knuckle-hull	fcstd.lock_bored_holes_holes.Shape.Map.txt	40271dbbac954074
+knuckle-hull	fcstd.lock_bored_holes_holes.Shape.brp	f9f65394134489e1
+knuckle-hull	feature.barrel-1.boss	settled (20,31,13,13,1,0) solids 1
+knuckle-hull	feature.barrel-3.boss	settled (32,50,20,20,1,0) solids 1
+knuckle-hull	feature.barrel-5.boss	settled (44,69,27,27,1,0) solids 1
+knuckle-hull	feature.end-plate.plate	predicted (8,12,6,6,1,0) solids 1
+knuckle-hull	feature.hinge-bored.bored	settled (50,78,30,36,1,3) solids 1
+knuckle-hull	feature.leaf-1.plate	settled (18,28,12,12,1,0) solids 1
+knuckle-hull	feature.leaf-3.plate	settled (30,47,19,19,1,0) solids 1
+knuckle-hull	feature.leaf-5.plate	settled (42,66,26,26,1,0) solids 1
+knuckle-hull	feature.lock-bored.bored	settled (56,87,33,45,1,6) solids 1
+knuckle-hull	inspect.agrees	yes
+knuckle-hull	inspect.bbox	77.0000,205.0000,200.0000
+knuckle-hull	inspect.counts	(56,87,33,45,1,6) solids 1
+knuckle-hull	inspect.faces	cylinder 9, plane 24
+knuckle-hull	inspect.seams	6
+knuckle-hull	inspect.step.barrel-1.boss.agrees	yes
+knuckle-hull	inspect.step.barrel-1.boss.counts	(20,31,13,13,1,0) solids 1
+knuckle-hull	inspect.step.barrel-1.boss.faces	cylinder 1, plane 12
+knuckle-hull	inspect.step.barrel-1.boss.seams	0
+knuckle-hull	inspect.step.barrel-1.boss.volume	637634.9541
+knuckle-hull	inspect.step.barrel-3.boss.agrees	yes
+knuckle-hull	inspect.step.barrel-3.boss.counts	(32,50,20,20,1,0) solids 1
+knuckle-hull	inspect.step.barrel-3.boss.faces	cylinder 2, plane 18
+knuckle-hull	inspect.step.barrel-3.boss.seams	0
+knuckle-hull	inspect.step.barrel-3.boss.volume	891269.9082
+knuckle-hull	inspect.step.barrel-5.boss.agrees	yes
+knuckle-hull	inspect.step.barrel-5.boss.counts	(44,69,27,27,1,0) solids 1
+knuckle-hull	inspect.step.barrel-5.boss.faces	cylinder 3, plane 24
+knuckle-hull	inspect.step.barrel-5.boss.seams	0
+knuckle-hull	inspect.step.barrel-5.boss.volume	1144904.8623
+knuckle-hull	inspect.step.end-plate.plate.agrees	yes
+knuckle-hull	inspect.step.end-plate.plate.counts	(8,12,6,6,1,0) solids 1
+knuckle-hull	inspect.step.end-plate.plate.faces	plane 6
+knuckle-hull	inspect.step.end-plate.plate.seams	0
+knuckle-hull	inspect.step.end-plate.plate.volume	384000.0000
+knuckle-hull	inspect.step.hinge-bored.bored.agrees	yes
+knuckle-hull	inspect.step.hinge-bored.bored.counts	(50,78,30,36,1,3) solids 1
+knuckle-hull	inspect.step.hinge-bored.bored.faces	cylinder 6, plane 24
+knuckle-hull	inspect.step.hinge-bored.bored.seams	3
+knuckle-hull	inspect.step.hinge-bored.bored.volume	1115452.4311
+knuckle-hull	inspect.step.leaf-1.plate.agrees	yes
+knuckle-hull	inspect.step.leaf-1.plate.counts	(18,28,12,12,1,0) solids 1
+knuckle-hull	inspect.step.leaf-1.plate.faces	plane 12
+knuckle-hull	inspect.step.leaf-1.plate.seams	0
+knuckle-hull	inspect.step.leaf-1.plate.volume	618000.0000
+knuckle-hull	inspect.step.leaf-3.plate.agrees	yes
+knuckle-hull	inspect.step.leaf-3.plate.counts	(30,47,19,19,1,0) solids 1
+knuckle-hull	inspect.step.leaf-3.plate.faces	cylinder 1, plane 18
+knuckle-hull	inspect.step.leaf-3.plate.seams	0
+knuckle-hull	inspect.step.leaf-3.plate.volume	871634.9541
+knuckle-hull	inspect.step.leaf-5.plate.agrees	yes
+knuckle-hull	inspect.step.leaf-5.plate.counts	(42,66,26,26,1,0) solids 1
+knuckle-hull	inspect.step.leaf-5.plate.faces	cylinder 2, plane 24
+knuckle-hull	inspect.step.leaf-5.plate.seams	0
+knuckle-hull	inspect.step.leaf-5.plate.volume	1125269.9082
+knuckle-hull	inspect.step.lock-bored.bored.agrees	yes
+knuckle-hull	inspect.step.lock-bored.bored.counts	(56,87,33,45,1,6) solids 1
+knuckle-hull	inspect.step.lock-bored.bored.faces	cylinder 9, plane 24
+knuckle-hull	inspect.step.lock-bored.bored.seams	6
+knuckle-hull	inspect.step.lock-bored.bored.volume	1086000.0000
+knuckle-hull	inspect.volume	1086000.0000
+knuckle-hull	interface.beam-end	resolved to Face12
+knuckle-hull	interface.beam-side	resolved to Face4
+knuckle-hull	interface.beam-underside	resolved to Face13
+knuckle-hull	interface.hinge-axis	resolved to Face19 Face29 Face33
+knuckle-hull	interface.hinge-bore	resolved to Face19 Face29 Face33
+knuckle-hull	interface.leaf-seat	resolved to Face5
+knuckle-hull	interface.lock	resolved to Face32 Face33
+knuckle-hull	interface.lock-bore	resolved to Face18 Face28 Face32
+knuckle-hull	interface.top-leaf	resolved to Face25
+knuckle-hull	kernel_budget	1/200 shared 0 repeated 1
+knuckle-hull	liveness	resolved 24 ambiguous 0 lost 0 pending 0 needs-rehearsal 8
+knuckle-hull	needs-rehearsal.barrel-1.boss	NeedsRehearsal(BooleanWithBase)
+knuckle-hull	needs-rehearsal.barrel-3.boss	NeedsRehearsal(BooleanWithBase)
+knuckle-hull	needs-rehearsal.barrel-5.boss	NeedsRehearsal(BooleanWithBase)
+knuckle-hull	needs-rehearsal.hinge-bored.bored	NeedsRehearsal(BooleanWithBase)
+knuckle-hull	needs-rehearsal.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
+knuckle-hull	needs-rehearsal.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
+knuckle-hull	needs-rehearsal.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
+knuckle-hull	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
+knuckle-hull	status	built
+lock-pin	body.bbox	108.0000,40.0000,40.0000
+lock-pin	body.mass	0.473124 kg at 59.1793,0.0000,0.0000
+lock-pin	body.solids	1
+lock-pin	body.valid	true
+lock-pin	body.volume	59140.4817
+lock-pin	fcstd.Document.xml	ac80bb918ffc0804
+lock-pin	fcstd.Part.Shape.Map.txt	8887de1884b75ae7
+lock-pin	fcstd.Part.Shape.brp	d0e36ac220e7ac35
+lock-pin	fcstd.StringHasher.Table.txt	a0802eb24ac83eb4
+lock-pin	fcstd.pin_profile_profile.InternalShape.brp	cbf29ce484222325
+lock-pin	fcstd.pin_profile_profile.Shape.Map.txt	4dbde3df6dc7100a
+lock-pin	fcstd.pin_profile_profile.Shape.brp	df9562b152b38c90
+lock-pin	fcstd.pin_turned.AddSubShape.Map.txt	45ce334aa146b373
+lock-pin	fcstd.pin_turned.AddSubShape.brp	f43ab1d01ce53ed1
+lock-pin	fcstd.pin_turned.Shape.Map.txt	eb10fbc0014ee3e3
+lock-pin	fcstd.pin_turned.Shape.brp	81e65bde87fdf1b3
+lock-pin	fcstd.pin_turned.SuppressedShape.brp	cbf29ce484222325
+lock-pin	feature.pin.turned	predicted (4,6,5,6,1,0) solids 1
+lock-pin	inspect.agrees	yes
+lock-pin	inspect.bbox	108.0000,40.0000,40.0000
+lock-pin	inspect.counts	(4,6,5,6,1,0) solids 1
+lock-pin	inspect.faces	cylinder 2, plane 3
+lock-pin	inspect.seams	2
+lock-pin	inspect.step.pin.turned.agrees	yes
+lock-pin	inspect.step.pin.turned.counts	(4,6,5,6,1,0) solids 1
+lock-pin	inspect.step.pin.turned.faces	cylinder 2, plane 3
+lock-pin	inspect.step.pin.turned.seams	2
+lock-pin	inspect.step.pin.turned.volume	59140.4817
+lock-pin	inspect.volume	59140.4817
+lock-pin	interface.head-under	resolved to Face3
+lock-pin	interface.shank	resolved to Face2
+lock-pin	kernel_budget	1/200 shared 0 repeated 1
+lock-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+lock-pin	status	built

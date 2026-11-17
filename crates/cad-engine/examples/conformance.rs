@@ -10,10 +10,11 @@
 //! what its writer makes up afresh on every run taken out (its dates and its
 //! ids), each as a digest.
 //!
-//! Two corpora, each its own group (cad-core-024): the T6 lathe's
-//! `examples/*.cad` in `conformance/<version>.facts`, and the toolroom
+//! Three corpora, each its own group (cad-core-024): the T6 lathe's
+//! `examples/*.cad` in `conformance/<version>.facts`, the toolroom
 //! lathe's `examples/toolroom-lathe/*.cad` in
-//! `conformance/<version>.toolroom.facts`.
+//! `conformance/<version>.toolroom.facts`, and the proa's fold joint,
+//! `examples/proa/*.cad`, in `conformance/<version>.proa.facts`.
 //!
 //!     conformance --record          write each corpus's facts file
 //!     conformance [--baseline V]    compare with each corpus's V facts (default 1.1.4)
@@ -24,7 +25,7 @@
 //!     ... --gui                     and draw SVG and PDF with the GUI renderer
 //!     ... --only NAME               the one example (compare and repeat only)
 //!     ... --substrate fusion        build on Fusion (T5.5), live: `CAD_FUSION=1`, the
-//!                                   add-in up; both corpora, one facts file for the
+//!                                   add-in up; all corpora, one facts file for the
 //!                                   kernel, `conformance/fusion-<version>.facts`, the
 //!                                   toolroom's examples under `toolroom-lathe/`. A Fusion
 //!                                   version with no facts file is refused; `--record` adopts it.
@@ -82,7 +83,11 @@ fn root() -> PathBuf {
 /// `examples/toolroom-lathe/*.cad`, in `conformance/<version>.toolroom.facts`:
 /// each its own group, so one corpus's facts never move the other's. A
 /// partial build is a fact, and so is a refusal.
-const CORPORA: [(&str, &str); 2] = [("t6", "examples"), ("toolroom", "examples/toolroom-lathe")];
+const CORPORA: [(&str, &str); 3] = [
+    ("t6", "examples"),
+    ("toolroom", "examples/toolroom-lathe"),
+    ("proa", "examples/proa"),
+];
 
 /// The facts file a corpus is recorded in, for a version.
 fn facts_file(corpus: &str, version: &str) -> String {
@@ -134,6 +139,7 @@ fn fusion_version() -> Result<String, String> {
 fn other_dir(corpus: &str) -> &'static str {
     match corpus {
         "toolroom" => "toolroom-lathe",
+        "proa" => "proa",
         _ => "examples",
     }
 }
@@ -381,7 +387,7 @@ fn main() {
             continue;
         }
         if fusion.is_some() {
-            // Fusion keeps one facts file for both corpora: the toolroom's examples
+            // Fusion keeps one facts file for all corpora: the toolroom's examples
             // are named by their directory, `bed` being in both
             let named = |n: &str| match corpus {
                 "t6" => n.to_owned(),
