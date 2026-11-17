@@ -1219,7 +1219,7 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `centre-of` | reference | `( face -- centre )` | the centre of mass of one planar face (a hole in it moves it), as a point in the sketch being drawn | `block top-of centre-of Ø40 mm circle` |
 | `face-of` | reference | `( element -- faces )` | the one face a feature swept from an element of its sketch, the element named in the feature's scope | `spindle.journal-2 face-of` |
 | `faces-of` | reference | `( element -- faces ) or ( feature -- faces )` | the faces a feature swept from an element of its sketch, or from each of a set a repeat made; of a feature, from every element of its sketch | `shell.lobe faces-of` |
-| `between` | reference | `( a b -- edges ) or ( base tool -- faces )` | the edges where two sets of faces meet; of two solids, the faces their boolean kept of the second (a cut's walls where the tool went) | `shell.lobe.2 face-of shell.lobe.3 face-of between` |
+| `between` | reference | `( a b -- edges )` | the edges where two sets of faces meet | `shell.lobe.2 face-of shell.lobe.3 face-of between` |
 | `nearest` | reference | `( faces to -- faces ) or ( faces to -- faces ) or ( faces to -- faces )` | of the faces, the one nearest a face (an end) or a datum; faces as near as each other are candidates | `spindle.collar faces-of spindle.chuck-end face-of nearest` |
 | `largest` | reference | `( faces -- faces )` | of the faces, the one of the largest area; faces as large as each other are candidates | `spindle faces-of largest` |
 | `smallest` | reference | `( faces -- faces )` | of the faces, the one of the smallest area; faces as small as each other are candidates | `spindle faces-of smallest` |

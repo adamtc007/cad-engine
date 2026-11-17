@@ -354,6 +354,9 @@ pub enum ProblemKind {
         name: String,
         why: String,
     },
+    /// `between` of two solids: the form T8.1 removed the machinery of,
+    /// refused at check so no move is accepted and records nothing (Law 8).
+    BetweenOfSolids,
     /// A drawing's mark (`finish`, `datum-mark`, `note`) that says what its
     /// standard does not (T7.5).
     Mark {
@@ -526,6 +529,7 @@ impl ProblemKind {
             ProblemKind::Variants { .. } => "C0092",
             ProblemKind::Frame { .. } => "C0093",
             ProblemKind::Mark { .. } => "C0094",
+            ProblemKind::BetweenOfSolids => "C0096",
             ProblemKind::FitNotForKind { .. } => "C0046",
             ProblemKind::InterfaceMismatch { .. } => "C0047",
             ProblemKind::DatumInSketch { .. } => "C0048",
@@ -646,6 +650,7 @@ impl ProblemKind {
             | ProblemKind::Variants { .. }
             | ProblemKind::Frame { .. }
             | ProblemKind::Mark { .. }
+            | ProblemKind::BetweenOfSolids
             | ProblemKind::FilletAcrossWall { .. }
             | ProblemKind::FitNotForKind { .. }
             | ProblemKind::InterfaceMismatch { .. }
@@ -1009,6 +1014,7 @@ impl ProblemKind {
             }
             ProblemKind::Frame { name, why } => format!("frame `{name}` names no point: {why}"),
             ProblemKind::Mark { word, name, why } => format!("`{word}` `{name}`: {why}"),
+            ProblemKind::BetweenOfSolids => "`between` of two solids is not available; name the faces of each (`top-of`, `faces-of` or `face-of`) and take `between` of the two face sets".to_owned(),
             ProblemKind::Variants { first, second } if first.is_empty() || second.is_empty() => {
                 "a `variant` is named by `:as <name>`".to_owned()
             }

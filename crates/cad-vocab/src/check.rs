@@ -2221,6 +2221,23 @@ impl<'a> Machine<'a> {
             self.low = 0;
             return None;
         }
+        // the two-solid `between` T8.1 removed: refused with what to write,
+        // not as a type mismatch (T8.6)
+        if self.mode == Mode::Check
+            && word == "between"
+            && self
+                .stack
+                .iter()
+                .rev()
+                .take(params.len())
+                .all(|s| s.ty == Ty::Solid)
+        {
+            self.stack
+                .truncate(self.stack.len().saturating_sub(params.len()));
+            self.low = self.low.min(self.stack.len());
+            self.problem(ProblemKind::BetweenOfSolids, loc);
+            return None;
+        }
         let mut got = Vec::with_capacity(params.len());
         let mut ok = true;
         for p in params.iter().rev() {

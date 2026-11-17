@@ -53,6 +53,7 @@ pub cad_vocab::api::check::ProblemKind::BadStackComment(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::BadText(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::BadUnit(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::BareNumber
+pub cad_vocab::api::check::ProblemKind::BetweenOfSolids
 pub cad_vocab::api::check::ProblemKind::Board(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::Bom(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::ChoicesInFlight
