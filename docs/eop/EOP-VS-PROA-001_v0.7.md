@@ -1,6 +1,6 @@
 # Pacific Proa — Vision & Scope
 
-EOP-VS-PROA-001 · v0.6 DRAFT · 2026-11-17 · Adam Cearns
+EOP-VS-PROA-001 · v0.7 DRAFT · 2026-11-17 · Adam Cearns
 
 This is the design's own brief. It is source to the cad-engine programme, as a `.cad` file is; intent about the DSL stays in EOP-VS-CAD-DSL-001 ("Design intent: three levels, two translations", which defines the five kinds of statement used here and the rule for a valid brief). A session never changes a figure in this file; a figure is changed by the owner and recorded in the revision record.
 
@@ -48,7 +48,8 @@ Names are the owner's. A part marked "n off" is one part, instanced.
 ### 4.1 The beam and its fold (owner, 2026-11-17)
 
 - The main hull carries two pods: one on the lee side, as on CLC's proas, and one on the ama side.
-- The lee pod forms part of the cabin. It does not fold or detach: that is too complicated and structurally troublesome.
+- The lee pod forms part of the cabin. It does not fold or detach: that is too complicated and structurally troublesome. Its main purpose is righting moment if the ama flies; it is storage, not seating.
+- The ama-side pod is the seats and the helming lookout, as on CLC's proas (Russell Brown had material input into those, and the arrangement works).
 - The ama-side pod carries the beams. The beams' hull-side sockets are on the pod, which moves them towards the ama and shortens the span that folds.
 - When folded, the ama tucks under the pod. The ama stays afloat throughout.
 - Each beam end seats in a tapered socket lined with polyurethane and is pulled down and clamped into it; the lining gives a little compliance. Seating is down and into the socket.
@@ -119,7 +120,7 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 13. The split of the width budget: lee pod overhang, hull body at the deck, ama-side pod overhang.
 14. The ama's overlap under the pod, and the two heights that allow it: the ama's deck and the pod's underside.
 15. One joint in the beam or two, and where; what guides the fold; how high the folded beams may stand.
-16. The lee pod's overhang, which sets the cabin and lengthens the fold by the same amount.
+16. The lee pod's overhang and volume, set by the righting moment it must give; it lengthens the fold by its overhang. A provisional split of the folded width, for the owner to rule: lee pod 0.75 m, hull body 0.9 m, ama-side pod 0.6 m, ama 0.8 m with 0.5 m under the pod; folding span 2.7 m.
 
 ## Revision record
 
@@ -131,3 +132,4 @@ By the rule for a valid brief, this brief is not yet valid: the frame of the who
 | v0.4 | 2026-11-17 | The beam and its fold: pod on the ama side, the ama tucks under it, tapered polyurethane-lined sockets, a jointed beam (owner) |
 | v0.5 | 2026-11-17 | The 1.5 m hull width limit withdrawn; a lee pod as well as the ama-side pod (owner); the width budget |
 | v0.6 | 2026-11-17 | The lee pod is additional to the 5.0 m sailing width and is fixed, part of the cabin (owner) |
+| v0.7 | 2026-11-17 | What each pod is for: lee pod for righting moment and storage; ama-side pod for seats and the helm (owner) |
