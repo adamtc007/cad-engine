@@ -721,6 +721,8 @@ FreeCAD's GUI does its work by emitting Python sentences (`doCommand`), with a m
 
 **Status at v0.2 (2026-11-17).** The lexicon is 79 words (Appendix F), all at the instruction level. T6 and T7 are closed: the generic lathe and the toolroom lathe are drawn whole from source on FreeCAD 1.1.4. T5: 102 designs are built on Fusion 2706.1.17 (ShapeManager) from unchanged source, 14,660 facts with the same statuses as on OCCT, the kernel profile verified (Appendix A2); T5 exited on 2026-11-17 (receipt cad-core-037). T8.0 and T8.1 are closed.
 
+**The app (owner, 2026-12-02): "no UI: intent is verbal", and it is a Claude conversation.** The designer talks; the AI edits the brief, has the engine check it, and shows the result. What that needs beside the engine: a picture of the boxes, the engine reachable from the conversation, and the agent's standing instructions. At this date the first is being built and the other two are not.
+
 **Not yet evidenced.** (1) The design-intent level: no brief word exists, requirements are not words, and in both lathes the intent is carried by comments and names. (2) Drawings laid out without hand-given positions. (3) The loop of "Direction": a design draughted through validated moves alone, with no editor (T8.3). (4) OCCT in-process (T8.2). (5) Any requirement that needs loads.
 
 The entries below are the record at each earlier exit and are not restated.
