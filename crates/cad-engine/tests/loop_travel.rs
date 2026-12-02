@@ -187,3 +187,148 @@ fn a_travel_that_keeps_its_loop_closed_passes() {
         assert!(t.not_swept.is_none() && t.interferes.is_empty(), "{t:?}");
     }
 }
+
+// The dog row's parts (T7.5b, `dog_row.rs`): a frame, a countershaft in it,
+// two wheels loose on the shaft, and a sleeve keyed to it between them, a dog
+// ring at each of its ends; without the input pinion, which this test does
+// not need.
+const FRAME: &str = "xy sketch profile :at 0 mm
+  -20 mm 0 mm at Ø80 mm shoulder :as back
+  20 mm journal :as rim
+  Ø0 mm shoulder :as front
+  -20 mm 0 mm at line :as axis
+end-sketch
+profile revolve :about x :as block
+block.front face-of sketch counter-hole :at 0 mm
+  origin Ø12 mm circle
+end-sketch
+counter-hole 15 mm to-depth pocket :as counter-seated
+block.front face-of sketch input-hole :at 0 mm
+  24 mm 0 mm at Ø12 mm circle
+end-sketch
+input-hole 15 mm to-depth pocket :as input-seated
+block.front face-of expose :kind face :as floor
+counter-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as counter-seat
+input-seated walls-of expose :kind bore :nominal Ø12 mm :fit H7 :as input-seat
+";
+
+const COUNTER: &str = "xy sketch profile :at 0 mm
+  origin Ø12 mm shoulder :as foot-end
+  15 mm journal :as foot
+  Ø16 mm shoulder :as collar-under
+  3 mm journal :as collar
+  Ø12 mm shoulder :as collar-top
+  42 mm journal :as run
+  Ø16 mm shoulder :as stop
+  3 mm journal :as end-collar
+  Ø0 mm shoulder :as end
+  origin line :as axis
+end-sketch
+profile revolve :about x :as shaft
+xy sketch keyway :at 6 mm
+  20 mm -2 mm at 32 mm 4 mm rect
+end-sketch
+keyway 2 mm to-depth pocket :as keyed
+shaft.foot face-of expose :kind journal :nominal Ø12 mm :fit g6 :as foot
+shaft.collar-under face-of expose :kind face :as collar-face
+shaft.run face-of expose :kind journal :nominal Ø12 mm :fit g6 :as run
+shaft.collar-top face-of expose :kind face :as wheel-seat
+shaft.stop face-of expose :kind face :as wheel-stop
+keyed floor-of expose :kind face :as flat
+";
+
+const WHEEL: &str = "xy sketch profile :at 0 mm
+  origin Ø33.6 mm shoulder :as side-1
+  8 mm journal :as rim
+  Ø0 mm shoulder :as side-2
+  origin line :as axis
+end-sketch
+profile revolve :about x :as blank
+xy sketch bore-section :at 0 mm
+  -1 mm 0 mm at Ø12 mm shoulder :as mouth
+  10 mm journal :as bore
+  Ø0 mm shoulder :as past
+  -1 mm 0 mm at line :as bore-axis
+end-sketch
+bore-section groove :about x :as bored
+bored.bore face-of expose :kind bore :nominal Ø12 mm :fit H7 :as bore
+blank.side-1 face-of expose :kind face :as side
+blank.rim face-of expose :kind gear :pcd Ø32 mm :teeth 40 off :as teeth
+blank.side-2 face-of expose :kind dog :as dogs
+";
+
+const SLEEVE: &str = "xy sketch profile :at 0 mm
+  origin Ø20 mm shoulder :as end-1
+  12 mm journal :as rim
+  Ø0 mm shoulder :as end-2
+  origin line :as axis
+end-sketch
+profile revolve :about x :as ring
+xy sketch bore-section :at 0 mm
+  -1 mm 0 mm at Ø12 mm shoulder :as mouth
+  14 mm journal :as bore
+  Ø0 mm shoulder :as past
+  -1 mm 0 mm at line :as bore-axis
+end-sketch
+bore-section groove :about x :as bored
+xy sketch key-outline :at 4 mm
+  0 mm -2 mm at 12 mm 4 mm rect
+end-sketch
+key-outline 3 mm pad :as key-pad
+bored.bore face-of expose :kind bore :nominal Ø12 mm :fit H7 :as bore
+key-pad bottom-of expose :kind face :as key
+ring.end-1 face-of expose :kind dog :as dogs-1
+ring.end-2 face-of expose :kind dog :as dogs-2
+";
+
+/// An engagement is not a joint (rulings on cad-core-043, 1): the sleeve's
+/// dog mate on the first wheel says which wheel is engaged at rest, and its
+/// travel exists to leave it. Travelled from the first wheel (26) to the
+/// second (40), the build passes, and each end reports what it engages.
+#[test]
+fn a_travel_that_leaves_an_engaged_dog_builds_and_reports_what_it_engages() {
+    let o = build(
+        "dog-left",
+        &[
+            ("frame", FRAME.to_owned()),
+            ("counter", COUNTER.to_owned()),
+            ("wheel", WHEEL.to_owned()),
+            ("sleeve", SLEEVE.to_owned()),
+        ],
+        "frame instance :as frame-1\n\
+         frame-1 ground\n\
+         counter instance :as counter-1\n\
+         counter-1.foot frame-1.counter-seat mate :as counter-in-seat\n\
+         counter-1.collar-face frame-1.floor mate :as counter-on-floor\n\
+         wheel instance :as wheel-a\n\
+         wheel-a.bore counter-1.run mate :as a-runs\n\
+         wheel-a.side counter-1.wheel-seat mate :as a-seated\n\
+         wheel instance :as wheel-b\n\
+         wheel-b.bore counter-1.run mate :as b-runs\n\
+         wheel-b.side counter-1.wheel-stop mate :as b-seated\n\
+         sleeve instance :as sleeve-1\n\
+         sleeve-1.bore counter-1.run mate :as sleeve-runs\n\
+         sleeve-1.key counter-1.flat mate :as sleeve-keyed\n\
+         sleeve-1 place :at 11 mm 0 mm 0 mm :travel 26 mm 40 mm\n\
+         sleeve-1.dogs-1 wheel-a.dogs mate :as selected\n",
+    );
+    assert!(o.failures().is_empty(), "{}", why(&o));
+    let a = o.assembly().unwrap();
+    let selected = a.mates.iter().find(|m| m.name == "selected").unwrap();
+    assert_eq!(selected.state, "consistent", "{selected:?}");
+    let ends: Vec<(f64, Vec<(String, String)>)> =
+        a.travel.iter().map(|t| (t.at, t.engaged.clone())).collect();
+    assert_eq!(
+        ends,
+        [
+            (
+                26.0,
+                vec![("sleeve-1.dogs-1".to_owned(), "wheel-a.dogs".to_owned())]
+            ),
+            (
+                40.0,
+                vec![("sleeve-1.dogs-2".to_owned(), "wheel-b.dogs".to_owned())]
+            ),
+        ]
+    );
+}
