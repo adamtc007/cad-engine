@@ -30,6 +30,14 @@
 //! `fixed` or `considered`, the design `conceptual` or with its `outline`,
 //! and each part with no envelope or a `?` in it as an open question
 //! (`Concept`). Nothing is built, and no kernel is asked.
+//!
+//! Named connections (cad-core-048; the owner's ruling of 2026-12-02, "named
+//! connection is the interface"): `connect A :to B :as <name>`, the name
+//! required and the connection's path the product then the name; a line on
+//! that path with `:when` says how it holds in that state. Where it lands is
+//! said on it, `:on` a face of B, `:from` the face of A that meets it, `:at`
+//! a place on that face from its centre; a connection not yet landed is an
+//! open question.
 
 use crate::check::{Machine, file_refusal};
 use crate::lexicon::Lexicon;
@@ -92,6 +100,101 @@ pub(crate) struct Draft {
     about: Option<String>,
     /// Why an alternative is chosen.
     because: Option<String>,
+    /// A connection's path, the product then its name (`:as`, cad-core-048).
+    name: Option<String>,
+    /// Where a connection lands: the face of the part it goes to (`:on`),
+    /// the face of the part it comes from (`:from`), and the place on that
+    /// face from its centre (`:at`).
+    on: Option<Face>,
+    from_face: Option<Face>,
+    at: Option<[f64; 2]>,
+}
+
+/// A face of a box, in the brief's frame: x along, y across, z up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Face {
+    Top,
+    Bottom,
+    Front,
+    Back,
+    Left,
+    Right,
+}
+
+impl Face {
+    fn parse(name: &str) -> Option<Face> {
+        match name {
+            "top" => Some(Face::Top),
+            "bottom" => Some(Face::Bottom),
+            "front" => Some(Face::Front),
+            "back" => Some(Face::Back),
+            "left" => Some(Face::Left),
+            "right" => Some(Face::Right),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Face::Top => "top",
+            Face::Bottom => "bottom",
+            Face::Front => "front",
+            Face::Back => "back",
+            Face::Left => "left",
+            Face::Right => "right",
+        }
+    }
+
+    /// The face across the box from this one.
+    pub(crate) fn opposite(self) -> Face {
+        match self {
+            Face::Top => Face::Bottom,
+            Face::Bottom => Face::Top,
+            Face::Front => Face::Back,
+            Face::Back => Face::Front,
+            Face::Left => Face::Right,
+            Face::Right => Face::Left,
+        }
+    }
+}
+
+/// Where a connection lands, as written: either face may be left to the
+/// other, which it faces; the place is from the face's centre.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Landing {
+    on: Option<Face>,
+    from: Option<Face>,
+    at: Option<[f64; 2]>,
+}
+
+impl Landing {
+    /// The face of the part it goes to, the face of the part it comes from,
+    /// and the place: a face not written is the one facing the face written.
+    pub(crate) fn faces(self) -> Option<(Face, Face, [f64; 2])> {
+        let (on, from) = match (self.on, self.from) {
+            (Some(on), Some(from)) => (on, from),
+            (Some(on), None) => (on, on.opposite()),
+            (None, Some(from)) => (from.opposite(), from),
+            (None, None) => return None,
+        };
+        Some((on, from, self.at.unwrap_or([0.0, 0.0])))
+    }
+}
+
+impl fmt::Display for Landing {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Some((on, from, [u, v])) = self.faces() else {
+            return Ok(());
+        };
+        write!(
+            f,
+            "on its {} from the {} at {} mm {} mm",
+            on.name(),
+            from.name(),
+            u,
+            v
+        )
+    }
 }
 
 /// A node's kind in the product's tree, the product's own aside.
@@ -232,20 +335,42 @@ impl fmt::Display for Movement {
     }
 }
 
-/// One connection between two nodes, every line the brief writes of that
-/// pair: how it holds in every state (rigid, a movement, or not said) and
-/// each state's exception.
+/// What one line says of a connection: rigid or the movement it allows,
+/// and where it lands, if said.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Said {
+    movement: Option<Movement>,
+    landing: Option<Landing>,
+}
+
+/// One named connection between two nodes (the owner's ruling of
+/// 2026-12-02: the named connection is the interface), every line the brief
+/// writes of it: how it holds in every state (rigid, a movement, or not
+/// said), each state's own line, and where it lands.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Connection {
+    name: String,
     ends: (String, String),
     holding: Holding,
-    /// In every state: `None` where no line without `:when` is written;
-    /// `Some(None)` rigid; `Some(Some(m))` allowing `m`.
-    every: Option<Option<Movement>>,
-    exceptions: Vec<(String, Option<Movement>)>,
+    /// In every state: `None` where its first line names a state.
+    every: Option<Said>,
+    exceptions: Vec<(String, Said)>,
 }
 
 impl Connection {
+    /// Its path, the product then its name.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Whether any line says where it lands.
+    fn lands(&self) -> bool {
+        self.every
+            .iter()
+            .chain(self.exceptions.iter().map(|(_, s)| s))
+            .any(|s| s.landing.is_some())
+    }
+
     /// The two nodes, by path, as the first line of the pair writes them.
     pub fn ends(&self) -> (&str, &str) {
         (&self.ends.0, &self.ends.1)
@@ -400,26 +525,34 @@ impl fmt::Display for Concept {
             writeln!(f, "  none")?;
         }
         for c in &self.connections {
-            let mut said: Vec<String> = Vec::new();
-            match &c.every {
-                Some(None) => said.push("rigid in every state".to_owned()),
-                Some(Some(m)) => said.push(format!("{m} in every state")),
-                None => {}
-            }
-            for (state, m) in &c.exceptions {
-                let how = m
+            let how = |said: &Said, when: &str| {
+                let mut how = said
+                    .movement
                     .as_ref()
                     .map_or_else(|| "rigid".to_owned(), ToString::to_string);
-                if c.every.is_some() {
-                    said.push(format!("{how} when {state}"));
-                } else {
-                    said.push(format!("{how} only when {state}"));
+                how.push_str(when);
+                if let Some(l) = &said.landing {
+                    how.push_str(&format!(", {l}"));
                 }
+                how
+            };
+            let mut said: Vec<String> = Vec::new();
+            if let Some(every) = &c.every {
+                said.push(how(every, " in every state"));
+            }
+            for (state, s) in &c.exceptions {
+                let when = if c.every.is_some() {
+                    format!(" when {state}")
+                } else {
+                    format!(" only when {state}")
+                };
+                said.push(how(s, &when));
             }
             writeln!(
                 f,
-                "  {:10}  {} to {}: {}",
+                "  {:10}  {}, {} to {}: {}",
                 c.holding.name(),
+                c.name,
                 c.ends.0,
                 c.ends.1,
                 said.join("; ")
@@ -526,31 +659,36 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         questions: Vec::new(),
     };
     for d in drafts.iter().filter(|d| d.verb == "connect") {
-        let Some(to) = &d.target else { continue };
-        let movement = d.allows.as_ref().map(|a| Movement {
-            allows: a.clone(),
-            about: d.about.clone(),
-        });
-        let same = |k: &Connection| {
-            (k.ends.0 == d.subject && k.ends.1 == *to) || (k.ends.0 == *to && k.ends.1 == d.subject)
+        let said = Said {
+            movement: d.allows.as_ref().map(|a| Movement {
+                allows: a.clone(),
+                about: d.about.clone(),
+            }),
+            landing: (d.on.is_some() || d.from_face.is_some()).then_some(Landing {
+                on: d.on,
+                from: d.from_face,
+                at: d.at,
+            }),
         };
-        let at = match c.connections.iter().position(same) {
-            Some(i) => i,
-            None => {
+        // a line on a node makes a connection; a line on its path is its state
+        let at = match (&d.target, &d.name) {
+            (Some(to), Some(name)) => {
                 let holding = c.holding(&d.subject).max(c.holding(to));
                 c.connections.push(Connection {
+                    name: name.clone(),
                     ends: (d.subject.clone(), to.clone()),
                     holding,
                     every: None,
                     exceptions: Vec::new(),
                 });
-                c.connections.len().saturating_sub(1)
+                c.connections.len().checked_sub(1)
             }
+            (_, _) => c.connections.iter().position(|k| k.name == d.subject),
         };
-        if let Some(k) = c.connections.get_mut(at) {
+        if let Some(k) = at.and_then(|i| c.connections.get_mut(i)) {
             match &d.when {
-                Some(state) => k.exceptions.push((state.clone(), movement)),
-                None => k.every = Some(movement),
+                Some(state) => k.exceptions.push((state.clone(), said)),
+                None => k.every = Some(said),
             }
         }
     }
@@ -575,6 +713,14 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 };
                 questions.push(format!("`{}`: its envelope's {named} {verb} `?`", n.path));
             }
+        }
+    }
+    for k in &c.connections {
+        if k.holding != Holding::SetAside && !k.lands() {
+            questions.push(format!(
+                "`{}`: where it lands is not said yet (`:on`, `:from`, `:at`)",
+                k.name
+            ));
         }
     }
     c.questions = questions;
@@ -1041,6 +1187,10 @@ fn read_statement(
         allows: None,
         about: None,
         because: None,
+        name: None,
+        on: None,
+        from_face: None,
+        at: None,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -1111,6 +1261,49 @@ fn read_statement(
             (Ty::Side, Some(TokenKind::Word(n))) => d.to = Some(n.clone()),
             (Ty::State, Some(TokenKind::Word(n))) => d.when = Some(n.clone()),
             (Ty::Node, Some(TokenKind::Word(n))) => d.target = Some(n.clone()),
+            (Ty::Face, Some(TokenKind::Word(n))) if Face::parse(n).is_some() => {
+                if key == "on" {
+                    d.on = Face::parse(n);
+                } else {
+                    d.from_face = Face::parse(n);
+                }
+            }
+            (Ty::Connection, Some(TokenKind::Word(n))) => {
+                let Some(p) = product else {
+                    return Err(
+                        "state the product first, once: `define proa :kind product`".to_owned()
+                    );
+                };
+                if n.contains('.') || n.is_empty() {
+                    return Err(format!(
+                        "`:{key}` names the connection, one name: its path is the product then the name (`{p}.ama-clamp`)"
+                    ));
+                }
+                d.name = Some(format!("{p}.{n}"));
+            }
+            // two lengths along the face, from its centre
+            (Ty::Point2, _) => {
+                let mut place: [Option<f64>; 2] = [None; 2];
+                let mut at = k.saturating_sub(1);
+                for v in &mut place {
+                    match toks.get(at).map(|tok| &tok.kind) {
+                        Some(TokenKind::Literal(l)) if l.ty() == Ty::Length => *v = l.value,
+                        Some(_) | None => {
+                            return Err(format!(
+                                "`:{key}` is a place on the face from its centre, two lengths along it: `:{key} 0 mm 425 mm`"
+                            ));
+                        }
+                    }
+                    at = at.saturating_add(1);
+                }
+                let [Some(u), Some(v)] = place else {
+                    return Err(format!(
+                        "`:{key}` is a place on the face, two figures in mm, not `?`: a landing not yet known is left out"
+                    ));
+                };
+                d.at = Some([u, v]);
+                k = at;
+            }
             (Ty::Movement | Ty::Axis, Some(TokenKind::Word(n)))
                 if param.ty.names().is_some_and(|ns| ns.contains(&n.as_str())) =>
             {
@@ -1344,6 +1537,11 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
     if before.iter().any(|b| b.subject == *s) {
         return Err(format!("`{s}` is defined twice"));
     }
+    if before.iter().any(|b| b.name.as_ref() == Some(s)) {
+        return Err(format!(
+            "`{s}` is named twice: a connection above it has the name"
+        ));
+    }
     let parent = s.rsplit_once('.').map_or("", |(above, _)| above);
     let Some(holder) = kind_at(parent, before) else {
         return Err(format!(
@@ -1373,13 +1571,56 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
     Ok(())
 }
 
-/// A `connect` against the tree above it: two assemblies or parts defined
-/// above, not one; `:about` with a movement; `:when` a state declared above.
+/// A `connect` against the tree above it. A line on a node joins it `:to`
+/// another, two assemblies or parts defined above, not one, as a connection
+/// named once (`:as`); a line on a connection's path says how that
+/// connection holds in a state (`:when`, declared above). `:about` goes with
+/// a movement; a landing's two faces face each other.
 fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
-    let Some(to) = &d.target else {
+    let s = &d.subject;
+    if d.about.is_some() && d.allows.is_none() {
+        return Err("`:about` is the axis of the movement `:allows` names".to_owned());
+    }
+    landing_refusal(d)?;
+    if let Some(w) = &d.when {
+        state_declared(w, before)?;
+    }
+    // a line written against a connection's name: it in another state
+    if before
+        .iter()
+        .any(|b| b.verb == "connect" && b.name.as_ref() == Some(s))
+    {
+        if d.target.is_some() || d.name.is_some() {
+            return Err(format!(
+                "`{s}` is a connection: a line on it says how it holds in a state, with no `:to` or `:as`"
+            ));
+        }
+        let Some(w) = &d.when else {
+            return Err(format!(
+                "a line on the connection `{s}` says the state it holds in: `connect {s} :allows turn :about z :when folding`"
+            ));
+        };
+        let twice = before.iter().any(|b| {
+            b.verb == "connect"
+                && b.when.as_ref() == Some(w)
+                && (b.subject == *s || b.name.as_ref() == Some(s))
+        });
+        if twice {
+            return Err(format!("`{s}` is said twice when {w}"));
+        }
         return Ok(());
+    }
+    let Some(to) = &d.target else {
+        return Err(match kind_at(s, before) {
+            None => format!(
+                "`{s}` is not defined above it: `connect` joins two nodes the brief defines, or says how a connection named above it holds"
+            ),
+            Some(_) => format!(
+                "`connect` joins `{s}` to another node, `:to <node>`, as a named connection: `connect {s} :to <node> :as <name>`"
+            ),
+        });
     };
-    for end in [&d.subject, to] {
+    for end in [s, to] {
         match kind_at(end, before) {
             None => {
                 return Err(format!(
@@ -1395,48 +1636,75 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
             }
         }
     }
-    if d.subject == *to {
+    if s == to {
         return Err(format!("`{to}` is not connected to itself"));
     }
-    if d.about.is_some() && d.allows.is_none() {
-        return Err("`:about` is the axis of the movement `:allows` names".to_owned());
-    }
-    if let Some(w) = &d.when {
-        let last = |b: &Draft| b.subject.rsplit('.').next() == Some(w.as_str());
-        let declared = before
-            .iter()
-            .any(|b| b.node == Some(Kind::State) && last(b));
-        if !declared {
-            if let Some(alt) = before
-                .iter()
-                .find(|b| b.node == Some(Kind::Alternative) && last(b))
-            {
-                return Err(format!(
-                    "`:when` takes a state, and `{w}` is an alternative (`{}`)",
-                    alt.subject
-                ));
-            }
-            return Err(format!("`:when {w}` names no state declared above it"));
-        }
+    let Some(name) = &d.name else {
+        return Err(format!(
+            "`connect` names the connection it makes, `:as <name>` (the named connection is the interface): `connect {s} :to {to} :as <name>`"
+        ));
+    };
+    if before
+        .iter()
+        .any(|b| b.subject == *name || b.name.as_ref() == Some(name))
+    {
+        return Err(format!(
+            "`{name}` is named twice: a name is used once in a brief"
+        ));
     }
     let twice = before.iter().any(|b| {
         b.verb == "connect"
             && b.when == d.when
-            && b.target.as_ref().is_some_and(|t| {
-                (b.subject == d.subject && t == to) || (b.subject == *to && *t == d.subject)
-            })
+            && b.target
+                .as_ref()
+                .is_some_and(|t| (b.subject == *s && t == to) || (b.subject == *to && t == s))
     });
     if twice {
         let when = d
             .when
             .as_ref()
             .map_or_else(|| "in every state".to_owned(), |w| format!("when {w}"));
-        return Err(format!(
-            "`{}` and `{to}` are connected twice {when}",
-            d.subject
-        ));
+        return Err(format!("`{s}` and `{to}` are connected twice {when}"));
     }
     Ok(())
+}
+
+/// `:when <state>` against the states declared above it.
+fn state_declared(w: &str, before: &[Draft]) -> Result<(), String> {
+    let last = |b: &Draft| b.subject.rsplit('.').next() == Some(w);
+    if before
+        .iter()
+        .any(|b| b.node == Some(Kind::State) && last(b))
+    {
+        return Ok(());
+    }
+    if let Some(alt) = before
+        .iter()
+        .find(|b| b.node == Some(Kind::Alternative) && last(b))
+    {
+        return Err(format!(
+            "`:when` takes a state, and `{w}` is an alternative (`{}`)",
+            alt.subject
+        ));
+    }
+    Err(format!("`:when {w}` names no state declared above it"))
+}
+
+/// A landing's faces: a box is not turned, so the face it comes from faces
+/// the face it goes to; a place is on a face named.
+fn landing_refusal(d: &Draft) -> Result<(), String> {
+    match (d.on, d.from_face) {
+        (Some(on), Some(from)) if from != on.opposite() => Err(format!(
+            "a box is not turned: the face it comes from faces the face it goes to, so `:on {}` takes `:from {}`, not `:from {}`",
+            on.name(),
+            on.opposite().name(),
+            from.name()
+        )),
+        (None, None) if d.at.is_some() => Err(
+            "`:at` is a place on the face `:on` names: write `:on` (or `:from`) with it".to_owned(),
+        ),
+        (_, _) => Ok(()),
+    }
 }
 
 /// A `prefer` or `choose` against the tree above it: an alternative defined

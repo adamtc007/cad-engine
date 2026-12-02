@@ -29,11 +29,11 @@ define  proa.folded  :kind state
 define  proa.main-hull :kind part :envelope 8000 mm 4100 mm ?
 define  proa.ama       :kind part :envelope ? 550 mm ?
 define  proa.main-beam :kind assembly
-connect proa.main-beam :to proa.main-hull
-connect proa.main-beam :to proa.main-hull :allows turn :about z :when folding
-connect proa.main-beam :to proa.ama
-connect proa.main-beam :to proa.ama :allows turn :about z :when folding
-connect proa.ama :to proa.main-hull :when folded
+connect proa.main-beam :to proa.main-hull :as hull-socket
+connect proa.hull-socket :allows turn :about z :when folding
+connect proa.main-beam :to proa.ama :as ama-socket
+connect proa.ama-socket :allows turn :about z :when folding
+connect proa.ama :to proa.main-hull :as ama-clamp :when folded
 define  proa.main-beam.twin :kind alternative
 define  proa.main-beam.twin.beam :kind assembly :off 2
 define  proa.main-beam.single :kind alternative
@@ -96,8 +96,9 @@ fn the_proa_s_conceptual_brief_checks_and_reads_as_a_tree() {
 }
 
 /// Its three connections, beam to hull, beam to ama and ama to hull, belong
-/// to no alternative: each is `fixed`. A line with `:when` is that state's
-/// exception of the same connection, not a connection of its own.
+/// to no alternative: each is `fixed`. A line on a connection's name with
+/// `:when` is that connection in that state, not a connection of its own
+/// (cad-core-048: the connections are named).
 #[test]
 fn three_connections_under_no_alternative_are_fixed() {
     let r = checked(PROA);
@@ -145,7 +146,8 @@ fn conceptual_until_chosen_then_its_outline() {
 }
 
 /// The two parts with a `?` in their envelopes are open questions; a part
-/// with no envelope is one too.
+/// with no envelope is one too; so is each connection whose landing is not
+/// said (cad-core-048).
 #[test]
 fn a_part_with_a_question_mark_or_no_envelope_is_an_open_question() {
     let r = checked(PROA);
@@ -154,6 +156,9 @@ fn a_part_with_a_question_mark_or_no_envelope_is_an_open_question() {
         [
             "`proa.main-hull`: its envelope's height is `?`",
             "`proa.ama`: its envelope's length and height are `?`",
+            "`proa.hull-socket`: where it lands is not said yet (`:on`, `:from`, `:at`)",
+            "`proa.ama-socket`: where it lands is not said yet (`:on`, `:from`, `:at`)",
+            "`proa.ama-clamp`: where it lands is not said yet (`:on`, `:from`, `:at`)",
         ]
     );
     let r = checked(&PROA.replace(" :envelope 8000 mm 4100 mm ?", ""));
@@ -170,7 +175,7 @@ fn a_part_with_a_question_mark_or_no_envelope_is_an_open_question() {
 #[test]
 fn a_connection_inside_an_alternative_is_considered_until_chosen() {
     let brief = format!(
-        "{PROA}connect proa.main-beam.twin.beam :to proa.main-hull\nconnect proa.main-beam.single.beam :to proa.main-hull\n"
+        "{PROA}connect proa.main-beam.twin.beam :to proa.main-hull :as twin-socket\nconnect proa.main-beam.single.beam :to proa.main-hull :as single-socket\n"
     );
     let r = checked(&brief);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
@@ -213,7 +218,7 @@ define proa.main-beam.single :kind alternative
             "`proa.main-hull` is defined twice",
         ),
         (
-            "connect proa.main-beam :to proa.mast",
+            "connect proa.main-beam :to proa.mast :as mast-step",
             "`proa.mast` is not defined above it",
         ),
         (
@@ -225,11 +230,11 @@ define proa.main-beam.single :kind alternative
             "`proa.main-beam` has `proa.main-beam.twin` chosen already: one alternative is chosen under an assembly",
         ),
         (
-            "connect proa.ama :to proa.main-hull :when sailing",
+            "connect proa.ama :to proa.main-hull :as clamp :when sailing",
             "`:when sailing` names no state declared above it",
         ),
         (
-            "connect proa.ama :to proa.main-hull :when twin",
+            "connect proa.ama :to proa.main-hull :as clamp :when twin",
             "`:when` takes a state, and `twin` is an alternative",
         ),
     ] {
@@ -284,4 +289,96 @@ fn the_first_brief_s_form_is_unchanged() {
     assert_eq!(c.nodes(), [("proa", "product")]);
     assert!(c.connections().is_empty() && c.questions().is_empty());
     assert_eq!(c.standing(), Standing::Outline);
+}
+
+// ---------------------------------------------------------------------------
+// Named connections, boxes placed from the brief alone (T8.8, cad-core-048;
+// the owner's ruling of 2026-12-02, "named connection is the interface").
+// ---------------------------------------------------------------------------
+
+/// The proa in boxes. Figures from EOP-VS-PROA-001 v0.19 where it gives them
+/// (length 8000, ama width 550, the one-piece beam about 3500, the folded
+/// width 2550, the lee side to the ama's outer side at least 5000 sailing);
+/// every other figure chosen, and listed in the receipt. The frame: x along
+/// the hull, y across it towards the ama, z up; `front` is the face towards
+/// -y (the lee side), `back` towards +y (the ama side).
+const BOXES: &str = "define  proa :kind product
+define  proa.sailing :kind state
+define  proa.folding :kind state
+define  proa.folded  :kind state
+define  proa.main-hull :kind part :envelope 8000 mm 1100 mm 1200 mm
+define  proa.main-hull.lee-pod  :kind part :envelope 2400 mm 300 mm 600 mm
+define  proa.main-hull.seat-pod :kind part :envelope 4000 mm 900 mm 600 mm
+define  proa.ama :kind part :envelope 6000 mm 550 mm 600 mm
+define  proa.main-beam :kind assembly
+define  proa.main-beam.one-piece :kind alternative
+define  proa.main-beam.one-piece.beam :kind part :envelope 200 mm 3500 mm 200 mm
+connect proa.main-hull.lee-pod :to proa.main-hull :as lee-pod-joint :on front :from back :at 0 mm 300 mm
+connect proa.main-hull.seat-pod :to proa.main-hull :as seat-pod-joint :on back :from front :at 0 mm 300 mm
+connect proa.main-beam.one-piece.beam :to proa.main-hull.seat-pod :as beam-socket :on back :from front :at 0 mm 0 mm
+connect proa.beam-socket :allows turn :about z :when folding
+connect proa.main-beam.one-piece.beam :to proa.ama :as ama-socket :on top :from bottom :at 0 mm -1475 mm
+connect proa.ama :to proa.main-hull.seat-pod :as ama-clamp :on bottom :from top :at 0 mm 425 mm :when folded
+limit   proa.external-envelope.length :at-most 8000 mm
+limit   proa.external-envelope.width :at-most 2550 mm :when folded
+";
+
+/// Named connections: each by its path, the product then its name; a line
+/// against the name is that connection's state, not a connection of its
+/// own.
+#[test]
+fn a_connection_is_named_and_a_state_line_is_written_against_the_name() {
+    let r = checked(BOXES);
+    let c = concept(&r);
+    let names: Vec<&str> = c.connections().iter().map(|k| k.name()).collect();
+    assert_eq!(
+        names,
+        [
+            "proa.lee-pod-joint",
+            "proa.seat-pod-joint",
+            "proa.beam-socket",
+            "proa.ama-socket",
+            "proa.ama-clamp",
+        ]
+    );
+    assert_eq!(
+        c.connections()[2].ends(),
+        ("proa.main-beam.one-piece.beam", "proa.main-hull.seat-pod")
+    );
+    assert_eq!(c.connections()[3].holding(), Holding::Considered);
+}
+
+/// The three refusals of named connections, each a C0097 at its own line.
+#[test]
+fn a_connection_unnamed_a_name_twice_or_a_face_not_one_of_six_is_refused() {
+    let base = "define proa :kind product
+define proa.main-hull :kind part
+define proa.ama :kind part
+define proa.main-beam :kind part
+";
+    for (line, says) in [
+        (
+            "connect proa.ama :to proa.main-hull",
+            "`connect` names the connection it makes",
+        ),
+        (
+            "connect proa.ama :to proa.main-hull :as clamp\nconnect proa.main-beam :to proa.ama :as clamp",
+            "`proa.clamp` is named twice",
+        ),
+        (
+            "connect proa.ama :to proa.main-hull :as clamp :on side",
+            "`:on` names a face: top, bottom, front, back, left, right",
+        ),
+    ] {
+        let r = checked(&format!("{base}{line}\n"));
+        let got = problems(&r);
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        let at = base.lines().count() + line.lines().count();
+        assert!(
+            got[0].starts_with("C0097")
+                && got[0].contains(says)
+                && got[0].ends_with(&format!("(line {at})")),
+            "{line}: {got:?}"
+        );
+    }
 }

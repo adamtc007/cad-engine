@@ -339,7 +339,7 @@ define proa.ama :kind part :envelope ? 550 mm ?
 define proa.main-beam :kind assembly
 define proa.main-beam.twin :kind alternative
 define proa.main-beam.single :kind alternative
-connect proa.ama :to proa.main-hull :when folded
+connect proa.ama :to proa.main-hull :as ama-clamp :on bottom :from top :when folded
 prefer proa.main-beam.twin
 choose proa.main-beam.single :because \"one beam\"
 "

@@ -59,6 +59,7 @@ pub struct cad_vocab::api::brief::Connection
 impl cad_vocab::api::brief::Connection
 pub fn cad_vocab::api::brief::Connection::ends(&self) -> (&str, &str)
 pub fn cad_vocab::api::brief::Connection::holding(&self) -> cad_vocab::api::brief::Holding
+pub fn cad_vocab::api::brief::Connection::name(&self) -> &str
 impl core::clone::Clone for cad_vocab::api::brief::Connection
 pub fn cad_vocab::api::brief::Connection::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_vocab::api::brief::Connection
@@ -701,6 +702,7 @@ pub enum cad_vocab::api::read::Ty
 pub cad_vocab::api::read::Ty::Angle
 pub cad_vocab::api::read::Ty::Assembly
 pub cad_vocab::api::read::Ty::Axis
+pub cad_vocab::api::read::Ty::Connection
 pub cad_vocab::api::read::Ty::Corner
 pub cad_vocab::api::read::Ty::Count
 pub cad_vocab::api::read::Ty::Density
@@ -711,6 +713,7 @@ pub cad_vocab::api::read::Ty::Edges
 pub cad_vocab::api::read::Ty::Element
 pub cad_vocab::api::read::Ty::Envelope
 pub cad_vocab::api::read::Ty::ExportFormat
+pub cad_vocab::api::read::Ty::Face
 pub cad_vocab::api::read::Ty::Faces
 pub cad_vocab::api::read::Ty::Fit
 pub cad_vocab::api::read::Ty::Instance

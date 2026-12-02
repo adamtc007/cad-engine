@@ -2574,6 +2574,7 @@ impl<'a> Machine<'a> {
                                             | Ty::Side
                                             | Ty::State
                                             | Ty::Node
+                                            | Ty::Connection
                                     ))
                         })
                     }) =>
@@ -2973,7 +2974,8 @@ impl<'a> Machine<'a> {
                         | Ty::ExportFormat
                         | Ty::Item
                         | Ty::NounKind
-                        | Ty::Movement),
+                        | Ty::Movement
+                        | Ty::Face),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
                             self.problem(
@@ -2986,7 +2988,7 @@ impl<'a> Machine<'a> {
                         }
                     }
                     // a brief's side and state: read against the design by `brief`
-                    (NamedValue::Name(_), Ty::Side | Ty::State | Ty::Node) => {}
+                    (NamedValue::Name(_), Ty::Side | Ty::State | Ty::Node | Ty::Connection) => {}
                     (NamedValue::Name(n), Ty::Thread) => {
                         if let Err(why) = cad_board::api::assembly::Thread::parse(n) {
                             self.problem(
