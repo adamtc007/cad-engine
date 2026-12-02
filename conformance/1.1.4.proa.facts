@@ -1251,6 +1251,14 @@ platform	body.bbox	8000.0000,5774.0000,1700.0000
 platform	body.solids	40
 platform	body.valid	true
 platform	body.volume	31776560.1870
+platform	brief.define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side @ folded	not yet testable: `hull-body.lee-side` is a side of a placeholder, which has no place until T8.8; `ama` does not expose `outer-side` yet
+platform	brief.define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side @ folding	not yet testable: `hull-body.lee-side` is a side of a placeholder, which has no place until T8.8; `ama` does not expose `outer-side` yet
+platform	brief.define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side @ sailing	not yet testable: `hull-body.lee-side` is a side of a placeholder, which has no place until T8.8; `ama` does not expose `outer-side` yet
+platform	brief.limit proa.external-envelope.length :at-most 8000 mm @ folded	met: 8000.000 mm, bound 8000.000 mm
+platform	brief.limit proa.external-envelope.length :at-most 8000 mm @ folding	met: 8000.000 mm, bound 8000.000 mm
+platform	brief.limit proa.external-envelope.length :at-most 8000 mm @ sailing	met: 8000.000 mm, bound 8000.000 mm
+platform	brief.limit proa.external-envelope.width :at-most 2550 mm :when folded @ folded	met: 2550.000 mm, bound 2550.000 mm
+platform	brief.limit proa.sailing-beam :at-least 5000 mm :when sailing @ sailing	not yet testable: `hull-body.lee-side` is a side of a placeholder, which has no place until T8.8; `ama` does not expose `outer-side` yet
 platform	instance.ama-1	ama ok bbox Some(([-2925.0, 3974.0, -150.0], [2925.0, 4524.0, 450.0])) volume Some(1930500000.0)
 platform	instance.ama-pod-1	ama-pod ok bbox Some(([-2250.0, 450.0, 600.0], [2250.0, 1050.0, 650.0])) volume Some(135000000.0)
 platform	instance.hinge-pin-a	hinge-pin ok bbox Some(([-1970.0, 2632.0, 820.0], [-1930.0, 2672.0, 943.0])) volume Some(66015.31)
@@ -6833,6 +6841,9 @@ plug	needs-rehearsal.beam-bolted.drilled	NeedsRehearsal(Transform)
 plug	needs-rehearsal.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
 plug	needs-rehearsal.bored.cut	NeedsRehearsal(BooleanWithBase)
 plug	status	built
+proa-brief	kernel_budget	0/200 shared 0 repeated 0
+proa-brief	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
+proa-brief	status	built
 saddle-pad	body.bbox	300.0000,200.0000,150.0000
 saddle-pad	body.solids	1
 saddle-pad	body.valid	true
