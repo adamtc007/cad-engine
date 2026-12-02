@@ -7,18 +7,34 @@
 //! report, not an error); 1 when it is refused, each refusal printed at its
 //! line; 2 when the file cannot be read. How long the check took goes to
 //! stderr.
+//!
+//! With `--sketch <dir>` (cad-core-051), a brief that checks also has its
+//! boxes drawn: one SVG per state and alternative, written into the
+//! directory (made if it is not there), their paths printed after the
+//! report.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)] // AGENTS rule 7: tool code
 
 use std::process::ExitCode;
 use std::time::Instant;
 
-use cad_vocab::api::{brief::printed, check::check, lexicon::Lexicon};
+use cad_vocab::api::{
+    brief::{printed, sketches},
+    check::check,
+    lexicon::Lexicon,
+};
+
+const USAGE: &str = "usage: check_brief <brief.cad> [--sketch <dir>]";
 
 fn main() -> ExitCode {
-    let Some(path) = std::env::args().nth(1) else {
-        eprintln!("usage: check_brief <brief.cad>");
-        return ExitCode::from(2);
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let (path, sketch_dir) = match args.as_slice() {
+        [path] => (path.clone(), None),
+        [path, flag, dir] if flag == "--sketch" => (path.clone(), Some(dir.clone())),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
     };
     let source = match std::fs::read_to_string(&path) {
         Ok(s) => s,
@@ -29,7 +45,8 @@ fn main() -> ExitCode {
     };
     let lexicon = Lexicon::base().expect("the base lexicon");
     let t = Instant::now();
-    let report = printed(&check(&source, &lexicon));
+    let checked = check(&source, &lexicon);
+    let report = printed(&checked);
     let took = t.elapsed();
     eprintln!(
         "check_brief: {path} checked in {:.2} ms",
@@ -38,6 +55,30 @@ fn main() -> ExitCode {
     match report {
         Ok(text) => {
             print!("{text}");
+            let Some(dir) = sketch_dir else {
+                return ExitCode::SUCCESS;
+            };
+            let drawing = Instant::now();
+            let sheets = checked.concept().map(sketches).unwrap_or_default();
+            let drawn = drawing.elapsed();
+            let dir = std::path::Path::new(&dir);
+            if let Err(e) = std::fs::create_dir_all(dir) {
+                eprintln!("check_brief: {}: {e}", dir.display());
+                return ExitCode::from(2);
+            }
+            println!("sketches");
+            for (name, svg) in sheets {
+                let file = dir.join(format!("{name}.svg"));
+                if let Err(e) = std::fs::write(&file, svg) {
+                    eprintln!("check_brief: {}: {e}", file.display());
+                    return ExitCode::from(2);
+                }
+                println!("  {}", file.display());
+            }
+            eprintln!(
+                "check_brief: sketches drawn in {:.2} ms",
+                drawn.as_secs_f64() * 1000.0
+            );
             ExitCode::SUCCESS
         }
         Err(text) => {
