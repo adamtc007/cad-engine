@@ -201,7 +201,7 @@ fn holds(occt: &str, fusion: &str) -> bool {
 fn both_files_hold_the_same_designs() {
     let (o, f) = (occt(), fusion());
     assert_eq!(designs(&o), designs(&f));
-    assert_eq!(designs(&f).len(), 120);
+    assert_eq!(designs(&f).len(), 121);
 }
 
 #[test]
@@ -406,5 +406,5 @@ fn digests_and_seconds_are_each_kernels_own() {
             assert!(v.parse::<f64>().is_ok(), "{v}");
         }
     }
-    assert_eq!(n, 120);
+    assert_eq!(n, 121);
 }
