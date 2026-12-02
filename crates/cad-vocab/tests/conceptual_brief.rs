@@ -1117,3 +1117,43 @@ fn the_command_refuses_a_refused_brief_and_a_source_that_is_no_brief() {
     let got = cad_vocab::api::brief::printed(&r);
     assert!(got.is_err(), "{got:?}");
 }
+
+/// The proa's conceptual brief as a file (`briefs/proa.cad`, cad-core-050),
+/// outside every corpus: it checks, the command prints its report, each
+/// state is arranged with each alternative, and every limit on the external
+/// envelope has its verdict from the boxes. The figures are the brief's to
+/// change; this holds that the file keeps checking, so it cannot rot.
+#[test]
+fn the_proa_s_brief_file_checks_and_reports() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/proa.cad");
+    let source = std::fs::read_to_string(&path).expect("briefs/proa.cad");
+    let r = checked(&source);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let printed = cad_vocab::api::brief::printed(&r).expect("the brief checks");
+    println!("{printed}");
+    let c = concept(&r);
+    let got: Vec<(&str, Vec<String>)> = c
+        .arrangements()
+        .iter()
+        .map(|a| (a.state(), a.taking().to_vec()))
+        .collect();
+    let mut want = Vec::new();
+    for s in ["sailing", "folding", "folded"] {
+        for alt in [ONE_PIECE, TWIN] {
+            want.push((s, vec![alt.to_owned()]));
+        }
+    }
+    assert_eq!(got, want);
+    for a in c.arrangements() {
+        for (limit, verdict) in a.verdicts() {
+            if limit.starts_with("limit proa.external-envelope") {
+                assert!(
+                    !matches!(verdict, FromBoxes::NotYetTestable(_)),
+                    "{} {:?}: {limit}: {verdict:?}",
+                    a.state(),
+                    a.taking()
+                );
+            }
+        }
+    }
+}
