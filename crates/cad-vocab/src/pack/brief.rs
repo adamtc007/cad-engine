@@ -45,7 +45,9 @@
 //! let it go in a state (`:released`) or stand it turned by quarter-turns
 //! (`:turned 90 deg :about z`); a part several off is a row of boxes
 //! (`:off 2 :spaced 3700 mm :along length`, `:handed` for a mirrored pair);
-//! two named connections may join one pair.
+//! two named connections may join one pair. For each state the report sets
+//! each alternative's verdicts side by side against the same limits
+//! (`Concept::side_by_side`).
 
 use crate::check::{Machine, file_refusal};
 use crate::lexicon::Lexicon;
@@ -528,6 +530,31 @@ impl Concept {
         &self.arrangements
     }
 
+    /// For each state, each limit holding in it, and each combination of
+    /// the alternatives taken with its verdict from the boxes: the
+    /// alternatives side by side against the same limits (cad-core-049).
+    pub fn side_by_side(&self) -> Vec<Compared<'_>> {
+        let mut out: Vec<Compared<'_>> = Vec::new();
+        for a in &self.arrangements {
+            for (limit, verdict) in a.verdicts() {
+                let row = match out
+                    .iter()
+                    .position(|(s, l, _)| *s == a.state() && *l == limit)
+                {
+                    Some(i) => out.get_mut(i),
+                    None => {
+                        out.push((a.state(), limit, Vec::new()));
+                        out.last_mut()
+                    }
+                };
+                if let Some((.., row)) = row {
+                    row.push((a.taking(), verdict));
+                }
+            }
+        }
+        out
+    }
+
     /// `conceptual` while any alternative is not chosen, else `outline`.
     pub fn standing(&self) -> Standing {
         if self.unchosen().is_empty() {
@@ -703,6 +730,58 @@ impl fmt::Display for Concept {
         }
         for a in &self.arrangements {
             write!(f, "{a}")?;
+        }
+        // the alternatives side by side, where more than one is weighed
+        let states: Vec<&str> = self.arrangements.iter().map(Arrangement::state).collect();
+        let weighed = |s: &str| states.iter().filter(|x| **x == s).count() > 1;
+        let mut shown: Vec<&str> = Vec::new();
+        for a in self.arrangements.iter().filter(|a| weighed(a.state())) {
+            if shown.contains(&a.state()) {
+                continue;
+            }
+            shown.push(a.state());
+            let state = if a.state().is_empty() {
+                "every state"
+            } else {
+                a.state()
+            };
+            writeln!(f, "side by side, {state}")?;
+            let named = |t: &[String]| {
+                if t.is_empty() {
+                    "as defined".to_owned()
+                } else {
+                    t.join(", ")
+                }
+            };
+            writeln!(f, "  connections")?;
+            for b in self.arrangements.iter().filter(|b| b.state() == a.state()) {
+                let (open, released) = b.every_one_closes();
+                let mut said = if open == 0 {
+                    "every one closes".to_owned()
+                } else {
+                    format!("{open} not closed")
+                };
+                if released > 0 {
+                    said.push_str(&format!(", {released} released"));
+                }
+                writeln!(f, "    {:40}  {said}", named(b.taking()))?;
+            }
+            for (s, limit, row) in self.side_by_side() {
+                if s != a.state() {
+                    continue;
+                }
+                writeln!(f, "  {limit}")?;
+                for (t, v) in row {
+                    let said = match v {
+                        FromBoxes::Met(x) => format!("met, {x} mm"),
+                        FromBoxes::NotMet { figure, by } => {
+                            format!("not met, {figure} mm, by {by} mm")
+                        }
+                        FromBoxes::NotYetTestable(why) => format!("not yet testable: {why}"),
+                    };
+                    writeln!(f, "    {:40}  {said}", named(t))?;
+                }
+            }
         }
         writeln!(f, "open questions")?;
         if self.questions.is_empty() {
@@ -1796,6 +1875,10 @@ fn row_refusal(d: &Draft) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// One row of the alternatives side by side: the state, the limit as
+/// written, and each combination of alternatives taken with its verdict.
+pub(crate) type Compared<'a> = (&'a str, &'a str, Vec<(&'a [String], FromBoxes)>);
 
 /// A row as a node's line says it; `None` for a node one off.
 fn row_of(d: &Draft) -> Option<Row> {

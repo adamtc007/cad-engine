@@ -863,6 +863,57 @@ fn folded_the_twin_jointed_beams_fold_and_the_width_has_its_verdict() {
     );
 }
 
+/// For each state, each alternative's verdicts side by side against the
+/// same limits.
+#[test]
+fn each_state_gives_each_alternative_s_verdicts_side_by_side() {
+    let r = checked(FOLDS);
+    let c = concept(&r);
+    let sides = c.side_by_side();
+    let row = |state: &str, limit: &str| {
+        sides
+            .iter()
+            .find(|(s, l, _)| *s == state && *l == limit)
+            .map(|(_, _, v)| {
+                v.iter()
+                    .map(|(t, f)| (t.join(", "), f.clone()))
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_else(|| panic!("no row for {limit} in {state}"))
+    };
+    for state in ["sailing", "folding", "folded"] {
+        assert_eq!(
+            row(state, LENGTH_LIMIT),
+            [
+                (ONE_PIECE.to_owned(), FromBoxes::Met(8000.0)),
+                (TWIN.to_owned(), FromBoxes::Met(8000.0)),
+            ]
+        );
+    }
+    assert_eq!(
+        row("folded", WIDTH_LIMIT),
+        [
+            (
+                ONE_PIECE.to_owned(),
+                FromBoxes::NotMet {
+                    figure: 5800.0,
+                    by: 3250.0
+                }
+            ),
+            (
+                TWIN.to_owned(),
+                FromBoxes::NotMet {
+                    figure: 2700.0,
+                    by: 150.0
+                }
+            ),
+        ]
+    );
+    assert_eq!(sides.len(), 4, "length in three states, width folded");
+    let shown = c.to_string();
+    assert!(shown.contains("side by side, folded"), "{shown}");
+}
+
 /// Two named connections between one pair are allowed: the name tells them
 /// apart (ruling 3 on cad-core-048). The second, landing where the first
 /// put the box, closes.

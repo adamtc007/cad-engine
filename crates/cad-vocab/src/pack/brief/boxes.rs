@@ -124,6 +124,22 @@ impl Arrangement {
             .collect()
     }
 
+    /// How many connections holding in this state neither place their box
+    /// nor close, and how many are released.
+    pub(crate) fn every_one_closes(&self) -> (usize, usize) {
+        let released = self
+            .closures
+            .iter()
+            .filter(|(_, c)| *c == Closure::Released)
+            .count();
+        let open = self
+            .closures
+            .iter()
+            .filter(|(_, c)| !matches!(c, Closure::Places(_) | Closure::Closes | Closure::Released))
+            .count();
+        (open, released)
+    }
+
     /// The external envelope, along x, across y and up z, in mm: `None`
     /// until every part is placed.
     pub fn envelope(&self) -> Option<[f64; 3]> {
