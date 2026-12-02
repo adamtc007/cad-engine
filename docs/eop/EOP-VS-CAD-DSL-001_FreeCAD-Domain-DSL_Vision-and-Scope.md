@@ -67,6 +67,8 @@ A brief is source: a `.cad` file, checked like any other. It holds five kinds of
 
 **What can be tested, stated plainly.** The engine measures geometry: envelope, mass from a stated density, clearance, interference at rest and through a motion, and the freedoms a set of mates leaves. It does not measure stiffness, strength or stability. A requirement that needs loads is recorded in the brief and reported as "not yet testable"; it is never reported as met. "Rigid" today means "no freedom left", nothing more.
 
+**A brief is explored, not fixed in advance** (owner, 2026-12-02: "it's incremental, exploratory, cut and try: is the sub-assembly right, or is it two parts"; "the envelope is aspirational: we aim for that, but it may change as the creative design evolves; this is the main value add here"). The structure is a hierarchy of paths, the product then its parts (`proa.beam.socket`), and designing is either going down a level or saying something about a node. Both are tried and changed many times. What that requires of the engine: a limit not met is reported and does not stop the work; a node can be regrouped, split or renamed without redrawing what is under it; a node with nothing under it yet is a valid placeholder; and each change to the brief keeps its date and its reason, so the record of what was tried is the design's history.
+
 ### Refinement
 
 A design is refined the way this programme refines software ("How this is built"), with the same roles.
