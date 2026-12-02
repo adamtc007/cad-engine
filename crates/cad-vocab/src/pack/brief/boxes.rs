@@ -19,9 +19,9 @@
 //! it stays a box (its axes are tracked as a permutation of x, y and z, and a
 //! connection verified against boxes standing otherwise is `Misaligned`); a
 //! part several off is that many boxes, its copies standing evenly about
-//! where the landing puts the row, `:spaced` apart, the copies past the
-//! middle of a `:handed` row the mirror of those before it, and two rows
-//! joined copy to copy. Each row reports the clear space between its copies.
+//! where the landing puts the row, `:spaced` apart, each a plain copy of
+//! the first (`:handed` withdrawn, owner 2026-12-02), and two rows joined
+//! copy to copy. Each row reports the clear space between its copies.
 
 use super::{Bound, Concept, Connection, Draft, Face, Holding, Mark, extent_of, under};
 use std::fmt;
@@ -229,7 +229,7 @@ struct Boxed<'a> {
     path: &'a str,
     part: bool,
     extent: Result<[f64; 3], String>,
-    row: Option<(u32, f64, usize, bool)>,
+    row: Option<(u32, f64, usize)>,
 }
 
 /// One box of an arrangement: a node, and which copy of its row (0 for a
@@ -301,22 +301,11 @@ fn unit(i: usize) -> [f64; 3] {
     }
 }
 
-/// `v` with its component along axis `i` reversed: its mirror across the
-/// plane square to that axis.
-fn mirror(v: [f64; 3], i: usize) -> [f64; 3] {
-    let [v0, v1, v2] = v;
-    match i {
-        0 => [-v0, v1, v2],
-        1 => [v0, -v1, v2],
-        _ => [v0, v1, -v2],
-    }
-}
-
-/// A node's row, read from its line: count, spacing, axis, handed.
-fn row_of(n: &super::Node) -> Option<(u32, f64, usize, bool)> {
+/// A node's row, read from its line: count, spacing, axis.
+fn row_of(n: &super::Node) -> Option<(u32, f64, usize)> {
     let r = n.row?;
     let (spaced, axis) = r.spacing?;
-    Some((r.count, spaced, axis, r.handed))
+    Some((r.count, spaced, axis))
 }
 
 impl Boxed<'_> {
@@ -324,16 +313,14 @@ impl Boxed<'_> {
         self.row.map_or(1, |(n, ..)| n)
     }
 
-    /// Where copy `i` stands from where the row's landing puts it, and
-    /// whether it is the mirror of the first: the copies stand evenly about
-    /// the landing, `:spaced` apart; handed, those past the middle mirrored.
-    fn copy_at(&self, i: u32) -> ([f64; 3], Option<usize>) {
-        let Some((n, spaced, axis, handed)) = self.row else {
-            return ([0.0; 3], None);
+    /// Where copy `i` stands from where the row's landing puts it: the
+    /// copies stand evenly about the landing, `:spaced` apart.
+    fn copy_at(&self, i: u32) -> [f64; 3] {
+        let Some((n, spaced, axis)) = self.row else {
+            return [0.0; 3];
         };
         let from_middle = f64::from(i) - (f64::from(n) - 1.0) / 2.0;
-        let mirrored = (handed && from_middle > 0.0).then_some(axis);
-        (scale(unit(axis), from_middle * spaced), mirrored)
+        scale(unit(axis), from_middle * spaced)
     }
 
     fn label(&self, i: u32) -> String {
@@ -446,20 +433,17 @@ fn included(c: &Concept, path: &str, taking: &[String]) -> bool {
 }
 
 /// One edge of a connection between two boxes: copy to copy, or each copy
-/// of a row to the one box at the other end. `cA − cB = row + mirror(d)`
-/// where `d` is the landing's offset as the two boxes stand.
+/// of a row to the one box at the other end. `cA − cB = row + d` where `d`
+/// is the landing's offset as the two boxes stand.
 struct Edge {
     a: usize,
     b: usize,
     /// The row's offset of the copy, from A's side.
     row: [f64; 3],
-    /// The axis the landing's offset is mirrored across, for a handed copy.
-    mirrored: Option<usize>,
 }
 
 impl Edge {
     fn expected(&self, d: [f64; 3]) -> [f64; 3] {
-        let d = self.mirrored.map_or(d, |axis| mirror(d, axis));
         add(self.row, d)
     }
 }
@@ -539,39 +523,31 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             match (ba.row.is_some(), bb.row.is_some()) {
                 (true, true) => {
                     for i in 0..ba.count().min(bb.count()) {
-                        let (_, mirrored) = ba.copy_at(i);
                         if let (Some(a), Some(b)) = (inst(na, i), inst(nb, i)) {
                             out.push(Edge {
                                 a,
                                 b,
                                 row: [0.0; 3],
-                                mirrored,
                             });
                         }
                     }
                 }
                 (true, false) => {
                     for i in 0..ba.count() {
-                        let (row, mirrored) = ba.copy_at(i);
+                        let row = ba.copy_at(i);
                         if let (Some(a), Some(b)) = (inst(na, i), inst(nb, 0)) {
-                            out.push(Edge {
-                                a,
-                                b,
-                                row,
-                                mirrored,
-                            });
+                            out.push(Edge { a, b, row });
                         }
                     }
                 }
                 (false, true) => {
                     for j in 0..bb.count() {
-                        let (row, mirrored) = bb.copy_at(j);
+                        let row = bb.copy_at(j);
                         if let (Some(a), Some(b)) = (inst(na, 0), inst(nb, j)) {
                             out.push(Edge {
                                 a,
                                 b,
                                 row: scale(row, -1.0),
-                                mirrored,
                             });
                         }
                     }
@@ -582,7 +558,6 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             a,
                             b,
                             row: [0.0; 3],
-                            mirrored: None,
                         });
                     }
                 }
@@ -613,7 +588,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 (inst(r, copy), inst(r, copy).and_then(|i| placed.get_mut(i)))
             {
                 *slot = Some(Standing {
-                    centre: add(half, b.copy_at(copy).0),
+                    centre: add(half, b.copy_at(copy)),
                     axes: UPRIGHT,
                 });
                 order.push(i);
@@ -763,7 +738,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 )),
             }
         }
-        if let Some((n, _, axis, _)) = b.row
+        if let Some((n, _, axis)) = b.row
             && usize::try_from(n).is_ok_and(|n| n == spans.len())
         {
             spans.sort_by(|p, q| pick(p.0, axis).total_cmp(&pick(q.0, axis)));

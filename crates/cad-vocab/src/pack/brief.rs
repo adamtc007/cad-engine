@@ -44,7 +44,8 @@
 //! A design that folds (cad-core-049): a line on a connection's path may
 //! let it go in a state (`:released`) or stand it turned by quarter-turns
 //! (`:turned 90 deg :about z`); a part several off is a row of boxes
-//! (`:off 2 :spaced 3700 mm :along length`, `:handed` for a mirrored pair);
+//! (`:off 2 :spaced 3700 mm :along length`; `:handed` withdrawn, owner
+//! 2026-12-02, cad-core-050);
 //! two named connections may join one pair. For each state the report sets
 //! each alternative's verdicts side by side against the same limits
 //! (`Concept::side_by_side`).
@@ -126,18 +127,15 @@ pub(crate) struct Draft {
     turned: Option<f64>,
     /// A connection let go in the state `:when` names (`:released`).
     released: bool,
-    /// A row's spacing in mm, the axis it is along, and whether it is handed
-    /// (`:spaced`, `:along`, `:handed`).
+    /// A row's spacing in mm and the axis it is along (`:spaced`, `:along`).
     spaced: Option<f64>,
     along: Option<usize>,
-    handed: bool,
 }
 
 impl Draft {
-    /// Whether the line says anything of a row (`:spaced`, `:along`,
-    /// `:handed`).
+    /// Whether the line says anything of a row (`:spaced`, `:along`).
     fn row_said(&self) -> bool {
-        self.spaced.is_some() || self.along.is_some() || self.handed
+        self.spaced.is_some() || self.along.is_some()
     }
 }
 
@@ -633,7 +631,6 @@ impl fmt::Display for Concept {
             }
             if let Some(Row {
                 spacing: Some((spaced, axis)),
-                handed,
                 ..
             }) = n.row
             {
@@ -642,9 +639,6 @@ impl fmt::Display for Concept {
                     .find(|(_, a)| *a == axis)
                     .map_or("", |(s, _)| *s);
                 write!(f, ", {spaced} mm apart along its {side}")?;
-                if handed {
-                    write!(f, ", handed")?;
-                }
             }
             match &n.mark {
                 Some(Mark::Open(true)) => write!(f, ", preferred")?,
@@ -1423,7 +1417,6 @@ fn read_statement(
         released: false,
         spaced: None,
         along: None,
-        handed: false,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -1462,12 +1455,9 @@ fn read_statement(
         k = k.saturating_add(2);
         match (param.ty, value) {
             // a named value said or not, with nothing after it
+            // `:released`, the one flag (`:handed` withdrawn, owner 2026-12-02)
             (Ty::Flag, _) => {
-                if key == "released" {
-                    d.released = true;
-                } else {
-                    d.handed = true;
-                }
+                d.released = true;
                 k = k.saturating_sub(1);
             }
             (Ty::Length, Some(TokenKind::Literal(l)))
@@ -1850,8 +1840,7 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
 }
 
 /// A row's form (cad-core-049): `:spaced` with a part several off and the
-/// side it is along; `:along` and `:handed` with `:spaced`; a handed row in
-/// pairs.
+/// side it is along; `:along` with `:spaced`.
 fn row_refusal(d: &Draft) -> Result<(), String> {
     let off = d.off.map_or(1, Count::get);
     if d.spaced.is_some() && off < 2 {
@@ -1862,16 +1851,10 @@ fn row_refusal(d: &Draft) -> Result<(), String> {
             "`:spaced` says the side it is along: `:along length`, `width` or `height`".to_owned(),
         );
     }
-    if d.spaced.is_none() && (d.along.is_some() || d.handed) {
+    if d.spaced.is_none() && d.along.is_some() {
         return Err(
-            "`:along` and `:handed` go with a row's spacing: `:off 2 :spaced 3700 mm :along length`"
-                .to_owned(),
+            "`:along` goes with a row's spacing: `:off 2 :spaced 3700 mm :along length`".to_owned(),
         );
-    }
-    if d.handed && !off.is_multiple_of(2) {
-        return Err(format!(
-            "a handed row is pairs, each the mirror of the other: `:off {off}` is not an even count"
-        ));
     }
     Ok(())
 }
@@ -1886,19 +1869,16 @@ fn row_of(d: &Draft) -> Option<Row> {
     Some(Row {
         count,
         spacing: d.spaced.zip(d.along),
-        handed: d.handed,
     })
 }
 
 /// A part or assembly several off (cad-core-049): that many boxes, `:spaced`
 /// apart along an axis of the brief's frame (0 x, 1 y, 2 z), or no spacing
-/// said yet; handed, the copies past the row's middle are the mirror of
-/// those before it.
+/// said yet.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Row {
     count: u32,
     spacing: Option<(f64, usize)>,
-    handed: bool,
 }
 
 /// A `connect` against the tree above it. A line on a node joins it `:to`
@@ -2023,7 +2003,7 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
         && a != b
     {
         return Err(format!(
-            "`{s}` and `{to}` are joined copy to copy: rows of the same count, spacing and side, handed alike"
+            "`{s}` and `{to}` are joined copy to copy: rows of the same count, spacing and side"
         ));
     }
     Ok(())

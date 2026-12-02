@@ -1267,7 +1267,7 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `library` | library | `( -- )` | the definitions in the file named, relative to this one, in scope by their names from here on: served under the file's name, each checked where it is used; the file holds definitions only, and its content is hashed as a part's is | `library "shop.cad"` |
 | `let` | library | `( -- )` | a named value of a library file, a name and one literal on its line: wherever the name is written after the library is brought in, in any file that brings it in, it stands as that literal, positional or named; a figure written once, and a changed let moves every fact that read it | `let centre-height 150 mm` |
 | `brief` | brief | `( -- )` | the statements of the brief in the file named, relative to this one, made of this design: each path checked against its parts, and each statement given a verdict on every build, in each state it holds in — met; not met, with the figure and by how much; or not yet testable, with the reason; a limit not met does not stop the build, and the design's status says it was not met | `brief "proa-brief.cad"` |
-| `define` | brief | `( -- )` | in a brief, name the product, once (:kind product); or a node of it by its full path, an assembly or a part, how many off and the box it takes (:envelope, ? where not yet known), several off spaced along a side, handed where each is the mirror of its pair, an alternative of an assembly, or a state of the product; or a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound | `define proa.main-hull :kind part :envelope 8000 mm 4100 mm ?` |
+| `define` | brief | `( -- )` | in a brief, name the product, once (:kind product); or a node of it by its full path, an assembly or a part, how many off and the box it takes (:envelope, ? where not yet known), several off spaced along a side, an alternative of an assembly, or a state of the product; or a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound | `define proa.main-hull :kind part :envelope 8000 mm 4100 mm ?` |
 | `limit` | brief | `( -- )` | in a brief, bound a measure of the product at most or at least a length, in the state :when names or else in every state the design draws: the box round every instance (external-envelope.length along x, .width across y, .height up z), or a measure the brief defines | `limit proa.external-envelope.width :at-most 2550 mm :when folded` |
 | `connect` | brief | `( -- )` | in a brief, join one assembly or part to another :as a named connection, directly: rigid unless it allows a turn, a slide or both (:allows, :about the axis), or standing turned by quarter-turns (:turned, :about the axis); where it lands, :on a face of the part it goes to, :from the facing face of the part it comes from, :at a place on that face from its centre; in every state, or with :when only in the state named; a line on the connection's own path says how it holds in another state, or that it is let go in it (:released) | `connect proa.ama :to proa.main-hull :as ama-clamp :on bottom :from top :at 0 mm 425 mm :when folded` |
 | `prefer` | brief | `( -- )` | in a brief, mark an alternative of an assembly as the working assumption, until one is chosen | `prefer proa.main-beam.twin` |
@@ -1367,7 +1367,7 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `library` | library | 12 | 72 | — | — | — |
 | `let` | library | 0 | 162 | — | — | — |
 | `brief` | brief | 0 | 0 | — | — | — |
-| `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:spaced`, `:along`, `:handed`, `:from`, `:to` |
+| `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:spaced`, `:along`, `:from`, `:to` |
 | `limit` | brief | 0 | 0 | — | — | `:at-most`, `:at-least`, `:when` |
 | `connect` | brief | 0 | 0 | — | — | `:to`, `:as`, `:on`, `:from`, `:at`, `:allows`, `:turned`, `:about`, `:released`, `:when` |
 | `prefer` | brief | 0 | 0 | — | — | — |
@@ -1404,7 +1404,6 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `define :envelope`: never used
 - `define :spaced`: never used
 - `define :along`: never used
-- `define :handed`: never used
 - `define :from`: never used
 - `define :to`: never used
 - `limit`: 0 uses (under 3)

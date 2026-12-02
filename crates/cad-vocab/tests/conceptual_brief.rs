@@ -616,7 +616,8 @@ define proa.main-beam :kind part
 /// two beams 3700 apart (V&S 4.1), each in two halves of 1753 (the prompt's
 /// figure) joined by elbows that allow a turn when folding; folded, each
 /// inner half turns 90 deg in its socket on the seat pod to lie along the
-/// hull towards the other beam (the two beams a handed pair), the outer half
+/// hull, both beams the same way (plain copies: `:handed` withdrawn, owner
+/// 2026-12-02, cad-core-050), the outer half
 /// folds back 180 deg beside it, the ama-side sockets are let go and the
 /// ama is clamped under the seat pod. Every figure not in the V&S is listed
 /// in the receipt.
@@ -632,8 +633,8 @@ define  proa.main-beam :kind assembly
 define  proa.main-beam.one-piece :kind alternative
 define  proa.main-beam.one-piece.beam :kind part :envelope 200 mm 3500 mm 200 mm
 define  proa.main-beam.twin-jointed :kind alternative
-define  proa.main-beam.twin-jointed.inner-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2 :spaced 3700 mm :along length :handed
-define  proa.main-beam.twin-jointed.outer-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2 :spaced 3700 mm :along length :handed
+define  proa.main-beam.twin-jointed.inner-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2 :spaced 3700 mm :along length
+define  proa.main-beam.twin-jointed.outer-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2 :spaced 3700 mm :along length
 connect proa.main-hull.lee-pod :to proa.main-hull :as lee-pod-joint :on front :from back :at 0 mm 300 mm
 connect proa.main-hull.seat-pod :to proa.main-hull :as seat-pod-joint :on back :from front :at 0 mm 300 mm
 connect proa.main-beam.one-piece.beam :to proa.main-hull.seat-pod :as beam-socket :on back :from front :at 0 mm 0 mm
@@ -788,10 +789,11 @@ fn folded_the_one_piece_beam_still_does_not_fold() {
 }
 
 /// Folded, twin-jointed: each inner half turned 90 deg in its socket lies
-/// along the hull towards the other beam, the outer half folded back 180
-/// deg beside it; the ama-side sockets are released, and every other
-/// connection places its box; the gap between the two elbows is the
-/// clearance between the two copies of each half, 394 mm. The folded width
+/// along the hull, both beams the same way (plain copies, cad-core-050), the
+/// outer half folded back 180 deg beside it; the ama-side sockets are
+/// released, and every other connection places its box; the clear space
+/// between the two copies of each half is 3700 less a half's 1753, 1947 mm
+/// (394 while the beams were a handed pair). The folded width
 /// has its verdict from the boxes: the halves side by side stand 400 out
 /// from the seat pod, 150 past the ama, so 2700 against 2550, not met by
 /// 150.
@@ -813,8 +815,8 @@ fn folded_the_twin_jointed_beams_fold_and_the_width_has_its_verdict() {
             ),
             (
                 "proa.main-beam.twin-jointed.inner-half[2]",
-                [4197.0, 2000.0, 800.0],
-                [5950.0, 2200.0, 1000.0]
+                [5750.0, 2000.0, 800.0],
+                [7503.0, 2200.0, 1000.0]
             ),
             (
                 "proa.main-beam.twin-jointed.outer-half[1]",
@@ -823,8 +825,8 @@ fn folded_the_twin_jointed_beams_fold_and_the_width_has_its_verdict() {
             ),
             (
                 "proa.main-beam.twin-jointed.outer-half[2]",
-                [4197.0, 2200.0, 800.0],
-                [5950.0, 2400.0, 1000.0]
+                [5750.0, 2200.0, 800.0],
+                [7503.0, 2400.0, 1000.0]
             ),
         ]
     );
@@ -846,7 +848,7 @@ fn folded_the_twin_jointed_beams_fold_and_the_width_has_its_verdict() {
         ]
     );
     assert!(a.overlaps().is_empty(), "{:?}", a.overlaps());
-    assert_eq!(a.clearances(), [(INNER, 394.0), (OUTER, 394.0)]);
+    assert_eq!(a.clearances(), [(INNER, 1947.0), (OUTER, 1947.0)]);
     assert_eq!(a.envelope(), Some([8000.0, 2700.0, 1200.0]));
     assert_eq!(
         a.verdicts(),
@@ -965,11 +967,11 @@ connect proa.post :to proa.hull :as brace :on top :from bottom :turned 90 deg :a
 #[test]
 fn a_part_several_off_with_no_spacing_is_an_open_question() {
     let brief = FOLDS.replace(
-        "inner-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2 :spaced 3700 mm :along length :handed",
+        "inner-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2 :spaced 3700 mm :along length",
         "inner-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2",
     );
     let brief = brief.replace(
-        "outer-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2 :spaced 3700 mm :along length :handed",
+        "outer-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2 :spaced 3700 mm :along length",
         "outer-half :kind part :envelope 200 mm 1753 mm 200 mm :off 2",
     );
     let r = checked(&brief);
@@ -1028,8 +1030,9 @@ connect proa.ama :to proa.main-hull :as clamp :on bottom
             "`:spaced` says the side it is along: `:along length`, `width` or `height`",
         ),
         (
-            "define proa.pad :kind part :envelope 100 mm 100 mm 100 mm :off 3 :spaced 1000 mm :along length :handed",
-            "a handed row is pairs, each the mirror of the other: `:off 3` is not an even count",
+            // withdrawn by the owner, 2026-12-02 (cad-core-050)
+            "define proa.pad :kind part :envelope 100 mm 100 mm 100 mm :off 2 :spaced 1000 mm :along length :handed",
+            "`define` takes no `:handed`",
         ),
         (
             "define proa.pad :kind part :envelope 100 mm 100 mm 100 mm :off 3 :spaced 1000 mm :along length\nconnect proa.pad :to proa.half :as fixing",

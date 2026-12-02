@@ -162,8 +162,8 @@ pub enum Ty {
     /// A connection's name in a brief, one name, its path the product then
     /// the name (`ama-clamp`, T8.8, cad-core-048): only as a named value.
     Connection,
-    /// A named value written with no value after it, said or not (`:released`,
-    /// `:handed`; T8.8, cad-core-049): only as a named value.
+    /// A named value written with no value after it, said or not (`:released`;
+    /// T8.8, cad-core-049): only as a named value.
     Flag,
     /// A side of a box in a brief, as its envelope gives them (`length` along
     /// x, `width` across y, `height` up z; T8.8, cad-core-049): only as a
