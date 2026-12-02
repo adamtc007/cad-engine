@@ -296,3 +296,68 @@ fn brief_is_read_once_and_a_state_is_not_checked_here() {
     assert!(errors(&r).is_empty(), "{:?}", errors(&r));
     assert_eq!(r.brief()[0].when(), Some("aground"));
 }
+
+/// The brief pack lowers nothing (cad-core-048 slice 0): no word of it binds
+/// a board word, and a design that brings a brief in — every statement verb
+/// of the pack used in it — checks to the same program and board, the two
+/// the lowering reads, as the design with no brief. That is why the
+/// kernel-run cache's salt leaves `brief.dsl` out (scripts/gate-lib.sh): the
+/// pack carries the `; lowers nothing` line the gate reads, and it is the
+/// only pack that does.
+#[test]
+fn the_brief_pack_lowers_nothing() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/src/pack");
+    let mut marked: Vec<String> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "dsl"))
+        .filter(|p| {
+            std::fs::read_to_string(p)
+                .unwrap()
+                .lines()
+                .any(|l| l.starts_with("; lowers nothing"))
+        })
+        .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    marked.sort();
+    assert_eq!(marked, ["brief.dsl"]);
+
+    let lex = Lexicon::base().unwrap();
+    let words: Vec<String> = lex
+        .vocabulary(Some("brief"))
+        .into_iter()
+        .map(|w| {
+            assert!(w.binds.is_none(), "{} binds a board word", w.name);
+            w.name
+        })
+        .collect();
+
+    let brief = format!(
+        "{PROA}define proa.folded :kind state
+define proa.main-hull :kind part :envelope 8000 mm 900 mm ?
+define proa.ama :kind part :envelope ? 550 mm ?
+define proa.main-beam :kind assembly
+define proa.main-beam.twin :kind alternative
+define proa.main-beam.single :kind alternative
+connect proa.ama :to proa.main-hull :when folded
+prefer proa.main-beam.twin
+choose proa.main-beam.single :because \"one beam\"
+"
+    );
+    let used: Vec<&str> = brief
+        .lines()
+        .filter_map(|l| l.split_whitespace().next())
+        .chain(["brief"])
+        .collect();
+    for w in &words {
+        assert!(used.contains(&w.as_str()), "the brief here uses no `{w}`");
+    }
+    let r = with(&brief, DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    assert!(!r.brief().is_empty() && r.concept().is_some());
+    let without = with(&brief, &DESIGN.replace("brief \"b.cad\"", "\\ no brief"));
+    assert!(errors(&without).is_empty(), "{:?}", errors(&without));
+    assert!(without.brief().is_empty());
+    assert_eq!(r.program(), without.program());
+    assert_eq!(r.board(), without.board());
+}

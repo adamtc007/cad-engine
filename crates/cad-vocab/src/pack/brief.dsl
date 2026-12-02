@@ -1,6 +1,7 @@
 ; The brief pack (T8.10, cad-core-045; rulings on cad-core-044, 2026-12-02): a design brief's statements, each a declaration — verb, subject, named values — written in a brief file of its own and brought into a design by `brief`. The subject is a path, the product then its parts, read as a word's name operand is (ruled 2026-10-19). A statement makes nothing on the board; the build gives each a verdict.
 ; The conceptual level (T8.8, cad-core-047; rulings on cad-core-046): `define` states the product's tree by full path, `connect` joins two of its assemblies or parts directly, `prefer` and `choose` weigh and settle an assembly's alternatives; the check reports the tree and builds nothing.
 ; The slots are as `pack.rs` says; the pack is the word's domain.
+; lowers nothing: no word here puts an instruction in the program or a node on the board, so the kernel-run cache's salt leaves this file out (scripts/gate-lib.sh, cad-core-048 slice 0; held by brief_words.rs, the_brief_pack_lowers_nothing).
 
 (word brief
   :inputs []

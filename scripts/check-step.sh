@@ -24,6 +24,9 @@ case "${1:-}" in
     grep -qx crates/cad-freecad/src/emit.rs <<<"$salted"
     grep -qx crates/cad-lower/src/lower.rs <<<"$salted"
     grep -qx crates/cad-vocab/src/pack/feature.dsl <<<"$salted"
+    # a pack that lowers nothing is out, and the brief's is the only one (cad-core-048 slice 0)
+    ! grep -q 'pack/brief\.dsl' <<<"$salted"
+    [[ $(grep -l '^; lowers nothing' crates/cad-vocab/src/pack/*.dsl) == crates/cad-vocab/src/pack/brief.dsl ]]
     grep -qx substrate/1.1.4.json <<<"$salted"
     ! grep -qE '\.profile|substrate/fusion' <<<"$salted"
     ! grep -qE 'cad-vocab/src/check\.rs|cad-lower/src/(topology|counts)\.rs|cad-board/' <<<"$salted"

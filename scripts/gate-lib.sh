@@ -9,14 +9,16 @@ GATE_PROFILE=test-release
 # target/cad-run-cache/<content hash> before they launch FreeCAD. The key is the lowered design
 # (its source, its parts and libraries) with CAD_RUN_CACHE_SALT, a hash of what turns a lowered
 # design into a kernel run and nothing else (cad-te-001 OQ2, T6.6): the lowering, the emitter and
-# the executor that runs it (cad-freecad's emit, run, worker and substrate), the lexicon packs and
-# the committed pins (substrate/); a checker edit changes the lowered design where it changes what
+# the executor that runs it (cad-freecad's emit, run, worker and substrate), the lexicon packs that
+# lower something, and the committed pins (substrate/); a checker edit changes the lowered design where it changes what
 # is built, so it keeps the store warm. The run kept there is also checked against the installed
 # FreeCAD's schema (version and pins). check-exit sets CAD_RUN_CACHE=off and so runs every build.
 run_cache_salt_files() {
   { find crates/cad-lower/src -type f ! -name kernel.rs ! -name counts.rs ! -name topology.rs
     printf '%s\n' crates/cad-freecad/src/{emit,run,worker,substrate}.rs
-    find crates/cad-vocab/src/pack -name '*.dsl' -type f
+    # a pack that lowers nothing (its `; lowers nothing` line, held by cad-vocab's
+    # the_brief_pack_lowers_nothing) never reaches a kernel: out of the salt (cad-core-048 slice 0)
+    find crates/cad-vocab/src/pack -name '*.dsl' -type f ! -exec grep -q '^; lowers nothing' {} \; -print
     # a Fusion profile row is a fact about that kernel, not an input to the OCCT build (T5 rulings on cad-core-035-R6, OQ2)
     find substrate -maxdepth 1 -type f ! -name '*.profile' ! -name 'fusion-*' ! -name .DS_Store; } | LC_ALL=C sort
 }
