@@ -5,7 +5,7 @@ cad-core-046 · branch `main` · fixture commit `30c98b9`; this receipt is commi
 
 ## Done
 - **A form for questions 1 to 5**, below, each with a worked line. It uses the six ruled verbs. It needs no new verb and no block, and every statement carries its full path and its own `:when`.
-- **The proa's brief in that form** (question 6), written in full: about 50 statements, with twin beams and a single beam as alternatives of `proa.main-beam`, and three states.
+- **The proa's brief in that form** (question 6), written in full: 59 statements, with twin beams and a single beam as alternatives of `proa.main-beam`, and three states.
 - **One fixture, committed and ignored:** `crates/cad-vocab/tests/conceptual_entry.rs`. It runs check only and asks no kernel. It records two things about today's engine. A node nobody drew is refused, not carried. Two alternatives and a state share one axis.
 - **No stop condition was met.** No law changes. `variant`, `tbd`, `expose`, `interface` and `mate` keep their meaning for every design in the three corpora (see "Why this is not a halt").
 
