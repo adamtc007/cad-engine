@@ -162,10 +162,17 @@ pub enum Ty {
     /// A connection's name in a brief, one name, its path the product then
     /// the name (`ama-clamp`, T8.8, cad-core-048): only as a named value.
     Connection,
+    /// A named value written with no value after it, said or not (`:released`,
+    /// `:handed`; T8.8, cad-core-049): only as a named value.
+    Flag,
+    /// A side of a box in a brief, as its envelope gives them (`length` along
+    /// x, `width` across y, `height` up z; T8.8, cad-core-049): only as a
+    /// named value.
+    Extent,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 50] = [
+    pub(crate) const ALL: [Ty; 52] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -216,6 +223,8 @@ impl Ty {
         Ty::Movement,
         Ty::Face,
         Ty::Connection,
+        Ty::Flag,
+        Ty::Extent,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -270,6 +279,8 @@ impl Ty {
             Ty::Movement => "movement",
             Ty::Face => "face",
             Ty::Connection => "connection",
+            Ty::Flag => "flag",
+            Ty::Extent => "extent",
         }
     }
 
@@ -322,6 +333,7 @@ impl Ty {
             Ty::NounKind => Some(&["product", "assembly", "part", "alternative", "state"]),
             Ty::Movement => Some(&["turn", "slide", "turn-and-slide"]),
             Ty::Face => Some(&["top", "bottom", "front", "back", "left", "right"]),
+            Ty::Extent => Some(&["length", "width", "height"]),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter
@@ -356,7 +368,8 @@ impl Ty {
             | Ty::Side
             | Ty::State
             | Ty::Node
-            | Ty::Connection => None,
+            | Ty::Connection
+            | Ty::Flag => None,
         }
     }
 

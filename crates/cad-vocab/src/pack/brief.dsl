@@ -15,10 +15,11 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(kind noun-kind) (off count) (envelope envelope) (from side) (to side)]
+  :optional [(kind noun-kind) (off count) (envelope envelope) (spaced length) (along extent) (handed flag) (from side) (to side)]
   :op define
   ; the product is stated once, first: `define proa :kind product`; every path of the brief starts with it; a node's parent is the path above it, defined above it (T8.8, cad-core-047)
-  :gloss "in a brief, name the product, once (:kind product); or a node of it by its full path, an assembly or a part, how many off and the box it takes (:envelope, ? where not yet known), an alternative of an assembly, or a state of the product; or a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound"
+  ; several off is that many boxes, a row `:spaced` apart `:along` the product's length, width or height, standing evenly about where its landing puts it; `:handed`, the copies past the row's middle are the mirror of those before it, so a place along the row is towards its middle (cad-core-049)
+  :gloss "in a brief, name the product, once (:kind product); or a node of it by its full path, an assembly or a part, how many off and the box it takes (:envelope, ? where not yet known), several off spaced along a side, handed where each is the mirror of its pair, an alternative of an assembly, or a state of the product; or a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound"
   :example "define proa.main-hull :kind part :envelope 8000 mm 4100 mm ?")
 
 (word limit
@@ -34,11 +35,12 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(to node) (as connection) (on face) (from face) (at point2) (allows movement) (about axis) (when state)]
+  :optional [(to node) (as connection) (on face) (from face) (at point2) (allows movement) (turned angle) (about axis) (released flag) (when state)]
   :op connect
   ; named connection is the interface (owner, 2026-12-02): the name is required and the connection's path is the product then the name; a line about it in another state is written against that path (cad-core-048)
-  ; a box's faces in the brief's frame: x along, y across, z up; top +z, bottom -z, back +y, front -y, right +x, left -x; `:at` is along the face's two axes in x, y, z order, from its centre
-  :gloss "in a brief, join one assembly or part to another :as a named connection, directly: rigid unless it allows a turn, a slide or both (:allows, :about the axis); where it lands, :on a face of the part it goes to, :from the facing face of the part it comes from, :at a place on that face from its centre; in every state, or with :when only in the state named; a line on the connection's own path says how it holds in another state"
+  ; a box's faces in the brief's frame: x along, y across, z up; top +z, bottom -z, back +y, front -y, right +x, left -x; `:at` is along the face's two axes in x, y, z order, from its centre; faces are as the boxes stand in the state
+  ; `:turned` is in quarter-turns, so a box stays a box: the part it comes from stands turned from how it stands on the part it goes to; `:released` in a state, it places nothing and is not verified (cad-core-049)
+  :gloss "in a brief, join one assembly or part to another :as a named connection, directly: rigid unless it allows a turn, a slide or both (:allows, :about the axis), or standing turned by quarter-turns (:turned, :about the axis); where it lands, :on a face of the part it goes to, :from the facing face of the part it comes from, :at a place on that face from its centre; in every state, or with :when only in the state named; a line on the connection's own path says how it holds in another state, or that it is let go in it (:released)"
   :example "connect proa.ama :to proa.main-hull :as ama-clamp :on bottom :from top :at 0 mm 425 mm :when folded")
 
 (word prefer

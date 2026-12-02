@@ -40,6 +40,12 @@
 //! open question. From the landings alone the check places each part's box,
 //! state by state and alternative by alternative (`boxes`, plain arithmetic
 //! on boxes, no kernel and no solver).
+//!
+//! A design that folds (cad-core-049): a line on a connection's path may
+//! let it go in a state (`:released`) or stand it turned by quarter-turns
+//! (`:turned 90 deg :about z`); a part several off is a row of boxes
+//! (`:off 2 :spaced 3700 mm :along length`, `:handed` for a mirrored pair);
+//! two named connections may join one pair.
 
 use crate::check::{Machine, file_refusal};
 use crate::lexicon::Lexicon;
@@ -113,6 +119,24 @@ pub(crate) struct Draft {
     on: Option<Face>,
     from_face: Option<Face>,
     at: Option<[f64; 2]>,
+    /// The quarter-turns the part a connection comes from stands turned by,
+    /// in degrees (`:turned`, cad-core-049).
+    turned: Option<f64>,
+    /// A connection let go in the state `:when` names (`:released`).
+    released: bool,
+    /// A row's spacing in mm, the axis it is along, and whether it is handed
+    /// (`:spaced`, `:along`, `:handed`).
+    spaced: Option<f64>,
+    along: Option<usize>,
+    handed: bool,
+}
+
+impl Draft {
+    /// Whether the line says anything of a row (`:spaced`, `:along`,
+    /// `:handed`).
+    fn row_said(&self) -> bool {
+        self.spaced.is_some() || self.along.is_some() || self.handed
+    }
 }
 
 /// A face of a box, in the brief's frame: x along, y across, z up.
@@ -341,11 +365,42 @@ impl fmt::Display for Movement {
 }
 
 /// What one line says of a connection: rigid or the movement it allows,
-/// and where it lands, if said.
+/// or turned by quarter-turns, or let go; and where it lands, if said.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Said {
     movement: Option<Movement>,
     landing: Option<Landing>,
+    turn: Option<Turn>,
+    released: bool,
+}
+
+/// A turn a connection stands at, in quarter-turns (cad-core-049): the
+/// degrees as written and the axis, x, y or z.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Turn {
+    degrees: f64,
+    about: String,
+}
+
+impl Turn {
+    /// The axes the turned box's extents swap, as a permutation of x, y and
+    /// z: an odd number of quarter-turns swaps the two axes other than the
+    /// one it is about; an even number swaps nothing.
+    pub(crate) fn axes(&self) -> [usize; 3] {
+        let odd = (self.degrees / 90.0).round().rem_euclid(2.0) > 0.5;
+        match (odd, self.about.as_str()) {
+            (false, _) => [0, 1, 2],
+            (true, "x") => [0, 2, 1],
+            (true, "y") => [2, 1, 0],
+            (true, _) => [1, 0, 2],
+        }
+    }
+}
+
+impl fmt::Display for Turn {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "turned {} deg about {}", self.degrees, self.about)
+    }
 }
 
 /// One named connection between two nodes (the owner's ruling of
@@ -380,6 +435,22 @@ impl Connection {
             .and_then(|s| self.exceptions.iter().find(|(w, _)| w == s))
             .and_then(|(_, said)| said.landing)
             .or_else(|| self.every.as_ref().and_then(|said| said.landing))
+    }
+
+    /// Whether it is let go in `state`.
+    pub(crate) fn released_in(&self, state: Option<&str>) -> bool {
+        state
+            .and_then(|s| self.exceptions.iter().find(|(w, _)| w == s))
+            .is_some_and(|(_, said)| said.released)
+    }
+
+    /// The turn it stands at in `state`: the state's own line's, else the
+    /// one it has in every state.
+    pub(crate) fn turn_in(&self, state: Option<&str>) -> Option<&Turn> {
+        state
+            .and_then(|s| self.exceptions.iter().find(|(w, _)| w == s))
+            .and_then(|(_, said)| said.turn.as_ref())
+            .or_else(|| self.every.as_ref().and_then(|said| said.turn.as_ref()))
     }
 
     /// Whether any line says where it lands.
@@ -421,6 +492,7 @@ struct Node {
     off: Option<u32>,
     envelope: Option<[Option<f64>; 3]>,
     mark: Option<Mark>,
+    row: Option<Row>,
 }
 
 /// What the check reports of a brief's conceptual level, with no kernel
@@ -532,6 +604,21 @@ impl fmt::Display for Concept {
             if let Some(off) = n.off {
                 write!(f, ", {off} off")?;
             }
+            if let Some(Row {
+                spacing: Some((spaced, axis)),
+                handed,
+                ..
+            }) = n.row
+            {
+                let side = EXTENTS
+                    .iter()
+                    .find(|(_, a)| *a == axis)
+                    .map_or("", |(s, _)| *s);
+                write!(f, ", {spaced} mm apart along its {side}")?;
+                if handed {
+                    write!(f, ", handed")?;
+                }
+            }
             match &n.mark {
                 Some(Mark::Open(true)) => write!(f, ", preferred")?,
                 Some(Mark::Open(false)) | None => {}
@@ -553,10 +640,12 @@ impl fmt::Display for Concept {
         }
         for c in &self.connections {
             let how = |said: &Said, when: &str| {
-                let mut how = said
-                    .movement
-                    .as_ref()
-                    .map_or_else(|| "rigid".to_owned(), ToString::to_string);
+                let mut how = match (&said.movement, &said.turn, said.released) {
+                    (_, _, true) => "released".to_owned(),
+                    (Some(m), _, false) => m.to_string(),
+                    (None, Some(t), false) => format!("rigid, {t}"),
+                    (None, None, false) => "rigid".to_owned(),
+                };
                 how.push_str(when);
                 if let Some(l) = &said.landing {
                     how.push_str(&format!(", {l}"));
@@ -664,6 +753,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         off: None,
         envelope: None,
         mark: None,
+        row: None,
     }];
     // depth first, each node's children in the order written
     let mut stack: Vec<(String, usize)> = vec![(product.subject.clone(), 0)];
@@ -678,6 +768,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 off: d.off.map(Count::get),
                 envelope: d.envelope,
                 mark: mark(d),
+                row: row_of(d),
             });
         }
         let children: Vec<&&Draft> = defined
@@ -705,6 +796,11 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 from: d.from_face,
                 at: d.at,
             }),
+            turn: d
+                .turned
+                .zip(d.about.clone())
+                .map(|(degrees, about)| Turn { degrees, about }),
+            released: d.released,
         };
         // a line on a node makes a connection; a line on its path is its state
         let at = match (&d.target, &d.name) {
@@ -749,6 +845,20 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 };
                 questions.push(format!("`{}`: its envelope's {named} {verb} `?`", n.path));
             }
+        }
+    }
+    for n in c.nodes.iter().filter(|n| n.kind == "part") {
+        if let Some(Row {
+            count,
+            spacing: None,
+            ..
+        }) = n.row
+            && c.holding(&n.path) != Holding::SetAside
+        {
+            questions.push(format!(
+                "`{}` is {count} off: its spacing is not said yet (`:spaced`, `:along`)",
+                n.path
+            ));
         }
     }
     for k in &c.connections {
@@ -1095,11 +1205,13 @@ fn statements(
                 if d.product {
                     product = Some(d.subject.clone());
                 }
-                bare.extend(read_bare);
                 drafts.push(d);
             }
             Err(why) => refusals.push((line, why)),
         }
+        // a count read as the brief allows is not a number with no unit,
+        // whether the line is refused for another reason or not
+        bare.extend(read_bare);
     }
     if let Some(refusal) = too_many_combinations(&drafts) {
         refusals.push(refusal);
@@ -1228,6 +1340,11 @@ fn read_statement(
         on: None,
         from_face: None,
         at: None,
+        turned: None,
+        released: false,
+        spaced: None,
+        along: None,
+        handed: false,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -1265,6 +1382,50 @@ fn read_statement(
         let value = value_at.map(|v| &v.kind);
         k = k.saturating_add(2);
         match (param.ty, value) {
+            // a named value said or not, with nothing after it
+            (Ty::Flag, _) => {
+                if key == "released" {
+                    d.released = true;
+                } else {
+                    d.handed = true;
+                }
+                k = k.saturating_sub(1);
+            }
+            (Ty::Length, Some(TokenKind::Literal(l)))
+                if key == "spaced" && l.ty() == Ty::Length =>
+            {
+                let Some(s) = l.value.filter(|s| *s > 0.0) else {
+                    return Err(format!(
+                        "`:{key}` is the spacing of the row, a figure in mm more than 0 (`3700 mm`)"
+                    ));
+                };
+                d.spaced = Some(s);
+            }
+            (Ty::Angle, Some(TokenKind::Literal(l))) if l.ty() == Ty::Angle => {
+                let Some(deg) = l.value else {
+                    return Err(format!("`:{key}` is a figure in deg, not `?`"));
+                };
+                let quarters = (deg / 90.0).round();
+                if (deg - quarters * 90.0).abs() > 1e-9 {
+                    return Err(format!(
+                        "a box stays a box: `:{key}` is a quarter-turn, a multiple of 90 deg, and {deg} deg is not"
+                    ));
+                }
+                d.turned = Some(deg);
+            }
+            (Ty::Angle, _) => {
+                return Err(format!(
+                    "`:{key}` is a quarter-turn, a figure in deg (`90 deg`)"
+                ));
+            }
+            (Ty::Extent, Some(TokenKind::Word(n))) => {
+                let Some(axis) = EXTENTS.iter().find(|(e, _)| e == n).map(|(_, a)| *a) else {
+                    return Err(format!(
+                        "`:{key}` names a side of the box: length, width or height"
+                    ));
+                };
+                d.along = Some(axis);
+            }
             (Ty::Length, Some(TokenKind::Literal(l))) if l.ty() == Ty::Length => {
                 let b = if key == "at-most" {
                     Bound::AtMost
@@ -1444,7 +1605,7 @@ fn read_statement(
             if d.from.is_some() || d.to.is_some() {
                 return Err("the product is named, not measured: no `:from` or `:to`".to_owned());
             }
-            if d.off.is_some() || d.envelope.is_some() {
+            if d.off.is_some() || d.envelope.is_some() || d.row_said() {
                 return Err(
                     "the product is stated by its name: no `:off` or `:envelope`".to_owned(),
                 );
@@ -1458,7 +1619,7 @@ fn read_statement(
             let Some(p) = product else {
                 return Err(first.to_owned());
             };
-            if d.off.is_some() || d.envelope.is_some() {
+            if d.off.is_some() || d.envelope.is_some() || d.row_said() {
                 return Err(
                     "a measure has no `:off` or `:envelope`; a node has its `:kind` (`:kind part`)"
                         .to_owned(),
@@ -1598,14 +1759,63 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
         )),
         (Kind::Assembly | Kind::Part, _) => Ok(()),
     }?;
-    if matches!(kind, Kind::Alternative | Kind::State) && (d.off.is_some() || d.envelope.is_some())
+    if matches!(kind, Kind::Alternative | Kind::State)
+        && (d.off.is_some() || d.envelope.is_some() || d.row_said())
     {
         return Err(format!(
             "{} is not a box: no `:off` or `:envelope`",
             kind_name(Some(kind))
         ));
     }
+    row_refusal(d)
+}
+
+/// A row's form (cad-core-049): `:spaced` with a part several off and the
+/// side it is along; `:along` and `:handed` with `:spaced`; a handed row in
+/// pairs.
+fn row_refusal(d: &Draft) -> Result<(), String> {
+    let off = d.off.map_or(1, Count::get);
+    if d.spaced.is_some() && off < 2 {
+        return Err("`:spaced` is the spacing of a part several off (`:off 2`)".to_owned());
+    }
+    if d.spaced.is_some() && d.along.is_none() {
+        return Err(
+            "`:spaced` says the side it is along: `:along length`, `width` or `height`".to_owned(),
+        );
+    }
+    if d.spaced.is_none() && (d.along.is_some() || d.handed) {
+        return Err(
+            "`:along` and `:handed` go with a row's spacing: `:off 2 :spaced 3700 mm :along length`"
+                .to_owned(),
+        );
+    }
+    if d.handed && !off.is_multiple_of(2) {
+        return Err(format!(
+            "a handed row is pairs, each the mirror of the other: `:off {off}` is not an even count"
+        ));
+    }
     Ok(())
+}
+
+/// A row as a node's line says it; `None` for a node one off.
+fn row_of(d: &Draft) -> Option<Row> {
+    let count = d.off.map(Count::get).filter(|n| *n > 1)?;
+    Some(Row {
+        count,
+        spacing: d.spaced.zip(d.along),
+        handed: d.handed,
+    })
+}
+
+/// A part or assembly several off (cad-core-049): that many boxes, `:spaced`
+/// apart along an axis of the brief's frame (0 x, 1 y, 2 z), or no spacing
+/// said yet; handed, the copies past the row's middle are the mirror of
+/// those before it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Row {
+    count: u32,
+    spacing: Option<(f64, usize)>,
+    handed: bool,
 }
 
 /// A `connect` against the tree above it. A line on a node joins it `:to`
@@ -1615,8 +1825,31 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
 /// a movement; a landing's two faces face each other.
 fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     let s = &d.subject;
-    if d.about.is_some() && d.allows.is_none() {
-        return Err("`:about` is the axis of the movement `:allows` names".to_owned());
+    if d.allows.is_some() && d.turned.is_some() {
+        return Err(
+            "a line says a movement or a turn, not both: `:about` is the axis of one".to_owned(),
+        );
+    }
+    if d.turned.is_some() && d.about.is_none() {
+        return Err("`:turned` says the axis it turns about, `:about x`, `y` or `z`".to_owned());
+    }
+    if d.about.is_some() && d.allows.is_none() && d.turned.is_none() {
+        return Err(
+            "`:about` is the axis of the movement `:allows` names, or of the turn `:turned` says"
+                .to_owned(),
+        );
+    }
+    if d.released
+        && (d.allows.is_some()
+            || d.turned.is_some()
+            || d.on.is_some()
+            || d.from_face.is_some()
+            || d.at.is_some())
+    {
+        return Err(
+            "a released connection holds nothing in that state: no landing, movement or turn"
+                .to_owned(),
+        );
     }
     landing_refusal(d)?;
     if let Some(w) = &d.when {
@@ -1646,6 +1879,12 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
             return Err(format!("`{s}` is said twice when {w}"));
         }
         return Ok(());
+    }
+    if d.released {
+        let name = d.name.as_deref().unwrap_or("<name>");
+        return Err(format!(
+            "a connection is released in a state, on a line on its path: `connect {name} :released :when <state>`"
+        ));
     }
     let Some(to) = &d.target else {
         return Err(match kind_at(s, before) {
@@ -1689,19 +1928,20 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
             "`{name}` is named twice: a name is used once in a brief"
         ));
     }
-    let twice = before.iter().any(|b| {
-        b.verb == "connect"
-            && b.when == d.when
-            && b.target
-                .as_ref()
-                .is_some_and(|t| (b.subject == *s && t == to) || (b.subject == *to && t == s))
-    });
-    if twice {
-        let when = d
-            .when
-            .as_ref()
-            .map_or_else(|| "in every state".to_owned(), |w| format!("when {w}"));
-        return Err(format!("`{s}` and `{to}` are connected twice {when}"));
+    // two named connections between one pair are allowed: the name tells
+    // them apart (ruling 3 on cad-core-048)
+    let row = |path: &str| {
+        before
+            .iter()
+            .find(|b| b.subject == path && b.node.is_some())
+            .and_then(row_of)
+    };
+    if let (Some(a), Some(b)) = (row(s), row(to))
+        && a != b
+    {
+        return Err(format!(
+            "`{s}` and `{to}` are joined copy to copy: rows of the same count, spacing and side, handed alike"
+        ));
     }
     Ok(())
 }

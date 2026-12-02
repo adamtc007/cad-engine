@@ -15,8 +15,10 @@ impl core::marker::Copy for cad_vocab::api::brief::Bound
 pub enum cad_vocab::api::brief::Closure
 pub cad_vocab::api::brief::Closure::Closes
 pub cad_vocab::api::brief::Closure::Gap([f64; 3])
+pub cad_vocab::api::brief::Closure::Misaligned(alloc::string::String)
 pub cad_vocab::api::brief::Closure::NotPlaced(alloc::string::String)
 pub cad_vocab::api::brief::Closure::Places(alloc::string::String)
+pub cad_vocab::api::brief::Closure::Released
 impl core::clone::Clone for cad_vocab::api::brief::Closure
 pub fn cad_vocab::api::brief::Closure::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_vocab::api::brief::Closure
@@ -65,6 +67,7 @@ impl core::marker::Copy for cad_vocab::api::brief::Standing
 pub struct cad_vocab::api::brief::Arrangement
 impl cad_vocab::api::brief::Arrangement
 pub fn cad_vocab::api::brief::Arrangement::boxes(&self) -> alloc::vec::Vec<(&str, [f64; 3], [f64; 3])>
+pub fn cad_vocab::api::brief::Arrangement::clearances(&self) -> alloc::vec::Vec<(&str, f64)>
 pub fn cad_vocab::api::brief::Arrangement::closures(&self) -> alloc::vec::Vec<(&str, cad_vocab::api::brief::Closure)>
 pub fn cad_vocab::api::brief::Arrangement::envelope(&self) -> core::option::Option<[f64; 3]>
 pub fn cad_vocab::api::brief::Arrangement::overlaps(&self) -> alloc::vec::Vec<(&str, &str)>
@@ -754,9 +757,11 @@ pub cad_vocab::api::read::Ty::Edges
 pub cad_vocab::api::read::Ty::Element
 pub cad_vocab::api::read::Ty::Envelope
 pub cad_vocab::api::read::Ty::ExportFormat
+pub cad_vocab::api::read::Ty::Extent
 pub cad_vocab::api::read::Ty::Face
 pub cad_vocab::api::read::Ty::Faces
 pub cad_vocab::api::read::Ty::Fit
+pub cad_vocab::api::read::Ty::Flag
 pub cad_vocab::api::read::Ty::Instance
 pub cad_vocab::api::read::Ty::Interface
 pub cad_vocab::api::read::Ty::InterfaceKind

@@ -11,6 +11,17 @@
 //! not placed. Boxes that overlap are reported, a node and what lies under
 //! it aside; the external envelope of the boxes gives a `limit` on it a
 //! verdict when every part is placed.
+//!
+//! A design that folds (cad-core-049; rulings on cad-core-048): a
+//! connection `:released` in a state places nothing and is not verified; a
+//! connection `:turned` by quarter-turns stands the part it comes from
+//! turned from how it stands on the part it goes to, so its extents swap and
+//! it stays a box (its axes are tracked as a permutation of x, y and z, and a
+//! connection verified against boxes standing otherwise is `Misaligned`); a
+//! part several off is that many boxes, its copies standing evenly about
+//! where the landing puts the row, `:spaced` apart, the copies past the
+//! middle of a `:handed` row the mirror of those before it, and two rows
+//! joined copy to copy. Each row reports the clear space between its copies.
 
 use super::{Bound, Concept, Connection, Draft, Face, Holding, Mark, extent_of, under};
 use std::fmt;
@@ -31,6 +42,12 @@ pub enum Closure {
     Gap([f64; 3]),
     /// Neither placed nor verified: why.
     NotPlaced(String),
+    /// Let go in this state: it places nothing and is not verified
+    /// (cad-core-049).
+    Released,
+    /// Both ends were placed by other connections, and the part it comes
+    /// from stands turned otherwise than it says: how.
+    Misaligned(String),
 }
 
 /// A `limit`'s verdict from the boxes alone.
@@ -55,6 +72,7 @@ pub struct Arrangement {
     closures: Vec<(String, Closure)>,
     unplaced: Vec<(String, String)>,
     overlaps: Vec<(String, String)>,
+    clearances: Vec<(String, f64)>,
     envelope: Option<[f64; 3]>,
     verdicts: Vec<(String, FromBoxes)>,
 }
@@ -92,6 +110,17 @@ impl Arrangement {
         self.overlaps
             .iter()
             .map(|(a, b)| (a.as_str(), b.as_str()))
+            .collect()
+    }
+
+    /// Each part several off with every copy placed, by path, and the
+    /// clear space between neighbouring copies along its row, in mm (the
+    /// least, where there are more than two; less than 0 where they
+    /// overlap).
+    pub fn clearances(&self) -> Vec<(&str, f64)> {
+        self.clearances
+            .iter()
+            .map(|(p, x)| (p.as_str(), *x))
             .collect()
     }
 
@@ -178,12 +207,126 @@ fn clean(x: f64) -> f64 {
 }
 
 /// A node as the arrangements read it: its path, whether it is a part (an
-/// assembly's box is its own envelope, where it has one), and its box, or
-/// why it has none.
+/// assembly's box is its own envelope, where it has one), its box, or why it
+/// has none, and its row, where it is several off.
 struct Boxed<'a> {
     path: &'a str,
     part: bool,
     extent: Result<[f64; 3], String>,
+    row: Option<(u32, f64, usize, bool)>,
+}
+
+/// One box of an arrangement: a node, and which copy of its row (0 for a
+/// node one off).
+#[derive(Clone, Copy, PartialEq)]
+struct Instance {
+    node: usize,
+    copy: u32,
+}
+
+/// Where a box stands: its centre, and which of its own axes lies along x, y
+/// and z (a quarter-turn swaps two).
+#[derive(Clone, Copy)]
+struct Standing {
+    centre: [f64; 3],
+    axes: [usize; 3],
+}
+
+const UPRIGHT: [usize; 3] = [0, 1, 2];
+
+fn pick(v: [f64; 3], i: usize) -> f64 {
+    let [v0, v1, v2] = v;
+    match i {
+        0 => v0,
+        1 => v1,
+        _ => v2,
+    }
+}
+
+/// The extent as the box stands: along x, y and z, its own sides swapped by
+/// its axes.
+fn standing_extent(axes: [usize; 3], e: [f64; 3]) -> [f64; 3] {
+    axes.map(|i| pick(e, i))
+}
+
+/// The axes of a box standing at `inner`, then turned within it by `turn`.
+fn compose(outer: [usize; 3], turn: [usize; 3]) -> [usize; 3] {
+    outer.map(|i| {
+        let [t0, t1, t2] = turn;
+        match i {
+            0 => t0,
+            1 => t1,
+            _ => t2,
+        }
+    })
+}
+
+/// The turn undone.
+fn inverse(turn: [usize; 3]) -> [usize; 3] {
+    let [t0, t1, _] = turn;
+    let at = |i: usize| {
+        if t0 == i {
+            0
+        } else if t1 == i {
+            1
+        } else {
+            2
+        }
+    };
+    [at(0), at(1), at(2)]
+}
+
+/// The unit vector along axis `i`.
+fn unit(i: usize) -> [f64; 3] {
+    match i {
+        0 => [1.0, 0.0, 0.0],
+        1 => [0.0, 1.0, 0.0],
+        _ => [0.0, 0.0, 1.0],
+    }
+}
+
+/// `v` with its component along axis `i` reversed: its mirror across the
+/// plane square to that axis.
+fn mirror(v: [f64; 3], i: usize) -> [f64; 3] {
+    let [v0, v1, v2] = v;
+    match i {
+        0 => [-v0, v1, v2],
+        1 => [v0, -v1, v2],
+        _ => [v0, v1, -v2],
+    }
+}
+
+/// A node's row, read from its line: count, spacing, axis, handed.
+fn row_of(n: &super::Node) -> Option<(u32, f64, usize, bool)> {
+    let r = n.row?;
+    let (spaced, axis) = r.spacing?;
+    Some((r.count, spaced, axis, r.handed))
+}
+
+impl Boxed<'_> {
+    fn count(&self) -> u32 {
+        self.row.map_or(1, |(n, ..)| n)
+    }
+
+    /// Where copy `i` stands from where the row's landing puts it, and
+    /// whether it is the mirror of the first: the copies stand evenly about
+    /// the landing, `:spaced` apart; handed, those past the middle mirrored.
+    fn copy_at(&self, i: u32) -> ([f64; 3], Option<usize>) {
+        let Some((n, spaced, axis, handed)) = self.row else {
+            return ([0.0; 3], None);
+        };
+        let from_middle = f64::from(i) - (f64::from(n) - 1.0) / 2.0;
+        let mirrored = (handed && from_middle > 0.0).then_some(axis);
+        (scale(unit(axis), from_middle * spaced), mirrored)
+    }
+
+    fn label(&self, i: u32) -> String {
+        if self.row.is_some() {
+            format!("{}[{}]", self.path, i.saturating_add(1))
+        } else {
+            self.path.to_owned()
+        }
+    }
 }
 
 /// Every arrangement of the concept: each state (one, unnamed, where none
@@ -286,6 +429,25 @@ fn included(c: &Concept, path: &str, taking: &[String]) -> bool {
         .all(|n| taking.contains(&n.path))
 }
 
+/// One edge of a connection between two boxes: copy to copy, or each copy
+/// of a row to the one box at the other end. `cA − cB = row + mirror(d)`
+/// where `d` is the landing's offset as the two boxes stand.
+struct Edge {
+    a: usize,
+    b: usize,
+    /// The row's offset of the copy, from A's side.
+    row: [f64; 3],
+    /// The axis the landing's offset is mirrored across, for a handed copy.
+    mirrored: Option<usize>,
+}
+
+impl Edge {
+    fn expected(&self, d: [f64; 3]) -> [f64; 3] {
+        let d = self.mirrored.map_or(d, |axis| mirror(d, axis));
+        add(self.row, d)
+    }
+}
+
 fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) -> Arrangement {
     let when = (!state.is_empty()).then_some(state);
     let nodes: Vec<Boxed<'_>> = c
@@ -295,18 +457,51 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         .map(|n| Boxed {
             path: &n.path,
             part: n.kind == "part",
-            extent: match (n.envelope, n.kind) {
-                (Some([Some(l), Some(w), Some(h)]), _) => Ok([l, w, h]),
-                (Some(_), _) => Err(format!("`{}` has a `?` in its envelope", n.path)),
-                (None, "part") => Err(format!("`{}` has no envelope yet", n.path)),
-                (None, _) => Err(format!(
+            extent: match (n.envelope, n.kind, n.row) {
+                (
+                    _,
+                    _,
+                    Some(super::Row {
+                        count,
+                        spacing: None,
+                        ..
+                    }),
+                ) => Err(format!(
+                    "`{}` is {count} off: its spacing is not said yet",
+                    n.path
+                )),
+                (Some([Some(l), Some(w), Some(h)]), _, _) => Ok([l, w, h]),
+                (Some(_), _, _) => Err(format!("`{}` has a `?` in its envelope", n.path)),
+                (None, "part", _) => Err(format!("`{}` has no envelope yet", n.path)),
+                (None, _, _) => Err(format!(
                     "`{}` is an assembly with no envelope of its own",
                     n.path
                 )),
             },
+            row: row_of(n),
         })
         .collect();
-    let extent = |p: &str| nodes.iter().find(|b| b.path == p).map(|b| b.extent.clone());
+    let node_of = |p: &str| nodes.iter().position(|b| b.path == p);
+    let mut instances: Vec<Instance> = Vec::new();
+    for (i, b) in nodes.iter().enumerate() {
+        if b.extent.is_ok() {
+            for copy in 0..b.count() {
+                instances.push(Instance { node: i, copy });
+            }
+        }
+    }
+    let inst = |node: usize, copy: u32| {
+        instances
+            .iter()
+            .position(|x| x.node == node && x.copy == copy)
+    };
+    let extent = |i: usize| -> [f64; 3] {
+        instances
+            .get(i)
+            .and_then(|x| nodes.get(x.node))
+            .and_then(|b| b.extent.as_ref().ok().copied())
+            .unwrap_or_default()
+    };
     let active: Vec<&Connection> = c
         .connections
         .iter()
@@ -314,98 +509,264 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             k.holds_in(when) && included(c, &k.ends.0, &taking) && included(c, &k.ends.1, &taking)
         })
         .collect();
-
-    // breadth first from the tree's first box
-    let mut centre: Vec<(&str, [f64; 3])> = Vec::new();
-    let mut placed_by: Vec<(usize, String)> = Vec::new();
-    let root = nodes
+    // each connection's edges, box to box
+    let edges: Vec<Vec<Edge>> = active
         .iter()
-        .find_map(|b| b.extent.as_ref().ok().map(|e| (b.path, *e)));
-    if let Some((path, e)) = root {
-        centre.push((path, scale(e, 0.5)));
-    }
-    let mut next = 0;
-    while let Some((u, cu)) = centre.get(next).copied() {
-        next = next.saturating_add(1);
-        for (i, k) in active.iter().enumerate() {
-            let Some((on, _from, at)) = k.landing_in(when).and_then(|l| l.faces()) else {
-                continue;
+        .map(|k| {
+            let (Some(na), Some(nb)) = (node_of(&k.ends.0), node_of(&k.ends.1)) else {
+                return Vec::new();
             };
-            let (a, b) = (k.ends.0.as_str(), k.ends.1.as_str());
-            let other = if a == u {
-                b
-            } else if b == u {
-                a
-            } else {
-                continue;
+            let (Some(ba), Some(bb)) = (nodes.get(na), nodes.get(nb)) else {
+                return Vec::new();
             };
-            if centre.iter().any(|(p, _)| *p == other) {
-                continue;
-            }
-            let (Some(Ok(ea)), Some(Ok(eb))) = (extent(a), extent(b)) else {
-                continue;
-            };
-            let d = offset(on, at, ea, eb);
-            let placed = if other == a { add(cu, d) } else { sub(cu, d) };
-            centre.push((other, placed));
-            placed_by.push((i, other.to_owned()));
-        }
-    }
-    let root_name = root.map_or("", |(p, _)| p);
-    let at_centre = |p: &str| centre.iter().find(|(q, _)| *q == p).map(|(_, at)| *at);
-
-    let mut closures = Vec::new();
-    for (i, k) in active.iter().enumerate() {
-        let (a, b) = (k.ends.0.as_str(), k.ends.1.as_str());
-        let closure = if let Some((_, other)) = placed_by.iter().find(|(j, _)| *j == i) {
-            Closure::Places(other.clone())
-        } else if let Some((on, _from, at)) = k.landing_in(when).and_then(|l| l.faces()) {
-            match (extent(a), extent(b)) {
-                (Some(Err(why)), _) | (_, Some(Err(why))) => Closure::NotPlaced(why),
-                (Some(Ok(ea)), Some(Ok(eb))) => match (at_centre(a), at_centre(b)) {
-                    (Some(ca), Some(cb)) => {
-                        let gap = sub(sub(ca, cb), offset(on, at, ea, eb));
-                        let [g0, g1, g2] = gap;
-                        if [g0, g1, g2].iter().all(|g| g.abs() <= TOLERANCE) {
-                            Closure::Closes
-                        } else {
-                            Closure::Gap([clean(g0), clean(g1), clean(g2)])
+            let mut out = Vec::new();
+            match (ba.row.is_some(), bb.row.is_some()) {
+                (true, true) => {
+                    for i in 0..ba.count().min(bb.count()) {
+                        let (_, mirrored) = ba.copy_at(i);
+                        if let (Some(a), Some(b)) = (inst(na, i), inst(nb, i)) {
+                            out.push(Edge {
+                                a,
+                                b,
+                                row: [0.0; 3],
+                                mirrored,
+                            });
                         }
                     }
-                    (_, _) => Closure::NotPlaced(format!(
-                        "no connection with a landing reaches it from `{root_name}`"
-                    )),
-                },
+                }
+                (true, false) => {
+                    for i in 0..ba.count() {
+                        let (row, mirrored) = ba.copy_at(i);
+                        if let (Some(a), Some(b)) = (inst(na, i), inst(nb, 0)) {
+                            out.push(Edge {
+                                a,
+                                b,
+                                row,
+                                mirrored,
+                            });
+                        }
+                    }
+                }
+                (false, true) => {
+                    for j in 0..bb.count() {
+                        let (row, mirrored) = bb.copy_at(j);
+                        if let (Some(a), Some(b)) = (inst(na, 0), inst(nb, j)) {
+                            out.push(Edge {
+                                a,
+                                b,
+                                row: scale(row, -1.0),
+                                mirrored,
+                            });
+                        }
+                    }
+                }
+                (false, false) => {
+                    if let (Some(a), Some(b)) = (inst(na, 0), inst(nb, 0)) {
+                        out.push(Edge {
+                            a,
+                            b,
+                            row: [0.0; 3],
+                            mirrored: None,
+                        });
+                    }
+                }
+            }
+            out
+        })
+        .collect();
+    let turn = |k: &Connection| k.turn_in(when).map_or(UPRIGHT, super::Turn::axes);
+    // the landing's offset, cA − cB, with A and B standing as given
+    let landed = |k: &Connection, e: &Edge, axes_a: [usize; 3], axes_b: [usize; 3]| {
+        let (on, _from, at) = k.landing_in(when).and_then(|l| l.faces())?;
+        let ea = standing_extent(axes_a, extent(e.a));
+        let eb = standing_extent(axes_b, extent(e.b));
+        Some(e.expected(offset(on, at, ea, eb)))
+    };
+
+    // breadth first from the tree's first box
+    let mut placed: Vec<Option<Standing>> = vec![None; instances.len()];
+    let mut order: Vec<usize> = Vec::new();
+    // (connection, edge, the box it placed)
+    let mut placed_by: Vec<(usize, usize, usize)> = Vec::new();
+    let root = nodes.iter().position(|b| b.extent.is_ok());
+    let root_name = root.and_then(|r| nodes.get(r)).map_or("", |b| b.path);
+    if let Some((r, b)) = root.and_then(|r| nodes.get(r).map(|b| (r, b))) {
+        let half = scale(b.extent.as_ref().ok().copied().unwrap_or_default(), 0.5);
+        for copy in 0..b.count() {
+            if let (Some(i), Some(slot)) =
+                (inst(r, copy), inst(r, copy).and_then(|i| placed.get_mut(i)))
+            {
+                *slot = Some(Standing {
+                    centre: add(half, b.copy_at(copy).0),
+                    axes: UPRIGHT,
+                });
+                order.push(i);
+            }
+        }
+    }
+    let mut next = 0;
+    while let Some(u) = order.get(next).copied() {
+        next = next.saturating_add(1);
+        for (ki, k) in active.iter().enumerate() {
+            if k.released_in(when) {
+                continue;
+            }
+            for (ei, e) in edges.get(ki).into_iter().flatten().enumerate() {
+                let other = if e.a == u {
+                    e.b
+                } else if e.b == u {
+                    e.a
+                } else {
+                    continue;
+                };
+                if placed.get(other).copied().flatten().is_some() {
+                    continue;
+                }
+                let Some(from) = placed.get(u).copied().flatten() else {
+                    continue;
+                };
+                let t = turn(k);
+                let (axes_a, axes_b) = if other == e.a {
+                    (compose(from.axes, t), from.axes)
+                } else {
+                    (from.axes, compose(from.axes, inverse(t)))
+                };
+                let Some(d) = landed(k, e, axes_a, axes_b) else {
+                    continue;
+                };
+                let standing = if other == e.a {
+                    Standing {
+                        centre: add(from.centre, d),
+                        axes: axes_a,
+                    }
+                } else {
+                    Standing {
+                        centre: sub(from.centre, d),
+                        axes: axes_b,
+                    }
+                };
+                if let Some(slot) = placed.get_mut(other) {
+                    *slot = Some(standing);
+                }
+                order.push(other);
+                placed_by.push((ki, ei, other));
+            }
+        }
+    }
+    let at = |i: usize| placed.get(i).copied().flatten();
+
+    let mut closures = Vec::new();
+    for (ki, k) in active.iter().enumerate() {
+        let (a, b) = (k.ends.0.as_str(), k.ends.1.as_str());
+        let end = |p: &str| {
+            node_of(p)
+                .and_then(|n| nodes.get(n))
+                .map(|nb| nb.extent.clone())
+        };
+        let closure = if k.released_in(when) {
+            Closure::Released
+        } else if k.landing_in(when).and_then(|l| l.faces()).is_none() {
+            Closure::NotPlaced("where it lands is not said yet".to_owned())
+        } else {
+            match (end(a), end(b)) {
+                (Some(Err(why)), _) | (_, Some(Err(why))) => Closure::NotPlaced(why),
+                (Some(Ok(_)), Some(Ok(_))) => {
+                    let mut places: Option<String> = None;
+                    let mut found: Option<Closure> = None;
+                    for (ei, e) in edges.get(ki).into_iter().flatten().enumerate() {
+                        if let Some((.., i)) =
+                            placed_by.iter().find(|(j, f, _)| (*j, *f) == (ki, ei))
+                        {
+                            let path = instances
+                                .get(*i)
+                                .and_then(|x| nodes.get(x.node))
+                                .map(|nb| nb.path.to_owned());
+                            places = places.or(path);
+                            continue;
+                        }
+                        let (Some(sa), Some(sb)) = (at(e.a), at(e.b)) else {
+                            found = found.or(Some(Closure::NotPlaced(format!(
+                                "no connection with a landing reaches it from `{root_name}`"
+                            ))));
+                            continue;
+                        };
+                        let t = turn(k);
+                        if sa.axes != compose(sb.axes, t) {
+                            let said = k
+                                .turn_in(when)
+                                .map_or_else(|| "not turned".to_owned(), ToString::to_string);
+                            found = found.or(Some(Closure::Misaligned(format!(
+                                "it says `{a}` stands {said} on `{b}`, and the boxes another connection placed stand otherwise"
+                            ))));
+                            continue;
+                        }
+                        let Some(d) = landed(k, e, sa.axes, sb.axes) else {
+                            continue;
+                        };
+                        let [g0, g1, g2] = sub(sub(sa.centre, sb.centre), d);
+                        if [g0, g1, g2].iter().any(|g| g.abs() > TOLERANCE) {
+                            found = found.or(Some(Closure::Gap([clean(g0), clean(g1), clean(g2)])));
+                        }
+                    }
+                    found.unwrap_or_else(|| places.map_or(Closure::Closes, Closure::Places))
+                }
                 (_, _) => Closure::NotPlaced("an end is not in this arrangement".to_owned()),
             }
-        } else {
-            Closure::NotPlaced("where it lands is not said yet".to_owned())
         };
         closures.push((k.name.clone(), closure));
     }
 
-    let mut boxes = Vec::new();
+    let mut boxes: Vec<(String, [f64; 3], [f64; 3])> = Vec::new();
+    // the base path of each box, for what lies under what
+    let mut of: Vec<&str> = Vec::new();
     let mut unplaced = Vec::new();
-    for b in &nodes {
-        match (&b.extent, at_centre(b.path)) {
-            (Ok(e), Some(cb)) => {
-                let half = scale(*e, 0.5);
-                let lo = sub(cb, half).map(clean);
-                let hi = add(cb, half).map(clean);
-                boxes.push((b.path.to_owned(), lo, hi));
+    let mut clearances = Vec::new();
+    for (ni, b) in nodes.iter().enumerate() {
+        let Ok(e) = &b.extent else {
+            if b.part
+                && let Err(why) = &b.extent
+            {
+                unplaced.push((b.path.to_owned(), why.clone()));
             }
-            (Ok(_), None) => unplaced.push((
-                b.path.to_owned(),
-                format!("no connection with a landing reaches it from `{root_name}`"),
-            )),
-            (Err(why), _) if b.part => unplaced.push((b.path.to_owned(), why.clone())),
-            (Err(_), _) => {}
+            continue;
+        };
+        let mut spans: Vec<([f64; 3], [f64; 3])> = Vec::new();
+        for copy in 0..b.count() {
+            match inst(ni, copy).and_then(at) {
+                Some(st) => {
+                    let half = scale(standing_extent(st.axes, *e), 0.5);
+                    let lo = sub(st.centre, half).map(clean);
+                    let hi = add(st.centre, half).map(clean);
+                    boxes.push((b.label(copy), lo, hi));
+                    of.push(b.path);
+                    spans.push((lo, hi));
+                }
+                None => unplaced.push((
+                    b.label(copy),
+                    format!("no connection with a landing reaches it from `{root_name}`"),
+                )),
+            }
+        }
+        if let Some((n, _, axis, _)) = b.row
+            && usize::try_from(n).is_ok_and(|n| n == spans.len())
+        {
+            spans.sort_by(|p, q| pick(p.0, axis).total_cmp(&pick(q.0, axis)));
+            let clear = spans
+                .windows(2)
+                .filter_map(|w| match w {
+                    [p, q] => Some(pick(q.0, axis) - pick(p.1, axis)),
+                    _ => None,
+                })
+                .reduce(f64::min);
+            if let Some(clear) = clear {
+                clearances.push((b.path.to_owned(), clean(clear)));
+            }
         }
     }
     let mut overlaps = Vec::new();
-    for (i, (p, lo, hi)) in boxes.iter().enumerate() {
-        for (q, lo2, hi2) in boxes.iter().skip(i.saturating_add(1)) {
-            if under(p, q) || under(q, p) {
+    for (i, ((p, lo, hi), pp)) in boxes.iter().zip(&of).enumerate() {
+        for ((q, lo2, hi2), qq) in boxes.iter().zip(&of).skip(i.saturating_add(1)) {
+            if under(pp, qq) || under(qq, pp) {
                 continue;
             }
             let ([l0, l1, l2], [h0, h1, h2]) = (*lo, *hi);
@@ -491,6 +852,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         closures,
         unplaced,
         overlaps,
+        clearances,
         envelope,
         verdicts,
     }
@@ -530,7 +892,12 @@ impl fmt::Display for Arrangement {
                     length(*g)
                 )?,
                 Closure::NotPlaced(why) => writeln!(f, "  {:16}  {k}: {why}", "not placed")?,
+                Closure::Released => writeln!(f, "  {:16}  {k}", "released")?,
+                Closure::Misaligned(why) => writeln!(f, "  {:16}  {k}: {why}", "misaligned")?,
             }
+        }
+        for (p, x) in &self.clearances {
+            writeln!(f, "  {:16}  {p}: {x} mm between copies", "clear")?;
         }
         for (a, b) in &self.overlaps {
             writeln!(f, "  {:16}  {a} and {b}", "overlap")?;
