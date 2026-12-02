@@ -71,6 +71,10 @@ files = []
 examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-stator.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle-housing-interfaces.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
 files = []
 
+[tests."cad-engine/brief_entry"]
+examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
+files = []
+
 [tests."cad-engine/carriage"]
 examples = ["carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "shop.cad"]
 files = ["crates/cad-engine/tests/common/"]
