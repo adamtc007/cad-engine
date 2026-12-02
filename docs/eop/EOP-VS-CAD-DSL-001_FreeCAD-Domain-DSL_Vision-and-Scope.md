@@ -242,7 +242,7 @@ Everything above the Python transport is Rust and testable without FreeCAD; ever
 
 The lexicon is a set of typed words. Each word has a signature (inputs, outputs, units), a check rule, and a lowering to kernel operations. **Base words are the instruction set** (level 3 of "Design intent"): each lowers through `cad-lower`. **Derived words** are defined in the DSL from other words and carry no lowering of their own; the draughting set (level 2) is made of them. Appendix F is the generated list; this table is its packs.
 
-| Pack | Words (82, Appendix F) | Notes |
+| Pack | Words (85, Appendix F) | Notes |
 | --- | --- | --- |
 | sketch (13) | `xy`, `sketch`, `end-sketch`, `rect`, `circle`, `line`, `arc`, `origin`, `at`; turned profiles: `shoulder`, `journal`, `taper`, `relief` | Degrees of freedom accounted in Rust |
 | feature (12) | `pad`, `pocket`, `revolve`, `groove`, `through`, `to-depth`, `linear`, `polar`, `fillet`, `chamfer`, `import`, `density` | Ordered feature history per part |
@@ -252,7 +252,7 @@ The lexicon is a set of typed words. Each word has a signature (inputs, outputs,
 | assembly (12) | `tbd`, `part`, `instance`, `place`, `variant`, `frame-at`, `interface`, `mate`, `pressed`, `ground`, `bom`, `assembly` | Mating solved by the runtime (Law 7) |
 | drawing (11) | `sheet`, `views`, `section-view`, `dimension`, `balloon`, `bom-table`, `finish`, `datum-mark`, `note`, `options-table`, `export` | References the model by name |
 | library (2) | `library`, `let` | Definitions and named values shared across files |
-| brief (3) | `brief`, `define`, `limit` | The design brief (level 1): verb, subject, named values; each statement has a verdict. `connect`, `require`, `choose` and `prefer` are ruled and not yet built |
+| brief (6) | `brief`, `define`, `limit`, `connect`, `prefer`, `choose` | The design brief (level 1): verb, subject, named values. A limit has a verdict; the tree, its connections and its alternatives are checked with no kernel, and the check says where the design stands. `require` is ruled and not yet built |
 
 Not said, and named as such in the Coverage table: splines, sweep, loft, shell, draft, mirror; combining solids (`fuse`, `cut`, `common` were removed at T8.0 because no part of either corpus used them, and return with the first part that does). Machining, FEM, BIM and mesh work are out of scope (Scope).
 
