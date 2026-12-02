@@ -291,3 +291,9 @@ Accepted. A state can let a connection go (`:released`); a part can stand turned
 **"A connection is a part that crosses assemblies: it has a foot in both camps."** So a connection is a thing, not only a relation: it has its own path and name, it may have its own size and its own parts, and one foot of it belongs to each of the two it joins. The drawn fittings already are this: the beam socket is the connection between a beam and the pod (its seat the foot on the pod, its plug the foot on the beam), and the fold joint is the connection between two beam halves (a knuckle on each). It settles the stays: a stay is a connection between the hull and the ama, let go when folded, not a part of either.
 
 What follows, for a later slice (not cad-core-050): a connection's path may have parts defined under it, each said to be the foot on one side; a connection may carry an envelope where its size matters to the sketch (the socket's height set the pod's depth); and when an assembly's inside is replaced, the foot on its side is what the replacement must meet.
+
+## Owner's rulings on names (2026-12-02, after cad-core-049)
+
+1. **`:handed` is withdrawn from the brief.** "Handed is a feature of a part and may be a feature of a connection, left and right; not relevant at the level we are working." It was added at cad-core-049 so two beams could fold towards each other; at the conceptual level they need not. It returns at the draughting level, with the first part that needs it. Removed in the item after cad-core-050 unless that session has not started, in which case with it.
+2. **A brief does not name its own sides.** "Lee" and "ama" are proa jargon; the six box faces serve. A trade's own words for directions belong to that trade's pack.
+
