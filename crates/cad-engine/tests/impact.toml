@@ -243,6 +243,10 @@ files = []
 examples = []
 files = []
 
+[tests."cad-engine/loop_travel"]
+examples = []
+files = []
+
 [tests."cad-engine/marks"]
 examples = ["spindle-housing-drawing.cad"]
 files = ["crates/cad-engine/tests/common/"]
