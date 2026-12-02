@@ -71,6 +71,8 @@ A brief is source: a `.cad` file, checked like any other. It holds five kinds of
 
 **Connections** (owner, 2026-12-02: "software: it's interfaces; here it's connections"; "connect assembly (part) to other assembly (part)"). In the early phase assemblies and parts are sketches, drawn cheaply to see how they integrate: a node is a box and its connections. A connection says which two nodes it joins, where on each, what movement it allows and in which states it holds. It is the contract between a node and its neighbours, as an interface is between two pieces of software: a node's inside can be ripped out and redone as long as its connections hold. The lexicon's `interface` is what one part offers and belongs to the draughting set; the brief's noun is the connection, and its verb is `connect`.
 
+**Where a design stands is read from its connections** (owner, 2026-12-02: "these connections are key when they are fixed: even if the dimensions are still fluid, then we have the outline of the overall design; when the connectors are still being considered (one beam or two) then we are still in high-level conceptual"). So settling is said of the structure before it is said of any size: a design is conceptual while a connection is still being weighed, and has its outline once its connections are settled, whatever its dimensions are doing.
+
 ### Refinement
 
 A design is refined the way this programme refines software ("How this is built"), with the same roles.
