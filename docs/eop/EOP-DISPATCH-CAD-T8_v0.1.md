@@ -315,3 +315,17 @@ Asked "where is the app?", the answer was that there is none: an engine, a serve
 2. **The engine reachable from a conversation,** through `cad-mcp`, not through an improvised remote shell.
 3. **The agent's standing instructions:** read the brief, ask what a valid brief needs, propose a change, check it, show the picture and the verdicts, record the ruling.
 This is T8.3 ("the game, not the language"), a candidate since 2026-10-31, now ordered.
+
+## Owner's ruling (2026-12-02, while cad-core-051 was out): the app's first act
+
+Owner: "the app needs LLM to take a v&s brief and then execute the initial high level parts / interfaces etc - the assemblies".
+
+What it settles:
+
+- The app's first act is a reading. The AI takes a product's own V&S (prose, as `EOP-VS-PROA-001`) and writes the first conceptual brief from it: the product, its states, its assemblies and parts as boxes, its named connections, and its alternatives wherever the V&S has not decided. The engine then checks it and draws it. The conversation starts from that picture, not from a blank file.
+- This has been done once by hand: cad-core-050's session wrote `briefs/proa.cad` from the proa's V&S v0.19, and the engine found from it that a one-piece beam cannot fold. The app makes that the standing first step for any product.
+- The discipline it needs (from cad-core-049, whose own figures gave a wrong "2700, not met"): every figure in a first brief is either the V&S's, or `?`, or marked as chosen by the AI and listed back to the owner. Nothing is invented silently. What the V&S leaves undecided becomes alternatives, not a guess.
+- The V&S stays the bible. A figure the exploring changes is ruled by the owner and goes into the V&S's revision record; the brief follows.
+
+Effect on the order: part 3 (the AI's standing instructions) has two halves, the first reading and then the conversation. Its test is a second product the instructions were not written round: the toolroom lathe's brief, read cold into a first conceptual brief.
+
