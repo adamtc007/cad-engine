@@ -1369,7 +1369,7 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `brief` | brief | 0 | 0 | — | — | — |
 | `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:from`, `:to` |
 | `limit` | brief | 0 | 0 | — | — | `:at-most`, `:at-least`, `:when` |
-| `connect` | brief | 0 | 0 | — | — | `:allows`, `:about`, `:when` |
+| `connect` | brief | 0 | 0 | — | — | `:to`, `:as`, `:on`, `:from`, `:at`, `:allows`, `:about`, `:when` |
 | `prefer` | brief | 0 | 0 | — | — | — |
 | `choose` | brief | 0 | 0 | — | — | — |
 
@@ -1409,6 +1409,11 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `limit :at-least`: never used
 - `limit :when`: never used
 - `connect`: 0 uses (under 3)
+- `connect :to`: never used
+- `connect :as`: never used
+- `connect :on`: never used
+- `connect :from`: never used
+- `connect :at`: never used
 - `connect :allows`: never used
 - `connect :about`: never used
 - `connect :when`: never used
