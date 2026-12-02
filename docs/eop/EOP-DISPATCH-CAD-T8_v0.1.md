@@ -285,3 +285,9 @@ Accepted. A state can let a connection go (`:released`); a part can stand turned
 3. **A refused line no longer also reports its bare count (C0001)** — accepted, fixed at its cause.
 4. **The stays are not parts.** A wire between two sockets is not a box; whether a stay is a named connection, let go when folded, is put to the owner.
 5. **Which length the 1753 is, and whether the ama-side sockets are seated or let go when folded,** are the proa's brief's to say.
+
+## Owner's ruling (2026-12-02, after cad-core-049): a connection is a part with a foot in both camps
+
+**"A connection is a part that crosses assemblies: it has a foot in both camps."** So a connection is a thing, not only a relation: it has its own path and name, it may have its own size and its own parts, and one foot of it belongs to each of the two it joins. The drawn fittings already are this: the beam socket is the connection between a beam and the pod (its seat the foot on the pod, its plug the foot on the beam), and the fold joint is the connection between two beam halves (a knuckle on each). It settles the stays: a stay is a connection between the hull and the ama, let go when folded, not a part of either.
+
+What follows, for a later slice (not cad-core-050): a connection's path may have parts defined under it, each said to be the foot on one side; a connection may carry an envelope where its size matters to the sketch (the socket's height set the pod's depth); and when an assembly's inside is replaced, the foot on its side is what the replacement must meet.
