@@ -37,7 +37,9 @@
 //! that path with `:when` says how it holds in that state. Where it lands is
 //! said on it, `:on` a face of B, `:from` the face of A that meets it, `:at`
 //! a place on that face from its centre; a connection not yet landed is an
-//! open question.
+//! open question. From the landings alone the check places each part's box,
+//! state by state and alternative by alternative (`boxes`, plain arithmetic
+//! on boxes, no kernel and no solver).
 
 use crate::check::{Machine, file_refusal};
 use crate::lexicon::Lexicon;
@@ -49,6 +51,9 @@ use cad_board::api::assembly::{InstanceId, PartSource};
 use cad_board::api::board::PartId;
 use cad_board::api::core::{Hash, Ops};
 use std::fmt;
+
+mod boxes;
+pub use boxes::{Arrangement, Closure, FromBoxes};
 
 /// The brief's verbs, each a statement's first word.
 const VERBS: [&str; 5] = ["define", "limit", "connect", "prefer", "choose"];
@@ -363,6 +368,20 @@ impl Connection {
         &self.name
     }
 
+    /// Whether it holds in `state` (every state where `state` is `None`).
+    pub(crate) fn holds_in(&self, state: Option<&str>) -> bool {
+        self.every.is_some() || state.is_some_and(|s| self.exceptions.iter().any(|(w, _)| w == s))
+    }
+
+    /// Where it lands in `state`: the state's own line's landing, else the
+    /// one it has in every state.
+    pub(crate) fn landing_in(&self, state: Option<&str>) -> Option<Landing> {
+        state
+            .and_then(|s| self.exceptions.iter().find(|(w, _)| w == s))
+            .and_then(|(_, said)| said.landing)
+            .or_else(|| self.every.as_ref().and_then(|said| said.landing))
+    }
+
     /// Whether any line says where it lands.
     fn lands(&self) -> bool {
         self.every
@@ -412,6 +431,7 @@ pub struct Concept {
     nodes: Vec<Node>,
     connections: Vec<Connection>,
     questions: Vec<String>,
+    arrangements: Vec<Arrangement>,
 }
 
 impl Concept {
@@ -424,9 +444,16 @@ impl Concept {
             .collect()
     }
 
-    /// Each connection, in the order its pair is first written.
+    /// Each connection, in the order written.
     pub fn connections(&self) -> &[Connection] {
         &self.connections
+    }
+
+    /// The boxes placed from the brief alone, for each state and each
+    /// combination of the alternatives taken (cad-core-048): empty where the
+    /// brief defines no part or assembly.
+    pub fn arrangements(&self) -> &[Arrangement] {
+        &self.arrangements
     }
 
     /// `conceptual` while any alternative is not chosen, else `outline`.
@@ -574,11 +601,19 @@ impl fmt::Display for Concept {
                     .collect();
                 writeln!(
                     f,
-                    "design  conceptual: {} alternatives not chosen ({})",
+                    "design  conceptual: {} {} not chosen ({})",
                     unchosen.len(),
+                    if unchosen.len() == 1 {
+                        "alternative"
+                    } else {
+                        "alternatives"
+                    },
                     marked.join("; ")
                 )?;
             }
+        }
+        for a in &self.arrangements {
+            write!(f, "{a}")?;
         }
         writeln!(f, "open questions")?;
         if self.questions.is_empty() {
@@ -657,6 +692,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         nodes,
         connections: Vec::new(),
         questions: Vec::new(),
+        arrangements: Vec::new(),
     };
     for d in drafts.iter().filter(|d| d.verb == "connect") {
         let said = Said {
@@ -724,6 +760,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         }
     }
     c.questions = questions;
+    c.arrangements = boxes::arrange(&c, drafts);
     Some(c)
 }
 

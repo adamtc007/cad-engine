@@ -12,6 +12,29 @@ pub fn cad_vocab::api::brief::Bound::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::Bound
 pub fn cad_vocab::api::brief::Bound::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_vocab::api::brief::Bound
+pub enum cad_vocab::api::brief::Closure
+pub cad_vocab::api::brief::Closure::Closes
+pub cad_vocab::api::brief::Closure::Gap([f64; 3])
+pub cad_vocab::api::brief::Closure::NotPlaced(alloc::string::String)
+pub cad_vocab::api::brief::Closure::Places(alloc::string::String)
+impl core::clone::Clone for cad_vocab::api::brief::Closure
+pub fn cad_vocab::api::brief::Closure::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::brief::Closure
+pub fn cad_vocab::api::brief::Closure::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::brief::Closure
+pub fn cad_vocab::api::brief::Closure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub enum cad_vocab::api::brief::FromBoxes
+pub cad_vocab::api::brief::FromBoxes::Met(f64)
+pub cad_vocab::api::brief::FromBoxes::NotMet
+pub cad_vocab::api::brief::FromBoxes::NotMet::by: f64
+pub cad_vocab::api::brief::FromBoxes::NotMet::figure: f64
+pub cad_vocab::api::brief::FromBoxes::NotYetTestable(alloc::string::String)
+impl core::clone::Clone for cad_vocab::api::brief::FromBoxes
+pub fn cad_vocab::api::brief::FromBoxes::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::brief::FromBoxes
+pub fn cad_vocab::api::brief::FromBoxes::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::brief::FromBoxes
+pub fn cad_vocab::api::brief::FromBoxes::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_vocab::api::brief::Holding
 pub cad_vocab::api::brief::Holding::Considered
 pub cad_vocab::api::brief::Holding::Fixed
@@ -39,8 +62,26 @@ pub fn cad_vocab::api::brief::Standing::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::Standing
 pub fn cad_vocab::api::brief::Standing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_vocab::api::brief::Standing
+pub struct cad_vocab::api::brief::Arrangement
+impl cad_vocab::api::brief::Arrangement
+pub fn cad_vocab::api::brief::Arrangement::boxes(&self) -> alloc::vec::Vec<(&str, [f64; 3], [f64; 3])>
+pub fn cad_vocab::api::brief::Arrangement::closures(&self) -> alloc::vec::Vec<(&str, cad_vocab::api::brief::Closure)>
+pub fn cad_vocab::api::brief::Arrangement::envelope(&self) -> core::option::Option<[f64; 3]>
+pub fn cad_vocab::api::brief::Arrangement::overlaps(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn cad_vocab::api::brief::Arrangement::state(&self) -> &str
+pub fn cad_vocab::api::brief::Arrangement::taking(&self) -> &[alloc::string::String]
+pub fn cad_vocab::api::brief::Arrangement::verdicts(&self) -> alloc::vec::Vec<(&str, cad_vocab::api::brief::FromBoxes)>
+impl core::clone::Clone for cad_vocab::api::brief::Arrangement
+pub fn cad_vocab::api::brief::Arrangement::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::brief::Arrangement
+pub fn cad_vocab::api::brief::Arrangement::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::brief::Arrangement
+pub fn cad_vocab::api::brief::Arrangement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for cad_vocab::api::brief::Arrangement
+pub fn cad_vocab::api::brief::Arrangement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::brief::Concept
 impl cad_vocab::api::brief::Concept
+pub fn cad_vocab::api::brief::Concept::arrangements(&self) -> &[cad_vocab::api::brief::Arrangement]
 pub fn cad_vocab::api::brief::Concept::connections(&self) -> &[cad_vocab::api::brief::Connection]
 pub fn cad_vocab::api::brief::Concept::nodes(&self) -> alloc::vec::Vec<(&str, &str)>
 pub fn cad_vocab::api::brief::Concept::preferred(&self) -> alloc::vec::Vec<&str>

@@ -72,6 +72,9 @@ pub mod api {
     /// conceptual level (T8.8), the tree and its connections, as the check
     /// reports it with no kernel.
     pub mod brief {
-        pub use crate::pack::{Bound, Concept, Connection, Holding, Standing, Statement};
+        pub use crate::pack::{
+            Arrangement, Bound, Closure, Concept, Connection, FromBoxes, Holding, Standing,
+            Statement,
+        };
     }
 }

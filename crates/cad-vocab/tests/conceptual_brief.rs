@@ -296,6 +296,8 @@ fn the_first_brief_s_form_is_unchanged() {
 // the owner's ruling of 2026-12-02, "named connection is the interface").
 // ---------------------------------------------------------------------------
 
+use cad_vocab::api::brief::{Closure, FromBoxes};
+
 /// The proa in boxes. Figures from EOP-VS-PROA-001 v0.19 where it gives them
 /// (length 8000, ama width 550, the one-piece beam about 3500, the folded
 /// width 2550, the lee side to the ama's outer side at least 5000 sailing);
@@ -323,6 +325,147 @@ limit   proa.external-envelope.length :at-most 8000 mm
 limit   proa.external-envelope.width :at-most 2550 mm :when folded
 ";
 
+type Span = (&'static str, [f64; 3], [f64; 3]);
+
+const HULL: Span = ("proa.main-hull", [0.0, 0.0, 0.0], [8000.0, 1100.0, 1200.0]);
+const LEE: Span = (
+    "proa.main-hull.lee-pod",
+    [2800.0, -300.0, 600.0],
+    [5200.0, 0.0, 1200.0],
+);
+const SEAT: Span = (
+    "proa.main-hull.seat-pod",
+    [2000.0, 1100.0, 600.0],
+    [6000.0, 2000.0, 1200.0],
+);
+const BEAM: Span = (
+    "proa.main-beam.one-piece.beam",
+    [3900.0, 2000.0, 800.0],
+    [4100.0, 5500.0, 1000.0],
+);
+
+fn arrangement<'a>(c: &'a Concept, state: &str) -> &'a cad_vocab::api::brief::Arrangement {
+    c.arrangements()
+        .iter()
+        .find(|a| a.state() == state)
+        .unwrap_or_else(|| panic!("no arrangement in {state}"))
+}
+
+/// Sailing, and folding (whose beam socket allows a turn, the boxes standing
+/// where the landings put them): every connection places a box or closes;
+/// nothing overlaps; the envelope is 8000 by 5800 by 1200, and the length
+/// limit is met from the boxes alone.
+#[test]
+fn sailing_every_connection_closes_and_the_limits_report_from_boxes() {
+    let t = std::time::Instant::now();
+    let r = checked(BOXES);
+    let took = t.elapsed();
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    println!("checked in {took:?}");
+    assert_eq!(
+        c.arrangements()
+            .iter()
+            .map(|a| (a.state(), a.taking().to_vec()))
+            .collect::<Vec<_>>(),
+        [
+            ("sailing", vec!["proa.main-beam.one-piece".to_owned()]),
+            ("folding", vec!["proa.main-beam.one-piece".to_owned()]),
+            ("folded", vec!["proa.main-beam.one-piece".to_owned()]),
+        ]
+    );
+    let ama = ("proa.ama", [1000.0, 4950.0, 200.0], [7000.0, 5500.0, 800.0]);
+    for state in ["sailing", "folding"] {
+        let a = arrangement(c, state);
+        assert_eq!(a.boxes(), [HULL, LEE, SEAT, ama, BEAM], "{state}");
+        assert_eq!(
+            a.closures(),
+            [
+                (
+                    "proa.lee-pod-joint",
+                    Closure::Places("proa.main-hull.lee-pod".to_owned())
+                ),
+                (
+                    "proa.seat-pod-joint",
+                    Closure::Places("proa.main-hull.seat-pod".to_owned())
+                ),
+                (
+                    "proa.beam-socket",
+                    Closure::Places("proa.main-beam.one-piece.beam".to_owned())
+                ),
+                ("proa.ama-socket", Closure::Places("proa.ama".to_owned())),
+            ],
+            "{state}"
+        );
+        assert!(a.overlaps().is_empty(), "{state}: {:?}", a.overlaps());
+        assert_eq!(a.envelope(), Some([8000.0, 5800.0, 1200.0]));
+        assert_eq!(
+            a.verdicts(),
+            [(
+                "limit proa.external-envelope.length :at-most 8000 mm",
+                FromBoxes::Met(8000.0)
+            )],
+            "{state}"
+        );
+    }
+    // the sailing beam, lee side of the hull to the ama's outer side: 5500
+    let a = arrangement(c, "sailing");
+    let outer = a.boxes()[3].2[1];
+    let lee = a.boxes()[0].1[1];
+    assert!(outer - lee >= 5000.0);
+}
+
+/// Folded: the ama is clamped under the seat pod, 300 mm of it under the
+/// pod's edge; the one-piece beam, still seated in its socket on the pod, no
+/// longer meets the ama: its connection does not close, by 0, 3250 and 200
+/// mm. The folded width is read from the boxes: the beam stands out to 5500.
+#[test]
+fn folded_the_ama_sits_under_the_seat_pod_and_the_one_piece_beam_does_not_close() {
+    let r = checked(BOXES);
+    let c = concept(&r);
+    let a = arrangement(c, "folded");
+    let ama = ("proa.ama", [1000.0, 1700.0, 0.0], [7000.0, 2250.0, 600.0]);
+    assert_eq!(a.boxes(), [HULL, LEE, SEAT, ama, BEAM]);
+    assert_eq!(
+        a.closures(),
+        [
+            (
+                "proa.lee-pod-joint",
+                Closure::Places("proa.main-hull.lee-pod".to_owned())
+            ),
+            (
+                "proa.seat-pod-joint",
+                Closure::Places("proa.main-hull.seat-pod".to_owned())
+            ),
+            (
+                "proa.beam-socket",
+                Closure::Places("proa.main-beam.one-piece.beam".to_owned())
+            ),
+            ("proa.ama-socket", Closure::Gap([0.0, 3250.0, 200.0])),
+            ("proa.ama-clamp", Closure::Places("proa.ama".to_owned())),
+        ]
+    );
+    assert!(a.overlaps().is_empty(), "{:?}", a.overlaps());
+    assert_eq!(a.envelope(), Some([8000.0, 5800.0, 1200.0]));
+    assert_eq!(
+        a.verdicts(),
+        [
+            (
+                "limit proa.external-envelope.length :at-most 8000 mm",
+                FromBoxes::Met(8000.0)
+            ),
+            (
+                "limit proa.external-envelope.width :at-most 2550 mm :when folded",
+                FromBoxes::NotMet {
+                    figure: 5800.0,
+                    by: 3250.0
+                }
+            ),
+        ]
+    );
+}
+
 /// Named connections: each by its path, the product then its name; a line
 /// against the name is that connection's state, not a connection of its
 /// own.
@@ -346,6 +489,83 @@ fn a_connection_is_named_and_a_state_line_is_written_against_the_name() {
         ("proa.main-beam.one-piece.beam", "proa.main-hull.seat-pod")
     );
     assert_eq!(c.connections()[3].holding(), Holding::Considered);
+}
+
+/// A part with a `?` in its envelope is not placed and stays an open
+/// question; what it would have placed is not placed either, and a limit
+/// on the envelope is not yet testable.
+#[test]
+fn a_part_with_a_question_mark_is_not_placed() {
+    let brief = BOXES.replace(
+        ":kind part :envelope 6000 mm 550 mm 600 mm",
+        ":kind part :envelope ? 550 mm ?",
+    );
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    assert!(
+        c.questions()
+            .contains(&"`proa.ama`: its envelope's length and height are `?`".to_owned()),
+        "{:?}",
+        c.questions()
+    );
+    let a = arrangement(c, "sailing");
+    assert!(a.boxes().iter().all(|b| b.0 != "proa.ama"));
+    assert_eq!(
+        a.closures()[3],
+        (
+            "proa.ama-socket",
+            Closure::NotPlaced("`proa.ama` has a `?` in its envelope".to_owned())
+        )
+    );
+    assert!(matches!(a.verdicts()[0].1, FromBoxes::NotYetTestable(_)));
+}
+
+/// Boxes that overlap are reported, by pair.
+#[test]
+fn boxes_that_overlap_are_reported() {
+    let brief = BOXES.replace(
+        ":as seat-pod-joint :on back :from front :at 0 mm 300 mm",
+        ":as seat-pod-joint :on top :from bottom :at 0 mm 300 mm",
+    );
+    let brief = brief.replace(
+        ":as lee-pod-joint :on front :from back :at 0 mm 300 mm",
+        ":as lee-pod-joint :on top :from bottom :at 0 mm 300 mm",
+    );
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let a = arrangement(concept(&r), "sailing");
+    assert_eq!(
+        a.overlaps(),
+        [("proa.main-hull.lee-pod", "proa.main-hull.seat-pod")]
+    );
+}
+
+/// A connection with no landing is an open question, not an error, and
+/// places nothing.
+#[test]
+fn a_connection_with_no_landing_is_an_open_question() {
+    let brief = BOXES.replace(" :on front :from back :at 0 mm 300 mm", "");
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    assert!(
+        c.questions().contains(
+            &"`proa.lee-pod-joint`: where it lands is not said yet (`:on`, `:from`, `:at`)"
+                .to_owned()
+        ),
+        "{:?}",
+        c.questions()
+    );
+    let a = arrangement(c, "sailing");
+    assert_eq!(
+        a.closures()[0],
+        (
+            "proa.lee-pod-joint",
+            Closure::NotPlaced("where it lands is not said yet".to_owned())
+        )
+    );
+    assert!(matches!(a.verdicts()[0].1, FromBoxes::NotYetTestable(_)));
 }
 
 /// The three refusals of named connections, each a C0097 at its own line.
