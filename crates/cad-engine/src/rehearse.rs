@@ -139,6 +139,7 @@ fn refutation(f: &Failure) -> String {
         | Failure::Part { .. }
         | Failure::DimensionMismatch { .. }
         | Failure::NoSurvivor { .. }
+        | Failure::LoopOpen { .. }
         | Failure::RehearsalBudget { .. } => format!("{f:?}"),
     }
 }
@@ -184,6 +185,7 @@ fn failed_at(board: &Board, f: &Failure) -> Option<NodeId> {
         | Failure::Part { .. }
         | Failure::DimensionMismatch { .. }
         | Failure::NoSurvivor { .. }
+        | Failure::LoopOpen { .. }
         | Failure::RehearsalBudget { .. } => return None,
     };
     board.find(label)

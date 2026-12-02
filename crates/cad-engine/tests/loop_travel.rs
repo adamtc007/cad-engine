@@ -96,7 +96,6 @@ fn why(o: &Outcome) -> String {
 /// mm apart (cad-core-042, 1b). The build fails there, naming the mate and
 /// stating the gap; the 0 deg end, where the loop is closed, says nothing.
 #[test]
-#[ignore = "T8.9 (cad-core-043) slice 1: red observed (the build passes, Built, no failure); un-ignored with the verification"]
 fn a_travel_that_opens_the_four_bar_fails_with_the_gap() {
     let o = build(
         "four-bar",

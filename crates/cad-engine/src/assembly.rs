@@ -323,7 +323,10 @@ pub(crate) fn build(
                 let k = facts_of(&instances, &assembly, &report);
                 // each travel's two ends (M4): the board swept there, built
                 // under a document of its own (the nominal's is the one the
-                // sheets are drawn from), its interference read
+                // sheets are drawn from), its interference read; first its
+                // loops verified there (T8.9): an open one is a failure, and
+                // that end is not built
+                let mut open = Vec::new();
                 for id in rep.board().iter::<InstanceId>() {
                     let Some((name, [from, to])) = rep
                         .board()
@@ -336,8 +339,16 @@ pub(crate) fn build(
                     let carried = carried_by(rep.board(), id);
                     let unit = travel_unit(rep.board(), id);
                     for (end, at) in [("from", from), ("to", to)] {
+                        let board_at = rep.board().swept(id, at);
+                        if let Ok(b) = &board_at {
+                            let gaps = open_loops(b, &name, &format!("{at} {unit}"));
+                            if !gaps.is_empty() {
+                                open.extend(gaps);
+                                continue;
+                            }
+                        }
                         let mut stood: Option<(Option<MassFacts>, Vec<String>)> = None;
-                        let swept = rep.board().swept(id, at).and_then(|b| {
+                        let swept = board_at.clone().and_then(|b| {
                             let mut a = lower_assembly(&b, rep.program(), &documents)
                                 .map_err(|e| format!("{e:?}"))?;
                             a.name = format!("{}-travel-{name}-{end}", a.name);
@@ -365,11 +376,7 @@ pub(crate) fn build(
                         });
                         let (cog, massless) = stood.unwrap_or_default();
                         // the dogs it engages there (the dog row, T7.5b)
-                        let engaged = rep
-                            .board()
-                            .swept(id, at)
-                            .map(|b| b.engaged_dogs(id))
-                            .unwrap_or_default();
+                        let engaged = board_at.map(|b| b.engaged_dogs(id)).unwrap_or_default();
                         assembly.travel.push(TravelFacts {
                             instance: name.clone(),
                             at,
@@ -385,6 +392,9 @@ pub(crate) fn build(
                             engaged,
                         });
                     }
+                }
+                if !open.is_empty() {
+                    return failed(rep, open, rounds);
                 }
                 if !asm.drawing.pages.is_empty() {
                     match read_drawing(rep.board(), &asm, &report, out_dir, kernel) {
@@ -1335,6 +1345,28 @@ fn stood(m: MassFacts, link: &cad_lower::api::assembly::Link) -> MassFacts {
             turned[2] + link.at[2],
         ],
     }
+}
+
+/// Each joint closing a loop that is not met on `board`, the board a travel
+/// of `instance` is swept to at `at` (T8.9): verified as at rest (C0070),
+/// each a failure naming the mate and its gap.
+fn open_loops(board: &Board, instance: &str, at: &str) -> Vec<Failure> {
+    board
+        .redundant_mates()
+        .into_iter()
+        // a joint only: an engagement (a dog mate) is verified at rest, and
+        // what it engages at the ends is reported (rulings on cad-core-043, 1)
+        .filter(|id| board.get(*id).is_some_and(|m| m.dog().is_none()))
+        .filter_map(|id| match board.verify(id)? {
+            cad_board::api::assembly::Verification::Inconsistent(gap) => Some(Failure::LoopOpen {
+                mate: board.get(id).map_or("?", |m| m.name()).to_owned(),
+                instance: instance.to_owned(),
+                at: at.to_owned(),
+                gap,
+            }),
+            cad_board::api::assembly::Verification::Consistent => None,
+        })
+        .collect()
 }
 
 /// The masses summed, their centre the mass-weighted mean; `None` for none.

@@ -91,6 +91,11 @@ pub cad_engine::api::outcome::Failure::Instance::reported: alloc::string::String
 pub cad_engine::api::outcome::Failure::Instance::what: &'static str
 pub cad_engine::api::outcome::Failure::Kernel(alloc::string::String)
 pub cad_engine::api::outcome::Failure::Lexicon(alloc::string::String)
+pub cad_engine::api::outcome::Failure::LoopOpen
+pub cad_engine::api::outcome::Failure::LoopOpen::at: alloc::string::String
+pub cad_engine::api::outcome::Failure::LoopOpen::gap: alloc::string::String
+pub cad_engine::api::outcome::Failure::LoopOpen::instance: alloc::string::String
+pub cad_engine::api::outcome::Failure::LoopOpen::mate: alloc::string::String
 pub cad_engine::api::outcome::Failure::Lower(cad_lower::lower::LowerError)
 pub cad_engine::api::outcome::Failure::Mismatch
 pub cad_engine::api::outcome::Failure::Mismatch::feature: alloc::string::String

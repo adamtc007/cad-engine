@@ -240,6 +240,7 @@ fn failure(f: &Failure) -> Value {
         Failure::Part { name, .. } => ("part", Some(name.clone())),
         Failure::Instance { name, .. } => ("instance", Some(name.clone())),
         Failure::NoSurvivor { choice, .. } => ("no_survivor", Some(choice.clone())),
+        Failure::LoopOpen { mate, .. } => ("loop_open", Some(mate.clone())),
         Failure::RehearsalBudget { choice, .. } => ("rehearsal_budget", Some(choice.clone())),
     };
     let mut v = Map::new();

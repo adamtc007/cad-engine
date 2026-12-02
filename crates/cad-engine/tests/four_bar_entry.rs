@@ -265,18 +265,17 @@ fn four_bar_today() {
 
     // 1b. A travel of the crank carries the coupler with it rigidly and
     // leaves the rocker: at 30 deg the loop pin is pulled 129.41 mm apart,
-    // and nothing says so (the loop is not verified at a travel's end).
+    // and since T8.9 (cad-core-043) the build fails there, naming the mate
+    // and the gap (the loop is verified at a travel's ends).
     let travel = variant(&drawn, "crank-travel");
-    assert_eq!(states(travel), all_met);
-    let ends = &travel.assembly().unwrap().travel;
-    assert_eq!(ends.len(), 2);
-    for t in ends {
-        assert!(t.not_swept.is_none() && t.interferes.is_empty(), "{t:?}");
-    }
-    // the crank and the coupler carried, the coupler turned with the crank
-    let at30 = ends[1].carried.unwrap();
-    assert!((at30.kg - ends[0].carried.unwrap().kg).abs() < 1e-9);
-    assert!((at30.centre[0] - 14.1619).abs() < 1e-3, "{at30:?}");
+    assert_eq!(travel.failures().len(), 1, "{}", why(travel));
+    assert!(why(travel).contains("LoopOpen"), "{}", why(travel));
+    assert!(why(travel).contains("\"loop-pin\""), "{}", why(travel));
+    assert!(
+        why(travel).contains("the two axes are 129.41"),
+        "{}",
+        why(travel)
+    );
 
     // 1c. Given one angle by hand, the board does not find the rest: the
     // coupler keeps its drawn turn, and the loop is refused 51.764 mm apart.

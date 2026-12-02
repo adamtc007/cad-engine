@@ -120,6 +120,7 @@ fn class(f: &Failure, src: &str) -> String {
         | Failure::Part { .. }
         | Failure::DimensionMismatch { .. }
         | Failure::NoSurvivor { .. }
+        | Failure::LoopOpen { .. }
         | Failure::RehearsalBudget { .. } => format!("{f:?}")
             .split(['(', ' ', '{'])
             .next()

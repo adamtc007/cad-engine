@@ -267,6 +267,18 @@ pub enum Failure {
         choice: String,
         refutations: Vec<String>,
     },
+    /// A mate closing a loop is not met where a travel's end stands
+    /// (cad-core-043, T8.9): the sweep carries the travelling instance and
+    /// what is mated beyond it in the tree and leaves the rest, so the loop
+    /// is verified there as it is at rest (C0070), and an open one fails
+    /// the build, never refused at check (the positions say whether it
+    /// opens). `at` is the end, `30 deg` or `40 mm`; `gap` how far apart.
+    LoopOpen {
+        mate: String,
+        instance: String,
+        at: String,
+        gap: String,
+    },
     /// The build would need more kernel calls than its budget (200, or 50
     /// while rehearsing, unless `CAD_REHEARSAL_BUDGET` or the build says):
     /// the choice point rehearsal was at, empty where it was not rehearsing.
