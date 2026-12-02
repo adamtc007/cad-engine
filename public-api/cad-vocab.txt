@@ -12,6 +12,59 @@ pub fn cad_vocab::api::brief::Bound::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::Bound
 pub fn cad_vocab::api::brief::Bound::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_vocab::api::brief::Bound
+pub enum cad_vocab::api::brief::Holding
+pub cad_vocab::api::brief::Holding::Considered
+pub cad_vocab::api::brief::Holding::Fixed
+pub cad_vocab::api::brief::Holding::SetAside
+impl core::clone::Clone for cad_vocab::api::brief::Holding
+pub fn cad_vocab::api::brief::Holding::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::brief::Holding
+impl core::cmp::Ord for cad_vocab::api::brief::Holding
+pub fn cad_vocab::api::brief::Holding::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for cad_vocab::api::brief::Holding
+pub fn cad_vocab::api::brief::Holding::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for cad_vocab::api::brief::Holding
+pub fn cad_vocab::api::brief::Holding::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for cad_vocab::api::brief::Holding
+pub fn cad_vocab::api::brief::Holding::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::brief::Holding
+pub enum cad_vocab::api::brief::Standing
+pub cad_vocab::api::brief::Standing::Conceptual
+pub cad_vocab::api::brief::Standing::Outline
+impl core::clone::Clone for cad_vocab::api::brief::Standing
+pub fn cad_vocab::api::brief::Standing::clone(&self) -> Self
+impl core::cmp::Eq for cad_vocab::api::brief::Standing
+impl core::cmp::PartialEq for cad_vocab::api::brief::Standing
+pub fn cad_vocab::api::brief::Standing::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::brief::Standing
+pub fn cad_vocab::api::brief::Standing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_vocab::api::brief::Standing
+pub struct cad_vocab::api::brief::Concept
+impl cad_vocab::api::brief::Concept
+pub fn cad_vocab::api::brief::Concept::connections(&self) -> &[cad_vocab::api::brief::Connection]
+pub fn cad_vocab::api::brief::Concept::nodes(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn cad_vocab::api::brief::Concept::preferred(&self) -> alloc::vec::Vec<&str>
+pub fn cad_vocab::api::brief::Concept::questions(&self) -> &[alloc::string::String]
+pub fn cad_vocab::api::brief::Concept::standing(&self) -> cad_vocab::api::brief::Standing
+pub fn cad_vocab::api::brief::Concept::unchosen(&self) -> alloc::vec::Vec<&str>
+impl core::clone::Clone for cad_vocab::api::brief::Concept
+pub fn cad_vocab::api::brief::Concept::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::brief::Concept
+pub fn cad_vocab::api::brief::Concept::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::brief::Concept
+pub fn cad_vocab::api::brief::Concept::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for cad_vocab::api::brief::Concept
+pub fn cad_vocab::api::brief::Concept::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::brief::Connection
+impl cad_vocab::api::brief::Connection
+pub fn cad_vocab::api::brief::Connection::ends(&self) -> (&str, &str)
+pub fn cad_vocab::api::brief::Connection::holding(&self) -> cad_vocab::api::brief::Holding
+impl core::clone::Clone for cad_vocab::api::brief::Connection
+pub fn cad_vocab::api::brief::Connection::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::brief::Connection
+pub fn cad_vocab::api::brief::Connection::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::brief::Connection
+pub fn cad_vocab::api::brief::Connection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::brief::Statement
 impl cad_vocab::api::brief::Statement
 pub fn cad_vocab::api::brief::Statement::bound(&self) -> core::option::Option<(cad_vocab::api::brief::Bound, core::option::Option<f64>)>
@@ -367,6 +420,7 @@ pub struct cad_vocab::api::check::Report
 impl cad_vocab::api::check::Report
 pub fn cad_vocab::api::check::Report::board(&self) -> &cad_board::board::Board
 pub fn cad_vocab::api::check::Report::brief(&self) -> &[cad_vocab::api::brief::Statement]
+pub fn cad_vocab::api::check::Report::concept(&self) -> core::option::Option<&cad_vocab::api::brief::Concept>
 pub fn cad_vocab::api::check::Report::density(&self) -> core::option::Option<f64>
 pub fn cad_vocab::api::check::Report::errored(&self) -> &[cad_vocab::api::check::ErroredSketch]
 pub fn cad_vocab::api::check::Report::exposed(&self) -> &[cad_board::interface::InterfaceId]
@@ -664,6 +718,8 @@ pub cad_vocab::api::read::Ty::Interface
 pub cad_vocab::api::read::Ty::InterfaceKind
 pub cad_vocab::api::read::Ty::Item
 pub cad_vocab::api::read::Ty::Length
+pub cad_vocab::api::read::Ty::Movement
+pub cad_vocab::api::read::Ty::Node
 pub cad_vocab::api::read::Ty::NounKind
 pub cad_vocab::api::read::Ty::Part
 pub cad_vocab::api::read::Ty::Path

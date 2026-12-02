@@ -104,6 +104,10 @@ pub struct Report {
     /// The statements of the brief the design brings in (T8.10), checked
     /// against it, in the order written; the product's own not among them.
     pub(crate) brief: Vec<crate::pack::Statement>,
+    /// The brief's conceptual level (T8.8): the tree, its connections, where
+    /// the design stands and its open questions; `None` where no brief is
+    /// checked or brought in, or it states no product.
+    pub(crate) concept: Option<crate::pack::Concept>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -297,6 +301,12 @@ impl Report {
     /// checked against it: what the build gives a verdict.
     pub fn brief(&self) -> &[crate::pack::Statement] {
         &self.brief
+    }
+
+    /// The conceptual level of the brief checked, or brought in (T8.8,
+    /// cad-core-047): reported with no kernel.
+    pub fn concept(&self) -> Option<&crate::pack::Concept> {
+        self.concept.as_ref()
     }
 
     /// Each view of the part's solid held against its sheet with `solid`,
@@ -558,7 +568,10 @@ fn run_all<'a>(
     // each library's named values in place, where they are read (T7.0)
     // a brief checked alone: its statements' form (T8.10)
     let tokens = match crate::pack::as_brief(&read.tokens, src, m.lex, &mut m.problems) {
-        Some(rest) => rest,
+        Some((rest, concept)) => {
+            m.concept = concept;
+            rest
+        }
         None => crate::pack::with_lets(read.tokens, m.lex, &mut m.problems),
     };
     m.run(&tokens);
@@ -601,6 +614,7 @@ fn run_all<'a>(
         frames: m.frames,
         density: m.density,
         brief: m.statements,
+        concept: m.concept,
     }
 }
 
@@ -1691,6 +1705,8 @@ pub(crate) struct Machine<'a> {
     pub(crate) brief: Option<crate::pack::Brought>,
     /// Its statements checked against the design, once it is read whole.
     pub(crate) statements: Vec<crate::pack::Statement>,
+    /// The brief's conceptual level, as its statements state it (T8.8).
+    pub(crate) concept: Option<crate::pack::Concept>,
     /// Each `frame-at` as written, resolved once the mates have placed the
     /// instances (T7.3): the name, the axis and the face (an instance and the
     /// name of its interface each), the offset and where.
@@ -1869,6 +1885,7 @@ impl<'a> Machine<'a> {
             variant: None,
             brief: None,
             statements: Vec::new(),
+            concept: None,
             frame_specs: Vec::new(),
             frames: Vec::new(),
             density: None,
@@ -2551,7 +2568,12 @@ impl<'a> Machine<'a> {
                                 && (p.ty.names().is_some()
                                     || matches!(
                                         p.ty,
-                                        Ty::Path | Ty::Plane | Ty::Thread | Ty::Side | Ty::State
+                                        Ty::Path
+                                            | Ty::Plane
+                                            | Ty::Thread
+                                            | Ty::Side
+                                            | Ty::State
+                                            | Ty::Node
                                     ))
                         })
                     }) =>
@@ -2644,7 +2666,12 @@ impl<'a> Machine<'a> {
             .chain(label.clone().map(|l| (l, loc)));
         // a brief's statement takes a path as its subject (T8.10); in a design
         // it is refused whole, at the word
-        let statement = entry.is_some_and(|e| matches!(e.op, Op::Define | Op::Limit));
+        let statement = entry.is_some_and(|e| {
+            matches!(
+                e.op,
+                Op::Define | Op::Limit | Op::Connect | Op::Prefer | Op::Choose
+            )
+        });
         for (n, at) in given.filter(|_| !statement) {
             if n.contains('.') {
                 self.problem(ProblemKind::DottedName(n), at);
@@ -2945,7 +2972,8 @@ impl<'a> Machine<'a> {
                         | Ty::SectionSide
                         | Ty::ExportFormat
                         | Ty::Item
-                        | Ty::NounKind),
+                        | Ty::NounKind
+                        | Ty::Movement),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
                             self.problem(
@@ -2958,7 +2986,7 @@ impl<'a> Machine<'a> {
                         }
                     }
                     // a brief's side and state: read against the design by `brief`
-                    (NamedValue::Name(_), Ty::Side | Ty::State) => {}
+                    (NamedValue::Name(_), Ty::Side | Ty::State | Ty::Node) => {}
                     (NamedValue::Name(n), Ty::Thread) => {
                         if let Err(why) = cad_board::api::assembly::Thread::parse(n) {
                             self.problem(
@@ -3170,6 +3198,9 @@ impl<'a> Machine<'a> {
                 | Op::Brief
                 | Op::Define
                 | Op::Limit
+                | Op::Connect
+                | Op::Prefer
+                | Op::Choose
                 | Op::Density
                 | Op::FrameAt
                 | Op::Import
@@ -3437,7 +3468,7 @@ impl<'a> Machine<'a> {
                 Some(Vec::new())
             }
             // a brief's statement is a line of a brief file: in a design it is refused
-            Op::Define | Op::Limit => {
+            Op::Define | Op::Limit | Op::Connect | Op::Prefer | Op::Choose => {
                 self.problem(
                     ProblemKind::Brief {
                         file: String::new(),

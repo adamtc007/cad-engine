@@ -81,6 +81,12 @@ pub(crate) enum Op {
     Define,
     /// `limit`: a brief's bound on a measure, in a state (T8.10).
     Limit,
+    /// `connect`: a brief's connection of one node to another (T8.8).
+    Connect,
+    /// `prefer`: a brief's working assumption among alternatives (T8.8).
+    Prefer,
+    /// `choose`: a brief's alternative settled, with its reason (T8.8).
+    Choose,
     /// `frame-at`: a named frame on the assembly, a point and two directions
     /// from an axis and a face of the instances (T7.3).
     FrameAt,
@@ -245,6 +251,9 @@ impl Op {
             "brief" => Some(Op::Brief),
             "define" => Some(Op::Define),
             "limit" => Some(Op::Limit),
+            "connect" => Some(Op::Connect),
+            "prefer" => Some(Op::Prefer),
+            "choose" => Some(Op::Choose),
             "frame-at" => Some(Op::FrameAt),
             "density" => Some(Op::Density),
             "instance" => Some(Op::Instance),
@@ -744,7 +753,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 82] = [
+    const BASE: [&str; 85] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -827,6 +836,9 @@ mod tests {
         "brief",
         "define",
         "limit",
+        "connect",
+        "prefer",
+        "choose",
     ];
 
     #[test]
@@ -1006,6 +1018,11 @@ mod tests {
             "brief",
             "define",
             "limit",
+            // the brief's conceptual level (T8.8): a tree and its
+            // connections, reported, nothing on the board to rule
+            "connect",
+            "prefer",
+            "choose",
         ];
         for e in l.entries() {
             let name = e.name.as_str();

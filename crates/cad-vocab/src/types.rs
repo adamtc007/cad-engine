@@ -139,7 +139,9 @@ pub enum Ty {
     Travel,
     /// A material's density, `7850 kg/m3` (T7.3): a part's nominal.
     Density,
-    /// What a brief's `define` names (`product`, T8.10): only as a named value.
+    /// What a brief's `define` names: the product (T8.10), or a node of its
+    /// tree, an assembly, a part, an alternative or a state (T8.8,
+    /// cad-core-047): only as a named value.
     NounKind,
     /// A side of a part, as a brief names it, `part.side` (`hull-body.lee-side`,
     /// T8.10): only as a named value.
@@ -147,10 +149,16 @@ pub enum Ty {
     /// A state the design draws, a variant's name (`folded`, T8.10): only as a
     /// named value.
     State,
+    /// A node of a brief's tree, an assembly or a part, by its full path from
+    /// the product (`proa.main-hull`, T8.8): only as a named value.
+    Node,
+    /// The movement a brief's connection allows (`turn`, `slide`,
+    /// `turn-and-slide`, T8.8): only as a named value.
+    Movement,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 46] = [
+    pub(crate) const ALL: [Ty; 48] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -197,6 +205,8 @@ impl Ty {
         Ty::NounKind,
         Ty::Side,
         Ty::State,
+        Ty::Node,
+        Ty::Movement,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -247,6 +257,8 @@ impl Ty {
             Ty::NounKind => "noun-kind",
             Ty::Side => "side",
             Ty::State => "state",
+            Ty::Node => "node",
+            Ty::Movement => "movement",
         }
     }
 
@@ -296,7 +308,8 @@ impl Ty {
             Ty::SectionSide => Some(&["left", "right", "above", "below"]),
             Ty::ExportFormat => Some(&["dxf", "svg", "pdf", "step", "stl", "fcstd", "native"]),
             Ty::Item => Some(&["auto"]),
-            Ty::NounKind => Some(&["product"]),
+            Ty::NounKind => Some(&["product", "assembly", "part", "alternative", "state"]),
+            Ty::Movement => Some(&["turn", "slide", "turn-and-slide"]),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter
@@ -329,7 +342,8 @@ impl Ty {
             | Ty::Travel
             | Ty::Density
             | Ty::Side
-            | Ty::State => None,
+            | Ty::State
+            | Ty::Node => None,
         }
     }
 

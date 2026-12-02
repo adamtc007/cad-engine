@@ -11,4 +11,4 @@ cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's k
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 15 # cad-core-035-R1: stdio_transport, the reader that cannot lose a line (T5.4b ruling 2)
-cad-vocab 88 # cad-core-045: Report::brief and Statement's text, loc, when, bound and reading, the brief's statements a build gives verdicts (T8.10)
+cad-vocab 97 # cad-core-047: Report::concept; Concept's nodes, connections, standing, unchosen, preferred and questions; Connection's ends and holding: the brief's conceptual level, reported with no kernel (T8.8)

@@ -18,19 +18,39 @@
 //! instance, a placeholder's side not yet exposed or with no place (until
 //! T8.8), a state the design does not draw. Those are the statement's
 //! verdict, "not yet testable", with the reason; the build gives it.
+//!
+//! The conceptual level (T8.8, cad-core-047; rulings on cad-core-046):
+//! `define` also states the product's tree by full path — assemblies and
+//! parts (`:off` how many, `:envelope` with `?` where not yet known),
+//! alternatives under an assembly, and states of the product; `connect`
+//! joins one assembly or part to another, directly, rigid unless it
+//! `:allows` a movement, in every state or with `:when` as that state's
+//! exception; `prefer` marks the working assumption and `choose` settles an
+//! alternative with its reason. The check reports the tree, each connection
+//! `fixed` or `considered`, the design `conceptual` or with its `outline`,
+//! and each part with no envelope or a `?` in it as an open question
+//! (`Concept`). Nothing is built, and no kernel is asked.
 
 use crate::check::{Machine, file_refusal};
 use crate::lexicon::Lexicon;
 use crate::problem::{Problem, ProblemKind};
 use crate::reader;
 use crate::reader::{Token, TokenKind};
-use crate::types::{Literal, Loc, Ty, Unit};
+use crate::types::{Count, Literal, Loc, Ty, Unit};
 use cad_board::api::assembly::{InstanceId, PartSource};
 use cad_board::api::board::PartId;
 use cad_board::api::core::{Hash, Ops};
+use std::fmt;
 
-/// The verbs of the first slice, each a statement's first word.
-const VERBS: [&str; 2] = ["define", "limit"];
+/// The brief's verbs, each a statement's first word.
+const VERBS: [&str; 5] = ["define", "limit", "connect", "prefer", "choose"];
+
+/// The most combinations of alternatives not chosen a brief weighs at once
+/// (ruling 4 on cad-core-046).
+const MAX_COMBINATIONS: u64 = 16;
+
+/// The envelope's sides, in the order `:envelope` gives them.
+const SIDES: [&str; 3] = ["length", "width", "height"];
 
 /// The product's measure every design has: the box round every instance.
 const ENVELOPE: &str = "external-envelope";
@@ -59,6 +79,49 @@ pub(crate) struct Draft {
     to: Option<String>,
     bound: Option<(Bound, Option<f64>)>,
     when: Option<String>,
+    /// A node of the product's tree, by kind (T8.8).
+    node: Option<Kind>,
+    /// How many off (`:off`).
+    off: Option<Count>,
+    /// The box it takes, each side in mm or `None` for `?`.
+    envelope: Option<[Option<f64>; 3]>,
+    /// The node a connection joins the subject to (`:to`).
+    target: Option<String>,
+    /// The movement a connection allows, and about which axis.
+    allows: Option<String>,
+    about: Option<String>,
+    /// Why an alternative is chosen.
+    because: Option<String>,
+}
+
+/// A node's kind in the product's tree, the product's own aside.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Assembly,
+    Part,
+    Alternative,
+    State,
+}
+
+impl Kind {
+    fn parse(name: &str) -> Option<Kind> {
+        match name {
+            "assembly" => Some(Kind::Assembly),
+            "part" => Some(Kind::Part),
+            "alternative" => Some(Kind::Alternative),
+            "state" => Some(Kind::State),
+            _ => None,
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Kind::Assembly => "assembly",
+            Kind::Part => "part",
+            Kind::Alternative => "alternative",
+            Kind::State => "state",
+        }
+    }
 }
 
 /// How the board reads a statement's measure.
@@ -123,6 +186,401 @@ pub(crate) struct Brought {
     drafts: Vec<Draft>,
 }
 
+/// Whether a connection holds in the design as it stands (ruling 6 on
+/// cad-core-046): `fixed` unless it lies inside an alternative not yet
+/// chosen, then `considered`; inside an alternative another was chosen
+/// over, set aside and kept in the record.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Holding {
+    Fixed,
+    Considered,
+    SetAside,
+}
+
+impl Holding {
+    fn name(self) -> &'static str {
+        match self {
+            Holding::Fixed => "fixed",
+            Holding::Considered => "considered",
+            Holding::SetAside => "set aside",
+        }
+    }
+}
+
+/// Where the design stands (ruling 6 on cad-core-046): `conceptual` while
+/// an alternative is still weighed, and with its `outline` when every
+/// assembly's alternative is chosen, whatever its sizes are doing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Standing {
+    Conceptual,
+    Outline,
+}
+
+/// A movement a connection allows, and about which axis.
+#[derive(Clone, Debug, PartialEq)]
+struct Movement {
+    allows: String,
+    about: Option<String>,
+}
+
+impl fmt::Display for Movement {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.about {
+            Some(axis) => write!(f, "{} about {axis}", self.allows),
+            None => f.write_str(&self.allows),
+        }
+    }
+}
+
+/// One connection between two nodes, every line the brief writes of that
+/// pair: how it holds in every state (rigid, a movement, or not said) and
+/// each state's exception.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Connection {
+    ends: (String, String),
+    holding: Holding,
+    /// In every state: `None` where no line without `:when` is written;
+    /// `Some(None)` rigid; `Some(Some(m))` allowing `m`.
+    every: Option<Option<Movement>>,
+    exceptions: Vec<(String, Option<Movement>)>,
+}
+
+impl Connection {
+    /// The two nodes, by path, as the first line of the pair writes them.
+    pub fn ends(&self) -> (&str, &str) {
+        (&self.ends.0, &self.ends.1)
+    }
+
+    /// Whether it is fixed, considered or set aside.
+    pub fn holding(&self) -> Holding {
+        self.holding
+    }
+}
+
+/// An alternative's place in the record.
+#[derive(Clone, Debug, PartialEq)]
+enum Mark {
+    /// Still weighed; preferred or not.
+    Open(bool),
+    /// Chosen, and why.
+    Chosen(String),
+    /// Another under its assembly was chosen.
+    SetAside,
+}
+
+/// A node of the tree as the report gives it.
+#[derive(Clone, Debug, PartialEq)]
+struct Node {
+    path: String,
+    kind: &'static str,
+    depth: usize,
+    off: Option<u32>,
+    envelope: Option<[Option<f64>; 3]>,
+    mark: Option<Mark>,
+}
+
+/// What the check reports of a brief's conceptual level, with no kernel
+/// (T8.8, cad-core-047): the product's tree, each connection and how it
+/// holds, where the design stands, and its open questions.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Concept {
+    nodes: Vec<Node>,
+    connections: Vec<Connection>,
+    questions: Vec<String>,
+}
+
+impl Concept {
+    /// Each node by path and kind, the product first, each node's children
+    /// under it in the order written.
+    pub fn nodes(&self) -> Vec<(&str, &str)> {
+        self.nodes
+            .iter()
+            .map(|n| (n.path.as_str(), n.kind))
+            .collect()
+    }
+
+    /// Each connection, in the order its pair is first written.
+    pub fn connections(&self) -> &[Connection] {
+        &self.connections
+    }
+
+    /// `conceptual` while any alternative is not chosen, else `outline`.
+    pub fn standing(&self) -> Standing {
+        if self.unchosen().is_empty() {
+            Standing::Outline
+        } else {
+            Standing::Conceptual
+        }
+    }
+
+    /// The alternatives still weighed, by path: neither chosen nor set aside,
+    /// nor inside one set aside.
+    pub fn unchosen(&self) -> Vec<&str> {
+        self.nodes
+            .iter()
+            .filter(|n| matches!(n.mark, Some(Mark::Open(_))))
+            .filter(|n| self.holding(&n.path) != Holding::SetAside)
+            .map(|n| n.path.as_str())
+            .collect()
+    }
+
+    /// The alternatives `prefer` marks, by path.
+    pub fn preferred(&self) -> Vec<&str> {
+        self.nodes
+            .iter()
+            .filter(|n| matches!(n.mark, Some(Mark::Open(true))))
+            .map(|n| n.path.as_str())
+            .collect()
+    }
+
+    /// The open questions (Law 12): each part, not set aside, with no
+    /// envelope or a `?` in it.
+    pub fn questions(&self) -> &[String] {
+        &self.questions
+    }
+
+    /// How a node holds: by the alternatives it lies in, itself included.
+    fn holding(&self, path: &str) -> Holding {
+        self.nodes
+            .iter()
+            .filter(|n| path == n.path || under(path, &n.path))
+            .filter_map(|n| match n.mark {
+                Some(Mark::Open(_)) => Some(Holding::Considered),
+                Some(Mark::SetAside) => Some(Holding::SetAside),
+                Some(Mark::Chosen(_)) | None => None,
+            })
+            .max()
+            .unwrap_or(Holding::Fixed)
+    }
+}
+
+/// The path a node's path lies under; the product's is empty.
+fn parent_of(path: &str) -> &str {
+    path.rsplit_once('.').map_or("", |(above, _)| above)
+}
+
+/// Whether `path` lies under `above` in the tree.
+fn under(path: &str, above: &str) -> bool {
+    path.strip_prefix(above)
+        .is_some_and(|rest| rest.starts_with('.'))
+}
+
+impl fmt::Display for Concept {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        writeln!(f, "tree")?;
+        for n in &self.nodes {
+            let name = n.path.rsplit('.').next().unwrap_or_default();
+            write!(
+                f,
+                "  {:width$}{name}  {}",
+                "",
+                n.kind,
+                width = n.depth.saturating_mul(2)
+            )?;
+            if let Some(off) = n.off {
+                write!(f, ", {off} off")?;
+            }
+            match &n.mark {
+                Some(Mark::Open(true)) => write!(f, ", preferred")?,
+                Some(Mark::Open(false)) | None => {}
+                Some(Mark::Chosen(why)) => write!(f, ", chosen: \"{why}\"")?,
+                Some(Mark::SetAside) => write!(f, ", set aside")?,
+            }
+            if let Some(e) = &n.envelope {
+                let sides: Vec<String> = e
+                    .iter()
+                    .map(|v| v.map_or_else(|| "?".to_owned(), |x| format!("{x} mm")))
+                    .collect();
+                write!(f, ", envelope {}", sides.join(" "))?;
+            }
+            writeln!(f)?;
+        }
+        writeln!(f, "connections")?;
+        if self.connections.is_empty() {
+            writeln!(f, "  none")?;
+        }
+        for c in &self.connections {
+            let mut said: Vec<String> = Vec::new();
+            match &c.every {
+                Some(None) => said.push("rigid in every state".to_owned()),
+                Some(Some(m)) => said.push(format!("{m} in every state")),
+                None => {}
+            }
+            for (state, m) in &c.exceptions {
+                let how = m
+                    .as_ref()
+                    .map_or_else(|| "rigid".to_owned(), ToString::to_string);
+                if c.every.is_some() {
+                    said.push(format!("{how} when {state}"));
+                } else {
+                    said.push(format!("{how} only when {state}"));
+                }
+            }
+            writeln!(
+                f,
+                "  {:10}  {} to {}: {}",
+                c.holding.name(),
+                c.ends.0,
+                c.ends.1,
+                said.join("; ")
+            )?;
+        }
+        let unchosen = self.unchosen();
+        match self.standing() {
+            Standing::Outline => writeln!(f, "design  outline")?,
+            Standing::Conceptual => {
+                let marked: Vec<String> = unchosen
+                    .iter()
+                    .map(|a| {
+                        if self.preferred().contains(a) {
+                            format!("{a}, preferred")
+                        } else {
+                            (*a).to_owned()
+                        }
+                    })
+                    .collect();
+                writeln!(
+                    f,
+                    "design  conceptual: {} alternatives not chosen ({})",
+                    unchosen.len(),
+                    marked.join("; ")
+                )?;
+            }
+        }
+        writeln!(f, "open questions")?;
+        if self.questions.is_empty() {
+            writeln!(f, "  none")?;
+        }
+        for q in &self.questions {
+            writeln!(f, "  {q}")?;
+        }
+        Ok(())
+    }
+}
+
+/// The concept a brief's statements, as read, state: `None` where the
+/// product is not stated.
+fn concept(drafts: &[Draft]) -> Option<Concept> {
+    let product = drafts.iter().find(|d| d.product)?;
+    // each node with its parent, in the order written
+    let defined: Vec<&Draft> = drafts.iter().filter(|d| d.node.is_some()).collect();
+    let chosen = |alt: &str| {
+        drafts
+            .iter()
+            .find(|d| d.verb == "choose" && d.subject == alt)
+            .and_then(|d| d.because.clone())
+    };
+    let mark = |d: &Draft| -> Option<Mark> {
+        if d.node != Some(Kind::Alternative) {
+            return None;
+        }
+        if let Some(why) = chosen(&d.subject) {
+            return Some(Mark::Chosen(why));
+        }
+        let parent = parent_of(&d.subject);
+        let other = drafts.iter().any(|c| {
+            c.verb == "choose" && c.subject != d.subject && parent_of(&c.subject) == parent
+        });
+        if other {
+            return Some(Mark::SetAside);
+        }
+        let preferred = drafts
+            .iter()
+            .any(|c| c.verb == "prefer" && c.subject == d.subject);
+        Some(Mark::Open(preferred))
+    };
+    let mut nodes = vec![Node {
+        path: product.subject.clone(),
+        kind: "product",
+        depth: 0,
+        off: None,
+        envelope: None,
+        mark: None,
+    }];
+    // depth first, each node's children in the order written
+    let mut stack: Vec<(String, usize)> = vec![(product.subject.clone(), 0)];
+    while let Some((at, depth)) = stack.pop() {
+        if at != product.subject
+            && let Some(d) = defined.iter().find(|d| d.subject == at)
+        {
+            nodes.push(Node {
+                path: at.clone(),
+                kind: d.node.map_or("", Kind::name),
+                depth,
+                off: d.off.map(Count::get),
+                envelope: d.envelope,
+                mark: mark(d),
+            });
+        }
+        let children: Vec<&&Draft> = defined
+            .iter()
+            .filter(|d| parent_of(&d.subject) == at)
+            .collect();
+        for c in children.iter().rev() {
+            stack.push((c.subject.clone(), depth.saturating_add(1)));
+        }
+    }
+    let mut c = Concept {
+        nodes,
+        connections: Vec::new(),
+        questions: Vec::new(),
+    };
+    for d in drafts.iter().filter(|d| d.verb == "connect") {
+        let Some(to) = &d.target else { continue };
+        let movement = d.allows.as_ref().map(|a| Movement {
+            allows: a.clone(),
+            about: d.about.clone(),
+        });
+        let same = |k: &Connection| {
+            (k.ends.0 == d.subject && k.ends.1 == *to) || (k.ends.0 == *to && k.ends.1 == d.subject)
+        };
+        let at = match c.connections.iter().position(same) {
+            Some(i) => i,
+            None => {
+                let holding = c.holding(&d.subject).max(c.holding(to));
+                c.connections.push(Connection {
+                    ends: (d.subject.clone(), to.clone()),
+                    holding,
+                    every: None,
+                    exceptions: Vec::new(),
+                });
+                c.connections.len().saturating_sub(1)
+            }
+        };
+        if let Some(k) = c.connections.get_mut(at) {
+            match &d.when {
+                Some(state) => k.exceptions.push((state.clone(), movement)),
+                None => k.every = Some(movement),
+            }
+        }
+    }
+    let mut questions = Vec::new();
+    for n in c.nodes.iter().filter(|n| n.kind == "part") {
+        if c.holding(&n.path) == Holding::SetAside {
+            continue;
+        }
+        match &n.envelope {
+            None => questions.push(format!("`{}` has no envelope yet", n.path)),
+            Some(e) => {
+                let open: Vec<&str> = SIDES
+                    .iter()
+                    .zip(e)
+                    .filter(|(_, v)| v.is_none())
+                    .map(|(s, _)| *s)
+                    .collect();
+                let (named, verb) = match open.as_slice() {
+                    [] => continue,
+                    [one] => ((*one).to_owned(), "is"),
+                    [init @ .., last] => (format!("{} and {last}", init.join(", ")), "are"),
+                };
+                questions.push(format!("`{}`: its envelope's {named} {verb} `?`", n.path));
+            }
+        }
+    }
+    c.questions = questions;
+    Some(c)
+}
+
 impl Machine<'_> {
     /// `brief "<file>"`: the file's statements read and their form checked
     /// here; their paths are checked against the design once it is read
@@ -182,15 +640,16 @@ impl Machine<'_> {
             return;
         };
         let read = reader::read(source);
-        if let Some(p) = read.problems.first() {
+        let (drafts, refusals, bare) = statements(&read.tokens, source, self.lex);
+        if let Some(p) = read.problems.iter().find(|p| !accepted(p, &bare)) {
             let why = format!("line {}: {}", p.loc.line, p.kind.message());
             refuse(self, &file, why, at);
             return;
         }
-        let (drafts, refusals) = statements(&read.tokens, source, self.lex);
         for (line, why) in refusals {
             refuse(self, &file, format!("line {line}: {why}"), at);
         }
+        self.concept = concept(&drafts);
         self.brief = Some(Brought { file, at, drafts });
     }
 
@@ -207,7 +666,10 @@ impl Machine<'_> {
         let mut out: Vec<Statement> = Vec::new();
         let mut defined: Vec<(String, Reading)> = Vec::new();
         for d in &brought.drafts {
-            if d.product {
+            // the tree, its connections and choices are the concept's; a
+            // verdict is a limit's or a measure's (T8.8: mapping the tree onto
+            // a drawn design is a later slice)
+            if d.product || d.node.is_some() || !matches!(d.verb, "define" | "limit") {
                 continue;
             }
             let reading = match (&d.from, &d.to) {
@@ -362,22 +824,24 @@ fn extent_of(path: &str) -> Option<usize> {
 
 /// Whether the tokens are a brief's (comments, and statements each opened
 /// by one of its verbs): its tokens with the statements taken out, the
-/// statements' form checked, each refusal a C0097 at its own place; `None`
-/// for any other file. A brief checked alone has no design to hold its
-/// paths against: those are checked where a design brings it in.
+/// statements' form checked, each refusal a C0097 at its own place, and
+/// the concept they state; `None` for any other file. A brief checked alone
+/// has no design to hold its paths against: those are checked where a
+/// design brings it in.
 pub(crate) fn as_brief(
     tokens: &[Token],
     source: &str,
     lex: &Lexicon,
     problems: &mut Vec<Problem>,
-) -> Option<Vec<Token>> {
+) -> Option<(Vec<Token>, Option<Concept>)> {
     let first = tokens
         .iter()
         .find(|t| !matches!(t.kind, TokenKind::Comment(_)))?;
     if !matches!(&first.kind, TokenKind::Word(w) if VERBS.contains(&w.as_str())) {
         return None;
     }
-    let (_, refusals) = statements(tokens, source, lex);
+    let (drafts, refusals, bare) = statements(tokens, source, lex);
+    problems.retain(|p| !accepted(p, &bare));
     for (line, why) in refusals {
         let at = tokens
             .iter()
@@ -391,21 +855,34 @@ pub(crate) fn as_brief(
             at,
         ));
     }
-    Some(
+    Some((
         tokens
             .iter()
             .filter(|t| matches!(t.kind, TokenKind::Comment(_)))
             .cloned()
             .collect(),
-    )
+        concept(&drafts),
+    ))
+}
+
+/// Whether a reader's problem is a number with no unit the brief read: a
+/// count after `:off`, or a `?` in an envelope.
+fn accepted(p: &Problem, bare: &[Loc]) -> bool {
+    matches!(p.kind, ProblemKind::BareNumber) && bare.contains(&p.loc)
 }
 
 /// A brief's statements, one to a line, read and their form checked:
-/// each as read, and each refusal by its line.
-fn statements(tokens: &[Token], source: &str, lex: &Lexicon) -> (Vec<Draft>, Vec<(u32, String)>) {
+/// each as read, each refusal by its line, and where a number with no unit
+/// was read as the brief allows (`:off 2`, `:envelope … ?`).
+fn statements(
+    tokens: &[Token],
+    source: &str,
+    lex: &Lexicon,
+) -> (Vec<Draft>, Vec<(u32, String)>, Vec<Loc>) {
     let lines: Vec<&str> = source.lines().collect();
     let mut drafts: Vec<Draft> = Vec::new();
     let mut refusals: Vec<(u32, String)> = Vec::new();
+    let mut bare: Vec<Loc> = Vec::new();
     let mut product: Option<String> = None;
     let words: Vec<&Token> = tokens
         .iter()
@@ -421,18 +898,74 @@ fn statements(tokens: &[Token], source: &str, lex: &Lexicon) -> (Vec<Draft>, Vec
         }
         let toks = words.get(i..end).unwrap_or_default();
         i = end.max(i.saturating_add(1));
-        match read_statement(toks, lex, product.as_deref(), &drafts) {
+        let mut read_bare = Vec::new();
+        match read_statement(
+            toks,
+            &lines,
+            lex,
+            product.as_deref(),
+            &drafts,
+            &mut read_bare,
+        ) {
             Ok(mut d) => {
                 d.text = written(&lines, toks);
                 if d.product {
                     product = Some(d.subject.clone());
                 }
+                bare.extend(read_bare);
                 drafts.push(d);
             }
             Err(why) => refusals.push((line, why)),
         }
     }
-    (drafts, refusals)
+    if let Some(refusal) = too_many_combinations(&drafts) {
+        refusals.push(refusal);
+    }
+    (drafts, refusals, bare)
+}
+
+/// More than 16 combinations of the alternatives not chosen (ruling 4 on
+/// cad-core-046): refused at the last alternative written of an assembly
+/// not settled.
+fn too_many_combinations(drafts: &[Draft]) -> Option<(u32, String)> {
+    let alternatives: Vec<&Draft> = drafts
+        .iter()
+        .filter(|d| d.node == Some(Kind::Alternative))
+        .collect();
+    let mut assemblies: Vec<&str> = Vec::new();
+    for d in &alternatives {
+        let a = parent_of(&d.subject);
+        if !assemblies.contains(&a) {
+            assemblies.push(a);
+        }
+    }
+    let mut combinations: u64 = 1;
+    let mut last: Option<u32> = None;
+    for a in &assemblies {
+        let settled = drafts
+            .iter()
+            .any(|d| d.verb == "choose" && parent_of(&d.subject) == *a);
+        if settled {
+            continue;
+        }
+        let under: Vec<&&Draft> = alternatives
+            .iter()
+            .filter(|d| parent_of(&d.subject) == *a)
+            .collect();
+        let n = u64::try_from(under.len()).unwrap_or(u64::MAX);
+        combinations = combinations.saturating_mul(n);
+        last = under.iter().map(|d| d.line).max().max(last);
+    }
+    let product = drafts.iter().find(|d| d.product)?;
+    (combinations > MAX_COMBINATIONS).then(|| {
+        (
+            last.unwrap_or(0),
+            format!(
+                "`{}` has {combinations} combinations of alternatives not chosen, and at most {MAX_COMBINATIONS} are weighed at once: choose an alternative of one assembly first",
+                product.subject
+            ),
+        )
+    })
 }
 
 /// A statement's words as written, one space apart.
@@ -459,15 +992,23 @@ fn written(lines: &[&str], toks: &[&Token]) -> String {
     span.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// A token's text as written, for a number the reader found no unit after.
+fn as_written(lines: &[&str], t: &Token) -> String {
+    written(lines, &[t])
+}
+
 /// One statement's tokens read: its verb, its subject, its named values,
-/// each checked against the verb's signature and the brief so far.
+/// each checked against the verb's signature and the brief so far. A number
+/// with no unit read as the brief allows is noted in `bare`.
 fn read_statement(
     toks: &[&Token],
+    lines: &[&str],
     lex: &Lexicon,
     product: Option<&str>,
     before: &[Draft],
+    bare: &mut Vec<Loc>,
 ) -> Result<Draft, String> {
-    let shape = "a brief holds statements, one to a line, each a verb (`define`, `limit`), its subject and its named values; and comments";
+    let shape = "a brief holds statements, one to a line, each a verb (`define`, `limit`, `connect`, `prefer`, `choose`), its subject and its named values; and comments";
     let Some(TokenKind::Word(verb)) = toks.first().map(|t| &t.kind) else {
         return Err(shape.to_owned());
     };
@@ -493,6 +1034,13 @@ fn read_statement(
         to: None,
         bound: None,
         when: None,
+        node: None,
+        off: None,
+        envelope: None,
+        target: None,
+        allows: None,
+        about: None,
+        because: None,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -526,7 +1074,8 @@ fn read_statement(
             return Err(format!("`:{key}` is given twice"));
         }
         seen.push(key.clone());
-        let value = toks.get(k.saturating_add(1)).map(|v| &v.kind);
+        let value_at = toks.get(k.saturating_add(1)).copied();
+        let value = value_at.map(|v| &v.kind);
         k = k.saturating_add(2);
         match (param.ty, value) {
             (Ty::Length, Some(TokenKind::Literal(l))) if l.ty() == Ty::Length => {
@@ -555,9 +1104,73 @@ fn read_statement(
                 ));
             }
             (Ty::NounKind, Some(TokenKind::Word(n))) if n == "product" => d.product = true,
+            (Ty::NounKind, Some(TokenKind::Word(n))) if Kind::parse(n).is_some() => {
+                d.node = Kind::parse(n);
+            }
             (Ty::Side, Some(TokenKind::Word(n))) if key == "from" => d.from = Some(n.clone()),
             (Ty::Side, Some(TokenKind::Word(n))) => d.to = Some(n.clone()),
             (Ty::State, Some(TokenKind::Word(n))) => d.when = Some(n.clone()),
+            (Ty::Node, Some(TokenKind::Word(n))) => d.target = Some(n.clone()),
+            (Ty::Movement | Ty::Axis, Some(TokenKind::Word(n)))
+                if param.ty.names().is_some_and(|ns| ns.contains(&n.as_str())) =>
+            {
+                if param.ty == Ty::Axis {
+                    d.about = Some(n.clone());
+                } else {
+                    d.allows = Some(n.clone());
+                }
+            }
+            (Ty::Text, Some(TokenKind::Text(why))) if !why.trim().is_empty() => {
+                d.because = Some(why.clone());
+            }
+            (Ty::Text, _) => {
+                return Err(format!(
+                    "`:{key}` is the reason, in quotes: `{}`",
+                    entry.example
+                ));
+            }
+            // `:off 2`: the key names the unit, as `2 off` does
+            (Ty::Count, Some(value)) => {
+                let n = match (value, value_at) {
+                    (TokenKind::Literal(l), _) if l.unit == Unit::Off => l.value,
+                    (TokenKind::BareNumber, Some(at)) => {
+                        let n = as_written(lines, at).parse::<f64>().ok();
+                        if n.is_some() {
+                            bare.push(at.loc);
+                        }
+                        n
+                    }
+                    (_, _) => None,
+                };
+                let Some(count) = n.and_then(Count::parse) else {
+                    return Err(format!(
+                        "`:{key}` is how many, a whole number of at least one: `:{key} 2`"
+                    ));
+                };
+                d.off = Some(count);
+            }
+            // three lengths, length width height, each in mm or `?` (Law 12)
+            (Ty::Envelope, _) => {
+                let mut sides = [None; 3];
+                let mut at = k.saturating_sub(1);
+                for side in &mut sides {
+                    *side = match toks.get(at).copied().map(|v| (&v.kind, v)) {
+                        Some((TokenKind::Literal(l), _)) if l.ty() == Ty::Length => l.value,
+                        Some((TokenKind::BareNumber, v)) if as_written(lines, v) == "?" => {
+                            bare.push(v.loc);
+                            None
+                        }
+                        Some(_) | None => {
+                            return Err(format!(
+                                "`:{key}` is three lengths, along, across and up, each a figure in mm or `?`: `:{key} 8000 mm 4100 mm ?`"
+                            ));
+                        }
+                    };
+                    at = at.saturating_add(1);
+                }
+                d.envelope = Some(sides);
+                k = at;
+            }
             (ty, _) => {
                 return Err(format!(
                     "`:{key}` names a {}{}",
@@ -569,12 +1182,24 @@ fn read_statement(
             }
         }
     }
+    if let Some(p) = entry
+        .signature
+        .named
+        .iter()
+        .find(|p| !seen.contains(&p.label))
+    {
+        return Err(format!(
+            "`{verb}` names `:{}`: `{}`",
+            p.label, entry.example
+        ));
+    }
     let unknown = |what: &str| format!("`{}` is no path of this brief: {what}", d.subject);
     let named = |p: &str| {
         format!(
             "the product's `{p}.{ENVELOPE}.length`, `.width` or `.height`, or a measure `define` names under `{p}`"
         )
     };
+    let first = "state the product first, once: `define proa :kind product`";
     match verb {
         "define" if d.product => {
             if d.subject.contains('.') {
@@ -589,11 +1214,26 @@ fn read_statement(
             if d.from.is_some() || d.to.is_some() {
                 return Err("the product is named, not measured: no `:from` or `:to`".to_owned());
             }
+            if d.off.is_some() || d.envelope.is_some() {
+                return Err(
+                    "the product is stated by its name: no `:off` or `:envelope`".to_owned(),
+                );
+            }
+        }
+        "define" if d.node.is_some() => {
+            let p = product.ok_or_else(|| first.to_owned())?;
+            node(&d, p, before)?;
         }
         "define" => {
             let Some(p) = product else {
-                return Err("state the product first, once: `define proa :kind product`".to_owned());
+                return Err(first.to_owned());
             };
+            if d.off.is_some() || d.envelope.is_some() {
+                return Err(
+                    "a measure has no `:off` or `:envelope`; a node has its `:kind` (`:kind part`)"
+                        .to_owned(),
+                );
+            }
             let (Some(from), Some(to)) = (&d.from, &d.to) else {
                 return Err(
                     "a measure is defined from a side of one part to a side of another: `:from hull-body.lee-side :to ama.outer-side`"
@@ -630,9 +1270,17 @@ fn read_statement(
                 }
             }
         }
+        "connect" => {
+            product.ok_or_else(|| first.to_owned())?;
+            connection(&d, before)?;
+        }
+        "prefer" | "choose" => {
+            product.ok_or_else(|| first.to_owned())?;
+            choice(&d, before)?;
+        }
         _ => {
             let Some(p) = product else {
-                return Err("state the product first, once: `define proa :kind product`".to_owned());
+                return Err(first.to_owned());
             };
             if d.bound.is_none() {
                 return Err("a limit has a bound: `:at-most` or `:at-least` a length".to_owned());
@@ -642,15 +1290,186 @@ fn read_statement(
                 return Err(unknown(&named(p)));
             }
             let measured = extent_of(&d.subject).is_some()
-                || before
-                    .iter()
-                    .any(|b| b.verb == "define" && !b.product && b.subject == d.subject);
+                || before.iter().any(|b| {
+                    b.verb == "define" && !b.product && b.node.is_none() && b.subject == d.subject
+                });
             if !measured {
                 return Err(unknown(&named(p)));
             }
         }
     }
     Ok(d)
+}
+
+/// The kind of the node at `path` the brief defines above, the product's
+/// own as `None` inside `Some`.
+fn kind_at(path: &str, before: &[Draft]) -> Option<Option<Kind>> {
+    before
+        .iter()
+        .find(|b| b.subject == path && (b.product || b.node.is_some()))
+        .map(|b| b.node)
+}
+
+/// A kind as a refusal names it.
+fn kind_name(kind: Option<Kind>) -> &'static str {
+    kind.map_or("the product", |k| match k {
+        Kind::Assembly => "an assembly",
+        Kind::Part => "a part",
+        Kind::Alternative => "an alternative",
+        Kind::State => "a state",
+    })
+}
+
+/// A node's `define` against the tree above it: a full path from the
+/// product, defined once, under a parent defined above it that can hold it.
+fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
+    let s = &d.subject;
+    let Some(kind) = d.node else {
+        return Ok(());
+    };
+    if d.from.is_some() || d.to.is_some() {
+        return Err(
+            "a node is not measured: no `:from` or `:to` (a measure has no `:kind`)".to_owned(),
+        );
+    }
+    let well_formed = s
+        .strip_prefix(p)
+        .and_then(|r| r.strip_prefix('.'))
+        .is_some_and(|r| r.split('.').all(|seg| !seg.is_empty()));
+    if !well_formed {
+        return Err(format!(
+            "`{s}` is no path of `{p}`: a node is named by its full path from the product (`{p}.main-hull`)"
+        ));
+    }
+    if before.iter().any(|b| b.subject == *s) {
+        return Err(format!("`{s}` is defined twice"));
+    }
+    let parent = s.rsplit_once('.').map_or("", |(above, _)| above);
+    let Some(holder) = kind_at(parent, before) else {
+        return Err(format!(
+            "`{s}`: its parent `{parent}` is not defined above it"
+        ));
+    };
+    match (kind, holder) {
+        (_, Some(Kind::State)) => Err(format!("a state holds nothing: `{parent}` is a state")),
+        (Kind::Alternative, Some(Kind::Assembly)) => Ok(()),
+        (Kind::Alternative, other) => Err(format!(
+            "an alternative is an assembly's: `{parent}` is {}",
+            kind_name(other)
+        )),
+        (Kind::State, None) => Ok(()),
+        (Kind::State, Some(_)) => Err(format!(
+            "a state is the product's, one name under it (`{p}.folded`), and `{parent}` is not the product"
+        )),
+        (Kind::Assembly | Kind::Part, _) => Ok(()),
+    }?;
+    if matches!(kind, Kind::Alternative | Kind::State) && (d.off.is_some() || d.envelope.is_some())
+    {
+        return Err(format!(
+            "{} is not a box: no `:off` or `:envelope`",
+            kind_name(Some(kind))
+        ));
+    }
+    Ok(())
+}
+
+/// A `connect` against the tree above it: two assemblies or parts defined
+/// above, not one; `:about` with a movement; `:when` a state declared above.
+fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
+    let Some(to) = &d.target else {
+        return Ok(());
+    };
+    for end in [&d.subject, to] {
+        match kind_at(end, before) {
+            None => {
+                return Err(format!(
+                    "`{end}` is not defined above it: `connect` joins two nodes the brief defines"
+                ));
+            }
+            Some(Some(Kind::Assembly | Kind::Part)) => {}
+            Some(other) => {
+                return Err(format!(
+                    "`connect` joins an assembly or a part, and `{end}` is {}",
+                    kind_name(other)
+                ));
+            }
+        }
+    }
+    if d.subject == *to {
+        return Err(format!("`{to}` is not connected to itself"));
+    }
+    if d.about.is_some() && d.allows.is_none() {
+        return Err("`:about` is the axis of the movement `:allows` names".to_owned());
+    }
+    if let Some(w) = &d.when {
+        let last = |b: &Draft| b.subject.rsplit('.').next() == Some(w.as_str());
+        let declared = before
+            .iter()
+            .any(|b| b.node == Some(Kind::State) && last(b));
+        if !declared {
+            if let Some(alt) = before
+                .iter()
+                .find(|b| b.node == Some(Kind::Alternative) && last(b))
+            {
+                return Err(format!(
+                    "`:when` takes a state, and `{w}` is an alternative (`{}`)",
+                    alt.subject
+                ));
+            }
+            return Err(format!("`:when {w}` names no state declared above it"));
+        }
+    }
+    let twice = before.iter().any(|b| {
+        b.verb == "connect"
+            && b.when == d.when
+            && b.target.as_ref().is_some_and(|t| {
+                (b.subject == d.subject && t == to) || (b.subject == *to && *t == d.subject)
+            })
+    });
+    if twice {
+        let when = d
+            .when
+            .as_ref()
+            .map_or_else(|| "in every state".to_owned(), |w| format!("when {w}"));
+        return Err(format!(
+            "`{}` and `{to}` are connected twice {when}",
+            d.subject
+        ));
+    }
+    Ok(())
+}
+
+/// A `prefer` or `choose` against the tree above it: an alternative defined
+/// above; one preferred and one chosen under an assembly.
+fn choice(d: &Draft, before: &[Draft]) -> Result<(), String> {
+    let s = &d.subject;
+    match kind_at(s, before) {
+        None => return Err(format!("`{s}` is not defined above it")),
+        Some(Some(Kind::Alternative)) => {}
+        Some(other) => {
+            return Err(format!(
+                "`{}` takes an alternative, and `{s}` is {}",
+                d.verb,
+                kind_name(other)
+            ));
+        }
+    }
+    let parent = s.rsplit_once('.').map_or("", |(above, _)| above);
+    let (done, rule) = if d.verb == "choose" {
+        ("chosen", "one alternative is chosen under an assembly")
+    } else {
+        ("preferred", "one working assumption under an assembly")
+    };
+    if let Some(other) = before
+        .iter()
+        .find(|b| b.verb == d.verb && b.subject.rsplit_once('.').map(|(a, _)| a) == Some(parent))
+    {
+        return Err(format!(
+            "`{parent}` has `{}` {done} already: {rule}",
+            other.subject
+        ));
+    }
+    Ok(())
 }
 
 /// A literal's kind, as a refusal names it.

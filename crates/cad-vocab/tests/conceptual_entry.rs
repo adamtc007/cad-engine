@@ -44,19 +44,23 @@ fn problems(r: &Report) -> Vec<String> {
         .collect()
 }
 
-/// A node the brief names that the design does not draw. `define` takes
-/// `:kind product` only, so an assembly cannot be stated; a limit on a node's
-/// envelope is no path; a measure from a node nobody drew is refused as no
-/// part of the design: today a missing node is an error, not a placeholder.
+/// A node the brief names that the design does not draw. Since cad-core-047
+/// `define` states an assembly (`:kind assembly`), and the brief carries it
+/// in its tree, checked and not refused. A limit on a node's envelope is
+/// still no path, and a measure from a node nobody drew still no part of
+/// the design: the tree is not yet mapped onto a drawn design (a later
+/// slice, ruling 7 on cad-core-046).
 #[test]
-#[ignore = "T8.8 conceptual entry fixture (cad-core-046): today's behaviour, not a requirement"]
-fn a_node_nobody_drew_is_refused_not_carried() {
+#[ignore = "T8.8 conceptual entry fixture (cad-core-046, rewritten by cad-core-047): today's behaviour, not a requirement"]
+fn a_node_nobody_drew_is_carried_in_the_tree_not_yet_on_the_design() {
+    let r = with(
+        "define proa :kind product\ndefine proa.main-beam :kind assembly\n",
+        BOXES,
+    );
+    assert!(problems(&r).is_empty(), "{:?}", problems(&r));
+    let tree = r.concept().expect("the brief's concept").nodes();
+    assert_eq!(tree, [("proa", "product"), ("proa.main-beam", "assembly")]);
     for (line, code, says) in [
-        (
-            "define proa.main-beam :kind assembly",
-            "C0097",
-            "`:kind` names a noun-kind",
-        ),
         (
             "limit proa.main-beam.external-envelope.width :at-most 300 mm",
             "C0097",

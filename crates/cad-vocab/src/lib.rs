@@ -68,8 +68,10 @@ pub mod api {
     }
 
     /// A design brief's statements (T8.10), as the check of the design that
-    /// brings them in gives them: what the build gives a verdict.
+    /// brings them in gives them: what the build gives a verdict; and its
+    /// conceptual level (T8.8), the tree and its connections, as the check
+    /// reports it with no kernel.
     pub mod brief {
-        pub use crate::pack::{Bound, Statement};
+        pub use crate::pack::{Bound, Concept, Connection, Holding, Standing, Statement};
     }
 }
