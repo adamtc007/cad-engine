@@ -50,7 +50,7 @@
 //! each alternative's verdicts side by side against the same limits
 //! (`Concept::side_by_side`).
 
-use crate::check::{Machine, file_refusal};
+use crate::check::{Machine, Report, file_refusal};
 use crate::lexicon::Lexicon;
 use crate::problem::{Problem, ProblemKind};
 use crate::reader;
@@ -786,6 +786,44 @@ impl fmt::Display for Concept {
         }
         Ok(())
     }
+}
+
+/// A brief standing by itself, as the command prints it and cad-mcp's
+/// `check` gives it (T8.8, cad-core-050): `Ok` with the report — the tree,
+/// the connections, where the design stands, the boxes and the verdicts in
+/// each state with each combination of alternatives, side by side where
+/// more than one is weighed, and the open questions — a limit not met
+/// included, since a breach is a report and not an error; `Err` with each
+/// refusal at its line, or where the source states no product and so is no
+/// brief. Warnings follow the report.
+pub fn printed(report: &Report) -> Result<String, String> {
+    let line = |p: &Problem| {
+        format!(
+            "  line {}  {} {}\n",
+            p.loc.line,
+            p.kind.code(),
+            p.kind.message()
+        )
+    };
+    let (errors, warnings): (Vec<&Problem>, Vec<&Problem>) =
+        report.problems().iter().partition(|p| p.is_error());
+    if !errors.is_empty() {
+        let mut out = "refused\n".to_owned();
+        out.extend(errors.into_iter().map(line));
+        return Err(out);
+    }
+    let Some(c) = report.concept() else {
+        return Err(
+            "refused\n  not a brief: it states no product (`define <product> :kind product`)\n"
+                .to_owned(),
+        );
+    };
+    let mut out = c.to_string();
+    if !warnings.is_empty() {
+        out.push_str("warnings\n");
+        out.extend(warnings.into_iter().map(line));
+    }
+    Ok(out)
 }
 
 /// The concept a brief's statements, as read, state: `None` where the

@@ -1051,3 +1051,69 @@ connect proa.ama :to proa.main-hull :as clamp :on bottom
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// The brief as a file, tried in seconds (T8.8, cad-core-050): the command
+// `scripts/check-brief.sh <path>` (the example `check_brief`) prints what
+// `printed` gives. A brief that checks prints its report and exits 0, a
+// limit not met included: a breach is a report, not an error. A refused
+// brief prints its refusals and exits 1.
+// ---------------------------------------------------------------------------
+
+/// A small brief: a hull and a float clamped beside it, with one limit the
+/// boxes do not meet.
+const SMALL: &str = "define  boat :kind product
+define  boat.folded :kind state
+define  boat.hull  :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.float :kind part :envelope 3000 mm 400 mm 400 mm
+connect boat.float :to boat.hull :as clamp :on back :from front
+limit   boat.external-envelope.width :at-most 1200 mm :when folded
+";
+
+/// The report, as the command prints it.
+const SMALL_PRINTED: &str = "tree
+  boat  product
+    folded  state
+    hull  part, envelope 4000 mm 1000 mm 500 mm
+    float  part, envelope 3000 mm 400 mm 400 mm
+connections
+  fixed       boat.clamp, boat.float to boat.hull: rigid in every state, on its back from the front at 0 mm 0 mm
+design  outline
+boxes, folded
+  boat.hull  x 0..4000  y 0..1000  z 0..500
+  boat.float  x 500..3500  y 1000..1400  z 50..450
+  places            boat.clamp: boat.float
+  envelope          4000 mm 1400 mm 500 mm
+  not met           limit boat.external-envelope.width :at-most 1200 mm :when folded: 1400 mm, by 200 mm
+open questions
+  none
+";
+
+/// A brief that checks prints its report, a limit not met in it: exit 0.
+#[test]
+fn the_command_prints_a_brief_s_report_and_a_limit_not_met_is_not_an_error() {
+    let r = checked(SMALL);
+    let printed = cad_vocab::api::brief::printed(&r);
+    assert_eq!(printed.as_deref(), Ok(SMALL_PRINTED));
+}
+
+/// A refused brief prints each refusal with its line and code: exit 1. A
+/// source that states no product is not a brief, and is refused too.
+#[test]
+fn the_command_refuses_a_refused_brief_and_a_source_that_is_no_brief() {
+    let bad = SMALL.replace(
+        "connect boat.float :to boat.hull",
+        "connect boat.float :to boat.mast",
+    );
+    let r = checked(&bad);
+    assert_eq!(
+        cad_vocab::api::brief::printed(&r),
+        Err("refused
+  line 5  C0097 brief: line 5: `boat.mast` is not defined above it: `connect` joins two nodes the brief defines
+"
+        .to_owned())
+    );
+    let r = checked("define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm\n");
+    let got = cad_vocab::api::brief::printed(&r);
+    assert!(got.is_err(), "{got:?}");
+}
