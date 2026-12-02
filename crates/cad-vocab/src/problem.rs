@@ -410,6 +410,14 @@ pub enum ProblemKind {
         file: String,
         why: String,
     },
+    /// A brief's statement refused (T8.10): `brief "<file>"` that cannot
+    /// bring it in, or a statement of the file that is not a brief's or
+    /// names a path to nothing; the file as written (empty for a brief
+    /// checked alone), and why, by the statement's line.
+    Brief {
+        file: String,
+        why: String,
+    },
     /// A part named N whose own file labels a node N (REG-E1, cad-core-004):
     /// in an instance's scope, which is transparent (cad-core-001 ruling 3),
     /// `<instance>.N` would answer to both, and one name is one node. The
@@ -557,6 +565,7 @@ impl ProblemKind {
             ProblemKind::Profile { .. } => "C0079",
             ProblemKind::DottedName(_) => "C0080",
             ProblemKind::Library { .. } => "C0082",
+            ProblemKind::Brief { .. } => "C0097",
             ProblemKind::Import { .. } => "C0083",
             ProblemKind::PartNameInItsFile { .. } => "C0084",
             ProblemKind::FilletAcrossWall { .. } => "C0085",
@@ -610,6 +619,7 @@ impl ProblemKind {
             | ProblemKind::OffSheet { .. }
             | ProblemKind::Profile { .. }
             | ProblemKind::Library { .. }
+            | ProblemKind::Brief { .. }
             | ProblemKind::PartNameInItsFile { .. }
             | ProblemKind::Import { .. }
             | ProblemKind::DottedName(_)
@@ -717,6 +727,8 @@ impl ProblemKind {
             ProblemKind::AssemblyDrawing { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Profile { word, why } => format!("`{word}`: {why}"),
             ProblemKind::Library { file, why } => format!("library \"{file}\": {why}"),
+            ProblemKind::Brief { file, why } if file.is_empty() => format!("brief: {why}"),
+            ProblemKind::Brief { file, why } => format!("brief \"{file}\": {why}"),
             ProblemKind::Import { file, why } => format!("import \"{file}\": {why}"),
             ProblemKind::PartNameInItsFile {
                 name,

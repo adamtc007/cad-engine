@@ -75,6 +75,12 @@ pub(crate) enum Op {
     /// `variant`: a named alternative of a design, its lines built alone
     /// (T7.2; its pack entry at T7.3, cad-core-026 OQ5).
     Variant,
+    /// `brief`: a brief's statements brought into a design (T8.10).
+    Brief,
+    /// `define`: a brief's product, or a measure of it (T8.10).
+    Define,
+    /// `limit`: a brief's bound on a measure, in a state (T8.10).
+    Limit,
     /// `frame-at`: a named frame on the assembly, a point and two directions
     /// from an axis and a face of the instances (T7.3).
     FrameAt,
@@ -236,6 +242,9 @@ impl Op {
             "library" => Some(Op::Library),
             "let" => Some(Op::Let),
             "variant" => Some(Op::Variant),
+            "brief" => Some(Op::Brief),
+            "define" => Some(Op::Define),
+            "limit" => Some(Op::Limit),
             "frame-at" => Some(Op::FrameAt),
             "density" => Some(Op::Density),
             "instance" => Some(Op::Instance),
@@ -735,7 +744,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 79] = [
+    const BASE: [&str; 82] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -815,6 +824,9 @@ mod tests {
         "planes",
         "of-diameter",
         "adopt",
+        "brief",
+        "define",
+        "limit",
     ];
 
     #[test]
@@ -989,6 +1001,11 @@ mod tests {
             "note",
             // the configurations' facts as a table: filled at render
             "options-table",
+            // a design's brief and its statements (T8.10): verdicts read from
+            // the build's facts, nothing on the board to rule
+            "brief",
+            "define",
+            "limit",
         ];
         for e in l.entries() {
             let name = e.name.as_str();

@@ -139,10 +139,18 @@ pub enum Ty {
     Travel,
     /// A material's density, `7850 kg/m3` (T7.3): a part's nominal.
     Density,
+    /// What a brief's `define` names (`product`, T8.10): only as a named value.
+    NounKind,
+    /// A side of a part, as a brief names it, `part.side` (`hull-body.lee-side`,
+    /// T8.10): only as a named value.
+    Side,
+    /// A state the design draws, a variant's name (`folded`, T8.10): only as a
+    /// named value.
+    State,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 43] = [
+    pub(crate) const ALL: [Ty; 46] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -186,6 +194,9 @@ impl Ty {
         Ty::Thread,
         Ty::Travel,
         Ty::Density,
+        Ty::NounKind,
+        Ty::Side,
+        Ty::State,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -233,6 +244,9 @@ impl Ty {
             Ty::Thread => "thread",
             Ty::Travel => "travel",
             Ty::Density => "density",
+            Ty::NounKind => "noun-kind",
+            Ty::Side => "side",
+            Ty::State => "state",
         }
     }
 
@@ -282,6 +296,7 @@ impl Ty {
             Ty::SectionSide => Some(&["left", "right", "above", "below"]),
             Ty::ExportFormat => Some(&["dxf", "svg", "pdf", "step", "stl", "fcstd", "native"]),
             Ty::Item => Some(&["auto"]),
+            Ty::NounKind => Some(&["product"]),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter
@@ -312,7 +327,9 @@ impl Ty {
             | Ty::Points
             | Ty::Thread
             | Ty::Travel
-            | Ty::Density => None,
+            | Ty::Density
+            | Ty::Side
+            | Ty::State => None,
         }
     }
 

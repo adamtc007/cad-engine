@@ -101,6 +101,9 @@ pub struct Report {
     pub(crate) frames: Vec<cad_board::api::assembly::FrameFacts>,
     /// The part's density in kg/m³, from `density` or an `adopt :density`.
     pub(crate) density: Option<f64>,
+    /// The statements of the brief the design brings in (T8.10), checked
+    /// against it, in the order written; the product's own not among them.
+    pub(crate) brief: Vec<crate::pack::Statement>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -288,6 +291,12 @@ impl Report {
 
     pub fn frames(&self) -> &[cad_board::api::assembly::FrameFacts] {
         &self.frames
+    }
+
+    /// The statements of the brief the design brings in (`brief`, T8.10),
+    /// checked against it: what the build gives a verdict.
+    pub fn brief(&self) -> &[crate::pack::Statement] {
+        &self.brief
     }
 
     /// Each view of the part's solid held against its sheet with `solid`,
@@ -547,7 +556,11 @@ fn run_all<'a>(
     m.oracle = oracle;
     m.problems = read.problems;
     // each library's named values in place, where they are read (T7.0)
-    let tokens = crate::pack::with_lets(read.tokens, m.lex, &mut m.problems);
+    // a brief checked alone: its statements' form (T8.10)
+    let tokens = match crate::pack::as_brief(&read.tokens, src, m.lex, &mut m.problems) {
+        Some(rest) => rest,
+        None => crate::pack::with_lets(read.tokens, m.lex, &mut m.problems),
+    };
     m.run(&tokens);
     m.finish();
     let mut problems = m.problems;
@@ -587,6 +600,7 @@ fn run_all<'a>(
         section_views: m.section_views.clone(),
         frames: m.frames,
         density: m.density,
+        brief: m.statements,
     }
 }
 
@@ -1673,6 +1687,10 @@ pub(crate) struct Machine<'a> {
     pub(crate) variant: Option<String>,
     /// The part's density in kg/m³ (`density`, or `adopt :density`).
     pub(crate) density: Option<f64>,
+    /// The brief the design brings in, as read (`brief`, T8.10).
+    pub(crate) brief: Option<crate::pack::Brought>,
+    /// Its statements checked against the design, once it is read whole.
+    pub(crate) statements: Vec<crate::pack::Statement>,
     /// Each `frame-at` as written, resolved once the mates have placed the
     /// instances (T7.3): the name, the axis and the face (an instance and the
     /// name of its interface each), the offset and where.
@@ -1849,6 +1867,8 @@ impl<'a> Machine<'a> {
             mated_at: Vec::new(),
             travels: Vec::new(),
             variant: None,
+            brief: None,
+            statements: Vec::new(),
             frame_specs: Vec::new(),
             frames: Vec::new(),
             density: None,
@@ -1965,6 +1985,7 @@ impl<'a> Machine<'a> {
         self.record_drawn_views();
         self.resolve_assembly_drawing();
         self.record_choices();
+        self.resolve_brief();
         if self.mode == Mode::Check {
             self.queries = self.list_queries();
         }
@@ -2528,7 +2549,10 @@ impl<'a> Machine<'a> {
                         e.signature.named.iter().chain(&e.optional).any(|p| {
                             p.label == *key
                                 && (p.ty.names().is_some()
-                                    || matches!(p.ty, Ty::Path | Ty::Plane | Ty::Thread))
+                                    || matches!(
+                                        p.ty,
+                                        Ty::Path | Ty::Plane | Ty::Thread | Ty::Side | Ty::State
+                                    ))
                         })
                     }) =>
                 {
@@ -2618,7 +2642,10 @@ impl<'a> Machine<'a> {
             .map(|(n, at)| (n.clone(), *at))
             .into_iter()
             .chain(label.clone().map(|l| (l, loc)));
-        for (n, at) in given {
+        // a brief's statement takes a path as its subject (T8.10); in a design
+        // it is refused whole, at the word
+        let statement = entry.is_some_and(|e| matches!(e.op, Op::Define | Op::Limit));
+        for (n, at) in given.filter(|_| !statement) {
             if n.contains('.') {
                 self.problem(ProblemKind::DottedName(n), at);
             } else if let Some(existing) = self.near_duplicate(&n) {
@@ -2917,7 +2944,8 @@ impl<'a> Machine<'a> {
                         | Ty::DimensionSide
                         | Ty::SectionSide
                         | Ty::ExportFormat
-                        | Ty::Item),
+                        | Ty::Item
+                        | Ty::NounKind),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
                             self.problem(
@@ -2929,6 +2957,8 @@ impl<'a> Machine<'a> {
                             );
                         }
                     }
+                    // a brief's side and state: read against the design by `brief`
+                    (NamedValue::Name(_), Ty::Side | Ty::State) => {}
                     (NamedValue::Name(n), Ty::Thread) => {
                         if let Err(why) = cad_board::api::assembly::Thread::parse(n) {
                             self.problem(
@@ -3137,6 +3167,9 @@ impl<'a> Machine<'a> {
                 | Op::Library
                 | Op::Let
                 | Op::Variant
+                | Op::Brief
+                | Op::Define
+                | Op::Limit
                 | Op::Density
                 | Op::FrameAt
                 | Op::Import
@@ -3397,6 +3430,25 @@ impl<'a> Machine<'a> {
             Op::Variant => {
                 self.variant(label, loc);
                 Some(Vec::new())
+            }
+            // a design's brief, its statements read from the file it names (T8.10)
+            Op::Brief => {
+                self.brief(name, loc);
+                Some(Vec::new())
+            }
+            // a brief's statement is a line of a brief file: in a design it is refused
+            Op::Define | Op::Limit => {
+                self.problem(
+                    ProblemKind::Brief {
+                        file: String::new(),
+                        why: format!(
+                            "`{}` is a statement of a brief, written in a brief file and brought in by `brief \"proa-brief.cad\"`",
+                            e.name
+                        ),
+                    },
+                    loc,
+                );
+                None
             }
             Op::FrameAt => self.frame_at(args, named, label, loc),
             Op::Density => {

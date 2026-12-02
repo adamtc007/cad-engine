@@ -16,6 +16,7 @@
 
 mod assembly;
 mod boolean;
+mod brief;
 mod datum;
 mod drawing;
 mod feature;
@@ -25,6 +26,8 @@ mod library;
 mod reference;
 mod sketch;
 
+pub use brief::{Bound, Statement};
+pub(crate) use brief::{Brought, as_brief};
 pub(crate) use library::with_lets;
 pub(crate) use sketch::Turn;
 
@@ -47,11 +50,13 @@ pub(crate) enum Pack {
     Drawing,
     /// The lexicon's own: words defined in files of their own, brought in.
     Library,
+    /// The brief's statements, made of the design that brings them in (T8.10).
+    Brief,
 }
 
 impl Pack {
     /// Every pack, in the order the lexicon serves its words.
-    pub(crate) const ALL: [Pack; 8] = [
+    pub(crate) const ALL: [Pack; 9] = [
         Pack::Sketch,
         Pack::Feature,
         Pack::Datum,
@@ -60,6 +65,7 @@ impl Pack {
         Pack::Assembly,
         Pack::Drawing,
         Pack::Library,
+        Pack::Brief,
     ];
 
     /// Its name, and the domain its words are served under.
@@ -73,6 +79,7 @@ impl Pack {
             Pack::Assembly => "assembly",
             Pack::Drawing => "drawing",
             Pack::Library => "library",
+            Pack::Brief => "brief",
         }
     }
 
@@ -87,6 +94,7 @@ impl Pack {
             Pack::Assembly => include_str!("pack/assembly.dsl"),
             Pack::Drawing => include_str!("pack/drawing.dsl"),
             Pack::Library => include_str!("pack/library.dsl"),
+            Pack::Brief => include_str!("pack/brief.dsl"),
         }
     }
 }
@@ -136,7 +144,8 @@ mod tests {
         assert_eq!(all, base);
         // 80, `let` (cad-core-024) and `variant` (T7.3, cad-core-026 OQ5) and `frame-at` and `density` (T7.3);
         // `finish`, `datum-mark` and `note` (T7.5); less nine of the eleven zero-use words removed at T8.0 (cad-core-032; `smallest` and `from` kept, OQ1)
-        assert_eq!(base.len(), 79);
+        // `brief`, `define` and `limit` (T8.10, cad-core-045)
+        assert_eq!(base.len(), 82);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -166,6 +175,6 @@ mod tests {
             ]
         );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(lexicon.vocabulary(None).len(), 79);
+        assert_eq!(lexicon.vocabulary(None).len(), 82);
     }
 }

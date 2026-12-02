@@ -66,4 +66,10 @@ pub mod api {
         };
         pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
     }
+
+    /// A design brief's statements (T8.10), as the check of the design that
+    /// brings them in gives them: what the build gives a verdict.
+    pub mod brief {
+        pub use crate::pack::{Bound, Statement};
+    }
 }
