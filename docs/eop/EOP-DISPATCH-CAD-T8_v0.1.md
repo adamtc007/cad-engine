@@ -327,5 +327,5 @@ What it settles:
 - The discipline it needs (from cad-core-049, whose own figures gave a wrong "2700, not met"): every figure in a first brief is either the V&S's, or `?`, or marked as chosen by the AI and listed back to the owner. Nothing is invented silently. What the V&S leaves undecided becomes alternatives, not a guess.
 - The V&S stays the bible. A figure the exploring changes is ruled by the owner and goes into the V&S's revision record; the brief follows.
 
-Effect on the order: part 3 (the AI's standing instructions) has two halves, the first reading and then the conversation. Its test is a second product the instructions were not written round: the toolroom lathe's brief, read cold into a first conceptual brief.
+Effect on the order: part 3 (the AI's standing instructions) has two halves, the first reading and then the conversation. Its test is a second product the instructions were not written round: the toolroom lathe's brief, read cold into a first conceptual brief. Owner, the same day: "use that".
 
