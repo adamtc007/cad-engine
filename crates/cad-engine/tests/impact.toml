@@ -291,6 +291,10 @@ files = []
 examples = ["plate.cad"]
 files = []
 
+[tests."cad-engine/proa_brief"]
+examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
+files = []
+
 [tests."cad-engine/proa_fold"]
 examples = ["proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/lock-pin.cad"]
 files = []

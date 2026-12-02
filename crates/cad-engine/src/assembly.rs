@@ -465,6 +465,8 @@ pub(crate) fn build(
         candidates: Vec::new(),
         liveness: part_liveness,
         variants: Vec::new(),
+        statements: Vec::new(),
+        brief: Vec::new(),
         not_emitted: Vec::new(),
     }
 }

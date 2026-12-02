@@ -152,7 +152,8 @@ pub fn render(path: &Path, kernel: &dyn Kernel, out_dir: &Path, name: &str, png:
         Ok(source) => build_in(&source, base_of(path), kernel, out_dir),
         Err(o) => return *o,
     };
-    if !matches!(o.status, Status::Built | Status::Partial) {
+    // a design that missed its brief is drawn: refinement needs to see it
+    if !matches!(o.status, Status::Built | Status::Partial | Status::Breached) {
         return o;
     }
     let board = &o.board;

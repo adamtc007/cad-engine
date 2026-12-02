@@ -20,6 +20,7 @@
 library "fold-sizes.cad"                                                           ( -- )
 library "socket-sizes.cad"                                                         ( -- )
 library "platform-sizes.cad"                                                       ( -- )
+brief "proa-brief.cad"                                                             ( -- )
 part "knuckle-hull.cad" :as knuckle-hull                                           ( -- part )
 part "knuckle-ama.cad" :as knuckle-ama                                             ( -- part )
 part "hinge-pin.cad" :as hinge-pin                                                 ( -- part )

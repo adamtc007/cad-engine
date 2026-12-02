@@ -22,7 +22,39 @@ pub enum Status {
     /// pending, listed with its query, not failed. A design with a `tbd` part
     /// is Partial even when every step of its own history is built.
     Partial,
+    /// Built as Built or Partial would say, and a limit of the design's
+    /// brief or more not met (T8.10, ruling 5 on cad-core-044): the parts
+    /// built, and the design is not read as a success.
+    Breached,
     Failed,
+}
+
+/// A brief's statement's verdict in a state (T8.10; rulings 6 and 8 on
+/// cad-core-044).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    /// Within its bound (at 1e-3 mm), or, for a definition, measured.
+    Met,
+    /// Outside its bound: the figure, and by how much.
+    NotMet,
+    /// The board cannot read it yet: the reason.
+    NotYetTestable,
+}
+
+/// A statement of the design's brief, judged in one state (T8.10): the
+/// statement as written, the state (`None` for a design that draws none),
+/// the verdict, the figure read, the bound, by how much it is over (at
+/// most) or short (at least) where it is not met, and why where it cannot
+/// be read. A *Facts record.
+#[derive(Clone, Debug, PartialEq)]
+pub struct VerdictFacts {
+    pub statement: String,
+    pub state: Option<String>,
+    pub verdict: Verdict,
+    pub figure: Option<f64>,
+    pub bound: Option<f64>,
+    pub by: Option<f64>,
+    pub reason: Option<String>,
 }
 
 /// Where a feature's facts came from.
@@ -610,6 +642,12 @@ pub struct Outcome {
     /// has none.
     pub(crate) variants: Vec<(String, Outcome)>,
     pub(crate) not_emitted: Vec<String>,
+    /// The statements of the brief the design brings in, as its check gave
+    /// them (T8.10): what `brief_verdicts` judges.
+    pub(crate) statements: Vec<cad_vocab::api::brief::Statement>,
+    /// Each statement's verdict in each state it holds in, in the order
+    /// written (T8.10); empty where the design brings in no brief.
+    pub(crate) brief: Vec<VerdictFacts>,
 }
 
 /// The liveness ledger (T4.2; V&S, the T4 entry gate), beside the three:
@@ -779,6 +817,12 @@ impl Outcome {
     /// The sheets this kernel has no drawing office to draw (W0007), by name.
     pub fn not_emitted(&self) -> &[String] {
         &self.not_emitted
+    }
+
+    /// The verdicts on the design's brief (`brief`, T8.10): each statement
+    /// in each state it holds in, in the order written.
+    pub fn brief(&self) -> &[VerdictFacts] {
+        &self.brief
     }
 
     pub fn variants(&self) -> &[(String, Outcome)] {

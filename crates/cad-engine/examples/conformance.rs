@@ -148,6 +148,7 @@ fn status(s: Status) -> &'static str {
     match s {
         Status::Built => "built",
         Status::Partial => "partial",
+        Status::Breached => "breached",
         Status::Failed => "failed",
     }
 }

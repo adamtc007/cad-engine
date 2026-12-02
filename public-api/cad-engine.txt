@@ -148,6 +148,7 @@ impl core::fmt::Debug for cad_engine::api::outcome::Source
 pub fn cad_engine::api::outcome::Source::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_engine::api::outcome::Source
 pub enum cad_engine::api::outcome::Status
+pub cad_engine::api::outcome::Status::Breached
 pub cad_engine::api::outcome::Status::Built
 pub cad_engine::api::outcome::Status::Failed
 pub cad_engine::api::outcome::Status::Partial
@@ -159,6 +160,18 @@ pub fn cad_engine::api::outcome::Status::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::outcome::Status
 pub fn cad_engine::api::outcome::Status::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_engine::api::outcome::Status
+pub enum cad_engine::api::outcome::Verdict
+pub cad_engine::api::outcome::Verdict::Met
+pub cad_engine::api::outcome::Verdict::NotMet
+pub cad_engine::api::outcome::Verdict::NotYetTestable
+impl core::clone::Clone for cad_engine::api::outcome::Verdict
+pub fn cad_engine::api::outcome::Verdict::clone(&self) -> Self
+impl core::cmp::Eq for cad_engine::api::outcome::Verdict
+impl core::cmp::PartialEq for cad_engine::api::outcome::Verdict
+pub fn cad_engine::api::outcome::Verdict::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::outcome::Verdict
+pub fn cad_engine::api::outcome::Verdict::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_engine::api::outcome::Verdict
 pub struct cad_engine::api::outcome::AssemblyDofFacts
 pub cad_engine::api::outcome::AssemblyDofFacts::after: alloc::vec::Vec<(alloc::string::String, i64)>
 pub cad_engine::api::outcome::AssemblyDofFacts::each: alloc::vec::Vec<cad_engine::api::outcome::InstanceDofFacts>
@@ -427,6 +440,7 @@ pub struct cad_engine::api::outcome::Outcome
 impl cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::outcome::Outcome::assembly(&self) -> core::option::Option<&cad_engine::api::outcome::AssemblyFacts>
 pub fn cad_engine::api::outcome::Outcome::board(&self) -> &cad_board::board::Board
+pub fn cad_engine::api::outcome::Outcome::brief(&self) -> &[cad_engine::api::outcome::VerdictFacts]
 pub fn cad_engine::api::outcome::Outcome::budget(&self) -> cad_engine::api::outcome::BudgetFacts
 pub fn cad_engine::api::outcome::Outcome::candidates(&self) -> &[cad_engine::api::outcome::Candidate]
 pub fn cad_engine::api::outcome::Outcome::dimensions(&self) -> &[cad_engine::api::outcome::DimensionFacts]
@@ -552,5 +566,19 @@ impl core::cmp::PartialEq for cad_engine::api::outcome::TravelFacts
 pub fn cad_engine::api::outcome::TravelFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::outcome::TravelFacts
 pub fn cad_engine::api::outcome::TravelFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::outcome::VerdictFacts
+pub cad_engine::api::outcome::VerdictFacts::bound: core::option::Option<f64>
+pub cad_engine::api::outcome::VerdictFacts::by: core::option::Option<f64>
+pub cad_engine::api::outcome::VerdictFacts::figure: core::option::Option<f64>
+pub cad_engine::api::outcome::VerdictFacts::reason: core::option::Option<alloc::string::String>
+pub cad_engine::api::outcome::VerdictFacts::state: core::option::Option<alloc::string::String>
+pub cad_engine::api::outcome::VerdictFacts::statement: alloc::string::String
+pub cad_engine::api::outcome::VerdictFacts::verdict: cad_engine::api::outcome::Verdict
+impl core::clone::Clone for cad_engine::api::outcome::VerdictFacts
+pub fn cad_engine::api::outcome::VerdictFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::outcome::VerdictFacts
+pub fn cad_engine::api::outcome::VerdictFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::outcome::VerdictFacts
+pub fn cad_engine::api::outcome::VerdictFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_engine::api::outcome::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::outcome::DimensionFacts>
 pub fn cad_engine::api::outcome::interfaces(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::outcome::InterfaceFacts>

@@ -63,8 +63,8 @@ pub mod api {
             DimensionFacts, Executor, ExportFacts, Failure, FeatureFacts, ForkFacts,
             InstanceDofFacts, InstanceFacts, InterfaceFacts, InterferenceFacts, KernelFacts,
             LivenessFacts, MateFacts, Move, Outcome, RehearsalFacts, RenderFacts, SketchDof,
-            Source, Status, StepRecord, SubstrateFacts, TableFacts, TravelFacts, dimensions,
-            interfaces,
+            Source, Status, StepRecord, SubstrateFacts, TableFacts, TravelFacts, Verdict,
+            VerdictFacts, dimensions, interfaces,
         };
     }
 

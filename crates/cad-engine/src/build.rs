@@ -22,7 +22,8 @@ use cad_lower::api::{
     part::{Body, Feature},
 };
 use cad_vocab::api::{
-    check::{Choose, Known, Oracle, Problem, ProblemKind, Report, Views, check_on},
+    brief::{Bound, Statement},
+    check::{Choose, Known, Oracle, Problem, ProblemKind, QueryItem, Report, Views, check_on},
     lexicon::Lexicon,
     program::Item,
 };
@@ -30,7 +31,8 @@ use cad_vocab::api::{
 use crate::cache::{Budget, Counted};
 use crate::outcome::{
     BudgetFacts, Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, LivenessFacts, Move,
-    Outcome, SketchDof, Source, Status, SubstrateFacts, dimensions, interfaces,
+    Outcome, SketchDof, Source, Status, SubstrateFacts, Verdict, VerdictFacts, dimensions,
+    interfaces,
 };
 use crate::realise::{Kernelled, Round};
 use crate::rehearse::rehearse;
@@ -167,7 +169,8 @@ fn design(
             .max_by_key(|s| match s {
                 Status::Built => 0,
                 Status::Partial => 1,
-                Status::Failed => 2,
+                Status::Breached => 2,
+                Status::Failed => 3,
             })
             .unwrap_or(Status::Failed);
         let Some((_, first)) = built.first().cloned() else {
@@ -191,9 +194,145 @@ fn design(
         o.variants = std::mem::take(&mut built);
         // the design's kernel calls, every variant's, beside each one's own
         o.budget.total = budget.total();
+        brief_verdicts(&mut o);
         return o;
     }
-    alternative(source, base, kernel, out_dir, budget, &rows)
+    let mut o = alternative(source, base, kernel, out_dir, budget, &rows);
+    brief_verdicts(&mut o);
+    o
+}
+
+/// Figures are held against a brief's bounds at 1e-3 mm (ruling 8 on
+/// cad-core-044), the board's length tolerance: a figure at its bound is met.
+const BRIEF_TOL: f64 = 1e-3;
+
+/// The design's brief judged (T8.10; rulings 5 to 8 on cad-core-044): each
+/// statement in the state its `:when` names, else in every state the
+/// design draws (a design that draws none is its one state). A state not
+/// drawn is not yet testable and an open question on the design, not an
+/// error. A limit not met leaves the parts built and sets the design's
+/// status to `Breached`, which is not read as success.
+fn brief_verdicts(o: &mut Outcome) {
+    let states: Vec<(Option<String>, Vec<Statement>, Outcome)> = if o.variants.is_empty() {
+        vec![(None, o.statements.clone(), o.clone())]
+    } else {
+        o.variants
+            .iter()
+            .map(|(n, v)| (Some(n.clone()), v.statements.clone(), v.clone()))
+            .collect()
+    };
+    let Some((_, first, _)) = states.first() else {
+        return;
+    };
+    let drawn: Vec<String> = states.iter().filter_map(|(n, _, _)| n.clone()).collect();
+    let mut verdicts = Vec::new();
+    let mut queries = Vec::new();
+    for (i, s) in first.iter().enumerate() {
+        match s.when() {
+            Some(when) => match states.iter().find(|(n, _, _)| n.as_deref() == Some(when)) {
+                Some((name, own, v)) => {
+                    verdicts.push(verdict(own.get(i).unwrap_or(s), name.clone(), v));
+                }
+                None => {
+                    let drawn_list = if drawn.is_empty() {
+                        "the design draws no states".to_owned()
+                    } else {
+                        format!("the design draws {}", drawn.join(", "))
+                    };
+                    let why = format!("no state `{when}` is drawn: {drawn_list}");
+                    verdicts.push(VerdictFacts {
+                        statement: s.text().to_owned(),
+                        state: Some(when.to_owned()),
+                        verdict: Verdict::NotYetTestable,
+                        figure: None,
+                        bound: s.bound().and_then(|(_, b)| b),
+                        by: None,
+                        reason: Some(why),
+                    });
+                    queries.push(QueryItem {
+                        node: "brief".to_owned(),
+                        missing: format!(
+                            "the state `{when}` the brief's `{}` names ({drawn_list})",
+                            s.text()
+                        ),
+                        kind: "state",
+                        blocks: vec![s.text().to_owned()],
+                        fills: vec![format!("variant :as {when}")],
+                        holds_while: Vec::new(),
+                        loc: s.loc(),
+                    });
+                }
+            },
+            None => {
+                for (name, own, v) in &states {
+                    verdicts.push(verdict(own.get(i).unwrap_or(s), name.clone(), v));
+                }
+            }
+        }
+    }
+    if verdicts.iter().any(|v| v.verdict == Verdict::NotMet) && o.status != Status::Failed {
+        o.status = Status::Breached;
+    }
+    o.queries.extend(queries);
+    o.brief = verdicts;
+}
+
+/// One statement judged in one state: the whole's extent along its axis, a
+/// fold over every instance's box (a placeholder's its envelope), held
+/// against its bound.
+fn verdict(s: &Statement, state: Option<String>, v: &Outcome) -> VerdictFacts {
+    let bound = s.bound();
+    let mut out = VerdictFacts {
+        statement: s.text().to_owned(),
+        state,
+        verdict: Verdict::NotYetTestable,
+        figure: None,
+        bound: bound.and_then(|(_, b)| b),
+        by: None,
+        reason: None,
+    };
+    let not_yet = |mut judged: VerdictFacts, why: String| {
+        judged.reason = Some(why);
+        judged
+    };
+    let axis = match s.reading() {
+        Ok(axis) => axis,
+        Err(why) => return not_yet(out, why.to_owned()),
+    };
+    if v.instances.is_empty() {
+        return not_yet(out, "no instance is drawn in this state".to_owned());
+    }
+    let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+    for i in &v.instances {
+        let Some(b) = i.bbox else {
+            return not_yet(
+                out,
+                format!("`{}` has no box (Law 12: never a guess)", i.name),
+            );
+        };
+        let (Some(min), Some(max)) = (b.min.get(axis), b.max.get(axis)) else {
+            return not_yet(out, format!("the axis {axis} is no axis of a box"));
+        };
+        lo = lo.min(*min);
+        hi = hi.max(*max);
+    }
+    let figure = hi - lo;
+    out.figure = Some(figure);
+    let (over, short) = match bound {
+        // a definition: measured
+        None => (None, None),
+        Some((_, None)) => return not_yet(out, "its bound is not yet given (`? mm`)".to_owned()),
+        Some((Bound::AtMost, Some(b))) => (Some(figure - b), None),
+        Some((Bound::AtLeast, Some(b))) => (None, Some(b - figure)),
+    };
+    match over.or(short) {
+        Some(by) if by > BRIEF_TOL => {
+            out.verdict = Verdict::NotMet;
+            out.by = Some(by);
+        }
+        Some(_) | None => out.verdict = Verdict::Met,
+    }
+    out
 }
 
 /// A design with no alternatives, or one variant of a design of them: its
@@ -231,6 +370,8 @@ fn alternative(
         }
         None => lexicon,
     };
+    // the brief it brings in, checked against it: judged once every state is built
+    let statements = first.brief().to_vec();
     // an assembly names parts made in files of their own, or places instances
     let mut o = if first.part_files().is_empty() && first.board().iter::<InstanceId>().is_empty() {
         rehearse(source, &first, &lexicon, None, kernel, out_dir, budget)
@@ -269,6 +410,7 @@ fn alternative(
     liveness.kernel_calls = used;
     liveness.wall_clock_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     o.liveness = liveness;
+    o.statements = statements;
     if budget.exceeded()
         && !o
             .failures
@@ -331,6 +473,8 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         candidates: Vec::new(),
         liveness: LivenessFacts::default(),
         variants: Vec::new(),
+        statements: Vec::new(),
+        brief: Vec::new(),
         not_emitted: Vec::new(),
     }
 }
@@ -379,6 +523,8 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         candidates: Vec::new(),
         liveness: LivenessFacts::default(),
         variants: Vec::new(),
+        statements: Vec::new(),
+        brief: Vec::new(),
         not_emitted: Vec::new(),
     }
 }
@@ -1851,6 +1997,8 @@ pub(crate) fn rounds(
             candidates: Vec::new(),
             liveness: LivenessFacts::default(),
             variants: Vec::new(),
+            statements: Vec::new(),
+            brief: Vec::new(),
             not_emitted: body
                 .drawing
                 .pages

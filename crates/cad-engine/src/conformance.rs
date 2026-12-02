@@ -10,7 +10,7 @@
 //! after them); a DXF and an SVG byte for byte; a PDF with its writer's dates
 //! and ids masked. Each is compared as a digest.
 
-use crate::outcome::{Failure, Outcome, Source, Status};
+use crate::outcome::{Failure, Outcome, Source, Status, Verdict, VerdictFacts};
 use cad_board::api::{assembly::PartSource, board::PartId, core::Ops, ledger::KernelProfile};
 use cad_inspect::api::InspectFacts;
 use cad_lower::api::lower::object_name;
@@ -48,7 +48,27 @@ fn status(s: Status) -> &'static str {
     match s {
         Status::Built => "built",
         Status::Partial => "partial",
+        Status::Breached => "breached",
         Status::Failed => "failed",
+    }
+}
+
+/// A verdict as conformance records it: met, not met or not yet testable,
+/// the figure and the bound to 1e-3 mm, by how much, or why.
+fn verdict_line(v: &VerdictFacts) -> String {
+    let mm = |x: Option<f64>| x.map_or_else(|| "?".to_owned(), |x| format!("{x:.3} mm"));
+    match v.verdict {
+        Verdict::Met => format!("met: {}, bound {}", mm(v.figure), mm(v.bound)),
+        Verdict::NotMet => format!(
+            "not met: {}, bound {}, by {}",
+            mm(v.figure),
+            mm(v.bound),
+            mm(v.by)
+        ),
+        Verdict::NotYetTestable => format!(
+            "not yet testable: {}",
+            v.reason.as_deref().unwrap_or_default()
+        ),
     }
 }
 
@@ -967,6 +987,18 @@ pub fn conformance_facts_on(profile: KernelProfile, o: &Outcome, out: &Path) -> 
     budget_facts(o, &mut f);
     output_facts(o, out, &mut f);
     inspect_facts(profile, o, out, &mut f);
+    // the brief's verdicts (T8.10, ruling 8 on cad-core-044): a verdict that
+    // changes is a fact that changes
+    for v in o.brief() {
+        f.insert(
+            format!(
+                "brief.{} @ {}",
+                v.statement,
+                v.state.as_deref().unwrap_or("the design")
+            ),
+            verdict_line(v),
+        );
+    }
     // a design of alternatives (`variant`, T7.2): each variant's facts under
     // its name, built where it was, its bill named by it
     let (mut predicted, mut settled, mut contradicted) = (predicted, settled, contradicted);

@@ -23,7 +23,7 @@ use std::sync::OnceLock;
 
 use cad_engine::api::{
     build::build_file,
-    outcome::{AssemblyFacts, InstanceFacts, Outcome, Status},
+    outcome::{AssemblyFacts, InstanceFacts, Outcome, Status, Verdict, VerdictFacts},
 };
 
 fn examples() -> PathBuf {
@@ -111,6 +111,15 @@ fn across(v: &Outcome) -> (f64, f64) {
     (lo, hi)
 }
 
+/// The verdict the brief's statement (`proa-brief.cad`, T8.10) has in a
+/// state, as the build gives it.
+fn verdict<'a>(o: &'a Outcome, statement: &str, state: &str) -> &'a VerdictFacts {
+    o.brief()
+        .iter()
+        .find(|v| v.statement == statement && v.state.as_deref() == Some(state))
+        .unwrap()
+}
+
 fn near(a: f64, b: f64, why: &str) {
     assert!((a - b).abs() < 1e-3, "{why}: {a} against {b}");
 }
@@ -135,13 +144,30 @@ fn lets() -> HashMap<String, f64> {
 
 // ---- 1. Sailing: from the hull body's lee side to the ama's outer side
 
-/// The brief's limit (2): at least 5.0 m. Measured 4974, 26 short: the
+/// The brief's limit (2): at least 5.0 m, stated in `proa-brief.cad` and
+/// read by the board as not yet testable: the two sides are a
+/// placeholder's, with no place until T8.8. This file's arithmetic on the
+/// boxes stands in until then: 4974, 26 short: the
 /// folded ama is placed by the brief's 300 under the pod (Q16), and the beam
 /// as drawn moves the ama 3224 between its states (its two halves of 1740,
 /// the socket's 80 and the joint's 200 fold offset), where the brief's
 /// budget (4.1) needs 3250.
 #[test]
 fn sailing_the_lee_side_to_the_ama_outer_side_is_4974_26_short_of_5000() {
+    let limit = verdict(
+        platform(),
+        "limit proa.sailing-beam :at-least 5000 mm :when sailing",
+        "sailing",
+    );
+    assert_eq!(limit.verdict, Verdict::NotYetTestable, "{limit:?}");
+    assert!(
+        limit
+            .reason
+            .as_deref()
+            .unwrap()
+            .contains("no place until T8.8"),
+        "{limit:?}"
+    );
     let v = state(platform(), "sailing");
     let (hull, _) = bounds(&v, "hull-1");
     let (_, ama) = bounds(&v, "ama-1");
@@ -317,12 +343,20 @@ fn sailing_the_ama_swings_fore_and_aft_without_the_stays_and_not_with_them() {
 
 // ---- 3. Folded: overall width
 
-/// The brief's limit (2): at most 2.55 m. The lee pod's lee side to the
-/// ama's outer side, 2550: the ama is placed by the brief's 300 under the
-/// pod (Q16), so the figure is the brief's arithmetic, read back from the
-/// build (and nothing else stands outside the two).
+/// The brief's limit (2): at most 2.55 m, stated in `proa-brief.cad` and
+/// met, the board's verdict. The lee pod's lee side to the ama's outer
+/// side, 2550: the ama is placed by the brief's 300 under the pod (Q16), so
+/// the figure is the brief's arithmetic, read back from the build (and
+/// nothing else stands outside the two).
 #[test]
 fn folded_overall_width_is_2550() {
+    let limit = verdict(
+        platform(),
+        "limit proa.external-envelope.width :at-most 2550 mm :when folded",
+        "folded",
+    );
+    assert_eq!(limit.verdict, Verdict::Met, "{limit:?}");
+    near(limit.figure.unwrap(), 2550.0, "the board's figure");
     let v = state(platform(), "folded");
     let (lo, hi) = across(&v);
     let (lee, _) = bounds(&v, "lee-pod-1");
