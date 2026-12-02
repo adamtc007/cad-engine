@@ -16,7 +16,7 @@ use cad_engine::api::outcome::{
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord,
 };
 use cad_vocab::api::{
-    brief::printed,
+    brief::{printed, sketches as drawn_sheets},
     check::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Report},
     lexicon::Vocab,
     program::Item,
@@ -183,14 +183,31 @@ pub(crate) fn check(
 /// The check's answer on a brief standing by itself (T8.8, cad-core-050):
 /// under `brief`, the report `scripts/check-brief.sh` prints, word for word
 /// (a limit not met is in it, and leaves `ok` as it was), or the refusal. A
-/// source that is no brief is answered as before.
+/// source that is no brief is answered as before. A brief that checks is
+/// drawn beside it, under `brief_sketches` (cad-core-051).
 pub(crate) fn on_brief(mut answer: Value, report: &Report) -> Value {
     if report.concept().is_none() {
         return answer;
     }
-    let text = printed(report).unwrap_or_else(|refused| refused);
+    let checks = printed(report);
+    // a brief that checks is drawn: one sheet per state and alternative
+    // (cad-core-051); `sketches` is taken, by each sketch's degrees of
+    // freedom
+    let drawn: Option<Vec<Value>> = match (&checks, report.concept()) {
+        (Ok(_), Some(c)) => Some(
+            drawn_sheets(c)
+                .into_iter()
+                .map(|(name, svg)| json!({ "name": name, "svg": svg }))
+                .collect(),
+        ),
+        _ => None,
+    };
+    let text = checks.unwrap_or_else(|refused| refused);
     if let Some(o) = answer.as_object_mut() {
         o.insert("brief".to_owned(), json!(text));
+        if let Some(drawn) = drawn {
+            o.insert("brief_sketches".to_owned(), Value::Array(drawn));
+        }
     }
     answer
 }

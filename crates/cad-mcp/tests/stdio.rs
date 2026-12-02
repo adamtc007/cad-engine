@@ -410,6 +410,50 @@ async fn check_of_a_brief_answers_with_the_report_the_command_prints() {
     assert!(r.get("brief").is_none(), "{r}");
 }
 
+/// A brief that checks is answered with its sketches beside its report,
+/// under `brief_sketches` (`sketches` is each sketch's degrees of freedom)
+/// (cad-core-051): one SVG per state and alternative, named as the command
+/// names its files, the same bytes `api::brief::sketches` draws. A refused
+/// brief and a design that is no brief have none.
+#[tokio::test]
+async fn check_of_a_brief_returns_its_sketches_beside_the_report() {
+    let mut c = Client::start().await;
+    let r = c
+        .call(
+            "check",
+            json!({ "path": scratch("sketched-brief.cad", SMALL_BRIEF) }),
+        )
+        .await;
+    assert_eq!(r["ok"], true, "{r}");
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
+    let report = cad_vocab::api::check::check(SMALL_BRIEF, &lexicon);
+    let drawn = cad_vocab::api::brief::sketches(report.concept().unwrap());
+    let want: Vec<serde_json::Value> = drawn
+        .iter()
+        .map(|(name, svg)| json!({ "name": name, "svg": svg }))
+        .collect();
+    assert_eq!(r["brief_sketches"], json!(want), "{r}");
+    assert_eq!(r["brief_sketches"][0]["name"], "folded", "{r}");
+    assert!(
+        r["brief_sketches"][0]["svg"]
+            .as_str()
+            .unwrap()
+            .contains("data-limit=\"not met\""),
+        "{r}"
+    );
+    let bad = SMALL_BRIEF.replace(":to boat.hull", ":to boat.mast");
+    let r = c
+        .call(
+            "check",
+            json!({ "path": scratch("bad-sketched-brief.cad", &bad) }),
+        )
+        .await;
+    assert_eq!(r["ok"], false, "{r}");
+    assert!(r.get("brief_sketches").is_none(), "{r}");
+    let r = c.call("check", json!({ "path": plate() })).await;
+    assert!(r.get("brief_sketches").is_none(), "{r}");
+}
+
 /// At the end of the plate the feature layer offers a new sketch, a dress-up
 /// (its phrase names the edges) or a pattern, and every other layer's words
 /// are ruled on too (cad-core-000 ruling 4): a face of the pad, the hole's
