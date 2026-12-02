@@ -334,14 +334,26 @@ def self_test():
     r = reach(["crates/board-core/src/lib.rs"], m)
     expect("board-core (no dependencies): it and cad-board, its one direct dependent",
            r["crates"] == {"board-core", "cad-board"} and r["tests"] == {KERNEL_ROOT: {"rule8"}})
-    # cad-engine depends on cad-fusion by a dev edge, and only its fusion_loop test names it
-    # (cad-core-035-R5): an edit to cad-fusion's source runs that binary, not the crate.
+    # A dependent reaching a crate by a dev edge, whose integration tests are the only files
+    # naming it, runs those tests by name (cad-core-035-R5): cad-freecad reaches cad-engine
+    # by a dev edge and only its render test names it, so an edit to cad-engine's source runs
+    # render by name, not cad-freecad whole.
+    r = reach(["crates/cad-engine/src/api.rs"], m)
+    expect("cad-engine (a dev edge from cad-freecad): render by name, cad-freecad not whole",
+           "cad-freecad" not in r["crates"] and "render" in r["tests"].get(KERNEL_ROOT, set())
+           and m["crates"]["cad-engine"]["dev_tests"] == [f"{KERNEL_ROOT}/render"])
+    # cad-engine reaches cad-fusion by a dev edge, but since T5.5 a file outside its tests/
+    # names it (examples/conformance.rs runs the Fusion corpus), so no by-name narrowing
+    # holds: an edit to cad-fusion runs cad-engine whole (cad-core-048 OQ1, ruled: the
+    # expectation was wrong, not the rule).
     r = reach(["crates/cad-fusion/src/api.rs"], m)
-    expect("cad-fusion (a dev edge from cad-engine): it, the one test that names it, and rule 8",
-           r["crates"] == {"cad-fusion"}
-           and r["tests"] == {KERNEL_ROOT: {"rule8"}, "cad-engine": {"fusion_loop"}})
-    expect("cad-fusion: cad-engine is no whole-crate dependent",
-           "cad-engine" not in m["crates"]["cad-fusion"]["dependents"])
+    expect("cad-fusion: conformance.rs names it outside tests/, so dev_tests gives no narrowing",
+           dev_tests("crates/cad-engine", "cad-fusion") is None
+           and re.search(r"\bcad_fusion\b",
+                         (ROOT / "crates/cad-engine/examples/conformance.rs").read_text()))
+    expect("cad-fusion: it and cad-engine whole, and rule 8",
+           r["crates"] == {"cad-fusion", "cad-engine"} and r["tests"] == {KERNEL_ROOT: {"rule8"}}
+           and "cad-engine" in m["crates"]["cad-fusion"]["dependents"])
     expect("cad-lower (cad-engine uses it in source): cad-engine still runs whole",
            "cad-engine" in reach(["crates/cad-lower/src/lib.rs"], m)["crates"])
     r = reach(["crates/cad-lower/src/lib.rs"], m)
