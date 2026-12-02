@@ -16,6 +16,7 @@ use cad_engine::api::outcome::{
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord,
 };
 use cad_vocab::api::{
+    brief::printed,
     check::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Report},
     lexicon::Vocab,
     program::Item,
@@ -177,6 +178,21 @@ pub(crate) fn check(
         "references": references(board),
         "unpredicted": unpredicted,
     })
+}
+
+/// The check's answer on a brief standing by itself (T8.8, cad-core-050):
+/// under `brief`, the report `scripts/check-brief.sh` prints, word for word
+/// (a limit not met is in it, and leaves `ok` as it was), or the refusal. A
+/// source that is no brief is answered as before.
+pub(crate) fn on_brief(mut answer: Value, report: &Report) -> Value {
+    if report.concept().is_none() {
+        return answer;
+    }
+    let text = printed(report).unwrap_or_else(|refused| refused);
+    if let Some(o) = answer.as_object_mut() {
+        o.insert("brief".to_owned(), json!(text));
+    }
+    answer
 }
 
 /// The check's answer on a profile it was asked for: the profile named, and

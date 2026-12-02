@@ -362,7 +362,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<CheckArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -384,12 +384,15 @@ impl CadServer {
             &lexicon()?,
             path.parent().unwrap_or_else(|| Path::new(".")),
         );
-        let answer = answer::check(
-            report.problems(),
-            report.queries(),
-            report.board(),
-            report.errored(),
-            report.unpredicted(),
+        let answer = answer::on_brief(
+            answer::check(
+                report.problems(),
+                report.queries(),
+                report.board(),
+                report.errored(),
+                report.unpredicted(),
+            ),
+            &report,
         );
         Ok(text(&match asked {
             Some(profile) => answer::on_profile(answer, profile, &report),
