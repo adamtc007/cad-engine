@@ -62,7 +62,9 @@ use cad_board::api::core::{Hash, Ops};
 use std::fmt;
 
 mod boxes;
+mod sheet;
 pub use boxes::{Arrangement, Closure, FromBoxes};
+pub use sheet::sketches;
 
 /// The brief's verbs, each a statement's first word.
 const VERBS: [&str; 5] = ["define", "limit", "connect", "prefer", "choose"];

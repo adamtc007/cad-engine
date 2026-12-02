@@ -1,0 +1,178 @@
+//! The app, part 1 (T8.8, cad-core-051; the owner's ruling of 2026-12-02,
+//! "the app"): a brief's boxes drawn, from the brief alone with no kernel,
+//! one SVG sheet per state and alternative, in three views laid out as a
+//! drawing office would. Every box is outlined in each view at its place
+//! and size, and named; the external envelope is outlined with its three
+//! sizes; a connection that does not close is marked with its gap; a limit
+//! not met is marked on the size it limits; one scale per sheet, shown; the
+//! same input gives the same bytes.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::shadow_unrelated
+)] // AGENTS rule 7: test code
+
+use cad_vocab::api::{brief::sketches, check::check, lexicon::Lexicon};
+
+/// Three boxes: a hull, a float clamped beside it, and a deck on the hull
+/// that the brace says should stand on the float, which it does not: the
+/// brace does not close, by 0, -500 and 50 mm. The width is not met.
+const THREE: &str = "define  boat :kind product
+define  boat.hull  :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.float :kind part :envelope 3000 mm 400 mm 400 mm
+define  boat.deck  :kind part :envelope 1000 mm 1400 mm 100 mm
+connect boat.float :to boat.hull :as clamp :on back :from front
+connect boat.deck :to boat.hull :as step :on top :from bottom :at 0 mm 200 mm
+connect boat.deck :to boat.float :as brace :on top :from bottom
+limit   boat.external-envelope.width :at-most 1200 mm
+";
+
+fn sheets(brief: &str) -> Vec<(String, String)> {
+    let r = check(brief, &Lexicon::base().expect("lexicon"));
+    assert!(r.problems().is_empty(), "{:?}", r.problems());
+    sketches(r.concept().expect("a brief"))
+}
+
+/// The part of the sheet that is one view: from its group's opening to its
+/// close.
+fn view<'a>(svg: &'a str, name: &str) -> &'a str {
+    let open = format!("<g data-view=\"{name}\"");
+    let start = svg
+        .find(&open)
+        .unwrap_or_else(|| panic!("no view {name}:\n{svg}"));
+    let rest = &svg[start..];
+    &rest[..rest.find("</g>").expect("the view's group closes")]
+}
+
+/// A box drawn in a view, in the brief's own mm: the view's group carries
+/// the scale, so a rectangle's figures are the box's.
+fn rect(path: &str, x: f64, y: f64, w: f64, h: f64) -> String {
+    format!("<rect data-box=\"{path}\" x=\"{x}\" y=\"{y}\" width=\"{w}\" height=\"{h}\"")
+}
+
+#[test]
+fn a_brief_of_three_boxes_is_drawn_in_three_views_with_its_envelope_and_its_gap() {
+    let got = sheets(THREE);
+    assert_eq!(
+        got.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
+        ["every-state"]
+    );
+    let svg = &got[0].1;
+    assert!(
+        svg.starts_with("<svg xmlns=\"http://www.w3.org/2000/svg\""),
+        "{svg}"
+    );
+    assert!(svg.trim_end().ends_with("</svg>"), "{svg}");
+
+    // boxes: hull x 0..4000 y 0..1000 z 0..500; float x 500..3500
+    // y 1000..1400 z 50..450; deck x 1500..2500 y 0..1400 z 500..600.
+    // From above, x across the sheet and y up it (the front at the bottom);
+    // from the side (the front), x across and z up; from the end (the
+    // right), y across and z up. Up the sheet is the figure negated.
+    let boxes: [(&str, [f64; 3], [f64; 3]); 3] = [
+        ("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 500.0]),
+        ("boat.float", [500.0, 1000.0, 50.0], [3500.0, 1400.0, 450.0]),
+        ("boat.deck", [1500.0, 0.0, 500.0], [2500.0, 1400.0, 600.0]),
+    ];
+    let (above, side, end) = (
+        view(svg, "from above"),
+        view(svg, "from the side"),
+        view(svg, "from the end"),
+    );
+    for (p, [x0, y0, z0], [x1, y1, z1]) in boxes {
+        let want = rect(p, x0, -y1, x1 - x0, y1 - y0);
+        assert!(above.contains(&want), "{want}\n{above}");
+        let want = rect(p, x0, -z1, x1 - x0, z1 - z0);
+        assert!(side.contains(&want), "{want}\n{side}");
+        let want = rect(p, y0, -z1, y1 - y0, z1 - z0);
+        assert!(end.contains(&want), "{want}\n{end}");
+        // named, in the parts list
+        assert!(svg.contains(&format!(">{p}<")), "{p}\n{svg}");
+    }
+
+    // the external envelope, outlined in each view, and its three sizes
+    for v in [above, side, end] {
+        assert!(v.contains("data-envelope"), "{v}");
+    }
+    assert!(
+        svg.contains("data-size=\"length\">length 4000 mm<"),
+        "{svg}"
+    );
+    assert!(svg.contains("data-size=\"height\">height 600 mm<"), "{svg}");
+    // the limit not met is marked on the size it limits
+    assert!(
+        svg.contains(
+            "data-size=\"width\" data-limit=\"not met\">width 1400 mm: limit not met, by 200 mm<"
+        ),
+        "{svg}"
+    );
+
+    // the brace does not close: marked in each view, from where the deck
+    // should stand on the float to where it stands, and noted with its gap
+    for v in [above, side, end] {
+        assert!(v.contains("data-gap=\"boat.brace\""), "{v}");
+    }
+    assert!(
+        above.contains(
+            "<line data-gap=\"boat.brace\" x1=\"2000\" y1=\"-1200\" x2=\"2000\" y2=\"-700\""
+        ),
+        "{above}"
+    );
+    assert!(
+        side.contains(
+            "<line data-gap=\"boat.brace\" x1=\"2000\" y1=\"-450\" x2=\"2000\" y2=\"-500\""
+        ),
+        "{side}"
+    );
+    assert!(
+        svg.contains(">gap 1  boat.brace does not close: by 0 mm -500 mm 50 mm, 502.5 mm apart<"),
+        "{svg}"
+    );
+
+    // one scale, shown
+    assert_eq!(svg.matches("scale 1:").count(), 1, "{svg}");
+    let scale = &svg[svg.find("scale 1:").unwrap()..];
+    let d: String = scale["scale 1:".len()..]
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    let s = 1.0 / d.parse::<f64>().unwrap();
+    assert!(
+        svg.contains(&format!("scale({s})")),
+        "the views are drawn at the scale shown\n{svg}"
+    );
+
+    // the same input, the same bytes
+    assert_eq!(sheets(THREE), got);
+}
+
+/// One sheet per state and alternative, named for them.
+#[test]
+fn each_state_and_alternative_has_its_own_sheet() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/proa.cad");
+    let source = std::fs::read_to_string(path).expect("briefs/proa.cad");
+    let got = sheets(&source);
+    let names: Vec<&str> = got.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "sailing--one-piece",
+            "sailing--twin-jointed",
+            "folding--one-piece",
+            "folding--twin-jointed",
+            "folded--one-piece",
+            "folded--twin-jointed",
+        ]
+    );
+    let (_, folded) = &got[5];
+    assert!(
+        folded.contains("data-size=\"width\" data-limit=\"met\">width 2550 mm: limit met<"),
+        "{folded}"
+    );
+    assert!(
+        folded.contains("data-gap=\"proa.ama-side-sockets\""),
+        "{folded}"
+    );
+}

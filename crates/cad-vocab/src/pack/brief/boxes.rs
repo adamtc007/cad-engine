@@ -74,7 +74,14 @@ pub struct Arrangement {
     overlaps: Vec<(String, String)>,
     clearances: Vec<(String, f64)>,
     envelope: Option<[f64; 3]>,
-    verdicts: Vec<(String, FromBoxes)>,
+    /// Each limit as written, its verdict, and the size it limits (0 along,
+    /// 1 across, 2 up), where it limits one of the envelope's.
+    verdicts: Vec<(String, FromBoxes, Option<usize>)>,
+    /// Each connection that does not close, by name: where the part it
+    /// comes from should stand on the part it goes to (the middle of the
+    /// landing's face), and where that point of it stands, in mm
+    /// (cad-core-051, for the sketch).
+    gaps: Vec<(String, [f64; 3], [f64; 3])>,
 }
 
 impl Arrangement {
@@ -151,8 +158,27 @@ impl Arrangement {
     pub fn verdicts(&self) -> Vec<(&str, FromBoxes)> {
         self.verdicts
             .iter()
-            .map(|(t, v)| (t.as_str(), v.clone()))
+            .map(|(t, v, _)| (t.as_str(), v.clone()))
             .collect()
+    }
+
+    /// Each limit's verdict with the size it limits (0 along, 1 across, 2
+    /// up), where it limits one of the external envelope's.
+    pub(super) fn verdicts_on_sizes(
+        &self,
+    ) -> impl Iterator<Item = (&str, &FromBoxes, Option<usize>)> {
+        self.verdicts.iter().map(|(t, v, a)| (t.as_str(), v, *a))
+    }
+
+    /// Each connection that does not close: where the part it comes from
+    /// should meet the part it goes to, and where it stands, in mm.
+    pub(super) fn gaps(&self) -> &[(String, [f64; 3], [f64; 3])] {
+        &self.gaps
+    }
+
+    /// Each part, or copy of one, not placed, and why.
+    pub(super) fn unplaced(&self) -> &[(String, String)] {
+        &self.unplaced
     }
 }
 
@@ -647,6 +673,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     let at = |i: usize| placed.get(i).copied().flatten();
 
     let mut closures = Vec::new();
+    let mut gaps = Vec::new();
     for (ki, k) in active.iter().enumerate() {
         let (a, b) = (k.ends.0.as_str(), k.ends.1.as_str());
         let end = |p: &str| {
@@ -695,8 +722,20 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             continue;
                         };
                         let [g0, g1, g2] = sub(sub(sa.centre, sb.centre), d);
-                        if [g0, g1, g2].iter().any(|g| g.abs() > TOLERANCE) {
-                            found = found.or(Some(Closure::Gap([clean(g0), clean(g1), clean(g2)])));
+                        if [g0, g1, g2].iter().any(|g| g.abs() > TOLERANCE) && found.is_none() {
+                            // the middle of the face the part comes from
+                            // lands with, where it should be and where it is
+                            if let Some((on, ..)) = k.landing_in(when).and_then(|l| l.faces()) {
+                                let n = normal(on);
+                                let foot =
+                                    scale(n, along(n, standing_extent(sa.axes, extent(e.a))) / 2.0);
+                                gaps.push((
+                                    k.name.clone(),
+                                    sub(add(sb.centre, d), foot).map(clean),
+                                    sub(sa.centre, foot).map(clean),
+                                ));
+                            }
+                            found = Some(Closure::Gap([clean(g0), clean(g1), clean(g2)]));
                         }
                     }
                     found.unwrap_or_else(|| places.map_or(Closure::Closes, Closure::Places))
@@ -833,7 +872,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 }
             }
         };
-        verdicts.push((d.text.clone(), verdict));
+        verdicts.push((d.text.clone(), verdict, extent_of(&d.subject)));
     }
 
     Arrangement {
@@ -846,6 +885,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         clearances,
         envelope,
         verdicts,
+        gaps,
     }
 }
 
@@ -897,7 +937,7 @@ impl fmt::Display for Arrangement {
             Some(e) => writeln!(f, "  {:16}  {}", "envelope", mm(e))?,
             None => writeln!(f, "  {:16}  not yet: not every part is placed", "envelope")?,
         }
-        for (t, v) in &self.verdicts {
+        for (t, v, _) in &self.verdicts {
             match v {
                 FromBoxes::Met(x) => writeln!(f, "  {:16}  {t}: {x} mm", "met")?,
                 FromBoxes::NotMet { figure, by } => {

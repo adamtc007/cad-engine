@@ -11,4 +11,4 @@ cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's k
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 15 # cad-core-035-R1: stdio_transport, the reader that cannot lose a line (T5.4b ruling 2)
-cad-vocab 109 # cad-core-050: brief::printed, a brief standing by itself as the command (scripts/check-brief.sh) and cad-mcp's check print it
+cad-vocab 110 # cad-core-051: brief::sketches, a brief's boxes drawn as SVG sheets (three views, one per state and alternative) for the command's --sketch and cad-mcp's check
