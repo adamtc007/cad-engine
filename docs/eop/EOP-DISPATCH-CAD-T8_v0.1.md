@@ -195,3 +195,11 @@ The entry is accepted: what today's facts can answer, the two surfaces side by s
 7. A brief is its own file, brought into a design by `brief`, since `library` holds definitions only. A state the design has not drawn is an open question, not an error.
 8. Figures are compared at 1e-3 mm. Verdicts are recorded as facts, so a verdict that changes is caught at the gate.
 9. **The first slice:** `brief`, `define` and `limit` on the proa. `choose`, `prefer`, `require` and the conditions follow as later items, each with the design that needs it.
+
+## Owner's rulings added the same day (2026-12-02), after cad-core-045 was issued
+
+Not part of cad-core-045's slice; they shape the items after it.
+
+1. **A sixth verb, `connect`:** it joins one node to another, an assembly or a part to an assembly or a part (`connect proa.beam :to proa.ama …`). "In software it is interfaces; here it is connections." A connection says which two nodes, where on each, what movement it allows, and in which states it holds. An interface is what one part offers and is draughting detail; a connection is the brief's noun. What moves, and the conditions (locked together, resting on), are said of connections.
+2. **Nothing is frozen in the early phase; rip and replace is expected,** as with a V&S for code. One kind of `limit`; no word for a fixed one until a design needs it.
+3. **Assemblies and parts are sketches first,** to see how they integrate, cheaply: a node is a box with its connections before it is anything drawn, and its inside may be replaced as long as its connections hold. T8.8 (placeholders that say where their connections stand, and a drawn part checked against them) is what the engine needs for this; its proof gains a three-view sheet of the platform in boxes, one per state.

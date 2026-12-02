@@ -69,6 +69,8 @@ A brief is source: a `.cad` file, checked like any other. It holds five kinds of
 
 **A brief is explored, not fixed in advance** (owner, 2026-12-02: "it's incremental, exploratory, cut and try: is the sub-assembly right, or is it two parts"; "the envelope is aspirational: we aim for that, but it may change as the creative design evolves; this is the main value add here"). The structure is a hierarchy of paths, the product then its parts (`proa.beam.socket`), and designing is either going down a level or saying something about a node. Both are tried and changed many times. What that requires of the engine: a limit not met is reported and does not stop the work; a node can be regrouped, split or renamed without redrawing what is under it; a node with nothing under it yet is a valid placeholder; and each change to the brief keeps its date and its reason, so the record of what was tried is the design's history.
 
+**Connections** (owner, 2026-12-02: "software: it's interfaces; here it's connections"; "connect assembly (part) to other assembly (part)"). In the early phase assemblies and parts are sketches, drawn cheaply to see how they integrate: a node is a box and its connections. A connection says which two nodes it joins, where on each, what movement it allows and in which states it holds. It is the contract between a node and its neighbours, as an interface is between two pieces of software: a node's inside can be ripped out and redone as long as its connections hold. The lexicon's `interface` is what one part offers and belongs to the draughting set; the brief's noun is the connection, and its verb is `connect`.
+
 ### Refinement
 
 A design is refined the way this programme refines software ("How this is built"), with the same roles.
@@ -672,7 +674,7 @@ Q1, Q2, Q8 and Q12 are ruled; Q9 is settled by construction at the T1 entry gate
 | Q10 | Realised-state tier | Rebuild on every check; cache build facts against the source hash; speculative scratch builds | Cache facts per source hash, invalidated downstream of an edit; scratch builds in the REPL for speculative legality | |
 | Q11 | Fit with SemOS and Sage | CAD state as a SemOS data domain with the lexicon as verbs; separate system | Prototype the intent tier in SemOS once Q1 and Q9 settle; test whether SemOS can hold the realised tier | |
 | Q12 | Board engine as a shared core | New core crate built against CAD, later adopted by CA and UBO; extend the constellation DAG in place; CAD-only graph | New core crate, CAD first, CA and UBO as paper walk-throughs during design | Ruled 2026-10-19: current DAG will not do it; capability is shared |
-| Q13 | The brief's words (level 1) | Candidates in the worked example: a requirement word with three forms (`at-most`, `at-least`, `target`), a word for one part moving on another, named states, a part's material and process, guidance, a load case | Names in the designer's words, saying what and never how; each word lands only with a design that uses it | **Ruled 2026-12-02 (owner):** the verb names what the statement does in the brief: `define`, `limit`, `require`, `choose`, `prefer`; the subject is a path, the product then its parts (`proa.external-envelope.width`); the shape is verb, subject, then named values, with `:when` for the state on trial; a limit not met does not stop the build and is noted on the design. What the board checks (locked, clear, resting on) is a condition on a noun, added with the design that needs it. Evidence from T8.4 (cad-core-038), where each of these had to be a hand-written test: a requirement names two bodies and a state ("these two do not move on each other when sailing"); a turn needs its axis and its range; a distance at the end of a travel is a target; a sweep needs stations between the ends; "by one person, afloat" is not testable. From T8.7 (cad-core-041): "the ama cannot swing fore and aft" could not be asked of the board at all, because the beam halves are placeholders and the board does not close a loop through one. From T8.5 (cad-core-039): a freedom is denied by name, not by its absence from a list; a part's rise is a comparison between two states; "at least" is a bound on a travel, and only the range written is checked. |
+| Q13 | The brief's words (level 1) | Candidates in the worked example: a requirement word with three forms (`at-most`, `at-least`, `target`), a word for one part moving on another, named states, a part's material and process, guidance, a load case | Names in the designer's words, saying what and never how; each word lands only with a design that uses it | **Ruled 2026-12-02 (owner):** the verb names what the statement does in the brief: `define`, `limit`, `require`, `choose`, `prefer`; the subject is a path, the product then its parts (`proa.external-envelope.width`); the shape is verb, subject, then named values, with `:when` for the state on trial; a sixth verb, `connect`, joins one node to another; a limit not met does not stop the build and is noted on the design. What the board checks (locked, clear, resting on) is a condition on a noun, added with the design that needs it. Evidence from T8.4 (cad-core-038), where each of these had to be a hand-written test: a requirement names two bodies and a state ("these two do not move on each other when sailing"); a turn needs its axis and its range; a distance at the end of a travel is a target; a sweep needs stations between the ends; "by one person, afloat" is not testable. From T8.7 (cad-core-041): "the ama cannot swing fore and aft" could not be asked of the board at all, because the beam halves are placeholders and the board does not close a loop through one. From T8.5 (cad-core-039): a freedom is denied by name, not by its absence from a list; a part's rise is a comparison between two states; "at least" is a bound on a travel, and only the range written is checked. |
 | Q14 | The first draughting pack (level 2) | Machined and fabricated metal (what `shop.cad` already begins); laminated composite (the proa's beam: vacuum-bagged GRP with carbon) | Whichever the first T8 design needs; a second process on the same brief is the test that the brief did not change | Open. What it must provide is in "Where the knowledge lives": purpose-named words, standards tables and arithmetic behind them, and checks that belong to a word. Evidence (cad-core-038, cad-core-039): two fittings took thirty-seven definitions, because the seven-word limit counts labels and breaks one draughtsman's action into shape-named pieces; how a purpose-named word is measured is ruled with the pack. |
 | Q15 | Requirements that need loads | Record them and report "not yet testable"; add an analysis step as a further referee beside the kernel | Record only; an analysis referee is its own tranche with its own V&S section | |
 
@@ -1261,8 +1263,11 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `options-table` | drawing | `( sheet -- )` | draw the design's configurations on the sheet as a table, one row each: its name, its TCP, its whole mass, and its least support margin with the instance and the position, read from each configuration's build (filled at render), centred :at x y, and name it | `drawing options-table :at 300 mm 60 mm :as options` |
 | `library` | library | `( -- )` | the definitions in the file named, relative to this one, in scope by their names from here on: served under the file's name, each checked where it is used; the file holds definitions only, and its content is hashed as a part's is | `library "shop.cad"` |
 | `let` | library | `( -- )` | a named value of a library file, a name and one literal on its line: wherever the name is written after the library is brought in, in any file that brings it in, it stands as that literal, positional or named; a figure written once, and a changed let moves every fact that read it | `let centre-height 150 mm` |
+| `brief` | brief | `( -- )` | the statements of the brief in the file named, relative to this one, made of this design: each path checked against its parts, and each statement given a verdict on every build, in each state it holds in — met; not met, with the figure and by how much; or not yet testable, with the reason; a limit not met does not stop the build, and the design's status says it was not met | `brief "proa-brief.cad"` |
+| `define` | brief | `( -- )` | in a brief, name the product, once (:kind product); or name a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound | `define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side` |
+| `limit` | brief | `( -- )` | in a brief, bound a measure of the product at most or at least a length, in the state :when names or else in every state the design draws: the box round every instance (external-envelope.length along x, .width across y, .height up z), or a measure the brief defines | `limit proa.external-envelope.width :at-most 2550 mm :when folded` |
 
-79 words.
+82 words.
 
 <!-- END GENERATED by scripts/lexicon-appendix.py -->
 
@@ -1270,7 +1275,7 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 
 <!-- BEGIN GENERATED by scripts/coverage-appendix.py: do not edit by hand -->
 
-Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/examples/coverage.rs` prints: a use is a base word read in a corpus file (T6: `examples/*.cad`; the toolroom: `examples/toolroom-lathe/*.cad`), not standing as a named value; its kinds are its `:kind` values, its slots the named values written after it; the optional slots are its pack's `:optional` list. The pairs are the joint reader's, each mate's kinds as the check of its design reads them (a variant's mates with the rest). 79 words, 4855 uses, 252 mates.
+Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/examples/coverage.rs` prints: a use is a base word read in a corpus file (T6: `examples/*.cad`; the toolroom: `examples/toolroom-lathe/*.cad`), not standing as a named value; its kinds are its `:kind` values, its slots the named values written after it; the optional slots are its pack's `:optional` list. The pairs are the joint reader's, each mate's kinds as the check of its design reads them (a variant's mates with the rest). 82 words, 4855 uses, 252 mates.
 
 ## G.1 Words
 
@@ -1355,6 +1360,9 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `options-table` | drawing | 0 | 1 | — | — | — |
 | `library` | library | 12 | 72 | — | — | — |
 | `let` | library | 0 | 162 | — | — | — |
+| `brief` | brief | 0 | 0 | — | — | — |
+| `define` | brief | 0 | 0 | — | — | `:kind`, `:from`, `:to` |
+| `limit` | brief | 0 | 0 | — | — | `:at-most`, `:at-least`, `:when` |
 
 ## G.2 Mate pairs
 
@@ -1380,5 +1388,14 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `between`: 1 use (under 3)
 - `cylinders`: 1 use (under 3)
 - `options-table`: 1 use (under 3)
+- `brief`: 0 uses (under 3)
+- `define`: 0 uses (under 3)
+- `define :kind`: never used
+- `define :from`: never used
+- `define :to`: never used
+- `limit`: 0 uses (under 3)
+- `limit :at-most`: never used
+- `limit :at-least`: never used
+- `limit :when`: never used
 
 <!-- END GENERATED by scripts/coverage-appendix.py -->
