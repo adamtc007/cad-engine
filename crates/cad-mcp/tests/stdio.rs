@@ -170,7 +170,7 @@ async fn it_lists_exactly_its_ten_tools() {
 }
 
 /// How an AI conducts a design from a brief (cad-core-053), as ruled.
-const DESIGNING: &str = r"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
+const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
 figure in it. The designer rules; a ruling goes into its revision record,
@@ -179,13 +179,19 @@ and the brief follows.
 This server checks a brief and draws it; it never writes the brief's file.
 You edit the brief's file yourself, with your own file tools.
 
-First reading. Given a V&S and no brief, write briefs/<product>.cad:
-the product, its states, its assemblies and parts as boxes, its named
-connections, and alternatives wherever the V&S has not decided. Every
-figure is one of three things: the V&S's, open (`?`), or chosen by you.
-Mark which in a `\` comment on its line: `V&S <section>` or `CHOSEN` with
-your reason. Never a figure without one of these. Then check the brief,
-show a sheet, and list back what is open and what you chose.
+First reading. Given a V&S and no brief, write briefs/<product>.cad: the
+product, naming its V&S (:vision-and-scope); its states; the capabilities
+its intent needs, each a module that :provides one; under them its
+assemblies and parts as boxes; its named connections; alternatives where a
+private choice is open, and a connection :considered where an interface is.
+Every statement but the product's says where it comes from: :rests-on
+"<sections of the V&S>", or what it holds chosen (:chosen "<what and why>";
+on choose, its :because), or both. A figure not known is `?`. Never a
+figure without one of these. Then check the brief, show a sheet, and list
+back what is open and what you chose.
+
+When the V&S changes, ask the check what rests on the sections that
+changed, and reconsider those statements and no others.
 
 Each turn after that:
 1. Say the designer's intent back as the statements you will change.
@@ -198,7 +204,7 @@ A limit not met is a finding, not an error: report it and by how much. Do
 not move a figure to make a limit met. Where the structure itself is
 undecided, keep the alternatives side by side; choose one only when the
 designer does, with the designer's reason. Use the designer's names for
-things. Ask when a valid brief needs something only the designer knows.";
+things. Ask when a valid brief needs something only the designer knows."#;
 
 /// A client is told in its first exchange how to design from a brief: no
 /// document beside the V&S. The tools the text names are in the tool list, so
@@ -225,6 +231,58 @@ async fn a_client_is_told_how_to_design_from_a_brief() {
         .collect();
     // the text names two tools: one renamed or dropped leaves fewer
     assert_eq!(named.len(), 2, "{named:?}");
+}
+
+/// Each named value the instructions use is one the lexicon's brief pack
+/// takes (cad-core-056-R2), read from the lexicon: a brief verb asked for a
+/// value it does not take answers with the values its signature takes.
+#[test]
+fn each_named_value_the_instructions_use_is_the_lexicons() {
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
+    let verbs: Vec<String> = lexicon
+        .vocabulary(Some("brief"))
+        .into_iter()
+        .map(|v| v.name)
+        .filter(|n| n != "brief")
+        .collect();
+    assert_eq!(verbs, ["define", "limit", "connect", "prefer", "choose"]);
+    // what each verb takes, as its signature in the lexicon says
+    let mut taken: Vec<String> = Vec::new();
+    for verb in &verbs {
+        let report = cad_vocab::api::check::check(
+            &format!("define boat :kind product\n{verb} boat.hull :not-a-value 1\n"),
+            &lexicon,
+        );
+        let said = report
+            .problems()
+            .iter()
+            .map(|p| p.kind.message())
+            .find(|m| m.contains("takes no `:not-a-value`; it takes "))
+            .unwrap_or_else(|| panic!("{verb}: no list of what it takes"));
+        let list = said.rsplit("it takes ").next().unwrap();
+        taken.extend(list.split(", ").map(|k| k.trim().to_owned()));
+    }
+    let used: Vec<&str> = DESIGNING
+        .split(|ch: char| !(ch.is_ascii_alphanumeric() || ch == '-' || ch == ':'))
+        .filter(|w| w.starts_with(':') && w.len() > 1)
+        .collect();
+    assert_eq!(
+        used,
+        [
+            ":vision-and-scope",
+            ":provides",
+            ":considered",
+            ":rests-on",
+            ":chosen",
+            ":because"
+        ]
+    );
+    for v in used {
+        assert!(
+            taken.iter().any(|t| t == v),
+            "{v} is no brief value: {taken:?}"
+        );
+    }
 }
 
 /// The tools never write `.cad` source (cad-core-053): `export` refuses a

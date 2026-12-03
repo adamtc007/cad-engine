@@ -632,8 +632,9 @@ const TOOLS: &str = "Tools over .cad source files, which they never write. Call 
     export writes the design to the file named by to, and render draws a sheet or a \
     view as a PNG, or one of a brief's sheets as SVG.";
 
-/// And how to design from a brief (cad-core-053, the text as ruled).
-const DESIGNING: &str = r"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
+/// And how to design from a brief (cad-core-053, the text as ruled; its
+/// first-reading paragraph as ruled on cad-core-056-R1, cad-core-056-R2).
+const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
 figure in it. The designer rules; a ruling goes into its revision record,
@@ -642,13 +643,19 @@ and the brief follows.
 This server checks a brief and draws it; it never writes the brief's file.
 You edit the brief's file yourself, with your own file tools.
 
-First reading. Given a V&S and no brief, write briefs/<product>.cad:
-the product, its states, its assemblies and parts as boxes, its named
-connections, and alternatives wherever the V&S has not decided. Every
-figure is one of three things: the V&S's, open (`?`), or chosen by you.
-Mark which in a `\` comment on its line: `V&S <section>` or `CHOSEN` with
-your reason. Never a figure without one of these. Then check the brief,
-show a sheet, and list back what is open and what you chose.
+First reading. Given a V&S and no brief, write briefs/<product>.cad: the
+product, naming its V&S (:vision-and-scope); its states; the capabilities
+its intent needs, each a module that :provides one; under them its
+assemblies and parts as boxes; its named connections; alternatives where a
+private choice is open, and a connection :considered where an interface is.
+Every statement but the product's says where it comes from: :rests-on
+"<sections of the V&S>", or what it holds chosen (:chosen "<what and why>";
+on choose, its :because), or both. A figure not known is `?`. Never a
+figure without one of these. Then check the brief, show a sheet, and list
+back what is open and what you chose.
+
+When the V&S changes, ask the check what rests on the sections that
+changed, and reconsider those statements and no others.
 
 Each turn after that:
 1. Say the designer's intent back as the statements you will change.
@@ -661,7 +668,7 @@ A limit not met is a finding, not an error: report it and by how much. Do
 not move a figure to make a limit met. Where the structure itself is
 undecided, keep the alternatives side by side; choose one only when the
 designer does, with the designer's reason. Use the designer's names for
-things. Ask when a valid brief needs something only the designer knows.";
+things. Ask when a valid brief needs something only the designer knows."#;
 
 impl CadServer {
     /// The text of the V&S a brief's product names (cad-core-056), read
