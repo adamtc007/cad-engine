@@ -1460,14 +1460,15 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         arrangements: Vec::new(),
         sources: drafts
             .iter()
-            .filter(|d| !d.product && matches!(d.verb, "define" | "connect" | "limit"))
+            .filter(|d| !d.product)
             .map(|d| Source {
                 line: d.line,
                 said: d.text.clone(),
                 subject: d.subject.clone(),
                 module: (d.node == Some(Kind::Module)).then(|| d.provides.clone()),
                 rests_on: d.rests_on.clone(),
-                chosen: d.chosen.clone(),
+                // a choice's reason is what it holds chosen
+                chosen: d.chosen.clone().or_else(|| d.because.clone()),
             })
             .collect(),
         product: product.subject.clone(),

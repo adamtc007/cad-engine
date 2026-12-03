@@ -17,7 +17,7 @@
   :names true
   :optional [(kind noun-kind) (off count) (envelope envelope) (spaced length) (along extent) (from side) (to side) (provides text) (rests-on text) (chosen text) (vision-and-scope text)]
   :op define
-  ; what a statement rests on (cad-core-056): `:rests-on "2, 4.1"`, sections of the product's V&S by number; `:chosen "<what and why>"`, what was chosen and not given; either or both, on define, connect and limit; a module's `:rests-on` is its capability's, and what is under the module rests on the capability; the product names its V&S, `:vision-and-scope "<path from the brief's file>"`, and each section rested on is a numbered heading of it, one that is not an open question
+  ; what a statement rests on (cad-core-056): `:rests-on "2, 4.1"`, sections of the product's V&S by number; `:chosen "<what and why>"`, what was chosen and not given; either or both, on define, connect, limit and prefer; choose takes `:rests-on`, its `:because` being what it holds chosen (cad-core-056-R1); a module's `:rests-on` is its capability's, and what is under the module rests on the capability; the product names its V&S, `:vision-and-scope "<path from the brief's file>"`, and each section rested on is a numbered heading of it, one that is not an open question
   ; the product is stated once, first: `define proa :kind product`; every path of the brief starts with it; a node's parent is the path above it, defined above it (T8.8, cad-core-047)
   ; a module groups assemblies under the capability it provides (owner, 2026-12-03, cad-core-055): one name under the product, no box and no connections of its own; its public side is what crosses it; `:provides` is prose the engine carries and does not read, its full text in the product's V&S
   ; several off is that many boxes, a row `:spaced` apart `:along` the product's length, width or height, standing evenly about where its landing puts it, each a plain copy of the first (cad-core-049; `:handed` withdrawn by the owner, 2026-12-02: a feature of a part or a connection at the draughting level)
@@ -50,6 +50,7 @@
   :inputs []
   :outputs []
   :names true
+  :optional [(rests-on text) (chosen text)]
   :op prefer
   :gloss "in a brief, mark an alternative of an assembly as the working assumption, until one is chosen"
   :example "prefer proa.main-beam.twin")
@@ -59,6 +60,7 @@
   :outputs []
   :names true
   :named [(because text)]
+  :optional [(rests-on text)]
   :op choose
   :gloss "in a brief, settle which alternative of an assembly the design takes, and say why: the others stay in the record, set aside"
   :example "choose proa.main-beam.twin :because \"two thin beams fold under the deck\"")

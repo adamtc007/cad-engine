@@ -2003,6 +2003,65 @@ modules whose capability rests on 2
     );
 }
 
+/// An assembly of two alternatives, one preferred and one chosen, each of
+/// the two lines saying where it comes from (cad-core-056-R1).
+const WEIGHED: &str = "define  boat :kind product
+define  boat.beam :kind assembly
+define  boat.beam.one :kind alternative
+define  boat.beam.two :kind alternative
+prefer  boat.beam.one :rests-on \"4.1\" :chosen \"one, until weighed\"
+choose  boat.beam.two :because \"it folds\" :rests-on \"4\"
+";
+
+/// `prefer` and `choose` are statements too: counted in the sources line and
+/// listed, a choice's `:because` being what it holds chosen.
+#[test]
+fn prefer_and_choose_say_where_they_come_from() {
+    use cad_vocab::api::brief::{Asking, listed};
+    let r = checked(WEIGHED);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    assert!(
+        printed.contains(
+            "sources  of 5 statements, 2 rest on the V&S, 2 hold something chosen, 3 say neither\n"
+        ),
+        "{printed}"
+    );
+    assert_eq!(
+        listed(&r, &Asking::RestsOn("4".to_owned())).as_deref(),
+        Ok("resting on 4
+  line 5  prefer boat.beam.one
+  line 6  choose boat.beam.two :because \"it folds\"
+modules whose capability rests on 4
+  none
+")
+    );
+    assert_eq!(
+        listed(&r, &Asking::Chosen).as_deref(),
+        Ok("chosen
+  line 5  boat.beam.one: one, until weighed
+  line 6  boat.beam.two: it folds
+")
+    );
+}
+
+/// The proa's preference rests on V&S 4.1, and a change to it reaches it.
+#[test]
+fn the_proas_preference_rests_on_its_section() {
+    use cad_vocab::api::brief::{Asking, listed};
+    let r = checked(&brief_file("proa.cad"));
+    let list = listed(&r, &Asking::RestsOn("4.1".to_owned())).expect("the brief checks");
+    assert!(
+        list.contains("  prefer proa.beams.main-beam.twin-jointed\n"),
+        "{list}"
+    );
+    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    assert!(
+        printed.contains("sources  of 41 statements, 41 rest on the V&S, 18 hold something chosen, 0 say neither\n"),
+        "{printed}"
+    );
+}
+
 /// A brief that says neither reads as today but for the line.
 #[test]
 fn a_brief_that_says_neither_reads_as_before_but_for_the_line() {
@@ -2017,8 +2076,9 @@ fn a_brief_that_says_neither_reads_as_before_but_for_the_line() {
     assert_eq!(before.lines().count(), SMALL_PRINTED.lines().count() - 1);
 }
 
-/// The form is checked: sections are numbers; the product and `prefer`
-/// take neither, the product's intent being its V&S.
+/// The form is checked: sections are numbers; the product takes neither,
+/// its intent being its V&S; `choose` takes no `:chosen`, its `:because`
+/// being its reason.
 #[test]
 fn rests_on_names_sections_by_number_and_not_on_the_product() {
     for (line, want) in [
@@ -2035,8 +2095,8 @@ fn rests_on_names_sections_by_number_and_not_on_the_product() {
             "`:chosen` is what was chosen and why, in quotes",
         ),
         (
-            "prefer  boat.hull :rests-on \"2\"",
-            "`prefer` takes no `:rests-on`",
+            "choose  boat.hull :because \"x\" :chosen \"y\"",
+            "`choose` takes no `:chosen`",
         ),
     ] {
         let r = checked(&format!("define  boat :kind product\n{line}\n"));

@@ -52,7 +52,7 @@ define  proa.beams.main-beam.twin-jointed.outer-half :kind part :envelope 160 mm
 define  proa.rig    :kind module :provides "drives the hull by wind" :rests-on "3, 5"
 define  proa.boards :kind module :provides "steers and resists leeway" :rests-on "3, 4, 5"
 
-prefer  proa.beams.main-beam.twin-jointed
+prefer  proa.beams.main-beam.twin-jointed :rests-on "4.1"
 
 \ The pods are parts of the main hull's own (ruling 9 on cad-core-046).
 connect proa.hulls.main-hull.lee-pod :to proa.hulls.main-hull :as lee-pod-joint :on front :from back :at 0 mm 450 mm :rests-on "4.1" :chosen "on the hull's front face, its top level with the hull's."
