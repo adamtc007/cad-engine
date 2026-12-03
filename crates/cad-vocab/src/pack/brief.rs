@@ -159,6 +159,9 @@ pub(crate) struct Draft {
     rests_on: Vec<String>,
     /// What was chosen and why (`:chosen`, cad-core-056).
     chosen: Option<String>,
+    /// The product's V&S, its path from the brief's file
+    /// (`:vision-and-scope`, cad-core-056).
+    vision: Option<String>,
     /// As written, its words one space apart, less what it rests on and
     /// what it holds chosen.
     said: String,
@@ -659,9 +662,64 @@ pub struct Concept {
     arrangements: Vec<Arrangement>,
     /// What each statement rests on, in the order written (cad-core-056).
     sources: Vec<Source>,
+    /// The product's name, and its V&S's path from the brief's file.
+    product: String,
+    vision: Option<String>,
 }
 
 impl Concept {
+    /// The path of the product's V&S from the brief's file, as
+    /// `:vision-and-scope` names it (cad-core-056): what the caller reads
+    /// for `printed`.
+    pub fn vision_and_scope(&self) -> Option<&str> {
+        self.vision.as_deref()
+    }
+
+    /// The sections rested on that the V&S does not have, or why they are
+    /// not checked (cad-core-056), as open questions: `vs` is the V&S's
+    /// text where it was read.
+    fn unfound(&self, vs: Option<&str>) -> Vec<String> {
+        let mut named: Vec<(&str, Vec<u32>)> = Vec::new();
+        for x in &self.sources {
+            for s in &x.rests_on {
+                match named.iter_mut().find(|(n, _)| n == s) {
+                    Some((_, lines)) => {
+                        if !lines.contains(&x.line) {
+                            lines.push(x.line);
+                        }
+                    }
+                    None => named.push((s, vec![x.line])),
+                }
+            }
+        }
+        if named.is_empty() {
+            return Vec::new();
+        }
+        let p = &self.product;
+        let Some(path) = &self.vision else {
+            return vec![format!(
+                "`{p}` names no V&S (`:vision-and-scope`): the sections its statements rest on are not checked"
+            )];
+        };
+        let Some(text) = vs else {
+            return vec![format!(
+                "`{path}`, the V&S `{p}` names, is not found: the sections its statements rest on are not checked"
+            )];
+        };
+        let headings = headings(text);
+        named
+            .into_iter()
+            .filter(|(s, _)| !headings.iter().any(|h| h == s))
+            .map(|(s, lines)| {
+                let at: Vec<String> = lines.iter().map(|l| format!("line {l}")).collect();
+                format!(
+                    "`{s}` is no numbered heading of `{path}` ({})",
+                    at.join(", ")
+                )
+            })
+            .collect()
+    }
+
     /// The list asked for (cad-core-056): each statement by its line, as
     /// written less what it rests on.
     fn listed(&self, asking: &Asking) -> String {
@@ -1004,9 +1062,24 @@ fn under(path: &str, above: &str) -> bool {
 
 impl fmt::Display for Concept {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Shown { c: self, more: &[] }.fmt(f)
+    }
+}
+
+/// The report of a concept, with open questions the concept alone cannot
+/// tell (the sections its V&S does not have, cad-core-056).
+struct Shown<'a> {
+    c: &'a Concept,
+    more: &'a [String],
+}
+
+impl fmt::Display for Shown<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let more = self.more;
+        let this = self.c;
         // the product by its modules, where it has any, and what crosses
         // between them (cad-core-055)
-        let modules = self.modules();
+        let modules = this.modules();
         if !modules.is_empty() {
             writeln!(f, "modules")?;
         }
@@ -1016,7 +1089,7 @@ impl fmt::Display for Concept {
                 Some(p) => writeln!(f, "  {}  provides \"{p}\"", short(m))?,
                 None => writeln!(f, "  {}  provides nothing said yet", short(m))?,
             }
-            let sides = self.sides_of(m);
+            let sides = this.sides_of(m);
             if sides.iter().all(|(_, other)| other.is_none()) {
                 writeln!(f, "    nothing crosses it: not connected")?;
             }
@@ -1028,7 +1101,7 @@ impl fmt::Display for Concept {
                     Some(Some(o)) => writeln!(f, "    public   {}, to {}", k.name, short(o))?,
                     Some(None) => {
                         let (a, b) = (&k.ends.0, &k.ends.1);
-                        let end = if self.module_of(a) == Some(m) { b } else { a };
+                        let end = if this.module_of(a) == Some(m) { b } else { a };
                         writeln!(f, "    public   {}, to {end}, in no module", k.name)?;
                     }
                     None => writeln!(f, "    private  {}", k.name)?,
@@ -1036,7 +1109,7 @@ impl fmt::Display for Concept {
             }
         }
         writeln!(f, "tree")?;
-        for n in &self.nodes {
+        for n in &this.nodes {
             let name = n.path.rsplit('.').next().unwrap_or_default();
             write!(
                 f,
@@ -1075,10 +1148,10 @@ impl fmt::Display for Concept {
             writeln!(f)?;
         }
         writeln!(f, "connections")?;
-        if self.connections.is_empty() {
+        if this.connections.is_empty() {
             writeln!(f, "  none")?;
         }
-        for c in &self.connections {
+        for c in &this.connections {
             let how = |said: &Said, when: &str| {
                 let mut how = match (&said.movement, &said.turn, said.released) {
                     (_, _, true) => "released".to_owned(),
@@ -1141,14 +1214,14 @@ impl fmt::Display for Concept {
                 )?;
             }
         }
-        for (alt, k) in self.not_carried() {
+        for (alt, k) in this.not_carried() {
             writeln!(f, "  {:10}    `{alt}` does not carry `{k}`", "")?;
         }
-        let unchosen = self.unchosen();
+        let unchosen = this.unchosen();
         let marked: Vec<String> = unchosen
             .iter()
             .map(|a| {
-                if self.preferred().contains(a) {
+                if this.preferred().contains(a) {
                     format!("{a}, preferred")
                 } else {
                     (*a).to_owned()
@@ -1162,7 +1235,7 @@ impl fmt::Display for Concept {
                 format!("{n} {many}")
             }
         };
-        match self.standing() {
+        match this.standing() {
             Standing::Outline if unchosen.is_empty() => writeln!(f, "design  outline")?,
             Standing::Outline => writeln!(
                 f,
@@ -1172,7 +1245,7 @@ impl fmt::Display for Concept {
             )?,
             Standing::Conceptual => {
                 let mut why: Vec<String> = Vec::new();
-                let considered = self.considered();
+                let considered = this.considered();
                 if !considered.is_empty() {
                     why.push(format!(
                         "{} considered ({})",
@@ -1180,7 +1253,7 @@ impl fmt::Display for Concept {
                         considered.join("; ")
                     ));
                 }
-                for (assembly, missing) in self.differing() {
+                for (assembly, missing) in this.differing() {
                     let said: Vec<String> = missing
                         .iter()
                         .map(|(x, k)| format!("`{x}` does not carry `{k}`"))
@@ -1193,15 +1266,15 @@ impl fmt::Display for Concept {
                 writeln!(f, "design  conceptual: {}", why.join("; "))?;
             }
         }
-        writeln!(f, "{}", self.sources_line())?;
-        for a in &self.arrangements {
+        writeln!(f, "{}", this.sources_line())?;
+        for a in &this.arrangements {
             write!(f, "{a}")?;
         }
         // the alternatives side by side, where more than one is weighed
-        let states: Vec<&str> = self.arrangements.iter().map(Arrangement::state).collect();
+        let states: Vec<&str> = this.arrangements.iter().map(Arrangement::state).collect();
         let weighed = |s: &str| states.iter().filter(|x| **x == s).count() > 1;
         let mut shown: Vec<&str> = Vec::new();
-        for a in self.arrangements.iter().filter(|a| weighed(a.state())) {
+        for a in this.arrangements.iter().filter(|a| weighed(a.state())) {
             if shown.contains(&a.state()) {
                 continue;
             }
@@ -1220,7 +1293,7 @@ impl fmt::Display for Concept {
                 }
             };
             writeln!(f, "  connections")?;
-            for b in self.arrangements.iter().filter(|b| b.state() == a.state()) {
+            for b in this.arrangements.iter().filter(|b| b.state() == a.state()) {
                 let (open, released) = b.every_one_closes();
                 let mut said = if open == 0 {
                     "every one closes".to_owned()
@@ -1232,7 +1305,7 @@ impl fmt::Display for Concept {
                 }
                 writeln!(f, "    {:40}  {said}", named(b.taking()))?;
             }
-            for (s, limit, row) in self.side_by_side() {
+            for (s, limit, row) in this.side_by_side() {
                 if s != a.state() {
                     continue;
                 }
@@ -1250,10 +1323,10 @@ impl fmt::Display for Concept {
             }
         }
         writeln!(f, "open questions")?;
-        if self.questions.is_empty() {
+        if this.questions.is_empty() && more.is_empty() {
             writeln!(f, "  none")?;
         }
-        for q in &self.questions {
+        for q in this.questions.iter().chain(more) {
             writeln!(f, "  {q}")?;
         }
         Ok(())
@@ -1268,7 +1341,12 @@ impl fmt::Display for Concept {
 /// included, since a breach is a report and not an error; `Err` with each
 /// refusal at its line, or where the source states no product and so is no
 /// brief. Warnings follow the report.
-pub fn printed(report: &Report) -> Result<String, String> {
+///
+/// `vs` is the text of the V&S the product names (`Concept::vision_and_scope`,
+/// read from the brief's file by the caller), `None` where it is not read:
+/// each section a statement rests on that is no numbered heading of it, or
+/// a V&S not found, is an open question by name, not a refusal (cad-core-056).
+pub fn printed(report: &Report, vs: Option<&str>) -> Result<String, String> {
     let line = |p: &Problem| {
         format!(
             "  line {}  {} {}\n",
@@ -1290,7 +1368,8 @@ pub fn printed(report: &Report) -> Result<String, String> {
                 .to_owned(),
         );
     };
-    let mut out = c.to_string();
+    let more = c.unfound(vs);
+    let mut out = Shown { c, more: &more }.to_string();
     if !warnings.is_empty() {
         out.push_str("warnings\n");
         out.extend(warnings.into_iter().map(line));
@@ -1302,7 +1381,7 @@ pub fn printed(report: &Report) -> Result<String, String> {
 /// alone, each statement by its line; `Err` with the refusal `printed`
 /// gives, where the brief is refused or is no brief.
 pub fn listed(report: &Report, asking: &Asking) -> Result<String, String> {
-    printed(report)?;
+    printed(report, None)?;
     report
         .concept()
         .map(|c| c.listed(asking))
@@ -1392,6 +1471,8 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 chosen: d.chosen.clone(),
             })
             .collect(),
+        product: product.subject.clone(),
+        vision: product.vision.clone(),
     };
     for d in drafts.iter().filter(|d| d.verb == "connect") {
         let said = Said {
@@ -2065,6 +2146,21 @@ fn sections(what: &str) -> Option<Vec<String>> {
     (!said.is_empty() && said.iter().all(numbered)).then_some(said)
 }
 
+/// The numbered headings of a V&S, by number: `## 4. …` is `4`, `### 4.1 …`
+/// is `4.1`; a heading not numbered is not one.
+fn headings(text: &str) -> Vec<String> {
+    text.lines()
+        .filter_map(|l| {
+            let rest = l.trim_start().strip_prefix('#')?.trim_start_matches('#');
+            if !rest.starts_with(' ') {
+                return None;
+            }
+            let first = rest.split_whitespace().next()?;
+            sections(first).and_then(|s| s.into_iter().next())
+        })
+        .collect()
+}
+
 /// A token's text as written, for a number the reader found no unit after.
 fn as_written(lines: &[&str], t: &Token) -> String {
     written(lines, &[t])
@@ -2127,6 +2223,7 @@ fn read_statement(
         provides: None,
         rests_on: Vec::new(),
         chosen: None,
+        vision: None,
         said: String::new(),
     };
     let mut seen: Vec<String> = Vec::new();
@@ -2331,6 +2428,16 @@ fn read_statement(
             {
                 d.chosen = Some(what.clone());
             }
+            (Ty::Text, Some(TokenKind::Text(path)))
+                if key == "vision-and-scope" && !path.trim().is_empty() =>
+            {
+                d.vision = Some(path.clone());
+            }
+            (Ty::Text, _) if key == "vision-and-scope" => {
+                return Err(format!(
+                    "`:{key}` is the path of the product's V&S from the brief's file, in quotes: `define proa :kind product :{key} \"../docs/proa-vs.md\"`"
+                ));
+            }
             (Ty::Text, _) if key == "chosen" => {
                 return Err(format!(
                     "`:{key}` is what was chosen and why, in quotes: `:{key} \"1100 across, from the width budget\"`"
@@ -2407,6 +2514,12 @@ fn read_statement(
         return Err(format!(
             "`{verb}` names `:{}`: `{}`",
             p.label, entry.example
+        ));
+    }
+    if d.vision.is_some() && !d.product {
+        return Err(format!(
+            "`:vision-and-scope` names the product's V&S, said on the product (`define {} :kind product :vision-and-scope \"…\"`)",
+            product.unwrap_or("proa")
         ));
     }
     let unknown = |what: &str| format!("`{}` is no path of this brief: {what}", d.subject);

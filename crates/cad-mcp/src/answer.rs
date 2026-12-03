@@ -186,11 +186,14 @@ pub(crate) fn check(
 /// source that is no brief is answered as before. A brief that checks has its
 /// sheets named under `brief_sheets`, one per state and alternative; the
 /// drawing itself is `render`'s to give (cad-core-052).
-pub(crate) fn on_brief(mut answer: Value, report: &Report) -> Value {
+///
+/// `vs` is the text of the V&S the product names, where the server read it
+/// (cad-core-056).
+pub(crate) fn on_brief(mut answer: Value, report: &Report, vs: Option<&str>) -> Value {
     if report.concept().is_none() {
         return answer;
     }
-    let checks = printed(report);
+    let checks = printed(report, vs);
     let named: Option<Vec<String>> = match (&checks, report.concept()) {
         (Ok(_), Some(c)) => Some(drawn_sheets(c).into_iter().map(|(name, _)| name).collect()),
         _ => None,
@@ -210,7 +213,7 @@ pub(crate) fn on_brief(mut answer: Value, report: &Report) -> Value {
 /// where the source is no brief.
 pub(crate) fn brief_sheet(report: &Report, name: &str) -> Option<Result<String, String>> {
     let concept = report.concept()?;
-    Some(printed(report).and_then(|_| {
+    Some(printed(report, None).and_then(|_| {
         let mut sheets = drawn_sheets(concept);
         match sheets.iter().position(|(n, _)| n == name) {
             Some(at) => Ok(sheets.swap_remove(at).1),

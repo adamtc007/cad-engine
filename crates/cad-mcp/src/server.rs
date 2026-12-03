@@ -394,6 +394,7 @@ impl CadServer {
                 report.unpredicted(),
             ),
             &report,
+            self.vision_and_scope(&report, &path).as_deref(),
         );
         Ok(text(&match asked {
             Some(profile) => answer::on_profile(answer, profile, &report),
@@ -625,6 +626,23 @@ not move a figure to make a limit met. Where the structure itself is
 undecided, keep the alternatives side by side; choose one only when the
 designer does, with the designer's reason. Use the designer's names for
 things. Ask when a valid brief needs something only the designer knows.";
+
+impl CadServer {
+    /// The text of the V&S a brief's product names (cad-core-056), read
+    /// from beside the brief's file; `None` where it names none, or the file
+    /// is not read or lies outside the project root (then reported as not
+    /// found).
+    fn vision_and_scope(
+        &self,
+        report: &cad_vocab::api::check::Report,
+        brief: &Path,
+    ) -> Option<String> {
+        let named = report.concept()?.vision_and_scope()?;
+        let at = brief.parent().unwrap_or_else(|| Path::new(".")).join(named);
+        let file = self.paths.resolve(&at.to_string_lossy()).ok()?;
+        std::fs::read_to_string(file).ok()
+    }
+}
 
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for CadServer {

@@ -105,6 +105,7 @@ pub fn cad_vocab::api::brief::Concept::questions(&self) -> &[alloc::string::Stri
 pub fn cad_vocab::api::brief::Concept::side_by_side(&self) -> alloc::vec::Vec<(&'_ str, &'_ str, alloc::vec::Vec<(&'_ [alloc::string::String], cad_vocab::api::brief::FromBoxes)>)>
 pub fn cad_vocab::api::brief::Concept::standing(&self) -> cad_vocab::api::brief::Standing
 pub fn cad_vocab::api::brief::Concept::unchosen(&self) -> alloc::vec::Vec<&str>
+pub fn cad_vocab::api::brief::Concept::vision_and_scope(&self) -> core::option::Option<&str>
 impl core::clone::Clone for cad_vocab::api::brief::Concept
 pub fn cad_vocab::api::brief::Concept::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_vocab::api::brief::Concept
@@ -138,7 +139,7 @@ pub fn cad_vocab::api::brief::Statement::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::Statement
 pub fn cad_vocab::api::brief::Statement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_vocab::api::brief::listed(&cad_vocab::api::check::Report, &cad_vocab::api::brief::Asking) -> core::result::Result<alloc::string::String, alloc::string::String>
-pub fn cad_vocab::api::brief::printed(&cad_vocab::api::check::Report) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn cad_vocab::api::brief::printed(&cad_vocab::api::check::Report, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::sheets(&cad_vocab::api::brief::Concept) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub mod cad_vocab::api::check
 pub enum cad_vocab::api::check::Missing

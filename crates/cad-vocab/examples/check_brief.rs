@@ -8,6 +8,10 @@
 //! line; 2 when the file cannot be read. How long the check took goes to
 //! stderr.
 //!
+//! The V&S the product names (`:vision-and-scope`, cad-core-056) is read
+//! here, from beside the brief's file, and its text handed to the report;
+//! a file not read is reported as not found.
+//!
 //! With `--sheets <dir>` (cad-core-051), a brief that checks also has its
 //! boxes drawn: one SVG per state and alternative, written into the
 //! directory (made if it is not there), their paths printed after the
@@ -46,7 +50,18 @@ fn main() -> ExitCode {
     let lexicon = Lexicon::base().expect("the base lexicon");
     let t = Instant::now();
     let checked = check(&source, &lexicon);
-    let report = printed(&checked);
+    // the V&S the product names, read from beside the brief's file
+    // (cad-core-056): api::brief is given its text, never a path to open
+    let vs = checked
+        .concept()
+        .and_then(|c| c.vision_and_scope())
+        .and_then(|v| {
+            let at = std::path::Path::new(&path)
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."));
+            std::fs::read_to_string(at.join(v)).ok()
+        });
+    let report = printed(&checked, vs.as_deref());
     let took = t.elapsed();
     eprintln!(
         "check_brief: {path} checked in {:.2} ms",

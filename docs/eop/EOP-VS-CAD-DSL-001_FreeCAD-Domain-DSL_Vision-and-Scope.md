@@ -1369,7 +1369,7 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `library` | library | 12 | 72 | — | — | — |
 | `let` | library | 0 | 162 | — | — | — |
 | `brief` | brief | 0 | 0 | — | — | — |
-| `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:spaced`, `:along`, `:from`, `:to`, `:provides`, `:rests-on`, `:chosen` |
+| `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:spaced`, `:along`, `:from`, `:to`, `:provides`, `:rests-on`, `:chosen`, `:vision-and-scope` |
 | `limit` | brief | 0 | 0 | — | — | `:at-most`, `:at-least`, `:when`, `:rests-on`, `:chosen` |
 | `connect` | brief | 0 | 0 | — | — | `:to`, `:as`, `:on`, `:from`, `:at`, `:allows`, `:turned`, `:about`, `:released`, `:when`, `:carried-by`, `:considered`, `:rests-on`, `:chosen` |
 | `prefer` | brief | 0 | 0 | — | — | — |
@@ -1411,6 +1411,7 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `define :provides`: never used
 - `define :rests-on`: never used
 - `define :chosen`: never used
+- `define :vision-and-scope`: never used
 - `limit`: 0 uses (under 3)
 - `limit :at-most`: never used
 - `limit :at-least`: never used

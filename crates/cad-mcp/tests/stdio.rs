@@ -479,7 +479,7 @@ async fn check_of_a_brief_answers_with_the_report_the_command_prints() {
     assert_eq!(r["ok"], true, "{r}");
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let printed =
-        cad_vocab::api::brief::printed(&cad_vocab::api::check::check(SMALL_BRIEF, &lexicon))
+        cad_vocab::api::brief::printed(&cad_vocab::api::check::check(SMALL_BRIEF, &lexicon), None)
             .unwrap();
     assert_eq!(r["brief"], json!(printed), "{r}");
     assert!(
