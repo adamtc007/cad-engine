@@ -368,3 +368,11 @@ Next: part 3, the AI's standing instructions, carried by the engine itself and n
 
 The prompt carried a placeholder where the instructions' text should have been. The session stopped and wrote nothing of its own: right. Nothing built (`0d85f5b`, the receipt alone). Re-issued whole as cad-core-053-R2, with the two points the session raised taken into the text: a figure's source is marked in a `\` comment (`V&S <section>` or `CHOSEN`), which the engine does not read; and the AI edits the brief's file with its own file tools, since cad-mcp writes no `.cad` file.
 
+## Rulings on cad-core-053-R2 (2026-12-03) — halted, rightly; the sandbox's sentence was untrue
+
+"It writes no file" is untrue: `export` writes one. The session's replacement is ruled in: "it never writes the brief's file". Nothing built (`4e77739`, the receipt alone).
+
+1. **The rest of the text checked by the sandbox before re-issue,** on a scratch brief through `scripts/check-brief.sh`: `?` is taken as a figure in an envelope and comes back as an open question; a `\` comment on the same line as a statement is accepted.
+2. **`export` refuses a `.cad` target.** The instructions already say the tools never write `.cad` source; the session saw no check on `to`. Made true in R3 as a second slice, fixture first.
+3. **The sandbox's own rule from two halts on wording:** a text a session must land word for word is tried against the engine by the sandbox before it is issued.
+
