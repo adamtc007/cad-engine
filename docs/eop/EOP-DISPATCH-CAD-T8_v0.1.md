@@ -543,3 +543,18 @@ Receipt read (`receipts/inbox/cad-core-057.md`); nothing built, no gate, no kern
 7. **OQ7: after.** A connection carrying its own envelope (the socket's height) follows this slice; until then the beams' boxes read out by the stack, and say so.
 8. **The stays' lugs mated to nothing the brief names:** a finding about the drawing, left for the trial.
 
+## Rulings on cad-core-058 (2026-12-03) — `realise`: the brief's tree mapped onto a drawn design: closed
+
+Receipt read; check-item green on its one run (120 s), 0 facts differ in all three corpora after the proa's platform rows were re-recorded on FreeCAD and on Fusion; the two kernels give the same 45 platform rows byte for byte; no halt. Re-run by the sandbox: `--rests-on 4.2` asked of `examples/proa/platform.cad` lists the brief's statements, what is drawn under them, 10 part files and three designs to rebuild (`platform.cad`, `fold-joint.cad`, `socket.cad`). The platform builds `breached`, with the figures cad-core-057 found by hand. A build's time is unchanged (cold 5.4 s, warm 0.2 s).
+
+**The chain of the owner's statement of this day is closed, link by link:** V&S section, brief statement, module and capability, named connection, box, drawn part, part file, the designs to rebuild, two kernels.
+
+1. **OQ1: not yet testable.** In a state where a connection allows a movement, what is carried across it is free to move, and a box cannot say where it stands: its verdict there is "not yet testable: free to move in this state", until movement is judged. Not "not met". Carried by the next item.
+2. **OQ2 (beam b folded the other way from the brief's plain copies): the owner's,** in the trial.
+3. **OQ3: a verdict.** A drawing of an alternative the brief has set aside by `choose` is not met, with the choice's reason. `prefer` alone is no fault. Carried by the next item.
+4. **OQ4: the brief's names first** where a design realises. A measure is the brief's statement.
+5. **OQ5 (the public names grown: cad-vocab `pack` 17, cad-engine `outcome` 34): accepted for now, reviewed at T8's exit,** where `api::brief` is split into what concerns the brief alone and what concerns a drawing, if it still reads as one heap.
+6. **Deviations accepted:** `:copy n` bare; cad-mcp's `build` answer carrying the brief's verdicts, each state's frame and lists (without it the app would show a breach only as a status); the corpus count 121 to 120 with `proa-brief` retired; the commit slip put right before slice 4, unpushed.
+
+Next, in this order: a tidy item (cad-core-059: points 1 and 3 above; limits judged on what is placed so far; a part not fitted in a state said as that; a sheet's notes kept on the sheet; the instructions' paragraph moved, rulings on cad-core-056-R2 point 2). Then a connection carrying its own envelope. The trial is open to the owner from now: the proa's drawing and brief disagree, and the app can show where.
+
