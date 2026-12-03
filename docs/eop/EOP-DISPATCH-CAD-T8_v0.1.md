@@ -428,3 +428,15 @@ The owner's ruling says the proa's two beams "carry the same sockets"; true of t
 2. **How a connection is carried is private, state by state.** The carrier's line takes `:when`, `:turned` and `:about` beside its landing, so the twin-jointed halves turn when folded and the one-piece beam does not. What stays on the public line: which two it joins, its name, what it allows, and whether it is released.
 3. **The receipt's list of what is written the wrong way round is accepted** as the work of slice 3: the proa's sockets, the lathe's carrier seat, the lathe's two undecided interfaces. The diagonal stays not reaching the sockets is noted, not ordered.
 
+## Owner's ruling (2026-12-03, while cad-core-054-R1 was out): modules
+
+Owner: "f1 car - I think we have a gap between the high level design and assemblies and parts - so as an Eg the powertrain - engine clutch gearbox diff..... is that a module? we need this higher level abstraction to place hold the assemblies"; "Or the rig on a proa"; "all modules are connected - or thay are not part of the proa / car"; a module "will have multiple (sub) assemblies and will likely have multiple connections - (mast step, sheets stays ...)"; "we are meerly grouping the assemblies under a capability if you like".
+
+1. **A module groups assemblies under a capability** (the rig, the powertrain). It is the first thing named after the product, and may be named before anything is in it: a placeholder.
+2. **It is a grouping and no more.** It has no box and no connections of its own. Its public side is derived: every connection of an assembly inside it that crosses to outside it (the mast step, the stays, the sheets).
+3. **Every module is connected, or it is not part of the product.** A module with no crossing connection is reported by name; for an empty module that is its open question.
+4. **In the brief:** a kind in the same path tree (`proa.rig`, `proa.rig.mast`). The engine already nests assemblies and takes an empty one (tried by the sandbox on a scratch brief); what is added is the kind, the derived public side, the rule of point 3, and the report able to show a product as its modules and what crosses between them.
+5. **The word** "module" stands unless the owner changes it; "capability" is what a module is named for.
+
+Order: after cad-core-054-R1. Its proof: the proa's brief regrouped as modules, with the rig as a placeholder (the brief today is the platform only).
+
