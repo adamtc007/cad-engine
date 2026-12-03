@@ -17,14 +17,21 @@ define  proa.sailing :kind state
 define  proa.folding :kind state
 define  proa.folded  :kind state
 
+\ The modules (cad-core-055; the owner's rulings of 2026-12-03): each groups
+\ assemblies under the capability it provides, said on it once; its public
+\ side is what crosses it. The V&S is the overarching intent; each :provides
+\ is the headline of what that intent needs, the V&S section it comes from
+\ beside it. The rig and the boards are placeholders: nothing is in them yet.
+define  proa.hulls  :kind module :provides "floats and carries the crew, their stores and the helm"  \ V&S 3 (main-hull, accommodation pod; ama), 4.1 (the pods)
+
 \ main-hull: 8000 long (V&S 2, 3). Its body 1100 across: CHOSEN (cad-core-048).
 \ 1500 deep: CHOSEN (cad-core-041's hull-body-height).
-define  proa.main-hull :kind part :envelope 8000 mm 1100 mm 1500 mm
+define  proa.hulls.main-hull :kind part :envelope 8000 mm 1100 mm 1500 mm
 
 \ The lee pod (V&S 4.1): 800 across, its overhang p: CHOSEN (cad-core-041's
 \ table, V&S Q16). 2400 long: CHOSEN (cad-core-048). 600 deep: CHOSEN
 \ (cad-core-041's lee-pod-height), its top level with the hull's: CHOSEN.
-define  proa.main-hull.lee-pod  :kind part :envelope 2400 mm 800 mm 600 mm
+define  proa.hulls.main-hull.lee-pod  :kind part :envelope 2400 mm 800 mm 600 mm
 
 \ The seat pod, the ama-side pod (V&S 4.1): it carries the beams' hull-side
 \ sockets. 400 across: CHOSEN, from the width budget of 4.1, hull body and pod
@@ -32,36 +39,40 @@ define  proa.main-hull.lee-pod  :kind part :envelope 2400 mm 800 mm 600 mm
 \ 4000 long, the two beam stations on it: CHOSEN (cad-core-048).
 \ 50 deep where the seats stand, its underside 1100 up (cad-core-041: 50 deep,
 \ underside 600 in a frame 500 lower): CHOSEN.
-define  proa.main-hull.seat-pod :kind part :envelope 4000 mm 400 mm 50 mm
+define  proa.hulls.main-hull.seat-pod :kind part :envelope 4000 mm 400 mm 50 mm
 
 \ The ama: 550 across (V&S 2, 3). 6000 long and 1000 deep: CHOSEN (length and
 \ depth are open in V&S 3).
-define  proa.ama :kind part :envelope 6000 mm 550 mm 1000 mm
+define  proa.hulls.ama :kind part :envelope 6000 mm 550 mm 1000 mm
 
 \ The beams, 2 off, about 3700 apart along the hull (V&S 3, 4.1): one-piece or
 \ twin-jointed, twin-jointed the working assumption (V&S 4.1). The two beams
 \ are plain copies.
-define  proa.main-beam :kind assembly
+define  proa.beams :kind module :provides "holds the ama at sailing width and folds it in, afloat"  \ V&S 1 (beams fold and deploy on the water), 4.1, 4.2, 6
+define  proa.beams.main-beam :kind assembly
 
 \ one-piece: a rigid beam of about 3500 (V&S 4.1). 160 across and 160 deep:
 \ CHOSEN, as the halves.
-define  proa.main-beam.one-piece :kind alternative
-define  proa.main-beam.one-piece.beam :kind part :envelope 160 mm 3500 mm 160 mm :off 2 :spaced 3700 mm :along length
+define  proa.beams.main-beam.one-piece :kind alternative
+define  proa.beams.main-beam.one-piece.beam :kind part :envelope 160 mm 3500 mm 160 mm :off 2 :spaced 3700 mm :along length
 
 \ twin-jointed: each beam in two halves joined by one fold joint (V&S 4.1,
 \ 4.2). Each half about 1740 long (V&S 4.1) and 160 across (the prompt's,
 \ after the drawn platform); 160 deep: CHOSEN.
-define  proa.main-beam.twin-jointed :kind alternative
-define  proa.main-beam.twin-jointed.inner-half :kind part :envelope 160 mm 1740 mm 160 mm :off 2 :spaced 3700 mm :along length
-define  proa.main-beam.twin-jointed.outer-half :kind part :envelope 160 mm 1740 mm 160 mm :off 2 :spaced 3700 mm :along length
+define  proa.beams.main-beam.twin-jointed :kind alternative
+define  proa.beams.main-beam.twin-jointed.inner-half :kind part :envelope 160 mm 1740 mm 160 mm :off 2 :spaced 3700 mm :along length
+define  proa.beams.main-beam.twin-jointed.outer-half :kind part :envelope 160 mm 1740 mm 160 mm :off 2 :spaced 3700 mm :along length
 
-prefer  proa.main-beam.twin-jointed
+define  proa.rig    :kind module :provides "drives the hull by wind"    \ V&S 3 (mast), 5 (rig: a single stayed mast)
+define  proa.boards :kind module :provides "steers and resists leeway"  \ V&S 3 (board-unit), 4 (boards in their cassettes), 5 (boards)
+
+prefer  proa.beams.main-beam.twin-jointed
 
 \ The pods are parts of the main hull's own (ruling 9 on cad-core-046).
 \ lee-pod: on the hull's front face, its top level with the hull's.
-connect proa.main-hull.lee-pod :to proa.main-hull :as lee-pod-joint :on front :from back :at 0 mm 450 mm
+connect proa.hulls.main-hull.lee-pod :to proa.hulls.main-hull :as lee-pod-joint :on front :from back :at 0 mm 450 mm
 \ seat-pod: on the hull's back face, its underside 1100 up.
-connect proa.main-hull.seat-pod :to proa.main-hull :as seat-pod-joint :on back :from front :at 0 mm 375 mm
+connect proa.hulls.main-hull.seat-pod :to proa.hulls.main-hull :as seat-pod-joint :on back :from front :at 0 mm 375 mm
 
 \ The beam's sockets are its public side (the owner's ruling of 2026-12-03:
 \ the connection is public, the rest of the assembly private): each is made
@@ -75,21 +86,21 @@ connect proa.main-hull.seat-pod :to proa.main-hull :as seat-pod-joint :on back :
 \ with its edge. A socket is seated down and into the pod: the beam stands
 \ on the pod's top. Folding: lifted, the beam turns in it about a vertical
 \ axis (V&S 4.2).
-connect proa.main-beam :to proa.main-hull.seat-pod :as hull-side-sockets
+connect proa.beams.main-beam :to proa.hulls.main-hull.seat-pod :as hull-side-sockets
 connect proa.hull-side-sockets :allows turn :about z :when folding
 \ twin-jointed: the inner half carries it, under the centre of the half's
 \ end. Sailing, the half runs out across from it: its centre 1740/2 - 80 =
 \ 790 outboard of the axis. Folded: turned a quarter, the half lies along the
 \ hull over the pod, from its socket's axis on (both beams the same way,
 \ plain copies).
-connect proa.hull-side-sockets :carried-by proa.main-beam.twin-jointed.inner-half :on top :from bottom :at 0 mm 910 mm
-connect proa.hull-side-sockets :carried-by proa.main-beam.twin-jointed.inner-half :turned 90 deg :about z :on top :from bottom :at 790 mm 120 mm :when folded
+connect proa.hull-side-sockets :carried-by proa.beams.main-beam.twin-jointed.inner-half :on top :from bottom :at 0 mm 910 mm
+connect proa.hull-side-sockets :carried-by proa.beams.main-beam.twin-jointed.inner-half :turned 90 deg :about z :on top :from bottom :at 790 mm 120 mm :when folded
 \ one-piece: the beam carries it, rigid; it does not fold. Sailing its centre
 \ is 1750 - 80 outboard of the axis.
-connect proa.hull-side-sockets :carried-by proa.main-beam.one-piece.beam :on top :from bottom :at 0 mm 1790 mm
+connect proa.hull-side-sockets :carried-by proa.beams.main-beam.one-piece.beam :on top :from bottom :at 0 mm 1790 mm
 
 \ The fold joints (V&S 4.2): end to end, sailing rigid (both pins in).
-connect proa.main-beam.twin-jointed.outer-half :to proa.main-beam.twin-jointed.inner-half :as fold-joints :on back :from front
+connect proa.beams.main-beam.twin-jointed.outer-half :to proa.beams.main-beam.twin-jointed.inner-half :as fold-joints :on back :from front
 \ Folding: the lock pin out, one turn about the vertical hinge pin.
 connect proa.fold-joints :allows turn :about z :when folding
 \ Folded: through 180 degrees, the outer half lies beside the inner, like a
@@ -102,29 +113,29 @@ connect proa.fold-joints :turned 180 deg :about z :when folded
 \ under the beam's station. CHOSEN by the fold: folded, the outer half lies
 \ beside the inner, its socket 160 outboard of the hull-side one (y 1580), and
 \ the ama's inner side is o = 300 under the pod (y 1200); so 1580 - 1200.
-connect proa.main-beam :to proa.ama :as ama-side-sockets
+connect proa.beams.main-beam :to proa.hulls.ama :as ama-side-sockets
 connect proa.ama-side-sockets :allows turn :about z :when folding
 \ twin-jointed: the outer half carries it. Sailing: the socket under the
 \ outer half's end, the half's centre 685 inboard of the ama's centre.
 \ Folded: seated still (V&S 4.2: the sockets then side by side; 4.1: the
 \ ama-side socket outboard of the pod's edge), the half turned a quarter from
 \ how the ama stands, its centre 790 along and 105 across from the ama's.
-connect proa.ama-side-sockets :carried-by proa.main-beam.twin-jointed.outer-half :on top :from bottom :at 0 mm -685 mm
-connect proa.ama-side-sockets :carried-by proa.main-beam.twin-jointed.outer-half :turned 90 deg :about z :on top :from bottom :at 790 mm 105 mm :when folded
+connect proa.ama-side-sockets :carried-by proa.beams.main-beam.twin-jointed.outer-half :on top :from bottom :at 0 mm -685 mm
+connect proa.ama-side-sockets :carried-by proa.beams.main-beam.twin-jointed.outer-half :turned 90 deg :about z :on top :from bottom :at 790 mm 105 mm :when folded
 \ one-piece: the beam carries it, 80 in from its end, 380 in from the ama's
 \ inner side. Folded it does not close: the beam does not fold.
-connect proa.ama-side-sockets :carried-by proa.main-beam.one-piece.beam :on top :from bottom :at 0 mm -1565 mm
+connect proa.ama-side-sockets :carried-by proa.beams.main-beam.one-piece.beam :on top :from bottom :at 0 mm -1565 mm
 
 \ The ama clamp (V&S 4.2): folded, the ama drawn in under the seat pod and
 \ held up into its pads, o = 300 under it (cad-core-041's table, V&S Q16): its
 \ centre 175 outboard of the pod's.
-connect proa.ama :to proa.main-hull.seat-pod :as ama-clamp :on bottom :from top :at 0 mm 175 mm :when folded
+connect proa.hulls.ama :to proa.hulls.main-hull.seat-pod :as ama-clamp :on bottom :from top :at 0 mm 175 mm :when folded
 
 \ The diagonal stays (V&S 4.2; the owner's ruling of 2026-12-02, a stay is a
 \ connection between the hull and the ama): a crossed pair of wires from the
 \ hull-side socket of one beam to the ama-side socket of the other; a wire
 \ has no face to land on. Let go before the beams fold.
-connect proa.main-hull.seat-pod :to proa.ama :as diagonal-stays
+connect proa.hulls.main-hull.seat-pod :to proa.hulls.ama :as diagonal-stays
 connect proa.diagonal-stays :released :when folding
 connect proa.diagonal-stays :released :when folded
 

@@ -1150,7 +1150,7 @@ fn the_proa_s_brief_file_checks_and_reports() {
         .collect();
     let mut want = Vec::new();
     for s in ["sailing", "folding", "folded"] {
-        for alt in [ONE_PIECE, TWIN] {
+        for alt in [FILE_ONE_PIECE, FILE_TWIN] {
             want.push((s, vec![alt.to_owned()]));
         }
     }
@@ -1571,6 +1571,13 @@ fn conceptual_where_a_connection_is_considered_or_the_alternatives_differ() {
     assert_eq!(concept(&r).standing(), Standing::Outline);
 }
 
+/// The proa's alternatives and beam halves as `briefs/proa.cad` paths them,
+/// under its beams module (cad-core-055).
+const FILE_ONE_PIECE: &str = "proa.beams.main-beam.one-piece";
+const FILE_TWIN: &str = "proa.beams.main-beam.twin-jointed";
+const FILE_INNER: &str = "proa.beams.main-beam.twin-jointed.inner-half";
+const FILE_OUTER: &str = "proa.beams.main-beam.twin-jointed.outer-half";
+
 fn brief_file(name: &str) -> String {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../briefs")
@@ -1589,23 +1596,31 @@ fn the_proa_s_brief_stands_at_outline_its_beam_choice_private() {
     let c = concept(&r);
     assert_eq!(c.standing(), Standing::Outline);
     assert!(c.not_carried().is_empty(), "{:?}", c.not_carried());
-    assert_eq!(c.unchosen(), [ONE_PIECE, TWIN]);
+    assert_eq!(c.unchosen(), [FILE_ONE_PIECE, FILE_TWIN]);
     let held: Vec<(&str, (&str, &str), Holding)> = c
         .connections()
         .iter()
         .map(|k| (k.name(), k.ends(), k.holding()))
         .collect();
-    let socket = |n: &'static str, to: &'static str| (n, ("proa.main-beam", to), Holding::Fixed);
+    let socket =
+        |n: &'static str, to: &'static str| (n, ("proa.beams.main-beam", to), Holding::Fixed);
     assert!(
-        held.contains(&socket("proa.hull-side-sockets", "proa.main-hull.seat-pod")),
+        held.contains(&socket(
+            "proa.hull-side-sockets",
+            "proa.hulls.main-hull.seat-pod"
+        )),
         "{held:?}"
     );
     assert!(
-        held.contains(&socket("proa.ama-side-sockets", "proa.ama")),
+        held.contains(&socket("proa.ama-side-sockets", "proa.hulls.ama")),
         "{held:?}"
     );
     assert!(
-        held.contains(&("proa.fold-joints", (OUTER, INNER), Holding::Private)),
+        held.contains(&(
+            "proa.fold-joints",
+            (FILE_OUTER, FILE_INNER),
+            Holding::Private
+        )),
         "{held:?}"
     );
     assert!(
@@ -1876,4 +1891,47 @@ fn a_connection_to_an_assembly_no_alternative_carries_is_an_open_question() {
     );
     let q = concept(&r).questions();
     assert!(q.iter().all(|x| !x.contains("carries it")), "{q:?}");
+}
+
+/// The proa's brief regrouped by its modules (cad-core-055): the hulls and
+/// the beams joined by the two sockets; the pods' joints, the ama clamp and
+/// the diagonal stays private to the hulls; the fold joints private to the
+/// beams; the rig and the boards each not connected, placeholders, their
+/// open questions. Where it stands is as before: outline.
+#[test]
+fn the_proa_reads_by_its_modules() {
+    let r = checked(&brief_file("proa.cad"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let printed = cad_vocab::api::brief::printed(&r).expect("the brief checks");
+    println!("{printed}");
+    let modules = "modules
+  hulls  provides \"floats and carries the crew, their stores and the helm\"
+    public   proa.hull-side-sockets, to beams
+    public   proa.ama-side-sockets, to beams
+    private  proa.lee-pod-joint
+    private  proa.seat-pod-joint
+    private  proa.ama-clamp
+    private  proa.diagonal-stays
+  beams  provides \"holds the ama at sailing width and folds it in, afloat\"
+    public   proa.hull-side-sockets, to hulls
+    public   proa.ama-side-sockets, to hulls
+    private  proa.fold-joints
+  rig  provides \"drives the hull by wind\"
+    nothing crosses it: not connected
+  boards  provides \"steers and resists leeway\"
+    nothing crosses it: not connected
+tree
+";
+    assert!(printed.starts_with(modules), "{printed}");
+    let c = concept(&r);
+    assert_eq!(c.standing(), Standing::Outline);
+    assert_eq!(
+        c.questions(),
+        [
+            "`proa.diagonal-stays`: where it lands is not said yet (`:on`, `:from`, `:at`)",
+            "`proa.beams.main-beam`: which alternative is not chosen yet, a private choice (proa.beams.main-beam.one-piece; proa.beams.main-beam.twin-jointed, preferred)",
+            "`proa.rig` is not connected: not yet part of `proa`",
+            "`proa.boards` is not connected: not yet part of `proa`",
+        ]
+    );
 }
