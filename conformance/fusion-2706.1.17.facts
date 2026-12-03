@@ -1997,7 +1997,7 @@ proa/draw-bolt	interface.thread.thread	M16x2
 proa/draw-bolt	kernel_budget	1/200 shared 0 repeated 1
 proa/draw-bolt	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 proa/draw-bolt	needs-rehearsal.head.boss	NeedsRehearsal(BooleanWithBase)
-proa/draw-bolt	seconds	0.6
+proa/draw-bolt	seconds	1.0
 proa/draw-bolt	status	built
 proa/fittings	kernel_budget	0/200 shared 0 repeated 0
 proa/fittings	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -2605,7 +2605,7 @@ proa/knuckle-hull	needs-rehearsal.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
-proa/knuckle-hull	seconds	0.9
+proa/knuckle-hull	seconds	1.0
 proa/knuckle-hull	status	built
 proa/liner	body.bbox	80.0000,120.0000,120.0000
 proa/liner	body.mass	0.180763 kg at 41.8829,-0.0000,0.0000
@@ -2629,7 +2629,7 @@ proa/liner	interface.foot	resolved to Face2
 proa/liner	interface.seat-cone	resolved to Face3
 proa/liner	kernel_budget	1/200 shared 0 repeated 1
 proa/liner	liveness	resolved 9 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-proa/liner	seconds	0.4
+proa/liner	seconds	0.3
 proa/liner	status	built
 proa/lock-pin	body.bbox	108.0000,40.0000,40.0000
 proa/lock-pin	body.mass	0.473124 kg at 59.1793,-0.0000,0.0000
@@ -2659,14 +2659,38 @@ proa/platform	body.bbox	8000.0000,5774.0000,1700.0000
 proa/platform	body.solids	40
 proa/platform	body.valid	true
 proa/platform	body.volume	31776560.3056
-proa/platform	brief.define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side @ folded	not yet testable: `hull-body.lee-side` is a side of a placeholder, which has no place until T8.8; `ama` does not expose `outer-side` yet
-proa/platform	brief.define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side @ folding	not yet testable: `hull-body.lee-side` is a side of a placeholder, which has no place until T8.8; `ama` does not expose `outer-side` yet
-proa/platform	brief.define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side @ sailing	not yet testable: `hull-body.lee-side` is a side of a placeholder, which has no place until T8.8; `ama` does not expose `outer-side` yet
+proa/platform	brief.define proa.sailing-span :from main-hull.front :to ama.back @ folded	met: 1750.000 mm, bound ?
+proa/platform	brief.define proa.sailing-span :from main-hull.front :to ama.back @ folding	met: 4112.555 mm, bound ?
+proa/platform	brief.define proa.sailing-span :from main-hull.front :to ama.back @ sailing	met: 4974.000 mm, bound ?
 proa/platform	brief.limit proa.external-envelope.length :at-most 8000 mm @ folded	met: 8000.000 mm, bound 8000.000 mm
 proa/platform	brief.limit proa.external-envelope.length :at-most 8000 mm @ folding	met: 8000.000 mm, bound 8000.000 mm
 proa/platform	brief.limit proa.external-envelope.length :at-most 8000 mm @ sailing	met: 8000.000 mm, bound 8000.000 mm
 proa/platform	brief.limit proa.external-envelope.width :at-most 2550 mm :when folded @ folded	met: 2550.000 mm, bound 2550.000 mm
-proa/platform	brief.limit proa.sailing-beam :at-least 5000 mm :when sailing @ sailing	not yet testable: `hull-body.lee-side` is a side of a placeholder, which has no place until T8.8; `ama` does not expose `outer-side` yet
+proa/platform	brief.limit proa.sailing-span :at-least 5000 mm :when sailing @ sailing	not met: 4974.000 mm, bound 5000.000 mm, by 26.000 mm
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.inner-half[1] :by inboard-half-a @ folded	not met, by 175.000 mm: outside its box by 30 mm across y and 175 mm up z (drawn y 1310..1470 z 1285..1485; box y 1340..1500 z 1150..1310); it stands on `proa.hull-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.inner-half[1] :by inboard-half-a @ folding	not met, by 1150.366 mm: outside its box by 1150 mm along x and 63 mm across y and 185 mm up z (drawn x 2037..3380 y 1277..2620 z 1295..1495; box x 2070..2230 y 1340..3080 z 1150..1310); it stands on `proa.hull-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.inner-half[1] :by inboard-half-a @ sailing	not met, by 175.000 mm: outside its box by 30 mm across y and 175 mm up z (drawn y 1310..3050 z 1285..1485; box y 1340..3080 z 1150..1310); it stands on `proa.hull-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.inner-half[2] :by inboard-half-b @ folded	not met, by 1580.000 mm: outside its box by 1580 mm along x and 30 mm across y and 175 mm up z (drawn x 4190..5930 y 1310..1470 z 1285..1485; box x 5770..7510 y 1340..1500 z 1150..1310); it stands on `proa.hull-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.inner-half[2] :by inboard-half-b @ folding	not met, by 1150.366 mm: outside its box by 1150 mm along x and 63 mm across y and 185 mm up z (drawn x 4620..5963 y 1277..2620 z 1295..1495; box x 5770..5930 y 1340..3080 z 1150..1310); it stands on `proa.hull-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.inner-half[2] :by inboard-half-b @ sailing	not met, by 175.000 mm: outside its box by 30 mm across y and 175 mm up z (drawn y 1310..3050 z 1285..1485; box y 1340..3080 z 1150..1310); it stands on `proa.hull-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.outer-half[1] :by outboard-half-a @ folded	not met, by 175.000 mm: outside its box by 10 mm across y and 175 mm up z (drawn y 1510..1670 z 1085..1485; box y 1500..1660 z 1150..1310); it stands on `proa.ama-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.outer-half[1] :by outboard-half-a @ folding	not met, by 1150.366 mm: outside its box by 1150 mm along x and 358 mm across y and 185 mm up z (drawn x 2037..3380 y 2722..4066 z 1095..1495; box x 2070..2230 y 3080..4820 z 1150..1310); it stands on `proa.ama-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.outer-half[1] :by outboard-half-a @ sailing	not met, by 175.000 mm: outside its box by 74 mm across y and 175 mm up z (drawn y 3154..4894 z 1085..1485; box y 3080..4820 z 1150..1310); it stands on `proa.ama-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.outer-half[2] :by outboard-half-b @ folded	not met, by 1580.000 mm: outside its box by 1580 mm along x and 10 mm across y and 175 mm up z (drawn x 4190..5930 y 1510..1670 z 1085..1485; box x 5770..7510 y 1500..1660 z 1150..1310); it stands on `proa.ama-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.outer-half[2] :by outboard-half-b @ folding	not met, by 1150.366 mm: outside its box by 1150 mm along x and 358 mm across y and 185 mm up z (drawn x 4620..5963 y 2722..4066 z 1095..1495; box x 5770..5930 y 3080..4820 z 1150..1310); it stands on `proa.ama-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.beams.main-beam.twin-jointed.outer-half[2] :by outboard-half-b @ sailing	not met, by 175.000 mm: outside its box by 74 mm across y and 175 mm up z (drawn y 3154..4894 z 1085..1485; box y 3080..4820 z 1150..1310); it stands on `proa.ama-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)
+proa/platform	brief.realise proa.hulls.ama :by ama-1 @ folded	met: inside its box
+proa/platform	brief.realise proa.hulls.ama :by ama-1 @ folding	not met, by 797.445 mm: outside its box by 797 mm across y (drawn y 3563..4113; box y 4360..4910)
+proa/platform	brief.realise proa.hulls.ama :by ama-1 @ sailing	not met, by 64.000 mm: outside its box by 64 mm across y (drawn y 4424..4974; box y 4360..4910)
+proa/platform	brief.realise proa.hulls.main-hull :by hull-1 @ folded	met: inside its box
+proa/platform	brief.realise proa.hulls.main-hull :by hull-1 @ folding	met: inside its box
+proa/platform	brief.realise proa.hulls.main-hull :by hull-1 @ sailing	met: inside its box
+proa/platform	brief.realise proa.hulls.main-hull.lee-pod :by lee-pod-1 @ folded	not met, by 1050.000 mm: outside its box by 1050 mm along x and 200 mm up z (drawn x 1750..6250 z 1100..1700; box x 2800..5200 z 900..1500)
+proa/platform	brief.realise proa.hulls.main-hull.lee-pod :by lee-pod-1 @ folding	not met, by 1050.000 mm: outside its box by 1050 mm along x and 200 mm up z (drawn x 1750..6250 z 1100..1700; box x 2800..5200 z 900..1500)
+proa/platform	brief.realise proa.hulls.main-hull.lee-pod :by lee-pod-1 @ sailing	not met, by 1050.000 mm: outside its box by 1050 mm along x and 200 mm up z (drawn x 1750..6250 z 1100..1700; box x 2800..5200 z 900..1500)
+proa/platform	brief.realise proa.hulls.main-hull.seat-pod :by ama-pod-1 @ folded	not met, by 250.000 mm: outside its box by 250 mm along x and 200 mm across y (drawn x 1750..6250 y 900..1500; box x 2000..6000 y 1100..1500)
+proa/platform	brief.realise proa.hulls.main-hull.seat-pod :by ama-pod-1 @ folding	not met, by 250.000 mm: outside its box by 250 mm along x and 200 mm across y (drawn x 1750..6250 y 900..1500; box x 2000..6000 y 1100..1500)
+proa/platform	brief.realise proa.hulls.main-hull.seat-pod :by ama-pod-1 @ sailing	not met, by 250.000 mm: outside its box by 250 mm along x and 200 mm across y (drawn x 1750..6250 y 900..1500; box x 2000..6000 y 1100..1500)
 proa/platform	instance.ama-1	ama ok bbox Some(([-2925.0, 3974.0, -150.0], [2925.0, 4524.0, 450.0])) volume Some(1930500000.0)
 proa/platform	instance.ama-pod-1	ama-pod ok bbox Some(([-2250.0, 450.0, 600.0], [2250.0, 1050.0, 650.0])) volume Some(135000000.0)
 proa/platform	instance.hinge-pin-a	hinge-pin ok bbox Some(([-1970.0, 2632.0, 820.0], [-1930.0, 2672.0, 943.0])) volume Some(66015.3693)
@@ -3660,8 +3684,20 @@ proa/platform	needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(Boole
 proa/platform	needs-rehearsal.taper-seat.pod-bolted.drilled	NeedsRehearsal(Transform)
 proa/platform	needs-rehearsal.taper-seat.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
 proa/platform	needs-rehearsal.taper-seat.socket.bored	NeedsRehearsal(BooleanWithBase)
-proa/platform	seconds	21.5
-proa/platform	status	partial
+proa/platform	realise.answers-to-no-path @ folded	none
+proa/platform	realise.answers-to-no-path @ folding	none
+proa/platform	realise.answers-to-no-path @ sailing	none
+proa/platform	realise.draws @ folded	proa.beams.main-beam.twin-jointed (preferred); one-piece not drawn
+proa/platform	realise.draws @ folding	proa.beams.main-beam.twin-jointed (preferred); one-piece not drawn
+proa/platform	realise.draws @ sailing	proa.beams.main-beam.twin-jointed (preferred); one-piece not drawn
+proa/platform	realise.frame @ folded	brief = drawn + (4000.000, 450.000, 500.000) mm, from `hull-1`, realising `proa.hulls.main-hull`
+proa/platform	realise.frame @ folding	brief = drawn + (4000.000, 450.000, 500.000) mm, from `hull-1`, realising `proa.hulls.main-hull`
+proa/platform	realise.frame @ sailing	brief = drawn + (4000.000, 450.000, 500.000) mm, from `hull-1`, realising `proa.hulls.main-hull`
+proa/platform	realise.not-drawn @ folded	proa.beams.main-beam.one-piece, proa.beams.main-beam.one-piece.beam, proa.rig, proa.boards
+proa/platform	realise.not-drawn @ folding	proa.beams.main-beam.one-piece, proa.beams.main-beam.one-piece.beam, proa.rig, proa.boards
+proa/platform	realise.not-drawn @ sailing	proa.beams.main-beam.one-piece, proa.beams.main-beam.one-piece.beam, proa.rig, proa.boards
+proa/platform	seconds	26.3
+proa/platform	status	breached
 proa/platform	variant.folded.assembly	36 instances, volume 30680037.7838, dof AssemblyDofFacts { instances: 36, grounded: 13, removed: 111, mobility: 27, pending: 34, after: [("lee-pod-on-hull", 135), ("ama-pod-on-hull", 132), ("pad-a-under-pod", 129), ("pad-b-under-pod", 126), ("inboard-seat-a-on-pod", 126), ("inboard-seat-a-bolted", 126), ("inboard-seat-b-on-pod", 126), ("inboard-seat-b-bolted", 126), ("outboard-seat-a-on-ama", 123), ("outboard-seat-a-bolted", 120), ("outboard-seat-b-on-ama", 120), ("outboard-seat-b-bolted", 120), ("inboard-liner-a-in-seat", 115), ("inboard-liner-a-on-floor", 114), ("outboard-liner-a-in-seat", 109), ("outboard-liner-a-on-floor", 108), ("inboard-liner-b-in-seat", 103), ("inboard-liner-b-on-floor", 102), ("outboard-liner-b-in-seat", 97), ("outboard-liner-b-on-floor", 96), ("inboard-half-a-on-plug", 93), ("inboard-half-a-bolted", 90), ("inboard-half-a-on-end", 87), ("inboard-half-a-under", 85), ("inboard-half-a-sided", 84), ("outboard-half-a-on-plug", 81), ("outboard-half-a-bolted", 78), ("outboard-half-a-on-end", 75), ("outboard-half-a-under", 73), ("outboard-half-a-sided", 72), ("inboard-half-b-on-plug", 69), ("inboard-half-b-bolted", 66), ("inboard-half-b-on-end", 63), ("inboard-half-b-under", 61), ("inboard-half-b-sided", 60), ("outboard-half-b-on-plug", 57), ("outboard-half-b-bolted", 54), ("outboard-half-b-on-end", 51), ("outboard-half-b-under", 49), ("outboard-half-b-sided", 48), ("hinge-a", 50), ("leaf-on-leaf-a", 49), ("hinge-b", 51), ("leaf-on-leaf-b", 50), ("hinge-pin-a-in", 46), ("hinge-pin-a-head", 45), ("outboard-on-hinge-pin-a", 45), ("hinge-pin-b-in", 41), ("hinge-pin-b-head", 40), ("inboard-on-hinge-pin-b", 40), ("inboard-plug-a-seated", 41), ("inboard-bolt-a-run-down", 36), ("inboard-bolt-a-on-plug", 36), ("outboard-plug-a-seated", 37), ("outboard-bolt-a-run-down", 32), ("outboard-bolt-a-on-plug", 32), ("inboard-plug-b-seated", 33), ("inboard-bolt-b-run-down", 28), ("inboard-bolt-b-on-plug", 28), ("outboard-plug-b-seated", 29), ("outboard-bolt-b-run-down", 24), ("outboard-bolt-b-on-plug", 24), ("ama-on-pad-a", 27), ("ama-on-pad-b", 27)], each: [InstanceDofFacts { name: "hull-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lee-pod-1", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "ama-pod-1", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "pad-a", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "pad-b", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "ama-1", dof: 3, freedoms: ["along x", "along y", "about z"], pending: true }, InstanceDofFacts { name: "inboard-seat-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-liner-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-bolt-a", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "inboard-plug-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-seat-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-liner-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-bolt-b", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "inboard-plug-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-lug-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-lug-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-seat-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-liner-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-bolt-a", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "outboard-plug-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-seat-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-liner-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-bolt-b", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "outboard-plug-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-lug-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-lug-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-half-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-knuckle-a", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "outboard-knuckle-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-half-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-half-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-knuckle-b", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "inboard-knuckle-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-half-b", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "lee-pod-1", against: None, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "ama-pod-1", against: None, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "pad-a", against: Some("ama-pod-1"), freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "pad-b", against: Some("ama-pod-1"), freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "ama-1", against: Some("pad-a"), freedoms: ["along x", "along y", "about z"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "inboard-bolt-a", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "inboard-plug-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "inboard-bolt-b", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "inboard-plug-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "outboard-bolt-a", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "outboard-plug-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "outboard-bolt-b", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "outboard-plug-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "outboard-knuckle-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "inboard-knuckle-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/platform	variant.folded.bill	1 hull-body, 1 lee-pod, 1 ama-pod, 2 saddle-pad, 4 taper-seat, 4 stay-lug, 2 knuckle-hull, 2 knuckle-ama, 1 ama, 2 inboard-half, 2 outboard-half, 4 seat-liner, 4 beam-plug, 4 draw-bolt, 2 hinge-pin
 proa/platform	variant.folded.body.bbox	8000.0000,2550.0000,1700.0000
@@ -7026,10 +7062,6 @@ proa/plug	needs-rehearsal.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
 proa/plug	needs-rehearsal.bored.cut	NeedsRehearsal(BooleanWithBase)
 proa/plug	seconds	1.0
 proa/plug	status	built
-proa/proa-brief	kernel_budget	0/200 shared 0 repeated 0
-proa/proa-brief	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-proa/proa-brief	seconds	0.0
-proa/proa-brief	status	built
 proa/saddle-pad	body.bbox	300.0000,200.0000,150.0000
 proa/saddle-pad	body.solids	1
 proa/saddle-pad	body.valid	true
@@ -7475,7 +7507,7 @@ proa/stay-lug	interface.face	resolved to Face2
 proa/stay-lug	interface.foot	resolved to Face6
 proa/stay-lug	kernel_budget	1/200 shared 0 repeated 1
 proa/stay-lug	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-proa/stay-lug	seconds	0.4
+proa/stay-lug	seconds	0.3
 proa/stay-lug	status	built
 shop	kernel_budget	0/200 shared 0 repeated 0
 shop	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0

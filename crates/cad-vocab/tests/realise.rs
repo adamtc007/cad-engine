@@ -320,3 +320,98 @@ fn realise_without_a_brief_is_refused() {
     );
     assert_eq!(e.len(), 6, "{e:?}");
 }
+
+// ---------------------------------------------------------------------------
+// Judged on a build (cad-core-058 slice 3): each realised instance inside its
+// box at its place, in the brief's frame from the instance realising its
+// first box; the alternative drawn; not drawn; answering to no path.
+// ---------------------------------------------------------------------------
+
+use cad_vocab::api::brief::{FromBoxes, judged};
+
+/// The instances' boxes as a build in `open` would give them, in the
+/// drawing's frame (the body's middle at the origin): the pod and half a
+/// where the brief puts them, half b 20 high, and one stray instance.
+fn drawn() -> Vec<(&'static str, [f64; 3], [f64; 3])> {
+    vec![
+        ("body-1", [-500.0, -100.0, -50.0], [500.0, 100.0, 50.0]),
+        ("pod-1", [-200.0, 100.0, -25.0], [200.0, 200.0, 25.0]),
+        ("seat-a", [-325.0, -25.0, 50.0], [-275.0, 25.0, 70.0]),
+        ("seat-b", [275.0, -25.0, 50.0], [325.0, 25.0, 70.0]),
+        ("half-a", [-325.0, -150.0, 50.0], [-275.0, 150.0, 100.0]),
+        ("half-b", [275.0, -150.0, 70.0], [325.0, 150.0, 120.0]),
+        ("stray", [0.0, 0.0, 0.0], [1.0, 1.0, 1.0]),
+    ]
+}
+
+#[test]
+fn each_realised_instance_is_held_inside_its_box_at_its_place() {
+    let r = with(BRIEF, DESIGN);
+    let j = judged(&r, Some("open"), &drawn()).expect("the design realises its brief");
+    // the frame: from the body, realising the brief's first box
+    assert_eq!(j.frame(), Ok([500.0, 100.0, 50.0]));
+    assert_eq!(j.root(), "`body-1`, realising `p.hulls.hull`");
+    let got: Vec<(&str, &FromBoxes)> = j
+        .verdicts()
+        .iter()
+        .map(|(s, v, _)| (s.as_str(), v))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            ("realise p.hulls.hull :by body-1", &FromBoxes::Met(0.0)),
+            ("realise p.hulls.hull.pod :by pod-1", &FromBoxes::Met(0.0)),
+            (
+                "realise p.beam.twin.half[1] :by half-a",
+                &FromBoxes::Met(0.0)
+            ),
+            (
+                "realise p.beam.twin.half[2] :by half-b",
+                &FromBoxes::NotMet {
+                    figure: 20.0,
+                    by: 20.0
+                }
+            ),
+        ]
+    );
+    assert_eq!(
+        j.verdicts()[3].2.as_deref(),
+        Some(
+            "outside its box by 20 mm up z (drawn z 120..170; box z 100..150); it stands on `p.sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)"
+        )
+    );
+    assert_eq!(j.draws(), ["p.beam.twin; solid not drawn"]);
+    assert_eq!(j.not_drawn(), ["p.beam.solid", "p.beam.solid.bar"]);
+    assert_eq!(j.unanswered(), ["stray"]);
+}
+
+/// A state the brief does not have, or a design that draws none, places no
+/// box: every verdict not yet testable, with why; the frame not taken.
+#[test]
+fn a_state_the_brief_lacks_is_not_yet_testable() {
+    let r = with(BRIEF, DESIGN);
+    let j = judged(&r, Some("aground"), &drawn()).unwrap();
+    assert_eq!(
+        j.frame(),
+        Err("the brief has no state `aground` (its states: open, shut)")
+    );
+    assert!(j.verdicts().iter().all(
+        |(_, v, _)| matches!(v, FromBoxes::NotYetTestable(w) if w.contains("no state `aground`"))
+    ));
+    let j = judged(&r, None, &drawn()).unwrap();
+    assert!(
+        j.frame()
+            .unwrap_err()
+            .starts_with("the design draws no state")
+    );
+    // nothing realises the first box: no frame, so nothing is placed
+    let r = with(
+        BRIEF,
+        &DESIGN.replace("realise p.hulls.hull :by body-1\n", ""),
+    );
+    assert!(
+        errors(&r).iter().all(|e| e.contains("realises no path")),
+        "{:?}",
+        errors(&r)
+    );
+}

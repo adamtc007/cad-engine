@@ -660,3 +660,419 @@ impl Machine<'_> {
         }))
     }
 }
+
+/// Figures are held against a box at 1e-3 mm, the board's length
+/// tolerance, as a limit's are: an instance at its box's face is inside.
+const BOX_TOL: f64 = 1e-3;
+
+/// What one state's build gives the `realise` lines (cad-core-058; rulings
+/// 1, 2 and 6 on cad-core-057): each realised instance held inside its box
+/// at its place, in the brief's frame taken from the instance realising the
+/// brief's first box; the alternative the realised paths lie under; the
+/// paths nothing realises, and the instances realising no path, neither a
+/// fault.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Judged {
+    frame: Result<[f64; 3], String>,
+    root: String,
+    verdicts: Vec<(String, super::FromBoxes, Option<String>)>,
+    draws: Vec<String>,
+    not_drawn: Vec<String>,
+    unanswered: Vec<String>,
+}
+
+impl Judged {
+    /// The brief's frame as the drawing's moved: brief = drawn + this, in
+    /// mm; or why it is not taken.
+    pub fn frame(&self) -> Result<[f64; 3], &str> {
+        self.frame.as_ref().copied().map_err(String::as_str)
+    }
+
+    /// The brief's first box, and the instance realising it, as said.
+    pub fn root(&self) -> &str {
+        &self.root
+    }
+
+    /// Each realised instance's verdict, by its statement (`realise
+    /// <box> :by <instance>`): met; not met, how far outside, and where
+    /// (the reason); or not yet testable, why.
+    pub fn verdicts(&self) -> &[(String, super::FromBoxes, Option<String>)] {
+        &self.verdicts
+    }
+
+    /// The alternatives the realised paths lie under, each with how the
+    /// brief holds it: what the design draws.
+    pub fn draws(&self) -> &[String] {
+        &self.draws
+    }
+
+    /// The paths of the brief nothing realises, a connection's copy by its
+    /// number: not drawn, not a fault (Law 12).
+    pub fn not_drawn(&self) -> &[String] {
+        &self.not_drawn
+    }
+
+    /// The instances drawn in the state that realise no path: they answer
+    /// to no path, not a fault.
+    pub fn unanswered(&self) -> &[String] {
+        &self.unanswered
+    }
+}
+
+/// An axis's name as a drawing office says the size along it.
+fn along(axis: usize) -> &'static str {
+    match axis {
+        0 => "along x",
+        1 => "across y",
+        _ => "up z",
+    }
+}
+
+fn axis_name(axis: usize) -> &'static str {
+    match axis {
+        0 => "x",
+        1 => "y",
+        _ => "z",
+    }
+}
+
+fn span(lo: [f64; 3], hi: [f64; 3], axes: &[usize]) -> String {
+    axes.iter()
+        .map(|a| {
+            let l = lo.get(*a).copied().unwrap_or_default();
+            let h = hi.get(*a).copied().unwrap_or_default();
+            format!("{} {l:.0}..{h:.0}", axis_name(*a))
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The `realise` lines of a design judged in one state (`None` where the
+/// design draws none), against the brief's boxes for that state and the
+/// alternative drawn, from the boxes of the instances drawn in it, each by
+/// its name, its lower and upper corners in the drawing's frame, in mm.
+pub fn judged(
+    report: &crate::check::Report,
+    state: Option<&str>,
+    drawn: &[(&str, [f64; 3], [f64; 3])],
+) -> Option<Judged> {
+    let concept = report.concept()?;
+    let realised = report.realised();
+    if realised.is_empty() {
+        return None;
+    }
+    // the alternatives drawn: those the realised paths lie under
+    let alternatives: Vec<&super::Node> = concept
+        .nodes
+        .iter()
+        .filter(|n| n.kind == "alternative")
+        .collect();
+    let mut taken: Vec<String> = Vec::new();
+    for r in realised {
+        for a in alternatives.iter().filter(|a| under(&r.path, &a.path)) {
+            if !taken.contains(&a.path) {
+                taken.push(a.path.clone());
+            }
+        }
+    }
+    let mut verdicts: Vec<(String, super::FromBoxes, Option<String>)> = Vec::new();
+    let draws: Vec<String> = taken
+        .iter()
+        .map(|a| {
+            let others: Vec<&str> = alternatives
+                .iter()
+                .filter(|o| super::parent_of(&o.path) == super::parent_of(a) && o.path != *a)
+                .map(|o| o.path.rsplit('.').next().unwrap_or_default())
+                .collect();
+            let held = match concept
+                .nodes
+                .iter()
+                .find(|n| n.path == *a)
+                .and_then(|n| n.mark.clone())
+            {
+                Some(super::Mark::Chosen(_)) => " (chosen)".to_owned(),
+                Some(super::Mark::Open(true)) => " (preferred)".to_owned(),
+                Some(super::Mark::SetAside) => {
+                    let chosen = alternatives
+                        .iter()
+                        .filter(|o| super::parent_of(&o.path) == super::parent_of(a))
+                        .find_map(|o| match &o.mark {
+                            Some(super::Mark::Chosen(why)) => Some(format!("{}: {why}", o.path)),
+                            Some(super::Mark::Open(_) | super::Mark::SetAside) | None => None,
+                        })
+                        .unwrap_or_default();
+                    format!(" (set aside: chosen {chosen})")
+                }
+                Some(super::Mark::Open(false)) | None => String::new(),
+            };
+            if others.is_empty() {
+                format!("{a}{held}")
+            } else {
+                format!("{a}{held}; {} not drawn", others.join(", "))
+            }
+        })
+        .collect();
+    // what nothing realises: a node with nothing realised at or under it; a
+    // connection's copy with nothing realising it
+    let drawn_paths: Vec<&str> = realised.iter().map(|r| r.path.as_str()).collect();
+    let mut not_drawn: Vec<String> = Vec::new();
+    for n in concept
+        .nodes
+        .iter()
+        .filter(|n| matches!(n.kind, "module" | "assembly" | "part" | "alternative"))
+    {
+        if !drawn_paths
+            .iter()
+            .any(|p| *p == n.path || under(p, &n.path))
+        {
+            not_drawn.push(n.path.clone());
+        }
+    }
+    for k in &concept.connections {
+        let copies = copies_of(concept, &k.name).unwrap_or(1);
+        let lines: Vec<&Realised> = realised.iter().filter(|r| r.path == k.name).collect();
+        if copies <= 1 {
+            if lines.is_empty() {
+                not_drawn.push(k.name.clone());
+            }
+        } else {
+            for c in 1..=copies {
+                if !lines.iter().any(|r| r.copy == Some(c)) {
+                    not_drawn.push(format!("{}[{c}]", k.name));
+                }
+            }
+        }
+    }
+    // what answers to no path
+    let unanswered: Vec<String> = drawn
+        .iter()
+        .map(|(n, ..)| *n)
+        .filter(|n| {
+            !realised
+                .iter()
+                .any(|r| r.instances.iter().any(|(i, _)| i == n))
+        })
+        .map(str::to_owned)
+        .collect();
+    // the brief's boxes in this state, with the alternatives drawn
+    let want = state.unwrap_or("");
+    let arrangement = concept
+        .arrangements
+        .iter()
+        .filter(|a| a.state() == want)
+        .find(|a| taken.iter().all(|t| a.taking().contains(t)));
+    let states: Vec<&str> = concept
+        .nodes
+        .iter()
+        .filter(|n| n.kind == "state")
+        .map(|n| n.path.rsplit('.').next().unwrap_or_default())
+        .collect();
+    let Some(arrangement) = arrangement else {
+        let why = match state {
+            Some(s) if !states.contains(&s) => format!(
+                "the brief has no state `{s}` (its states: {})",
+                states.join(", ")
+            ),
+            Some(_) | None if !states.is_empty() => format!(
+                "the design draws no state, and the brief's boxes stand in its states ({})",
+                states.join(", ")
+            ),
+            Some(_) | None => "the brief places no box".to_owned(),
+        };
+        for r in realised.iter().filter(|r| !r.is_connection()) {
+            for (i, label) in &r.instances {
+                verdicts.push((
+                    format!("realise {label} :by {i}"),
+                    super::FromBoxes::NotYetTestable(why.clone()),
+                    None,
+                ));
+            }
+        }
+        return Some(Judged {
+            frame: Err(why),
+            root: String::new(),
+            verdicts,
+            draws,
+            not_drawn,
+            unanswered,
+        });
+    };
+    let boxes = arrangement.boxes();
+    let box_of = |label: &str| {
+        boxes
+            .iter()
+            .find(|(p, ..)| *p == label)
+            .map(|(_, lo, hi)| (*lo, *hi))
+    };
+    let drawn_box = |name: &str| {
+        drawn
+            .iter()
+            .find(|(n, ..)| *n == name)
+            .map(|(_, lo, hi)| (*lo, *hi))
+    };
+    // the frame: from the instance realising the brief's first box
+    let root_label = boxes.first().map_or("", |(p, ..)| *p);
+    let root_instance = realised
+        .iter()
+        .flat_map(|r| r.instances.iter())
+        .find(|(_, l)| l == root_label)
+        .map(|(i, _)| i.as_str());
+    let (frame, root) = match (root_instance, box_of(root_label)) {
+        (Some(i), Some((blo, _))) => match drawn_box(i) {
+            Some((dlo, _)) => (
+                Ok([0, 1, 2].map(|a| {
+                    blo.get(a).copied().unwrap_or_default()
+                        - dlo.get(a).copied().unwrap_or_default()
+                })),
+                format!("`{i}`, realising `{root_label}`"),
+            ),
+            None => (
+                Err(format!(
+                    "`{i}`, realising `{root_label}`, has no box in this state"
+                )),
+                format!("`{i}`, realising `{root_label}`"),
+            ),
+        },
+        (None, _) => (
+            Err(format!(
+                "nothing realises `{root_label}`, the brief's first box, which the frame is taken from"
+            )),
+            root_label.to_owned(),
+        ),
+        (Some(i), None) => (
+            Err(format!("`{root_label}` has no box in this state")),
+            format!("`{i}`, realising `{root_label}`"),
+        ),
+    };
+    // a part carrying a connection made of fittings stands on them, whose
+    // height the brief does not carry yet (ruling 7 on cad-core-057)
+    let stands_on = |path: &str| -> Option<String> {
+        concept
+            .connections
+            .iter()
+            .filter(|k| k.carriers.iter().any(|c| c.part == path))
+            .find(|k| {
+                realised
+                    .iter()
+                    .any(|r| r.path == k.name && !r.instances.is_empty())
+            })
+            .map(|k| format!(
+                "it stands on `{}`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)",
+                k.name
+            ))
+    };
+    for r in realised.iter().filter(|r| !r.is_connection()) {
+        // an assembly's instances are one box
+        let groups: Vec<(String, Vec<&str>)> = if r.kind == Realisable::Assembly {
+            let label = r
+                .instances
+                .first()
+                .map(|(_, l)| l.clone())
+                .unwrap_or_default();
+            vec![(label, r.instances.iter().map(|(i, _)| i.as_str()).collect())]
+        } else {
+            r.instances
+                .iter()
+                .map(|(i, l)| (l.clone(), vec![i.as_str()]))
+                .collect()
+        };
+        for (label, names) in groups {
+            let statement = format!("realise {label} :by {}", names.join(" "));
+            let not_yet = |why: String| {
+                (
+                    statement.clone(),
+                    super::FromBoxes::NotYetTestable(why),
+                    None,
+                )
+            };
+            let t = match &frame {
+                Ok(t) => *t,
+                Err(why) => {
+                    verdicts.push(not_yet(why.clone()));
+                    continue;
+                }
+            };
+            let Some((blo, bhi)) = box_of(&label) else {
+                let why = arrangement
+                    .unplaced()
+                    .iter()
+                    .find(|(p, _)| *p == label || *p == r.path)
+                    .map_or_else(
+                        || format!("`{label}` has no box in this state"),
+                        |(_, why)| format!("`{label}` has no place: {why}"),
+                    );
+                verdicts.push(not_yet(why));
+                continue;
+            };
+            let mut dlo = [f64::INFINITY; 3];
+            let mut dhi = [f64::NEG_INFINITY; 3];
+            let mut missing = None;
+            for n in &names {
+                match drawn_box(n) {
+                    Some((lo, hi)) => {
+                        for a in 0..3 {
+                            if let (Some(l), Some(h), Some(x), Some(y)) =
+                                (dlo.get_mut(a), dhi.get_mut(a), lo.get(a), hi.get(a))
+                            {
+                                *l = l.min(*x + t.get(a).copied().unwrap_or_default());
+                                *h = h.max(*y + t.get(a).copied().unwrap_or_default());
+                            }
+                        }
+                    }
+                    None => missing = Some(*n),
+                }
+            }
+            if let Some(n) = missing {
+                verdicts.push(not_yet(format!(
+                    "`{n}` has no box in this state (Law 12: never a guess)"
+                )));
+                continue;
+            }
+            // how far outside, axis by axis: the further of its two ends
+            let out: Vec<(usize, f64)> = (0..3)
+                .filter_map(|a| {
+                    let below = blo.get(a)? - dlo.get(a)?;
+                    let above = dhi.get(a)? - bhi.get(a)?;
+                    let by = below.max(above);
+                    (by > BOX_TOL).then_some((a, by))
+                })
+                .collect();
+            if out.is_empty() {
+                verdicts.push((statement, super::FromBoxes::Met(0.0), None));
+                continue;
+            }
+            let worst = out.iter().map(|(_, b)| *b).fold(0.0, f64::max);
+            let axes: Vec<usize> = out.iter().map(|(a, _)| *a).collect();
+            let said = out
+                .iter()
+                .map(|(a, b)| format!("{b:.0} mm {}", along(*a)))
+                .collect::<Vec<_>>()
+                .join(" and ");
+            let mut why = format!(
+                "outside its box by {said} (drawn {}; box {})",
+                span(dlo, dhi, &axes),
+                span(blo, bhi, &axes)
+            );
+            if let Some(note) = stands_on(&r.path) {
+                why.push_str("; ");
+                why.push_str(&note);
+            }
+            verdicts.push((
+                statement,
+                super::FromBoxes::NotMet {
+                    figure: worst,
+                    by: worst,
+                },
+                Some(why),
+            ));
+        }
+    }
+    Some(Judged {
+        frame,
+        root,
+        verdicts,
+        draws,
+        not_drawn,
+        unanswered,
+    })
+}

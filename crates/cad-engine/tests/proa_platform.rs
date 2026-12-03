@@ -158,12 +158,9 @@ fn sailing_the_lee_side_to_the_ama_outer_side_is_4974_26_short_of_5000() {
         "limit proa.sailing-span :at-least 5000 mm :when sailing",
         "sailing",
     );
-    assert_eq!(limit.verdict, Verdict::NotYetTestable, "{limit:?}");
-    assert_eq!(
-        limit.reason.as_deref(),
-        Some("read between two instances' faces, not along the whole"),
-        "{limit:?}"
-    );
+    assert_eq!(limit.verdict, Verdict::NotMet, "{limit:?}");
+    near(limit.figure.unwrap(), 4974.0, "the board's figure");
+    near(limit.by.unwrap(), 26.0, "the board's shortfall");
     let v = state(platform(), "sailing");
     let (hull, _) = bounds(&v, "hull-1");
     let (_, ama) = bounds(&v, "ama-1");
@@ -727,4 +724,109 @@ fn each_state_checks_with_every_instance_realising_a_path_of_the_brief() {
             "{state}"
         );
     }
+}
+
+/// The verdict of a realised instance in a state, as the build gives it.
+fn realised<'a>(o: &'a Outcome, statement: &str, state: &str) -> &'a VerdictFacts {
+    o.brief()
+        .iter()
+        .find(|v| v.statement == statement && v.state.as_deref() == Some(state))
+        .unwrap_or_else(|| panic!("{statement} @ {state}: {:?}", o.brief()))
+}
+
+/// The drawing held against its brief (cad-core-058; ruling 1 on
+/// cad-core-057, it lands breached): in each state each realised instance
+/// is held inside its box at its place, in the brief's frame taken from the
+/// hull body, which realises the brief's first box (brief = drawn + (4000,
+/// 450, 500): the brief's stern, lee side and hull bottom against the
+/// drawing's mid-hull, centre line and water). Sailing, every part but the
+/// hull body is outside its box, each named with how far and where: the
+/// figures cad-core-057 measured by hand. The design is breached, not
+/// failed; nothing answers to no path; the one-piece beam, the rig and the
+/// boards are not drawn, and that is no fault.
+#[test]
+fn the_platform_is_breached_by_each_part_outside_its_box() {
+    let o = platform();
+    assert_eq!(o.status(), Status::Breached, "{:?}", o.failures());
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
+    let states: Vec<&str> = o
+        .realised()
+        .iter()
+        .map(|r| r.state.as_deref().unwrap())
+        .collect();
+    assert_eq!(states, STATES);
+    for r in o.realised() {
+        assert_eq!(r.frame, Some([4000.0, 450.0, 500.0]), "{r:?}");
+        assert_eq!(r.from, "from `hull-1`, realising `proa.hulls.main-hull`");
+        assert_eq!(
+            r.draws,
+            ["proa.beams.main-beam.twin-jointed (preferred); one-piece not drawn"]
+        );
+        assert_eq!(
+            r.not_drawn,
+            [
+                "proa.beams.main-beam.one-piece",
+                "proa.beams.main-beam.one-piece.beam",
+                "proa.rig",
+                "proa.boards"
+            ]
+        );
+        assert!(r.unanswered.is_empty(), "{r:?}");
+    }
+    let hull = realised(o, "realise proa.hulls.main-hull :by hull-1", "sailing");
+    assert_eq!(hull.verdict, Verdict::Met, "{hull:?}");
+    // sailing: how far each part stands outside its box, and where
+    for (statement, by, why) in [
+        (
+            "realise proa.hulls.main-hull.lee-pod :by lee-pod-1",
+            1050.0,
+            "outside its box by 1050 mm along x and 200 mm up z (drawn x 1750..6250 z 1100..1700; box x 2800..5200 z 900..1500)",
+        ),
+        (
+            "realise proa.hulls.main-hull.seat-pod :by ama-pod-1",
+            250.0,
+            "outside its box by 250 mm along x and 200 mm across y (drawn x 1750..6250 y 900..1500; box x 2000..6000 y 1100..1500)",
+        ),
+        (
+            "realise proa.hulls.ama :by ama-1",
+            64.0,
+            "outside its box by 64 mm across y (drawn y 4424..4974; box y 4360..4910)",
+        ),
+        (
+            "realise proa.beams.main-beam.twin-jointed.inner-half[1] :by inboard-half-a",
+            175.0,
+            "outside its box by 30 mm across y and 175 mm up z (drawn y 1310..3050 z 1285..1485; box y 1340..3080 z 1150..1310); it stands on `proa.hull-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)",
+        ),
+        (
+            "realise proa.beams.main-beam.twin-jointed.inner-half[2] :by inboard-half-b",
+            175.0,
+            "outside its box by 30 mm across y and 175 mm up z (drawn y 1310..3050 z 1285..1485; box y 1340..3080 z 1150..1310); it stands on `proa.hull-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)",
+        ),
+        (
+            "realise proa.beams.main-beam.twin-jointed.outer-half[1] :by outboard-half-a",
+            175.0,
+            "outside its box by 74 mm across y and 175 mm up z (drawn y 3154..4894 z 1085..1485; box y 3080..4820 z 1150..1310); it stands on `proa.ama-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)",
+        ),
+        (
+            "realise proa.beams.main-beam.twin-jointed.outer-half[2] :by outboard-half-b",
+            175.0,
+            "outside its box by 74 mm across y and 175 mm up z (drawn y 3154..4894 z 1085..1485; box y 3080..4820 z 1150..1310); it stands on `proa.ama-side-sockets`'s fittings, whose height the brief does not carry yet (a connection's envelope follows)",
+        ),
+    ] {
+        let v = realised(o, statement, "sailing");
+        assert_eq!(v.verdict, Verdict::NotMet, "{v:?}");
+        near(v.by.unwrap(), by, statement);
+        assert_eq!(v.reason.as_deref(), Some(why), "{statement}");
+    }
+    // folded, the ama is inside its box under the pod; the second beam is
+    // folded the other way from the brief's (the brief folds both beams the
+    // same way, plain copies)
+    let ama = realised(o, "realise proa.hulls.ama :by ama-1", "folded");
+    assert_eq!(ama.verdict, Verdict::Met, "{ama:?}");
+    let b = realised(
+        o,
+        "realise proa.beams.main-beam.twin-jointed.inner-half[2] :by inboard-half-b",
+        "folded",
+    );
+    near(b.by.unwrap(), 1580.0, "beam b folded the other way");
 }

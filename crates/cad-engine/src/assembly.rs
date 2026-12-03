@@ -467,6 +467,8 @@ pub(crate) fn build(
         variants: Vec::new(),
         statements: Vec::new(),
         brief: Vec::new(),
+        judged: None,
+        realised: Vec::new(),
         not_emitted: Vec::new(),
     }
 }

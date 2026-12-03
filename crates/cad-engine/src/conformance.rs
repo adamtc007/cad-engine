@@ -58,6 +58,14 @@ fn status(s: Status) -> &'static str {
 fn verdict_line(v: &VerdictFacts) -> String {
     let mm = |x: Option<f64>| x.map_or_else(|| "?".to_owned(), |x| format!("{x:.3} mm"));
     match v.verdict {
+        // a realised instance (cad-core-058): inside its box, or outside it by
+        // how far, and where; no figure and no bound of a limit's
+        Verdict::Met if v.figure.is_none() && v.bound.is_none() => "met: inside its box".to_owned(),
+        Verdict::NotMet if v.figure.is_none() && v.bound.is_none() => format!(
+            "not met, by {}: {}",
+            mm(v.by),
+            v.reason.as_deref().unwrap_or_default()
+        ),
         Verdict::Met => format!("met: {}, bound {}", mm(v.figure), mm(v.bound)),
         Verdict::NotMet => format!(
             "not met: {}, bound {}, by {}",
@@ -997,6 +1005,32 @@ pub fn conformance_facts_on(profile: KernelProfile, o: &Outcome, out: &Path) -> 
                 v.state.as_deref().unwrap_or("the design")
             ),
             verdict_line(v),
+        );
+    }
+    // what the design realises of its brief, state by state (cad-core-058)
+    for r in o.realised() {
+        let at = r.state.as_deref().unwrap_or("the design");
+        let listed = |v: &[String]| {
+            if v.is_empty() {
+                "none".to_owned()
+            } else {
+                v.join(", ")
+            }
+        };
+        f.insert(
+            format!("realise.frame @ {at}"),
+            match r.frame {
+                Some([x, y, z]) => {
+                    format!("brief = drawn + ({x:.3}, {y:.3}, {z:.3}) mm, {}", r.from)
+                }
+                None => format!("not taken: {}", r.from),
+            },
+        );
+        f.insert(format!("realise.draws @ {at}"), r.draws.join(" / "));
+        f.insert(format!("realise.not-drawn @ {at}"), listed(&r.not_drawn));
+        f.insert(
+            format!("realise.answers-to-no-path @ {at}"),
+            listed(&r.unanswered),
         );
     }
     // a design of alternatives (`variant`, T7.2): each variant's facts under

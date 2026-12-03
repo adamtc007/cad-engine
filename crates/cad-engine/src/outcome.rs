@@ -57,6 +57,24 @@ pub struct VerdictFacts {
     pub reason: Option<String>,
 }
 
+/// What one state's build gives the `realise` lines of the design
+/// (cad-core-058; rulings 1, 2 and 6 on cad-core-057), beside each
+/// realised instance's verdict among the brief's: the frame the brief's
+/// boxes are held in, taken from the instance realising the brief's first
+/// box (brief = drawn + `frame`, in mm; `None` where not taken, `from` then
+/// why); the alternatives the realised paths lie under; the paths nothing
+/// realises, and the instances realising no path, neither a fault. A
+/// *Facts record.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RealisedFacts {
+    pub state: Option<String>,
+    pub frame: Option<[f64; 3]>,
+    pub from: String,
+    pub draws: Vec<String>,
+    pub not_drawn: Vec<String>,
+    pub unanswered: Vec<String>,
+}
+
 /// Where a feature's facts came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
@@ -646,8 +664,16 @@ pub struct Outcome {
     /// them (T8.10): what `brief_verdicts` judges.
     pub(crate) statements: Vec<cad_vocab::api::brief::Statement>,
     /// Each statement's verdict in each state it holds in, in the order
-    /// written (T8.10); empty where the design brings in no brief.
+    /// written (T8.10), then each realised instance's in each state
+    /// (cad-core-058); empty where the design brings in no brief.
     pub(crate) brief: Vec<VerdictFacts>,
+    /// This build's `realise` lines judged against the brief's boxes in its
+    /// state (cad-core-058), what `brief_verdicts` gathers.
+    pub(crate) judged: Option<cad_vocab::api::brief::Judged>,
+    /// Each state's frame, alternatives drawn, paths not drawn and
+    /// instances answering to no path (cad-core-058); empty where the
+    /// design realises nothing.
+    pub(crate) realised: Vec<RealisedFacts>,
 }
 
 /// The liveness ledger (T4.2; V&S, the T4 entry gate), beside the three:
@@ -823,6 +849,13 @@ impl Outcome {
     /// in each state it holds in, in the order written.
     pub fn brief(&self) -> &[VerdictFacts] {
         &self.brief
+    }
+
+    /// Each state's frame, alternatives drawn, paths not drawn and
+    /// instances answering to no path, where the design says what it
+    /// realises of its brief (cad-core-058).
+    pub fn realised(&self) -> &[RealisedFacts] {
+        &self.realised
     }
 
     pub fn variants(&self) -> &[(String, Outcome)] {

@@ -461,6 +461,7 @@ pub fn cad_engine::api::outcome::Outcome::outline(&self, &str) -> core::result::
 pub fn cad_engine::api::outcome::Outcome::part_features(&self) -> &[(alloc::string::String, cad_engine::api::outcome::FeatureFacts)]
 pub fn cad_engine::api::outcome::Outcome::problems(&self) -> &[cad_vocab::problem::Problem]
 pub fn cad_engine::api::outcome::Outcome::queries(&self) -> &[cad_vocab::check::QueryItem]
+pub fn cad_engine::api::outcome::Outcome::realised(&self) -> &[cad_engine::api::outcome::RealisedFacts]
 pub fn cad_engine::api::outcome::Outcome::rehearsal(&self) -> core::option::Option<&cad_engine::api::outcome::RehearsalFacts>
 pub fn cad_engine::api::outcome::Outcome::rendered(&self) -> core::option::Option<&cad_engine::api::outcome::RenderFacts>
 pub fn cad_engine::api::outcome::Outcome::rounds(&self) -> usize
@@ -473,6 +474,19 @@ impl core::clone::Clone for cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::outcome::Outcome::clone(&self) -> Self
 impl core::fmt::Debug for cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::outcome::Outcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_engine::api::outcome::RealisedFacts
+pub cad_engine::api::outcome::RealisedFacts::draws: alloc::vec::Vec<alloc::string::String>
+pub cad_engine::api::outcome::RealisedFacts::frame: core::option::Option<[f64; 3]>
+pub cad_engine::api::outcome::RealisedFacts::from: alloc::string::String
+pub cad_engine::api::outcome::RealisedFacts::not_drawn: alloc::vec::Vec<alloc::string::String>
+pub cad_engine::api::outcome::RealisedFacts::state: core::option::Option<alloc::string::String>
+pub cad_engine::api::outcome::RealisedFacts::unanswered: alloc::vec::Vec<alloc::string::String>
+impl core::clone::Clone for cad_engine::api::outcome::RealisedFacts
+pub fn cad_engine::api::outcome::RealisedFacts::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_engine::api::outcome::RealisedFacts
+pub fn cad_engine::api::outcome::RealisedFacts::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_engine::api::outcome::RealisedFacts
+pub fn cad_engine::api::outcome::RealisedFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_engine::api::outcome::RehearsalFacts
 pub cad_engine::api::outcome::RehearsalFacts::budget: (u32, u32)
 pub cad_engine::api::outcome::RehearsalFacts::choices: alloc::vec::Vec<cad_engine::api::outcome::ChoiceFacts>

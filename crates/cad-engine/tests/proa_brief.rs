@@ -123,28 +123,42 @@ fn the_length_is_met_at_8000_in_all_three_states() {
 
 /// The sailing span, from the main hull's front to the ama's back, read
 /// between the boxes of the instances realising them (`realise`,
-/// cad-core-058): the define in every state the design draws, the limit on
-/// it sailing.
+/// cad-core-058): measured in every state the design draws, and the limit
+/// on it sailing not met, 4974 against 5000, 26 short. The design is
+/// breached, not failed: every part built.
 #[test]
 fn the_sailing_span_is_read_through_what_realises_its_parts() {
     let o = platform();
-    for (statement, states) in [
-        (SPAN, &["sailing", "folding", "folded"][..]),
-        (SPAN_LIMIT, &["sailing"][..]),
-    ] {
-        let v = verdicts(o, statement);
-        let got: Vec<&str> = v.iter().filter_map(|v| v.state.as_deref()).collect();
-        assert_eq!(got, states, "{statement}: {:?}", o.brief());
-        for v in v {
-            assert_eq!(v.verdict, Verdict::NotYetTestable, "{v:?}");
-            assert_eq!(
-                v.reason.as_deref(),
-                Some("read between two instances' faces, not along the whole")
-            );
-        }
+    let span = verdicts(o, SPAN);
+    let got: Vec<(&str, f64)> = span
+        .iter()
+        .map(|v| (v.state.as_deref().unwrap(), v.figure.unwrap()))
+        .collect();
+    assert_eq!(got.len(), 3, "{:?}", o.brief());
+    for ((state, figure), (want_state, want)) in got.iter().zip([
+        ("sailing", 4974.0),
+        ("folding", 4112.555),
+        ("folded", 1750.0),
+    ]) {
+        assert_eq!(*state, want_state);
+        near(*figure, want, state);
     }
-    assert_eq!(o.brief().len(), 8, "{:?}", o.brief());
-    assert_eq!(o.status(), Status::Partial);
+    let limit = verdicts(o, SPAN_LIMIT);
+    assert_eq!(limit.len(), 1, "{:?}", o.brief());
+    assert_eq!(limit[0].state.as_deref(), Some("sailing"));
+    assert_eq!(limit[0].verdict, Verdict::NotMet, "{:?}", limit[0]);
+    near(limit[0].figure.unwrap(), 4974.0, "the span, sailing");
+    near(limit[0].by.unwrap(), 26.0, "short by");
+    // the brief's eight statements, then the realised instances' verdicts:
+    // eight boxes in each of three states
+    let realised = o
+        .brief()
+        .iter()
+        .filter(|v| v.statement.starts_with("realise "))
+        .count();
+    assert_eq!((o.brief().len(), realised), (32, 24), "{:?}", o.brief());
+    assert_eq!(o.status(), Status::Breached);
+    assert!(o.failures().is_empty(), "{:?}", o.failures());
     parts_built(o);
 }
 
@@ -191,6 +205,7 @@ fn a_state_the_design_does_not_draw_is_an_open_question() {
         "{:?}",
         o.queries()
     );
-    assert_eq!(o.status(), Status::Partial);
+    // breached by what is drawn outside its box, not by the open question
+    assert_eq!(o.status(), Status::Breached);
     parts_built(&o);
 }

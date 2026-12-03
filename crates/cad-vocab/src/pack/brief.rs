@@ -79,7 +79,7 @@ mod boxes;
 mod realise;
 mod sheet;
 pub use boxes::{Arrangement, Closure, FromBoxes};
-pub use realise::Realised;
+pub use realise::{Judged, Realised, judged};
 pub(crate) use realise::{Written, copies_read};
 pub use sheet::sheets;
 

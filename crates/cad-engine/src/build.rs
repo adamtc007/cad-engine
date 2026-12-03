@@ -22,7 +22,7 @@ use cad_lower::api::{
     part::{Body, Feature},
 };
 use cad_vocab::api::{
-    brief::{Bound, Statement},
+    brief::{Bound, FromBoxes, Statement},
     check::{Choose, Known, Oracle, Problem, ProblemKind, QueryItem, Report, Views, check_on},
     lexicon::Lexicon,
     program::Item,
@@ -31,8 +31,8 @@ use cad_vocab::api::{
 use crate::cache::{Budget, Counted};
 use crate::outcome::{
     BudgetFacts, Executor, ExportFacts, Failure, FeatureFacts, KernelFacts, LivenessFacts, Move,
-    Outcome, SketchDof, Source, Status, SubstrateFacts, Verdict, VerdictFacts, dimensions,
-    interfaces,
+    Outcome, RealisedFacts, SketchDof, Source, Status, SubstrateFacts, Verdict, VerdictFacts,
+    dimensions, interfaces,
 };
 use crate::realise::{Kernelled, Round};
 use crate::rehearse::rehearse;
@@ -159,7 +159,7 @@ fn design(
                 budget.begin_variant();
                 (
                     name.clone(),
-                    alternative(src, base, kernel, &dir, budget, &rows),
+                    alternative(src, base, kernel, &dir, budget, &rows, Some(name)),
                 )
             })
             .collect();
@@ -197,7 +197,7 @@ fn design(
         brief_verdicts(&mut o);
         return o;
     }
-    let mut o = alternative(source, base, kernel, out_dir, budget, &rows);
+    let mut o = alternative(source, base, kernel, out_dir, budget, &rows, None);
     brief_verdicts(&mut o);
     o
 }
@@ -270,6 +270,29 @@ fn brief_verdicts(o: &mut Outcome) {
             }
         }
     }
+    // what the design realises of its brief, state by state (cad-core-058)
+    let mut realised = Vec::new();
+    for (name, _, v) in &states {
+        let Some(j) = &v.judged else {
+            continue;
+        };
+        for (statement, from_boxes, reason) in j.verdicts() {
+            verdicts.push(realise_verdict(statement, name.clone(), from_boxes, reason));
+        }
+        let (frame, from) = match j.frame() {
+            Ok(t) => (Some(t), format!("from {}", j.root())),
+            Err(why) => (None, why.to_owned()),
+        };
+        realised.push(RealisedFacts {
+            state: name.clone(),
+            frame,
+            from,
+            draws: j.draws().to_vec(),
+            not_drawn: j.not_drawn().to_vec(),
+            unanswered: j.unanswered().to_vec(),
+        });
+    }
+    o.realised = realised;
     if verdicts.iter().any(|v| v.verdict == Verdict::NotMet) && o.status != Status::Failed {
         o.status = Status::Breached;
     }
@@ -277,9 +300,39 @@ fn brief_verdicts(o: &mut Outcome) {
     o.brief = verdicts;
 }
 
+/// A realised instance's verdict in one state (cad-core-058): inside its
+/// box at its place, met; outside, not met by how far, and where; or not
+/// yet testable, why. Not met is breached, as a limit's is.
+fn realise_verdict(
+    statement: &str,
+    state: Option<String>,
+    judged: &FromBoxes,
+    reason: &Option<String>,
+) -> VerdictFacts {
+    let mut out = VerdictFacts {
+        statement: statement.to_owned(),
+        state,
+        verdict: Verdict::NotYetTestable,
+        figure: None,
+        bound: None,
+        by: None,
+        reason: reason.clone(),
+    };
+    match judged {
+        FromBoxes::Met(_) => out.verdict = Verdict::Met,
+        FromBoxes::NotMet { by, .. } => {
+            out.verdict = Verdict::NotMet;
+            out.by = Some(*by);
+        }
+        FromBoxes::NotYetTestable(why) => out.reason = Some(why.clone()),
+    }
+    out
+}
+
 /// One statement judged in one state: the whole's extent along its axis, a
-/// fold over every instance's box (a placeholder's its envelope), held
-/// against its bound.
+/// fold over every instance's box (a placeholder's its envelope), or square
+/// between two realised instances' faces (cad-core-058), held against its
+/// bound.
 fn verdict(s: &Statement, state: Option<String>, v: &Outcome) -> VerdictFacts {
     let bound = s.bound();
     let mut out = VerdictFacts {
@@ -295,14 +348,7 @@ fn verdict(s: &Statement, state: Option<String>, v: &Outcome) -> VerdictFacts {
         judged.reason = Some(why);
         judged
     };
-    let axis = match s.reading() {
-        Ok(axis) => axis,
-        Err(why) => return not_yet(out, why.to_owned()),
-    };
-    if v.instances.is_empty() {
-        return not_yet(out, "no instance is drawn in this state".to_owned());
-    }
-    let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+    let mut boxes: Vec<(&str, [f64; 3], [f64; 3])> = Vec::new();
     for i in &v.instances {
         let Some(b) = i.bbox else {
             return not_yet(
@@ -310,13 +356,12 @@ fn verdict(s: &Statement, state: Option<String>, v: &Outcome) -> VerdictFacts {
                 format!("`{}` has no box (Law 12: never a guess)", i.name),
             );
         };
-        let (Some(min), Some(max)) = (b.min.get(axis), b.max.get(axis)) else {
-            return not_yet(out, format!("the axis {axis} is no axis of a box"));
-        };
-        lo = lo.min(*min);
-        hi = hi.max(*max);
+        boxes.push((i.name.as_str(), b.min, b.max));
     }
-    let figure = hi - lo;
+    let figure = match s.measure(&boxes) {
+        Ok(f) => f,
+        Err(why) => return not_yet(out, why),
+    };
     out.figure = Some(figure);
     let (over, short) = match bound {
         // a definition: measured
@@ -345,6 +390,7 @@ fn alternative(
     out_dir: &Path,
     budget: &Budget,
     options: &[[String; 4]],
+    state: Option<&str>,
 ) -> Outcome {
     let lexicon = match Lexicon::base() {
         Ok(l) => l,
@@ -411,6 +457,14 @@ fn alternative(
     liveness.wall_clock_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     o.liveness = liveness;
     o.statements = statements;
+    // what the design realises of its brief, held against the brief's
+    // boxes in this state, from the instances' boxes as built (cad-core-058)
+    let boxes: Vec<(&str, [f64; 3], [f64; 3])> = o
+        .instances
+        .iter()
+        .filter_map(|i| i.bbox.map(|b| (i.name.as_str(), b.min, b.max)))
+        .collect();
+    o.judged = cad_vocab::api::brief::judged(&first, state, &boxes);
     if budget.exceeded()
         && !o
             .failures
@@ -475,6 +529,8 @@ pub(crate) fn failed(rep: Report, failures: Vec<Failure>, rounds: usize) -> Outc
         variants: Vec::new(),
         statements: Vec::new(),
         brief: Vec::new(),
+        judged: None,
+        realised: Vec::new(),
         not_emitted: Vec::new(),
     }
 }
@@ -525,6 +581,8 @@ pub(crate) fn failed_without_a_check(failures: Vec<Failure>) -> Outcome {
         variants: Vec::new(),
         statements: Vec::new(),
         brief: Vec::new(),
+        judged: None,
+        realised: Vec::new(),
         not_emitted: Vec::new(),
     }
 }
@@ -1999,6 +2057,8 @@ pub(crate) fn rounds(
             variants: Vec::new(),
             statements: Vec::new(),
             brief: Vec::new(),
+            judged: None,
+            realised: Vec::new(),
             not_emitted: body
                 .drawing
                 .pages
