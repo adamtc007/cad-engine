@@ -468,3 +468,14 @@ Owner: "provides - now that could be a quite complex description - and it needs 
 4. **What the engine can hold to:** every module says a capability; every statement that came from one names it; when a capability's text changes, what rested on it is listed. Whether the prose is good is between the designer and the AI.
 5. **A conversation about one capability needs that module's section and the public connections of the others, not their insides.** The public and private rule is what lets the work be done a module at a time.
 
+## Rulings on cad-core-054-R1 (2026-12-03) — the connection is public: closed
+
+Receipt read; check-item green on its one run (122 s), 0 facts differ, no halt. Re-run by the sandbox: the proa reads `outline: every connection fixed; 2 alternatives not chosen behind them, private`; the lathe reads `conceptual: 2 connections considered`, naming them with the V&S's words. Every box, gap and limit verdict of both briefs as before.
+
+1. **OQ1 confirmed.** A connection from outside straight to a part inside one alternative counts as that alternative carrying it, so a brief written the old way reads conceptual until rewritten. That is the right pressure.
+2. **OQ2: yes.** A connection to an assembly that has alternatives and that no alternative carries is an open question of its own, by name. Taken into cad-core-055.
+3. **Accepted:** the refusals added under C0097, the report's new wording, `Holding::Private`, the budget at 111, Appendices F and G regenerated.
+4. **The binary the app runs is rebuilt by the sandbox.**
+
+Next: modules and `:provides` (cad-core-055).
+
