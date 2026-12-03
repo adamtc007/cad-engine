@@ -364,3 +364,7 @@ Receipt read; check-item green on its one run (126 s), 0 facts differ, no halt, 
 
 Next: part 3, the AI's standing instructions, carried by the engine itself and not by a document beside the V&S.
 
+## Rulings on cad-core-053 (2026-12-03) — halted, rightly; the sandbox's error
+
+The prompt carried a placeholder where the instructions' text should have been. The session stopped and wrote nothing of its own: right. Nothing built (`0d85f5b`, the receipt alone). Re-issued whole as cad-core-053-R2, with the two points the session raised taken into the text: a figure's source is marked in a `\` comment (`V&S <section>` or `CHOSEN`), which the engine does not read; and the AI edits the brief's file with its own file tools, since cad-mcp writes no `.cad` file.
+
