@@ -15,11 +15,12 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(kind noun-kind) (off count) (envelope envelope) (spaced length) (along extent) (from side) (to side)]
+  :optional [(kind noun-kind) (off count) (envelope envelope) (spaced length) (along extent) (from side) (to side) (provides text)]
   :op define
   ; the product is stated once, first: `define proa :kind product`; every path of the brief starts with it; a node's parent is the path above it, defined above it (T8.8, cad-core-047)
+  ; a module groups assemblies under the capability it provides (owner, 2026-12-03, cad-core-055): one name under the product, no box and no connections of its own; its public side is what crosses it; `:provides` is prose the engine carries and does not read, its full text in the product's V&S
   ; several off is that many boxes, a row `:spaced` apart `:along` the product's length, width or height, standing evenly about where its landing puts it, each a plain copy of the first (cad-core-049; `:handed` withdrawn by the owner, 2026-12-02: a feature of a part or a connection at the draughting level)
-  :gloss "in a brief, name the product, once (:kind product); or a node of it by its full path, an assembly or a part, how many off and the box it takes (:envelope, ? where not yet known), several off spaced along a side, an alternative of an assembly, or a state of the product; or a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound"
+  :gloss "in a brief, name the product, once (:kind product); or a module of it, one name under it, and the capability it provides (:kind module, :provides); or a node of it by its full path, an assembly or a part, how many off and the box it takes (:envelope, ? where not yet known), several off spaced along a side, an alternative of an assembly, or a state of the product; or a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound"
   :example "define proa.main-hull :kind part :envelope 8000 mm 4100 mm ?")
 
 (word limit

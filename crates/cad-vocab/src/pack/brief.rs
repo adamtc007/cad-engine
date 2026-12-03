@@ -151,6 +151,9 @@ pub(crate) struct Draft {
     /// What is undecided of the connection the line is on (`:considered`,
     /// cad-core-054-R1).
     considered: Option<String>,
+    /// The capability a module provides, prose the engine carries and does
+    /// not read (`:provides`, cad-core-055).
+    provides: Option<String>,
 }
 
 impl Draft {
@@ -250,6 +253,7 @@ impl fmt::Display for Landing {
 /// A node's kind in the product's tree, the product's own aside.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
+    Module,
     Assembly,
     Part,
     Alternative,
@@ -259,6 +263,7 @@ pub(crate) enum Kind {
 impl Kind {
     fn parse(name: &str) -> Option<Kind> {
         match name {
+            "module" => Some(Kind::Module),
             "assembly" => Some(Kind::Assembly),
             "part" => Some(Kind::Part),
             "alternative" => Some(Kind::Alternative),
@@ -269,6 +274,7 @@ impl Kind {
 
     fn name(self) -> &'static str {
         match self {
+            Kind::Module => "module",
             Kind::Assembly => "assembly",
             Kind::Part => "part",
             Kind::Alternative => "alternative",
@@ -594,6 +600,8 @@ struct Node {
     envelope: Option<[Option<f64>; 3]>,
     mark: Option<Mark>,
     row: Option<Row>,
+    /// What a module provides, as written (cad-core-055).
+    provides: Option<String>,
 }
 
 /// What the check reports of a brief's conceptual level, with no kernel
@@ -779,6 +787,47 @@ impl Concept {
         &self.questions
     }
 
+    /// The modules, by path, with the capability each provides as written,
+    /// in the tree's order (cad-core-055).
+    fn modules(&self) -> Vec<(&str, Option<&str>)> {
+        self.nodes
+            .iter()
+            .filter(|n| n.kind == "module")
+            .map(|n| (n.path.as_str(), n.provides.as_deref()))
+            .collect()
+    }
+
+    /// The module a node lies in, by path; `None` where it lies in none.
+    fn module_of(&self, path: &str) -> Option<&str> {
+        self.nodes
+            .iter()
+            .filter(|n| n.kind == "module")
+            .find(|n| path == n.path || under(path, &n.path))
+            .map(|n| n.path.as_str())
+    }
+
+    /// A module's connections, not set aside, in the order written: each
+    /// with the module at its other end (`Some(None)` where that end lies
+    /// in no module), or `None` where both ends lie inside it, private to
+    /// it.
+    fn sides_of(&self, module: &str) -> Vec<(&Connection, Option<Option<&str>>)> {
+        let mut out = Vec::new();
+        for k in self
+            .connections
+            .iter()
+            .filter(|k| k.holding != Holding::SetAside)
+        {
+            let (a, b) = (self.module_of(&k.ends.0), self.module_of(&k.ends.1));
+            match (a == Some(module), b == Some(module)) {
+                (true, true) => out.push((k, None)),
+                (true, false) => out.push((k, Some(b))),
+                (false, true) => out.push((k, Some(a))),
+                (false, false) => {}
+            }
+        }
+        out
+    }
+
     /// How a node holds: by the alternatives it lies in, itself included.
     fn holding(&self, path: &str) -> Holding {
         self.nodes
@@ -807,6 +856,37 @@ fn under(path: &str, above: &str) -> bool {
 
 impl fmt::Display for Concept {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        // the product by its modules, where it has any, and what crosses
+        // between them (cad-core-055)
+        let modules = self.modules();
+        if !modules.is_empty() {
+            writeln!(f, "modules")?;
+        }
+        let short = |p: &str| p.rsplit('.').next().unwrap_or_default().to_owned();
+        for (m, provides) in modules {
+            match provides {
+                Some(p) => writeln!(f, "  {}  provides \"{p}\"", short(m))?,
+                None => writeln!(f, "  {}  provides nothing said yet", short(m))?,
+            }
+            let sides = self.sides_of(m);
+            if sides.iter().all(|(_, other)| other.is_none()) {
+                writeln!(f, "    nothing crosses it: not connected")?;
+            }
+            // the public side first, then what is private to it
+            let (public, private): (Vec<_>, Vec<_>) =
+                sides.into_iter().partition(|(_, other)| other.is_some());
+            for (k, other) in public.into_iter().chain(private) {
+                match other {
+                    Some(Some(o)) => writeln!(f, "    public   {}, to {}", k.name, short(o))?,
+                    Some(None) => {
+                        let (a, b) = (&k.ends.0, &k.ends.1);
+                        let end = if self.module_of(a) == Some(m) { b } else { a };
+                        writeln!(f, "    public   {}, to {end}, in no module", k.name)?;
+                    }
+                    None => writeln!(f, "    private  {}", k.name)?,
+                }
+            }
+        }
         writeln!(f, "tree")?;
         for n in &self.nodes {
             let name = n.path.rsplit('.').next().unwrap_or_default();
@@ -1108,6 +1188,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         envelope: None,
         mark: None,
         row: None,
+        provides: None,
     }];
     // depth first, each node's children in the order written
     let mut stack: Vec<(String, usize)> = vec![(product.subject.clone(), 0)];
@@ -1123,6 +1204,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 envelope: d.envelope,
                 mark: mark(d),
                 row: row_of(d),
+                provides: d.provides.clone(),
             });
         }
         let children: Vec<&&Draft> = defined
@@ -1782,6 +1864,7 @@ fn read_statement(
         along: None,
         carried_by: None,
         considered: None,
+        provides: None,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -1958,6 +2041,17 @@ fn read_statement(
                     "`:{key}` is what is undecided, in quotes: `connect proa.ama-clamp :considered \"a pin or a strap\"`"
                 ));
             }
+            (Ty::Text, Some(TokenKind::Text(what)))
+                if key == "provides" && !what.trim().is_empty() =>
+            {
+                d.provides = Some(what.clone());
+            }
+            (Ty::Text, _) if key == "provides" => {
+                return Err(format!(
+                    "`:{key}` is the capability the module provides, in quotes: `define {}.rig :kind module :{key} \"drives the hull by wind\"`",
+                    product.unwrap_or("proa")
+                ));
+            }
             (Ty::Text, Some(TokenKind::Text(why))) if !why.trim().is_empty() => {
                 d.because = Some(why.clone());
             }
@@ -2057,6 +2151,13 @@ fn read_statement(
                     "the product is stated by its name: no `:off` or `:envelope`".to_owned(),
                 );
             }
+            if d.provides.is_some() {
+                return Err(provides_refusal(
+                    &d.subject,
+                    &d.subject,
+                    "the product: its intent is its V&S",
+                ));
+            }
         }
         "define" if d.node.is_some() => {
             let p = product.ok_or_else(|| first.to_owned())?;
@@ -2066,6 +2167,9 @@ fn read_statement(
             let Some(p) = product else {
                 return Err(first.to_owned());
             };
+            if d.provides.is_some() {
+                return Err(provides_refusal(p, &d.subject, "a measure"));
+            }
             if d.off.is_some() || d.envelope.is_some() || d.row_said() {
                 return Err(
                     "a measure has no `:off` or `:envelope`; a node has its `:kind` (`:kind part`)"
@@ -2148,9 +2252,17 @@ fn kind_at(path: &str, before: &[Draft]) -> Option<Option<Kind>> {
         .map(|b| b.node)
 }
 
+/// `:provides` said on what is not a module: `what` is what `s` is.
+fn provides_refusal(p: &str, s: &str, what: &str) -> String {
+    format!(
+        "`:provides` is the capability a module provides, said on the module (`define {p}.rig :kind module :provides \"…\"`): `{s}` is {what}"
+    )
+}
+
 /// A kind as a refusal names it.
 fn kind_name(kind: Option<Kind>) -> &'static str {
     kind.map_or("the product", |k| match k {
+        Kind::Module => "a module",
         Kind::Assembly => "an assembly",
         Kind::Part => "a part",
         Kind::Alternative => "an alternative",
@@ -2165,6 +2277,9 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
     let Some(kind) = d.node else {
         return Ok(());
     };
+    if d.provides.is_some() && kind != Kind::Module {
+        return Err(provides_refusal(p, s, kind_name(Some(kind))));
+    }
     if d.from.is_some() || d.to.is_some() {
         return Err(
             "a node is not measured: no `:from` or `:to` (a measure has no `:kind`)".to_owned(),
@@ -2204,9 +2319,13 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
         (Kind::State, Some(_)) => Err(format!(
             "a state is the product's, one name under it (`{p}.folded`), and `{parent}` is not the product"
         )),
+        (Kind::Module, None) => Ok(()),
+        (Kind::Module, Some(_)) => Err(format!(
+            "a module is the product's, one name under it (`{p}.rig`), and `{parent}` is not the product"
+        )),
         (Kind::Assembly | Kind::Part, _) => Ok(()),
     }?;
-    if matches!(kind, Kind::Alternative | Kind::State)
+    if matches!(kind, Kind::Alternative | Kind::State | Kind::Module)
         && (d.off.is_some() || d.envelope.is_some() || d.row_said())
     {
         return Err(format!(
@@ -2357,6 +2476,11 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
                 ));
             }
             Some(Some(Kind::Assembly | Kind::Part)) => {}
+            Some(Some(Kind::Module)) => {
+                return Err(format!(
+                    "`connect` joins an assembly or a part, and `{end}` is a module: a module has no connections of its own, its public side is what crosses it"
+                ));
+            }
             Some(other) => {
                 return Err(format!(
                     "`connect` joins an assembly or a part, and `{end}` is {}",

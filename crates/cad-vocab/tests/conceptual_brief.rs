@@ -1642,3 +1642,150 @@ fn the_lathe_s_brief_stands_conceptual_naming_its_two_considered_connections() {
         "{names:?}"
     );
 }
+
+// ---- modules (cad-core-055; the owner's rulings of 2026-12-03, "modules"
+// and "the V&S is the overarching intent"): a module groups assemblies under
+// the capability it provides; it has no box and no connections of its own,
+// and its public side is derived, every connection that crosses it.
+
+/// A cart of two modules: the body's tray seated on its frame (private to
+/// the body), and the running gear's axle mounted under the frame (crossing
+/// from the running gear to the body).
+const CART: &str = "define  cart :kind product
+define  cart.body :kind module :provides \"carries the load\"
+define  cart.body.frame :kind part :envelope 1000 mm 600 mm 50 mm
+define  cart.body.tray :kind part :envelope 1000 mm 600 mm 100 mm
+define  cart.running :kind module :provides \"rolls it over the floor\"
+define  cart.running.axle :kind part :envelope 100 mm 600 mm 50 mm
+connect cart.body.tray :to cart.body.frame :as tray-seat :on top :from bottom
+connect cart.running.axle :to cart.body.frame :as axle-mount :on bottom :from top
+";
+
+/// The report shows the product by its modules, before the tree: each
+/// module, the capability it provides, and its public side, each crossing
+/// connection by name and by the module at the other end; a connection with
+/// both ends in one module is said private to it. The modules are in the
+/// tree as nodes with no box.
+#[test]
+fn a_product_reads_by_its_modules_and_what_crosses_between_them() {
+    let r = checked(CART);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    let printed = cad_vocab::api::brief::printed(&r).expect("the brief checks");
+    println!("{printed}");
+    let modules = "modules
+  body  provides \"carries the load\"
+    public   cart.axle-mount, to running
+    private  cart.tray-seat
+  running  provides \"rolls it over the floor\"
+    public   cart.axle-mount, to body
+tree
+";
+    assert!(printed.starts_with(modules), "{printed}");
+    assert_eq!(
+        c.nodes(),
+        [
+            ("cart", "product"),
+            ("cart.body", "module"),
+            ("cart.body.frame", "part"),
+            ("cart.body.tray", "part"),
+            ("cart.running", "module"),
+            ("cart.running.axle", "part"),
+        ]
+    );
+    // a module has no box: only parts and assemblies are placed
+    for a in c.arrangements() {
+        let placed: Vec<&str> = a.boxes().into_iter().map(|(p, ..)| p).collect();
+        assert!(
+            placed
+                .iter()
+                .all(|p| *p != "cart.body" && *p != "cart.running"),
+            "{placed:?}"
+        );
+    }
+    assert!(c.questions().is_empty(), "{:?}", c.questions());
+}
+
+/// A brief with no module reads as before: no modules section.
+#[test]
+fn a_brief_with_no_module_has_no_modules_section() {
+    let r = checked(PROA);
+    let printed = cad_vocab::api::brief::printed(&r).expect("the brief checks");
+    assert!(printed.starts_with("tree\n"), "{printed}");
+    assert!(!printed.contains("modules"), "{printed}");
+}
+
+/// The refusals of a module, each a C0097 at its own line: a module is the
+/// product's, one name under it, and not a box; it has no connections of its
+/// own; `:provides` is a module's, and says something.
+#[test]
+fn the_refusals_of_a_module() {
+    let base = "define cart :kind product
+define cart.body :kind module :provides \"carries the load\"
+define cart.body.frame :kind part :envelope 1000 mm 600 mm 50 mm
+define cart.body.wheels :kind assembly
+";
+    for (line, says) in [
+        (
+            "define cart.rig :kind module :envelope 100 mm 100 mm 100 mm",
+            "a module is not a box: no `:off` or `:envelope`",
+        ),
+        (
+            "define cart.rig :kind module :off 2",
+            "a module is not a box: no `:off` or `:envelope`",
+        ),
+        (
+            "define cart.body.trim :kind module",
+            "a module is the product's, one name under it (`cart.rig`), and `cart.body` is not the product",
+        ),
+        (
+            "define cart.body.wheels.hub :kind module",
+            "a module is the product's, one name under it (`cart.rig`), and `cart.body.wheels` is not the product",
+        ),
+        (
+            "define cart.body.lid :kind part :provides \"closes it\"",
+            "`:provides` is the capability a module provides, said on the module (`define cart.rig :kind module :provides \"…\"`): `cart.body.lid` is a part",
+        ),
+        (
+            "define cart.body.wheels.one :kind alternative :provides \"rolls\"",
+            "`:provides` is the capability a module provides, said on the module (`define cart.rig :kind module :provides \"…\"`): `cart.body.wheels.one` is an alternative",
+        ),
+        (
+            "define cart.width :from frame.front :to frame.back :provides \"wide\"",
+            "`:provides` is the capability a module provides, said on the module (`define cart.rig :kind module :provides \"…\"`): `cart.width` is a measure",
+        ),
+        (
+            "define cart.rig :kind module :provides \"\"",
+            "`:provides` is the capability the module provides, in quotes: `define cart.rig :kind module :provides \"drives the hull by wind\"`",
+        ),
+        (
+            "connect cart.body :to cart.body.frame :as body-seat",
+            "`connect` joins an assembly or a part, and `cart.body` is a module: a module has no connections of its own, its public side is what crosses it",
+        ),
+        (
+            "connect cart.body.frame :to cart.body :as body-seat",
+            "`connect` joins an assembly or a part, and `cart.body` is a module: a module has no connections of its own, its public side is what crosses it",
+        ),
+    ] {
+        let r = checked(&format!("{base}{line}\n"));
+        let got = problems(&r);
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        let at = base.lines().count() + line.lines().count();
+        assert!(
+            got[0].starts_with("C0097")
+                && got[0].contains(says)
+                && got[0].ends_with(&format!("(line {at})")),
+            "{line}: {got:?}"
+        );
+    }
+    // the product says no capability: the V&S is its intent
+    let r = checked("define cart :kind product :provides \"carries things\"\n");
+    let got = problems(&r);
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].starts_with("C0097")
+            && got[0].contains("`:provides` is the capability a module provides")
+            && got[0].contains("`cart` is the product"),
+        "{got:?}"
+    );
+}
