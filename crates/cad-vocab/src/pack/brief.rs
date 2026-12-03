@@ -106,7 +106,9 @@ pub enum Bound {
 /// design not yet.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Draft {
-    /// As written, its words one space apart.
+    /// As written, its words one space apart, less what it rests on and
+    /// what it holds chosen (cad-core-056): a limit's verdict names the
+    /// limit, not its source.
     text: String,
     line: u32,
     verb: &'static str,
@@ -162,9 +164,6 @@ pub(crate) struct Draft {
     /// The product's V&S, its path from the brief's file
     /// (`:vision-and-scope`, cad-core-056).
     vision: Option<String>,
-    /// As written, its words one space apart, less what it rests on and
-    /// what it holds chosen.
-    said: String,
 }
 
 impl Draft {
@@ -1464,7 +1463,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             .filter(|d| !d.product && matches!(d.verb, "define" | "connect" | "limit"))
             .map(|d| Source {
                 line: d.line,
-                said: d.said.clone(),
+                said: d.text.clone(),
                 subject: d.subject.clone(),
                 module: (d.node == Some(Kind::Module)).then(|| d.provides.clone()),
                 rests_on: d.rests_on.clone(),
@@ -2026,8 +2025,7 @@ fn statements(
             &mut read_bare,
         ) {
             Ok(mut d) => {
-                d.text = written(&lines, toks);
-                d.said = said(&lines, toks);
+                d.text = said(&lines, toks);
                 if d.product {
                     product = Some(d.subject.clone());
                 }
@@ -2224,7 +2222,6 @@ fn read_statement(
         rests_on: Vec::new(),
         chosen: None,
         vision: None,
-        said: String::new(),
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;

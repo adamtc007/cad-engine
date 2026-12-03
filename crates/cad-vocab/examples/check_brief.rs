@@ -12,6 +12,11 @@
 //! here, from beside the brief's file, and its text handed to the report;
 //! a file not read is reported as not found.
 //!
+//! With `--rests-on <section>`, `--rests-on nothing` or `--chosen`
+//! (cad-core-056), the list alone: the statements resting on that section
+//! and the modules whose capability does; the statements that say neither;
+//! each thing chosen, with its text.
+//!
 //! With `--sheets <dir>` (cad-core-051), a brief that checks also has its
 //! boxes drawn: one SVG per state and alternative, written into the
 //! directory (made if it is not there), their paths printed after the
@@ -23,18 +28,26 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use cad_vocab::api::{
-    brief::{printed, sheets},
+    brief::{Asking, listed, printed, sheets},
     check::check,
     lexicon::Lexicon,
 };
 
-const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir>]";
+const USAGE: &str =
+    "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let (path, sheets_dir) = match args.as_slice() {
-        [path] => (path.clone(), None),
-        [path, flag, dir] if flag == "--sheets" => (path.clone(), Some(dir.clone())),
+    let (path, sheets_dir, asking) = match args.as_slice() {
+        [path] => (path.clone(), None, None),
+        [path, flag, dir] if flag == "--sheets" => (path.clone(), Some(dir.clone()), None),
+        [path, flag, s] if flag == "--rests-on" && s == "nothing" => {
+            (path.clone(), None, Some(Asking::Nothing))
+        }
+        [path, flag, s] if flag == "--rests-on" => {
+            (path.clone(), None, Some(Asking::RestsOn(s.clone())))
+        }
+        [path, flag] if flag == "--chosen" => (path.clone(), None, Some(Asking::Chosen)),
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);
@@ -50,6 +63,23 @@ fn main() -> ExitCode {
     let lexicon = Lexicon::base().expect("the base lexicon");
     let t = Instant::now();
     let checked = check(&source, &lexicon);
+    if let Some(asking) = asking {
+        let list = listed(&checked, &asking);
+        eprintln!(
+            "check_brief: {path} checked in {:.2} ms",
+            t.elapsed().as_secs_f64() * 1000.0
+        );
+        return match list {
+            Ok(text) => {
+                print!("{text}");
+                ExitCode::SUCCESS
+            }
+            Err(text) => {
+                print!("{text}");
+                ExitCode::from(1)
+            }
+        };
+    }
     // the V&S the product names, read from beside the brief's file
     // (cad-core-056): api::brief is given its text, never a path to open
     let vs = checked

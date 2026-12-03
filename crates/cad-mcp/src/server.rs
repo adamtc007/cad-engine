@@ -10,7 +10,11 @@ use std::sync::{Arc, Mutex, PoisonError};
 use cad_board::api::core::Cursor;
 use cad_board::api::ledger::KernelProfile;
 use cad_engine::api::build::{check_design, check_design_on};
-use cad_vocab::api::{check::check as check_source, lexicon::Lexicon};
+use cad_vocab::api::{
+    brief::{Asking, listed},
+    check::check as check_source,
+    lexicon::Lexicon,
+};
 use rmcp::{
     ErrorData as McpError, ServerHandler,
     handler::server::{router::tool::ToolRouter, wrapper::Parameters},
@@ -47,6 +51,15 @@ pub(crate) struct CheckArgs {
     pub(crate) path: String,
     /// The kernel profile the board predicts on: `occt` (a periodic face has a seam) or `unseamed` (it has none). Asked for, the answer names it and gives each feature's predicted counts; not asked for, the board predicts on OCCT's.
     pub(crate) profile: Option<String>,
+    /// On a brief: a section of the V&S its product names, by number (`4.1`), or `nothing`.
+    /// Answered with the list alone: the statements resting on that section (and on the
+    /// sections under it) and the modules whose capability does; or, for `nothing`, the
+    /// statements that say neither what they rest on nor what was chosen.
+    #[serde(default)]
+    pub(crate) rests_on: Option<String>,
+    /// On a brief: answered with the list alone, each thing chosen (`:chosen`) with its text.
+    #[serde(default)]
+    pub(crate) chosen: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -363,11 +376,34 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<CheckArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
         let src = read_source(&path)?;
+        // what a brief's statements rest on, asked: the list alone (cad-core-056)
+        let asking = match (args.rests_on, args.chosen.unwrap_or(false)) {
+            (None, false) => None,
+            (Some(s), false) if s == "nothing" => Some(Asking::Nothing),
+            (Some(s), false) => Some(Asking::RestsOn(s)),
+            (None, true) => Some(Asking::Chosen),
+            (Some(_), true) => {
+                return Err(invalid(
+                    "one asking at a time: rests_on or chosen".to_owned(),
+                ));
+            }
+        };
+        if let Some(asking) = asking {
+            let report = check_source(&src, &lexicon()?);
+            if report.concept().is_none() {
+                return Err(invalid(format!(
+                    "{} is no brief: rests_on and chosen are asked of a brief",
+                    args.path
+                )));
+            }
+            let list = listed(&report, &asking).unwrap_or_else(|refused| refused);
+            return Ok(text(&serde_json::json!({ "list": list })));
+        }
         let asked = match args.profile.as_deref() {
             None => None,
             Some("occt") => Some(KernelProfile::Occt),

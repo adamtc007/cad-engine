@@ -5,6 +5,16 @@
 #
 #   scripts/check-brief.sh briefs/proa.cad
 #   scripts/check-brief.sh briefs/proa.cad --sheets <dir>
+#   scripts/check-brief.sh briefs/proa.cad --rests-on 4.1
+#   scripts/check-brief.sh briefs/proa.cad --rests-on nothing
+#   scripts/check-brief.sh briefs/proa.cad --chosen
+#
+# What the brief's statements rest on (cad-core-056), the list alone: --rests-on <section>, the
+# statements resting on that section of the V&S the product names (and on the sections under it)
+# and the modules whose capability does; --rests-on nothing, the statements that say neither
+# what they rest on nor what was chosen; --chosen, each thing chosen, with its text. The V&S
+# (`:vision-and-scope`) is read from beside the brief, and a section it does not have is an open
+# question in the report.
 #
 # With --sheets (cad-core-051), a brief that checks also has its boxes drawn, from the brief
 # alone: one SVG per state and alternative (three views, the envelope and its sizes, each gap
@@ -15,8 +25,9 @@
 # Exit 1: the brief is refused, each refusal printed at its line. Exit 2: the file is not read.
 # Built in the gate's one profile (test-release), so a gate run leaves it warm.
 set -euo pipefail
-if [[ $# -ne 1 && ! ( $# -eq 3 && "$2" == "--sheets" ) ]]; then
-  echo "usage: scripts/check-brief.sh <brief.cad> [--sheets <dir>]" >&2
+if [[ $# -ne 1 && ! ( $# -eq 3 && ( "$2" == "--sheets" || "$2" == "--rests-on" ) ) \
+      && ! ( $# -eq 2 && "$2" == "--chosen" ) ]]; then
+  echo "usage: scripts/check-brief.sh <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen]" >&2
   exit 2
 fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

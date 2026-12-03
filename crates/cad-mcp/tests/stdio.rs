@@ -1640,3 +1640,116 @@ async fn inspect_reads_a_step_files_bodies_with_their_hashes() {
     let r = c.call("inspect", json!({ "path": plate() })).await;
     assert!(r["error"].is_string(), "{r}");
 }
+
+/// A small V&S beside the brief (cad-core-056): numbered headings, one not.
+const SOURCED_VS: &str = "# EOP-VS-BOAT-001
+
+## 1. Vision
+
+## 2. Limits
+
+### 2.1 Width
+
+## Revision record
+";
+
+/// A brief whose statements say what they rest on, its product naming the V&S.
+const SOURCED_BRIEF: &str = "define  boat :kind product :vision-and-scope \"sourced-vs.md\"
+define  boat.hull  :kind part :envelope 4000 mm 1000 mm 500 mm :rests-on \"2.1, 7\" :chosen \"1000 across, from the width budget\"
+define  boat.float :kind part :envelope 3000 mm 400 mm 400 mm
+connect boat.float :to boat.hull :as clamp :on back :from front
+limit   boat.external-envelope.width :at-most 1200 mm :rests-on \"2\"
+";
+
+/// `check` reads the V&S the product names, beside the brief, and reports a
+/// section it does not have, or the file not found; asked what rests on a
+/// section, on nothing, or what was chosen, it answers with the list alone,
+/// as `scripts/check-brief.sh --rests-on`, `--chosen` print it.
+#[tokio::test]
+async fn check_of_a_brief_says_what_its_statements_rest_on() {
+    let mut c = Client::start().await;
+    scratch("sourced-vs.md", SOURCED_VS);
+    let brief = scratch("sourced-brief.cad", SOURCED_BRIEF);
+    let r = c.call("check", json!({ "path": brief })).await;
+    let report = r["brief"].as_str().expect("the report");
+    assert!(
+        report.contains(
+            "sources  of 4 statements, 2 rest on the V&S, 1 holds something chosen, 2 say neither\n"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.ends_with(
+            "open questions\n  `7` is no numbered heading of `sourced-vs.md` (line 2)\n"
+        ),
+        "{report}"
+    );
+    // a limit's verdict names the limit, not what it rests on
+    assert!(
+        report.contains("not met           limit boat.external-envelope.width :at-most 1200 mm: 1400 mm, by 200 mm\n"),
+        "{report}"
+    );
+    let missing = scratch(
+        "sourced-missing.cad",
+        &SOURCED_BRIEF.replace("sourced-vs.md", "no-such-vs.md"),
+    );
+    let r = c.call("check", json!({ "path": missing })).await;
+    assert!(
+        r["brief"].as_str().unwrap().contains(
+            "`no-such-vs.md`, the V&S `boat` names, is not found: the sections its statements rest on are not checked"
+        ),
+        "{r}"
+    );
+    let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
+    let checked = cad_vocab::api::check::check(SOURCED_BRIEF, &lexicon);
+    use cad_vocab::api::brief::{Asking, listed};
+    for (args, asking) in [
+        (
+            json!({ "path": brief, "rests_on": "2" }),
+            Asking::RestsOn("2".to_owned()),
+        ),
+        (
+            json!({ "path": brief, "rests_on": "nothing" }),
+            Asking::Nothing,
+        ),
+        (json!({ "path": brief, "chosen": true }), Asking::Chosen),
+    ] {
+        let r = c.call("check", args).await;
+        assert_eq!(
+            r,
+            json!({ "list": listed(&checked, &asking).unwrap() }),
+            "{r}"
+        );
+    }
+    let r = c
+        .call("check", json!({ "path": brief, "rests_on": "2" }))
+        .await;
+    assert_eq!(
+        r["list"],
+        "resting on 2
+  line 2  define boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+  line 5  limit boat.external-envelope.width :at-most 1200 mm
+modules whose capability rests on 2
+  none
+",
+        "{r}"
+    );
+    // one asking at a time, and only of a brief
+    let r = c
+        .call_error(
+            "check",
+            json!({ "path": brief, "rests_on": "2", "chosen": true }),
+        )
+        .await;
+    assert!(
+        r["error"].is_object() || r["result"]["isError"] == json!(true),
+        "{r}"
+    );
+    let r = c
+        .call_error("check", json!({ "path": plate(), "chosen": true }))
+        .await;
+    assert!(
+        r["error"].is_object() || r["result"]["isError"] == json!(true),
+        "{r}"
+    );
+}
