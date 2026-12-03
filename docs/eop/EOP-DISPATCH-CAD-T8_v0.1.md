@@ -343,3 +343,14 @@ Receipt read; check-item green on its one run (123 s), 0 facts differ, no halt. 
 
 Next: the app, part 2, the engine reachable from a conversation. It changes the owner's Claude desktop app's configuration, so it waits on his say.
 
+## The app, part 2 (2026-12-03): the engine reachable from a conversation — done
+
+Owner: "go". `cad-mcp` rebuilt (release) and added to the owner's Claude desktop app's configuration as a local tool (`mcpServers.cad-mcp`, the binary at `target/release/cad-mcp`); the file's previous state is kept beside it as `claude_desktop_config.json.bak-2026-12-03`. After the app was restarted the sandbox called `check` on `briefs/proa.cad` from the conversation, with no script between: the report and the six sheets came back, the same verdicts as cad-core-050 and 051.
+
+Two things it showed:
+
+1. **The answer is too large for a conversation.** `check` on the proa's brief returns 63 KB, 52 KB of it the six sheets; the conversation's own limit refused it inline. The report (11.5 KB) is what an AI reads on every turn; a sheet is what the designer is shown, one at a time. So: `check` returns the report and the sheets' names; a sheet is asked for by name. To be made with the rename of rulings on cad-core-051, point 2.
+2. **The binary is the repository's own build.** A session's `cargo build --release` replaces what the app runs; the app picks the new one up when it is restarted. Good enough for the trial; a released binary is the owner's v0.3.0 tag.
+
+Next: that small item (sheets by name, the rename), then part 3, the first reading and the conversation.
+
