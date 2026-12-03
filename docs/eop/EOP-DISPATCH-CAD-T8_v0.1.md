@@ -442,3 +442,19 @@ Order: after cad-core-054-R1. Its proof: the proa's brief regrouped as modules, 
 
 6. **A module says the capability it provides** (owner, the same day: "provides 'the' capability - yes I like that - that is the 'intent'"): `define proa.rig :kind module :provides "drives the hull by wind"`. The module is the thing; the capability is what it is for, and is the designer's intent for it. One capability, said once on its module. It is what the AI reasons from when asking what a module still lacks, and where a requirement on a capability will attach.
 
+## Owner's statement (2026-12-03): the vocabulary carries intent from the V&S to the drafted part
+
+Owner: "the vocab needs to fully capture (my) intent - this is the value add for the cad framework ... we need to taylor this part of the vocab to be bridgable from the V&S down to the fully drafted parts level ...... traceability and we need it to really work because the V&S will evolve in the early turns - same as our coding v&S - and the power ... is that the V&s changes can be impact assesed by llm and alterations and chnages planned - and tested / proven". To go into the V&S's Intent when no session has that file open.
+
+Scoreboard, the chain link by link:
+
+| Link | Today | Missing |
+|---|---|---|
+| V&S sentence -> brief statement | a `\` comment (`V&S 3.4`, `CHOSEN`), by the AI's discipline; the engine does not read it | the statement carries its source as a value the engine reads; the engine answers "what rests on V&S 3.4" and "what rests on nothing" |
+| product -> module -> assembly -> connection -> part, in the brief | paths; public connections (cad-core-054-R1, out); modules and `:provides` (ruled, next) | nothing further ordered |
+| a brief change -> its effect | checked in about 1 ms, boxes and limits, every state and alternative; tried 2026-12-02 (lee pod 800 to 900: folded width 2650, not met by 100) | limits judged on what is placed so far |
+| brief -> drawn design | a limit in a drawn design's own brief is tested on every build (`breached`, T8.10) | a drawn assembly or part says which path of the brief it realises; the engine checks it against that box and those connections (the slice carried since cad-core-046) |
+| drawn design -> kernels | conformance, two kernels, 121 designs | nothing |
+
+So the top of the chain is proven for a change's effect and unproven for traceability; the two missing links are the first and the fourth. Order after modules: the source of a statement read by the engine, then the brief's tree mapped onto a drawn design.
+
