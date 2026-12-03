@@ -504,3 +504,13 @@ Receipt read; check-item green on its one run (122 s), 0 facts differ. Slices 1 
 
 Re-issued as cad-core-056-R1 for point 1 and the instructions.
 
+## Rulings on cad-core-056-R1 (2026-12-03) — slice 1 landed; halted rightly on one sentence, again
+
+Slice 1 (`932bff2`): `prefer` and `choose` carry their sources; the proa's line counts 41 and `--rests-on 4.1` lists its preference. check-item green (118 s), 0 facts differ.
+
+The halt: "A figure not known is `?`; a landing not known is left out" is untrue of a row's spacing and of a count, which refuse `?`.
+
+1. **The engine is made regular; the sentence is not bent round it.** The owner's ruling of the same day gives each kind of gap one way to be said, and a figure not known is `?`. So `?` is taken wherever a brief takes a figure: an envelope's size and a limit's bound (today), and a landing (`:at ? ?`, or one of the two), a row's spacing (`:spaced ?`) and a count (`:off ?`). Each is an open question by name; what cannot be placed for want of it is said so, as an open envelope is today. Leaving a landing out keeps its meaning. The sentence becomes: "A figure not known is `?`."
+2. **`choose`:** its `:because` is what it holds chosen, and `--chosen` lists it: the session's reading confirmed. The sentence says so.
+3. **Three halts on one paragraph** (053, 053-R2, 056, 056-R1) each found a place where the engine was not as regular as a plain sentence about it. The stop clause is doing its work; the cost is the sandbox's, for writing sentences it had not tried.
+
