@@ -125,6 +125,17 @@ impl core::cmp::PartialEq for cad_vocab::api::brief::Connection
 pub fn cad_vocab::api::brief::Connection::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::Connection
 pub fn cad_vocab::api::brief::Connection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_vocab::api::brief::Realised
+impl cad_vocab::api::brief::Realised
+pub fn cad_vocab::api::brief::Realised::instances(&self) -> &[(alloc::string::String, alloc::string::String)]
+pub fn cad_vocab::api::brief::Realised::path(&self) -> &str
+pub fn cad_vocab::api::brief::Realised::text(&self) -> &str
+impl core::clone::Clone for cad_vocab::api::brief::Realised
+pub fn cad_vocab::api::brief::Realised::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::brief::Realised
+pub fn cad_vocab::api::brief::Realised::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::brief::Realised
+pub fn cad_vocab::api::brief::Realised::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::brief::Statement
 impl cad_vocab::api::brief::Statement
 pub fn cad_vocab::api::brief::Statement::bound(&self) -> core::option::Option<(cad_vocab::api::brief::Bound, core::option::Option<f64>)>
@@ -494,6 +505,7 @@ pub fn cad_vocab::api::check::Report::part_files(&self) -> &[cad_vocab::api::che
 pub fn cad_vocab::api::check::Report::problems(&self) -> &[cad_vocab::api::check::Problem]
 pub fn cad_vocab::api::check::Report::program(&self) -> &cad_vocab::api::program::Program
 pub fn cad_vocab::api::check::Report::queries(&self) -> &[cad_vocab::api::check::QueryItem]
+pub fn cad_vocab::api::check::Report::realised(&self) -> &[cad_vocab::api::brief::Realised]
 pub fn cad_vocab::api::check::Report::settled(&self) -> &[alloc::string::String]
 pub fn cad_vocab::api::check::Report::unpredicted(&self) -> usize
 pub fn cad_vocab::api::check::Report::views_off_sheet(&self, &cad_board::assembly::BoundingBox) -> alloc::vec::Vec<cad_vocab::api::check::Problem>
@@ -786,6 +798,7 @@ pub cad_vocab::api::read::Ty::InterfaceKind
 pub cad_vocab::api::read::Ty::Item
 pub cad_vocab::api::read::Ty::Length
 pub cad_vocab::api::read::Ty::Movement
+pub cad_vocab::api::read::Ty::Names
 pub cad_vocab::api::read::Ty::Node
 pub cad_vocab::api::read::Ty::NounKind
 pub cad_vocab::api::read::Ty::Part

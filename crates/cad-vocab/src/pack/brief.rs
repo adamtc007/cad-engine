@@ -75,8 +75,11 @@ use cad_board::api::core::{Hash, Ops};
 use std::fmt;
 
 mod boxes;
+mod realise;
 mod sheet;
 pub use boxes::{Arrangement, Closure, FromBoxes};
+pub use realise::Realised;
+pub(crate) use realise::{Written, copies_read};
 pub use sheet::sheets;
 
 /// The brief's verbs, each a statement's first word.
@@ -1914,6 +1917,7 @@ impl Machine<'_> {
     /// placeholder's side, which has no place until T8.8) is the statement's
     /// reason, given at the build as its verdict.
     pub(crate) fn resolve_brief(&mut self) {
+        self.resolve_realised();
         let Some(brought) = self.brief.clone() else {
             return;
         };

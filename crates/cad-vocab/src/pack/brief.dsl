@@ -11,6 +11,19 @@
   :gloss "the statements of the brief in the file named, relative to this one, made of this design: each path checked against its parts, and each statement given a verdict on every build, in each state it holds in — met; not met, with the figure and by how much; or not yet testable, with the reason; a limit not met does not stop the build, and the design's status says it was not met"
   :example "brief \"proa-brief.cad\"")
 
+(word realise
+  :inputs []
+  :outputs []
+  :names true
+  :named [(by names)]
+  :optional [(copy count)]
+  :op realise
+  ; written in a drawn design, after its `brief` (cad-core-058; rulings on cad-core-057, option A): the drawn part says which box of the brief it realises; the subject is a path of the brief, a part, an assembly or a connection; `:by` names the design's instances, or for a connection its instances or mates, as many as follow on the line; a part several off takes its instances in copy order, or one with `:copy n`; a connection between rows names its copy with `:copy n` (Law 10: the order is said, never matched by nearest)
+  ; refused at check, with no kernel: a path that is no part, assembly or connection of the brief; a name that is no instance or mate of the design; an instance that realises two paths; a count that is not the part's `:off`; two alternatives of one assembly drawn; a connection's foot that lands on what does not realise one of its ends, or crosses into a third
+  ; judged on every build, in each state the brief and the design share: each instance inside its box at its place, the frame taken from the instance realising the brief's first box and printed; met, not met with the figure and by how much, or not yet testable with the reason; not met is breached; a path with nothing realising it is listed not drawn, an instance realising no path answers to no path, neither a fault
+  :gloss "in a drawn design, say which path of its brief the instances named realise, or for a connection its instances or mates: one of several off by :copy; each is held inside its box at its place on every build"
+  :example "realise proa.hulls.main-hull :by hull-1")
+
 (word define
   :inputs []
   :outputs []

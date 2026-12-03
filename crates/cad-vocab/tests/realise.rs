@@ -1,0 +1,322 @@
+//! `realise <path> :by <instances or mates>` (cad-core-058; rulings on
+//! cad-core-057, option A): a drawn design says which box of its brief each
+//! of its instances realises, and for a connection which instances or mates
+//! make it. Refused at check, with no kernel (C0097): a path that is no
+//! part, assembly or connection of the brief; a name that is no instance or
+//! mate; an instance realising two paths; a count that is not the part's
+//! `:off`; two alternatives of one assembly drawn; a connection's foot that
+//! lands on what does not realise one of its ends, or crosses into a third.
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::shadow_unrelated
+)] // AGENTS rule 7: test code
+
+use cad_vocab::api::{
+    check::{Report, check},
+    lexicon::Lexicon,
+};
+
+/// A small product: a hull with a pod on its back, and a beam of two
+/// alternatives, each a row of two, joined to the hull by a pair of
+/// sockets the alternative's part carries.
+const BRIEF: &str = "define p :kind product
+define p.open :kind state
+define p.shut :kind state
+define p.hulls :kind module :provides \"floats\"
+define p.hulls.hull :kind part :envelope 1000 mm 200 mm 100 mm
+define p.hulls.hull.pod :kind part :envelope 400 mm 100 mm 50 mm
+define p.beam :kind assembly
+define p.beam.twin :kind alternative
+define p.beam.twin.half :kind part :envelope 50 mm 300 mm 50 mm :off 2 :spaced 600 mm :along length
+define p.beam.solid :kind alternative
+define p.beam.solid.bar :kind part :envelope 50 mm 600 mm 50 mm :off 2 :spaced 600 mm :along length
+connect p.hulls.hull.pod :to p.hulls.hull :as pod-joint :on back :from front
+connect p.beam :to p.hulls.hull :as sockets
+connect p.sockets :carried-by p.beam.twin.half :on top :from bottom
+connect p.sockets :carried-by p.beam.solid.bar :on top :from bottom
+limit p.external-envelope.length :at-most 1000 mm
+";
+
+/// The drawing: the hull's body, its pod mated on, two halves each on a
+/// seat on the body's deck; every part a placeholder.
+const DESIGN: &str = "brief \"b.cad\"
+tbd part :as body :envelope 1000 mm 200 mm 100 mm
+body expose :kind face :as back
+body expose :kind face :as deck-a
+body expose :kind face :as deck-b
+tbd part :as pod :envelope 400 mm 100 mm 50 mm
+pod expose :kind face :as front
+tbd part :as half :envelope 50 mm 300 mm 50 mm
+half expose :kind face :as under
+tbd part :as seat :envelope 50 mm 50 mm 20 mm
+seat expose :kind face :as base
+seat expose :kind face :as top
+body instance :as body-1
+body-1 ground
+pod instance :as pod-1
+pod-1 place :at 300 mm 200 mm 0 mm
+pod-1.front body-1.back mate :as pod-on-body
+seat instance :as seat-a
+seat-a place :at 200 mm 0 mm 100 mm
+seat-a.base body-1.deck-a mate :as seat-a-on-deck
+seat instance :as seat-b
+seat-b place :at 800 mm 0 mm 100 mm
+seat-b.base body-1.deck-b mate :as seat-b-on-deck
+half instance :as half-a
+half-a place :at 200 mm 0 mm 120 mm
+half-a.under seat-a.top mate :as half-a-on-seat
+half instance :as half-b
+half-b place :at 800 mm 0 mm 120 mm
+half-b.under seat-b.top mate :as half-b-on-seat
+realise p.hulls.hull :by body-1
+realise p.hulls.hull.pod :by pod-1
+realise p.beam.twin.half :by half-a half-b
+realise p.pod-joint :by pod-on-body
+realise p.sockets :copy 1 :by seat-a
+realise p.sockets :copy 2 :by seat-b
+";
+
+fn with(brief: &str, design: &str) -> Report {
+    let mut lex = Lexicon::base().expect("lexicon");
+    lex.add_library("b.cad", brief);
+    check(design, &lex)
+}
+
+fn errors(r: &Report) -> Vec<String> {
+    r.problems()
+        .iter()
+        .filter(|p| p.is_error())
+        .map(|p| {
+            format!(
+                "{} {} (line {})",
+                p.kind.code(),
+                p.kind.message(),
+                p.loc.line
+            )
+        })
+        .collect()
+}
+
+/// The design with `from` replaced by `to`, checked: its first refusal,
+/// every error a C0097 (a foot on an instance the change left realising
+/// nothing is refused after it).
+fn refused(from: &str, to: &str) -> String {
+    assert!(DESIGN.contains(from), "{from}");
+    let r = with(BRIEF, &DESIGN.replacen(from, to, 1));
+    let e = errors(&r);
+    assert!(!e.is_empty(), "{from} -> {to}: nothing refused");
+    assert!(e.iter().all(|e| e.starts_with("C0097 ")), "{e:?}");
+    e[0].clone()
+}
+
+/// The drawing maps onto the brief and checks clean: each instance with the
+/// box it stands in, a row's copies in the order written.
+#[test]
+fn the_design_realises_its_brief_and_checks_clean() {
+    let r = with(BRIEF, DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let got: Vec<(&str, Vec<(String, String)>)> = r
+        .realised()
+        .iter()
+        .map(|x| (x.text(), x.instances().to_vec()))
+        .collect();
+    let pair = |i: &str, l: &str| (i.to_owned(), l.to_owned());
+    assert_eq!(
+        got,
+        [
+            (
+                "realise p.hulls.hull :by body-1",
+                vec![pair("body-1", "p.hulls.hull")]
+            ),
+            (
+                "realise p.hulls.hull.pod :by pod-1",
+                vec![pair("pod-1", "p.hulls.hull.pod")]
+            ),
+            (
+                "realise p.beam.twin.half :by half-a half-b",
+                vec![
+                    pair("half-a", "p.beam.twin.half[1]"),
+                    pair("half-b", "p.beam.twin.half[2]")
+                ]
+            ),
+            ("realise p.pod-joint :by pod-on-body", vec![]),
+            (
+                "realise p.sockets :copy 1 :by seat-a",
+                vec![pair("seat-a", "p.sockets[1]")]
+            ),
+            (
+                "realise p.sockets :copy 2 :by seat-b",
+                vec![pair("seat-b", "p.sockets[2]")]
+            ),
+        ]
+    );
+}
+
+/// A path that is no part, assembly or connection of the brief.
+#[test]
+fn a_path_not_in_the_brief_is_refused() {
+    let e = refused("realise p.hulls.hull :by", "realise p.hulls.keel :by");
+    assert!(
+        e.starts_with("C0097 brief: realise: `p.hulls.keel` is no path of the brief"),
+        "{e}"
+    );
+    let e = refused("realise p.hulls.hull :by", "realise p.hulls :by");
+    assert!(
+        e.contains("`p.hulls` is a module: a design realises a part, an assembly or a connection"),
+        "{e}"
+    );
+}
+
+/// A name that is no instance or mate; a mate for a part.
+#[test]
+fn a_name_not_drawn_is_refused() {
+    let e = refused(":by body-1", ":by body-2");
+    assert!(
+        e.contains("`body-2` is no instance or mate of this design"),
+        "{e}"
+    );
+    let e = refused(":by pod-1", ":by pod-on-body");
+    assert!(
+        e.contains("`pod-on-body` is a mate, and a part is realised by instances"),
+        "{e}"
+    );
+}
+
+/// An instance realises one path.
+#[test]
+fn an_instance_realising_two_paths_is_refused() {
+    let e = refused(":copy 2 :by seat-b", ":copy 2 :by seat-b pod-1");
+    assert!(
+        e.contains(
+            "`pod-1` realises `p.hulls.hull.pod` already (line 31): an instance realises one path"
+        ),
+        "{e}"
+    );
+}
+
+/// A part several off takes as many instances, or one with `:copy`.
+#[test]
+fn a_count_not_the_part_s_off_is_refused() {
+    let e = refused(":by half-a half-b", ":by half-a");
+    assert!(
+        e.contains("`p.beam.twin.half` is 2 off, and `:by` names 1"),
+        "{e}"
+    );
+    let e = refused(":by half-a half-b", ":copy 3 :by half-a");
+    assert!(
+        e.contains("`p.beam.twin.half` is 2 off: `:copy 3` is none of them"),
+        "{e}"
+    );
+    let e = refused(
+        "realise p.hulls.hull :by body-1",
+        "realise p.hulls.hull :copy 1 :by body-1",
+    );
+    assert!(
+        e.contains("`p.hulls.hull` is one off: `:copy` names one of several"),
+        "{e}"
+    );
+    let e = refused(
+        "realise p.sockets :copy 1 :by seat-a",
+        "realise p.sockets :by seat-a",
+    );
+    assert!(
+        e.contains("`p.sockets` joins rows of 2: say which copy it is"),
+        "{e}"
+    );
+    // a copy in its own line is the same as in the row's
+    let r = with(
+        BRIEF,
+        &DESIGN.replace(
+            "realise p.beam.twin.half :by half-a half-b",
+            "realise p.beam.twin.half :copy 2 :by half-b\nrealise p.beam.twin.half :copy 1 :by half-a",
+        ),
+    );
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+}
+
+/// One design draws one alternative of an assembly.
+#[test]
+fn two_alternatives_of_one_assembly_are_refused() {
+    let design = DESIGN
+        .replace(
+            "body-1 ground",
+            "body-1 ground\ntbd part :as bar :envelope 50 mm 600 mm 50 mm\nbar instance :as bar-a\nbar-a place :at 0 mm 0 mm 500 mm\nbar instance :as bar-b\nbar-b place :at 600 mm 0 mm 500 mm",
+        )
+        .replace(
+            "realise p.pod-joint",
+            "realise p.beam.solid.bar :by bar-a bar-b\nrealise p.pod-joint",
+        );
+    let r = with(BRIEF, &design);
+    let e = errors(&r);
+    assert_eq!(e.len(), 1, "{e:?}");
+    assert!(
+        e[0].contains("`p.beam.solid` and `p.beam.twin` (line 37) are alternatives of `p.beam`: a design draws one"),
+        "{e:?}"
+    );
+}
+
+/// A connection's feet land on what realises its ends, copy by copy, and
+/// nowhere else.
+#[test]
+fn a_foot_landing_elsewhere_is_refused() {
+    // the seat of copy 1 under the half of copy 2
+    let e = refused(
+        "realise p.beam.twin.half :by half-a half-b",
+        "realise p.beam.twin.half :by half-b half-a",
+    );
+    assert!(
+        e.contains("`p.sockets`: copy 1's foot `half-a-on-seat` lands on `half-a`, which is `p.beam.twin.half[2]`"),
+        "{e}"
+    );
+    // the pod joint made by a mate between the halves and the seats
+    let e = refused(
+        "realise p.pod-joint :by pod-on-body",
+        "realise p.pod-joint :by half-a-on-seat",
+    );
+    assert!(
+        e.contains("`p.pod-joint`: it crosses into `p.beam.twin.half`: its foot `half-a-on-seat` lands on `half-a`"),
+        "{e}"
+    );
+    // a seat mated to the pod, which the sockets do not join
+    let design = DESIGN
+        .replace(
+            "pod expose :kind face :as front",
+            "pod expose :kind face :as front\npod expose :kind face :as side",
+        )
+        .replace(
+            "seat-b.base body-1.deck-b mate :as seat-b-on-deck",
+            "seat-b.base pod-1.side mate :as seat-b-on-pod",
+        );
+    let r = with(BRIEF, &design);
+    let e = errors(&r);
+    assert_eq!(e.len(), 1, "{e:?}");
+    assert!(
+        e[0].contains("`p.sockets`: it crosses into `p.hulls.hull.pod`: its foot `seat-b-on-pod` lands on `pod-1`"),
+        "{e:?}"
+    );
+    // an instance that realises nothing
+    let e = refused("realise p.hulls.hull.pod :by pod-1\n", "");
+    assert!(
+        e.contains("`p.pod-joint`: its foot `pod-on-body` lands on `pod-1`, which realises no path of the brief"),
+        "{e}"
+    );
+}
+
+/// `realise` needs a brief, and is a design's line.
+#[test]
+fn realise_without_a_brief_is_refused() {
+    let r = check(
+        &DESIGN.replace("brief \"b.cad\"\n", ""),
+        &Lexicon::base().unwrap(),
+    );
+    let e = errors(&r);
+    assert!(
+        e.iter()
+            .all(|e| e.contains("a design realises a path of its brief, and brings none in")),
+        "{e:?}"
+    );
+    assert_eq!(e.len(), 6, "{e:?}");
+}

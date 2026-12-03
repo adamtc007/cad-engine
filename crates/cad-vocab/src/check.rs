@@ -108,6 +108,9 @@ pub struct Report {
     /// the design stands and its open questions; `None` where no brief is
     /// checked or brought in, or it states no product.
     pub(crate) concept: Option<crate::pack::Concept>,
+    /// The paths of the brief the design realises, as its `realise` lines
+    /// say (cad-core-058), each checked.
+    pub(crate) realised: Vec<crate::pack::Realised>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -307,6 +310,13 @@ impl Report {
     /// cad-core-047): reported with no kernel.
     pub fn concept(&self) -> Option<&crate::pack::Concept> {
         self.concept.as_ref()
+    }
+
+    /// The paths of the brief the design realises (`realise`, cad-core-058),
+    /// each with the box each of its instances stands in: what the build
+    /// judges.
+    pub fn realised(&self) -> &[crate::pack::Realised] {
+        &self.realised
     }
 
     /// Each view of the part's solid held against its sheet with `solid`,
@@ -572,7 +582,10 @@ fn run_all<'a>(
             m.concept = concept;
             rest
         }
-        None => crate::pack::with_lets(read.tokens, m.lex, &mut m.problems),
+        None => {
+            let tokens = crate::pack::copies_read(read.tokens, src, &mut m.problems);
+            crate::pack::with_lets(tokens, m.lex, &mut m.problems)
+        }
     };
     m.run(&tokens);
     m.finish();
@@ -615,6 +628,7 @@ fn run_all<'a>(
         density: m.density,
         brief: m.statements,
         concept: m.concept,
+        realised: m.realised,
     }
 }
 
@@ -1707,6 +1721,11 @@ pub(crate) struct Machine<'a> {
     pub(crate) statements: Vec<crate::pack::Statement>,
     /// The brief's conceptual level, as its statements state it (T8.8).
     pub(crate) concept: Option<crate::pack::Concept>,
+    /// Each `realise` line as written (cad-core-058), checked once the
+    /// design is read whole.
+    pub(crate) realises: Vec<crate::pack::Written>,
+    /// The `realise` lines checked: what each realises, its instances' boxes.
+    pub(crate) realised: Vec<crate::pack::Realised>,
     /// Each `frame-at` as written, resolved once the mates have placed the
     /// instances (T7.3): the name, the axis and the face (an instance and the
     /// name of its interface each), the offset and where.
@@ -1884,6 +1903,8 @@ impl<'a> Machine<'a> {
             travels: Vec::new(),
             variant: None,
             brief: None,
+            realises: Vec::new(),
+            realised: Vec::new(),
             statements: Vec::new(),
             concept: None,
             frame_specs: Vec::new(),
@@ -2364,6 +2385,39 @@ impl<'a> Machine<'a> {
             loc: key_loc,
         }) = toks.get(j)
         {
+            // the names a brief's path is realised by (cad-core-058): as many
+            // words as follow on the key's line
+            let realisers = entry.is_some_and(|e| {
+                e.signature
+                    .named
+                    .iter()
+                    .chain(&e.optional)
+                    .any(|p| p.label == *key && p.ty == Ty::Names)
+            });
+            if realisers {
+                let mut k = after(j, 1);
+                let mut given = Vec::new();
+                let mut last = *key_loc;
+                while let Some(Token {
+                    kind: TokenKind::Word(n),
+                    loc: l,
+                }) = toks.get(k)
+                    && l.line == key_loc.line
+                {
+                    given.push(n.clone());
+                    last = *l;
+                    k = after(k, 1);
+                }
+                if !given.is_empty() {
+                    named.push(Named {
+                        key: key.clone(),
+                        value: NamedValue::Names(given),
+                        loc: key_loc.through(last),
+                    });
+                    j = k;
+                    continue;
+                }
+            }
             // as many literals as an envelope takes: two or three
             let several = entry.is_some_and(|e| {
                 e.signature
@@ -2670,7 +2724,7 @@ impl<'a> Machine<'a> {
         let statement = entry.is_some_and(|e| {
             matches!(
                 e.op,
-                Op::Define | Op::Limit | Op::Connect | Op::Prefer | Op::Choose
+                Op::Define | Op::Limit | Op::Connect | Op::Prefer | Op::Choose | Op::Realise
             )
         });
         for (n, at) in given.filter(|_| !statement) {
@@ -3008,7 +3062,7 @@ impl<'a> Machine<'a> {
                         g.loc,
                     ),
                     // read only as far as the words are among its names
-                    (NamedValue::Names(_), Ty::Projections) => {}
+                    (NamedValue::Names(_), Ty::Projections | Ty::Names) => {}
                     (NamedValue::Names(_), ty) => self.problem(
                         problem(NamedWhy::Wrong {
                             expected: ty,
@@ -3203,6 +3257,7 @@ impl<'a> Machine<'a> {
                 | Op::Connect
                 | Op::Prefer
                 | Op::Choose
+                | Op::Realise
                 | Op::Density
                 | Op::FrameAt
                 | Op::Import
@@ -3467,6 +3522,12 @@ impl<'a> Machine<'a> {
             // a design's brief, its statements read from the file it names (T8.10)
             Op::Brief => {
                 self.brief(name, loc);
+                Some(Vec::new())
+            }
+            // a drawn design's instances realising a path of its brief
+            // (cad-core-058): resolved once the design is read whole
+            Op::Realise => {
+                self.realise(name, named, loc);
                 Some(Vec::new())
             }
             // a brief's statement is a line of a brief file: in a design it is refused

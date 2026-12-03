@@ -169,10 +169,14 @@ pub enum Ty {
     /// x, `width` across y, `height` up z; T8.8, cad-core-049): only as a
     /// named value.
     Extent,
+    /// The design's instances or mates a brief's path is realised by
+    /// (`realise … :by hull-1`, cad-core-058): as many names as follow on
+    /// the line; only as a named value.
+    Names,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 52] = [
+    pub(crate) const ALL: [Ty; 53] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -225,6 +229,7 @@ impl Ty {
         Ty::Connection,
         Ty::Flag,
         Ty::Extent,
+        Ty::Names,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -281,6 +286,7 @@ impl Ty {
             Ty::Connection => "connection",
             Ty::Flag => "flag",
             Ty::Extent => "extent",
+            Ty::Names => "names",
         }
     }
 
@@ -376,6 +382,7 @@ impl Ty {
             | Ty::State
             | Ty::Node
             | Ty::Connection
+            | Ty::Names
             | Ty::Flag => None,
         }
     }

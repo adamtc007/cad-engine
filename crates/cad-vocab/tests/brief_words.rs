@@ -344,17 +344,20 @@ prefer proa.main-beam.twin
 choose proa.main-beam.single :because \"one beam\"
 "
     );
+    // the drawn design's own brief word (cad-core-058): what it realises
+    let design = format!("{DESIGN}realise proa.main-hull :by hull-1\nrealise proa.ama :by ama-1\n");
     let used: Vec<&str> = brief
         .lines()
+        .chain(design.lines())
         .filter_map(|l| l.split_whitespace().next())
-        .chain(["brief"])
         .collect();
     for w in &words {
         assert!(used.contains(&w.as_str()), "the brief here uses no `{w}`");
     }
-    let r = with(&brief, DESIGN);
+    let r = with(&brief, &design);
     assert!(errors(&r).is_empty(), "{:?}", errors(&r));
     assert!(!r.brief().is_empty() && r.concept().is_some());
+    assert_eq!(r.realised().len(), 2);
     let without = with(&brief, &DESIGN.replace("brief \"b.cad\"", "\\ no brief"));
     assert!(errors(&without).is_empty(), "{:?}", errors(&without));
     assert!(without.brief().is_empty());

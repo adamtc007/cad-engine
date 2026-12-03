@@ -87,6 +87,9 @@ pub(crate) enum Op {
     Prefer,
     /// `choose`: a brief's alternative settled, with its reason (T8.8).
     Choose,
+    /// `realise`: a drawn design's instances or mates realising a path of
+    /// its brief (cad-core-058).
+    Realise,
     /// `frame-at`: a named frame on the assembly, a point and two directions
     /// from an axis and a face of the instances (T7.3).
     FrameAt,
@@ -254,6 +257,7 @@ impl Op {
             "connect" => Some(Op::Connect),
             "prefer" => Some(Op::Prefer),
             "choose" => Some(Op::Choose),
+            "realise" => Some(Op::Realise),
             "frame-at" => Some(Op::FrameAt),
             "density" => Some(Op::Density),
             "instance" => Some(Op::Instance),
@@ -753,7 +757,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 85] = [
+    const BASE: [&str; 86] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -839,6 +843,7 @@ mod tests {
         "connect",
         "prefer",
         "choose",
+        "realise",
     ];
 
     #[test]
@@ -1023,6 +1028,9 @@ mod tests {
             "connect",
             "prefer",
             "choose",
+            // a drawn design's instances mapped onto its brief's paths
+            // (cad-core-058): judged from the build's facts
+            "realise",
         ];
         for e in l.entries() {
             let name = e.name.as_str();
