@@ -479,3 +479,15 @@ Receipt read; check-item green on its one run (122 s), 0 facts differ, no halt. 
 
 Next: modules and `:provides` (cad-core-055).
 
+## Rulings on cad-core-055 (2026-12-03) — modules and the capability each provides: closed
+
+Receipt read; check-item green on its one run (122 s), 0 facts differ, no halt. Re-run by the sandbox: the proa opens with its four modules, hulls and beams joined by the two sockets, five connections private, rig and boards each "not connected: not yet part of `proa`". Boxes, gaps, verdicts and standing as before; the lathe's report unchanged.
+
+1. **OQ1: a question only.** A connection no alternative carries is something not yet delivered, not an interface undecided; where the design stands is unchanged by it.
+2. **OQ2: right.** A connection set aside is not part of a module's public side.
+3. **OQ3: right.** A part or assembly in no module is a question, not a refusal, so a brief is regrouped a module at a time.
+4. **Deviation 6 (a slice committed on a red gate, then amended before going on): accepted,** unpushed and put right within the item.
+5. **Coverage (Appendix G) counts `examples/` only,** so `define :provides` reads as never used: noted, no item.
+
+Next: the source of a statement, read by the engine (cad-core-056): the first of the chain's two missing links.
+
