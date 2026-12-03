@@ -14,7 +14,7 @@
     clippy::shadow_unrelated
 )] // AGENTS rule 7: test code
 
-use cad_vocab::api::{brief::sketches, check::check, lexicon::Lexicon};
+use cad_vocab::api::{brief::sheets, check::check, lexicon::Lexicon};
 
 /// Three boxes: a hull, a float clamped beside it, and a deck on the hull
 /// that the brace says should stand on the float, which it does not: the
@@ -29,10 +29,10 @@ connect boat.deck :to boat.float :as brace :on top :from bottom
 limit   boat.external-envelope.width :at-most 1200 mm
 ";
 
-fn sheets(brief: &str) -> Vec<(String, String)> {
+fn drawn(brief: &str) -> Vec<(String, String)> {
     let r = check(brief, &Lexicon::base().expect("lexicon"));
     assert!(r.problems().is_empty(), "{:?}", r.problems());
-    sketches(r.concept().expect("a brief"))
+    sheets(r.concept().expect("a brief"))
 }
 
 /// The part of the sheet that is one view: from its group's opening to its
@@ -54,7 +54,7 @@ fn rect(path: &str, x: f64, y: f64, w: f64, h: f64) -> String {
 
 #[test]
 fn a_brief_of_three_boxes_is_drawn_in_three_views_with_its_envelope_and_its_gap() {
-    let got = sheets(THREE);
+    let got = drawn(THREE);
     assert_eq!(
         got.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
         ["every-state"]
@@ -145,7 +145,7 @@ fn a_brief_of_three_boxes_is_drawn_in_three_views_with_its_envelope_and_its_gap(
     );
 
     // the same input, the same bytes
-    assert_eq!(sheets(THREE), got);
+    assert_eq!(drawn(THREE), got);
 }
 
 /// One sheet per state and alternative, named for them.
@@ -153,7 +153,7 @@ fn a_brief_of_three_boxes_is_drawn_in_three_views_with_its_envelope_and_its_gap(
 fn each_state_and_alternative_has_its_own_sheet() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/proa.cad");
     let source = std::fs::read_to_string(path).expect("briefs/proa.cad");
-    let got = sheets(&source);
+    let got = drawn(&source);
     let names: Vec<&str> = got.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(
         names,

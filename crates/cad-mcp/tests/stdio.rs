@@ -413,7 +413,7 @@ async fn check_of_a_brief_answers_with_the_report_the_command_prints() {
 /// A brief that checks is answered with its sketches beside its report,
 /// under `brief_sketches` (`sketches` is each sketch's degrees of freedom)
 /// (cad-core-051): one SVG per state and alternative, named as the command
-/// names its files, the same bytes `api::brief::sketches` draws. A refused
+/// names its files, the same bytes `api::brief::sheets` draws. A refused
 /// brief and a design that is no brief have none.
 #[tokio::test]
 async fn check_of_a_brief_returns_its_sketches_beside_the_report() {
@@ -427,7 +427,7 @@ async fn check_of_a_brief_returns_its_sketches_beside_the_report() {
     assert_eq!(r["ok"], true, "{r}");
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let report = cad_vocab::api::check::check(SMALL_BRIEF, &lexicon);
-    let drawn = cad_vocab::api::brief::sketches(report.concept().unwrap());
+    let drawn = cad_vocab::api::brief::sheets(report.concept().unwrap());
     let want: Vec<serde_json::Value> = drawn
         .iter()
         .map(|(name, svg)| json!({ "name": name, "svg": svg }))

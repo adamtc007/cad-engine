@@ -16,7 +16,7 @@ use cad_engine::api::outcome::{
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord,
 };
 use cad_vocab::api::{
-    brief::{printed, sketches as drawn_sheets},
+    brief::{printed, sheets as drawn_sheets},
     check::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Report},
     lexicon::Vocab,
     program::Item,

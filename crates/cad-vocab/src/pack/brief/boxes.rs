@@ -80,7 +80,7 @@ pub struct Arrangement {
     /// Each connection that does not close, by name: where the part it
     /// comes from should stand on the part it goes to (the middle of the
     /// landing's face), and where that point of it stands, in mm
-    /// (cad-core-051, for the sketch).
+    /// (cad-core-051, for the sheet).
     gaps: Vec<(String, [f64; 3], [f64; 3])>,
 }
 

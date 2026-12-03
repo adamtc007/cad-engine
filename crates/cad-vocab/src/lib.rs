@@ -74,7 +74,7 @@ pub mod api {
     pub mod brief {
         pub use crate::pack::{
             Arrangement, Bound, Closure, Concept, Connection, FromBoxes, Holding, Standing,
-            Statement, printed, sketches,
+            Statement, printed, sheets,
         };
     }
 }

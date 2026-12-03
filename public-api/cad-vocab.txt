@@ -125,7 +125,7 @@ pub fn cad_vocab::api::brief::Statement::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::Statement
 pub fn cad_vocab::api::brief::Statement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_vocab::api::brief::printed(&cad_vocab::api::check::Report) -> core::result::Result<alloc::string::String, alloc::string::String>
-pub fn cad_vocab::api::brief::sketches(&cad_vocab::api::brief::Concept) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub fn cad_vocab::api::brief::sheets(&cad_vocab::api::brief::Concept) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub mod cad_vocab::api::check
 pub enum cad_vocab::api::check::Missing
 pub cad_vocab::api::check::Missing::Example

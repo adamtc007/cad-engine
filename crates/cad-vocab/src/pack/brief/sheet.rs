@@ -144,7 +144,7 @@ impl Frame {
 /// A sheet for each arrangement of the concept, in the report's order: its
 /// name (the state, then each alternative taken, by its own name, joined by
 /// `--`; `every-state` where the brief names no state) and its SVG.
-pub fn sketches(c: &Concept) -> Vec<(String, String)> {
+pub fn sheets(c: &Concept) -> Vec<(String, String)> {
     let frame = Frame::of(&c.arrangements);
     let product = c
         .nodes
