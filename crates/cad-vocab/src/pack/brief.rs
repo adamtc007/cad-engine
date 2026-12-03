@@ -1387,6 +1387,60 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             questions.push(format!("`{}` is considered: {what}", k.name));
         }
     }
+    // a connection made to an assembly with alternatives that none of them
+    // carries (rulings on cad-core-054-R1, point 2)
+    for k in c
+        .connections
+        .iter()
+        .filter(|k| k.holding != Holding::SetAside && k.carriers.is_empty())
+    {
+        for end in [&k.ends.0, &k.ends.1] {
+            let has_alternatives = c.nodes.iter().any(|n| {
+                n.kind == "alternative"
+                    && parent_of(&n.path) == end.as_str()
+                    && c.holding(&n.path) != Holding::SetAside
+            });
+            if has_alternatives {
+                questions.push(format!(
+                    "`{}` is made to `{end}`, and no alternative of it carries it (`:carried-by`)",
+                    k.name
+                ));
+            }
+        }
+    }
+    // the modules (cad-core-055): each says the capability it provides and
+    // is connected, or is not yet part of the product; once there is one,
+    // every assembly and part lies in one
+    let product_path = product.subject.as_str();
+    for (m, provides) in c.modules() {
+        if provides.is_none() {
+            questions.push(format!(
+                "`{m}` provides nothing said yet (`:provides \"<the capability>\"`)"
+            ));
+        }
+        if c.sides_of(m).iter().all(|(_, other)| other.is_none()) {
+            questions.push(format!(
+                "`{m}` is not connected: not yet part of `{product_path}`"
+            ));
+        }
+    }
+    if !c.modules().is_empty() {
+        for n in c
+            .nodes
+            .iter()
+            .filter(|n| matches!(n.kind, "assembly" | "part") && parent_of(&n.path) == product_path)
+        {
+            questions.push(format!(
+                "`{}` is in no module: {} directly under `{product_path}` once it has modules",
+                n.path,
+                if n.kind == "part" {
+                    "a part"
+                } else {
+                    "an assembly"
+                }
+            ));
+        }
+    }
     c.questions = questions;
     c.arrangements = boxes::arrange(&c, drafts);
     Some(c)

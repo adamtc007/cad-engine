@@ -163,6 +163,10 @@ fn a_part_with_a_question_mark_or_no_envelope_is_an_open_question() {
             "`proa.ama-socket`: where it lands is not said yet (`:on`, `:from`, `:at`)",
             "`proa.ama-clamp`: where it lands is not said yet (`:on`, `:from`, `:at`)",
             "`proa.main-beam`: which alternative is not chosen yet, a private choice (proa.main-beam.twin, preferred; proa.main-beam.single)",
+            // made to the main beam, whose alternatives neither carry
+            // (rulings on cad-core-054-R1, point 2; cad-core-055)
+            "`proa.hull-socket` is made to `proa.main-beam`, and no alternative of it carries it (`:carried-by`)",
+            "`proa.ama-socket` is made to `proa.main-beam`, and no alternative of it carries it (`:carried-by`)",
         ]
     );
     let r = checked(&PROA.replace(" :envelope 8000 mm 4100 mm ?", ""));
@@ -1788,4 +1792,88 @@ define cart.body.wheels :kind assembly
             && got[0].contains("`cart` is the product"),
         "{got:?}"
     );
+}
+
+/// The open questions a module adds: a module that says no capability; a
+/// module nothing crosses, not yet part of the product; once there is any
+/// module, an assembly or part directly under the product, in none.
+#[test]
+fn a_module_with_no_capability_or_nothing_crossing_and_a_node_in_none_are_open_questions() {
+    let brief = format!(
+        "{CART}define  cart.brakes :kind module
+define  cart.handle :kind part :envelope 50 mm 600 mm 50 mm
+connect cart.handle :to cart.body.frame :as handle-mount :on back :from front
+define  cart.cover :kind assembly
+"
+    );
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    let printed = c.to_string();
+    println!("{printed}");
+    assert!(
+        printed.contains(
+            "  brakes  provides nothing said yet\n    nothing crosses it: not connected\n"
+        ),
+        "{printed}"
+    );
+    assert!(
+        printed.contains("    public   cart.handle-mount, to cart.handle, in no module\n"),
+        "{printed}"
+    );
+    let q = c.questions();
+    for want in [
+        "`cart.brakes` provides nothing said yet (`:provides \"<the capability>\"`)",
+        "`cart.brakes` is not connected: not yet part of `cart`",
+        "`cart.handle` is in no module: a part directly under `cart` once it has modules",
+        "`cart.cover` is in no module: an assembly directly under `cart` once it has modules",
+    ] {
+        assert!(q.contains(&want.to_owned()), "{want}\n{q:?}");
+    }
+    assert_eq!(q.len(), 4, "{q:?}");
+    // with no module, a node directly under the product is no question
+    let r = checked(
+        &brief
+            .replace(":kind module", ":kind assembly")
+            .replace(" :provides \"carries the load\"", "")
+            .replace(" :provides \"rolls it over the floor\"", ""),
+    );
+    let q = concept(&r).questions().to_vec();
+    assert!(q.iter().all(|x| !x.contains("module")), "{q:?}");
+}
+
+/// A connection made to an assembly with alternatives that no alternative
+/// carries is an open question by name (rulings on cad-core-054-R1, point 2).
+#[test]
+fn a_connection_to_an_assembly_no_alternative_carries_is_an_open_question() {
+    let r = checked(&format!("{RIG}connect rig.arm :to rig.base :as arm-stay\n"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let q = concept(&r).questions();
+    assert!(
+        q.contains(
+            &"`rig.arm-stay` is made to `rig.arm`, and no alternative of it carries it (`:carried-by`)"
+                .to_owned()
+        ),
+        "{q:?}"
+    );
+    // carried by one, it is no longer this question
+    let r = checked(&format!(
+        "{RIG}connect rig.arm :to rig.base :as arm-stay\nconnect rig.arm-stay :carried-by rig.arm.long.tip :on top :from bottom\n"
+    ));
+    let q = concept(&r).questions();
+    assert!(
+        q.iter()
+            .all(|x| !x.contains("no alternative of it carries it")),
+        "{q:?}"
+    );
+    // an assembly with no alternatives carries its connections itself
+    let r = checked(
+        CART.replace(
+            "define  cart.running.axle :kind part",
+            "define  cart.running.axle :kind assembly",
+        )
+        .as_str(),
+    );
+    let q = concept(&r).questions();
+    assert!(q.iter().all(|x| !x.contains("carries it")), "{q:?}");
 }
