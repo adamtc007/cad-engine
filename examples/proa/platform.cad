@@ -17,10 +17,14 @@
 \ mates; and every other mate between made parts is verified where they stand.
 \ Frame: the platform's (platform-sizes.cad): x along the hull from its middle, y across toward the ama, z up from the
 \ water. The beams are a (x -1850) and b (x +1850); inboard is the hull side, outboard the ama side.
+\ The brief (cad-core-058): briefs/proa.cad, the conceptual brief itself; each drawn instance says below which of its
+\ boxes it realises, and a connection which instances or mates make it. The brief's frame is its own (x from the hull's
+\ stern, y from its lee side, z from its bottom): the build takes it from the instance realising the brief's first box,
+\ the main hull, and prints it.
 library "fold-sizes.cad"                                                           ( -- )
 library "socket-sizes.cad"                                                         ( -- )
 library "platform-sizes.cad"                                                       ( -- )
-brief "proa-brief.cad"                                                             ( -- )
+brief "../../briefs/proa.cad"                                                      ( -- )
 part "knuckle-hull.cad" :as knuckle-hull                                           ( -- part )
 part "knuckle-ama.cad" :as knuckle-ama                                             ( -- part )
 part "hinge-pin.cad" :as hinge-pin                                                 ( -- part )
@@ -269,6 +273,9 @@ diagonal-stay instance :as stay-2                                               
 stay-2 place :at stay-2-x stay-2-y stay-2-z :rotate z stay-2-turn                  ( instance -- instance )
 stay-2.hull-end inboard-lug-b.face mate :as stay-2-on-hull-lug                     ( interface interface -- )
 stay-2.ama-end outboard-lug-a.face mate :as stay-2-on-ama-lug                      ( interface interface -- )
+realise proa.fold-joints :copy 1 :by lock-pin-a                                    ( -- )
+realise proa.fold-joints :copy 2 :by lock-pin-b                                    ( -- )
+realise proa.diagonal-stays :by stay-1 stay-2                                      ( -- )
 
 \ Folding: every bolt eased the lift in its thread, each plug up on its bolt's head and about its axis (socket.cad's
 \ lifted state, where each socket stands); the lock pins out, in the hand; the stays let go, off the boat
@@ -311,5 +318,26 @@ outboard-bolt-b.thread outboard-seat-b.tapped mate :as outboard-bolt-b-run-down 
 outboard-bolt-b.head-under outboard-plug-b.head-seat mate :as outboard-bolt-b-on-plug  ( interface interface -- )
 pad-a.underside ama-1.pad-deck-a mate :as ama-on-pad-a                             ( interface interface -- )
 pad-b.underside ama-1.pad-deck-b mate :as ama-on-pad-b                             ( interface interface -- )
+
+\ ---- what each drawn instance realises of the brief (cad-core-058): the hull and its pods, the ama, the beams' halves
+\ in copy order (beam a, then b); each connection by the fittings that make it (a socket: seat, liner, plug, bolt; a
+\ fold joint: two knuckles and the hinge pin, with the lock pin sailing; the clamp: the pads; the stays: the lugs, with
+\ the stays sailing), or by the one mate that does
+realise proa.hulls.main-hull :by hull-1                                            ( -- )
+realise proa.hulls.main-hull.lee-pod :by lee-pod-1                                 ( -- )
+realise proa.hulls.main-hull.seat-pod :by ama-pod-1                                ( -- )
+realise proa.hulls.ama :by ama-1                                                   ( -- )
+realise proa.beams.main-beam.twin-jointed.inner-half :by inboard-half-a inboard-half-b  ( -- )
+realise proa.beams.main-beam.twin-jointed.outer-half :by outboard-half-a outboard-half-b  ( -- )
+realise proa.lee-pod-joint :by lee-pod-on-hull                                     ( -- )
+realise proa.seat-pod-joint :by ama-pod-on-hull                                    ( -- )
+realise proa.hull-side-sockets :copy 1 :by inboard-seat-a inboard-liner-a inboard-plug-a inboard-bolt-a  ( -- )
+realise proa.hull-side-sockets :copy 2 :by inboard-seat-b inboard-liner-b inboard-plug-b inboard-bolt-b  ( -- )
+realise proa.ama-side-sockets :copy 1 :by outboard-seat-a outboard-liner-a outboard-plug-a outboard-bolt-a  ( -- )
+realise proa.ama-side-sockets :copy 2 :by outboard-seat-b outboard-liner-b outboard-plug-b outboard-bolt-b  ( -- )
+realise proa.fold-joints :copy 1 :by inboard-knuckle-a outboard-knuckle-a hinge-pin-a  ( -- )
+realise proa.fold-joints :copy 2 :by inboard-knuckle-b outboard-knuckle-b hinge-pin-b  ( -- )
+realise proa.ama-clamp :by pad-a pad-b                                             ( -- )
+realise proa.diagonal-stays :by inboard-lug-a inboard-lug-b outboard-lug-a outboard-lug-b  ( -- )
 
 bom                                                                                ( -- )

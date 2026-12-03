@@ -5,8 +5,9 @@
 
 * for each kernel test file (an integration test of a crate that reaches FreeCAD:
   cad-freecad and every crate depending on it), the examples it names, closed over
-  the examples' own `part` / `library` / `import` lines, so a test depends on every
-  file its examples pull in; and the test-tree files it shares (`mod common;`, a
+  the examples' own `part` / `library` / `import` / `brief` lines, so a test depends on
+  every file its examples pull in (a brief read upward from its design, `briefs/proa.cad`,
+  as its path from examples/, `../briefs/proa.cad`: cad-core-058); and the test-tree files it shares (`mod common;`, a
   data directory it reads);
 * for each workspace crate, whether it is pure (no FreeCAD) and its direct
   dependents (normal and dev edges, from `cargo metadata`).
@@ -54,7 +55,7 @@ EVERYTHING = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain
 NAMED = re.compile(r'"([^"\\]*?[A-Za-z0-9_.-]+\.(?:cad|step))\\?"')
 STEM = re.compile(r'"([a-z0-9][a-z0-9-]*)"')
 BY_STEM = re.compile(r'\{[a-z_]*\}\.cad')
-PULLS = re.compile(r'^\s*(?:part|library|import)\s+"([^"]+)"', re.M)
+PULLS = re.compile(r'^\s*(?:part|library|import|brief)\s+"([^"]+)"', re.M)
 
 
 def crates():
@@ -133,7 +134,13 @@ def pulled(example, seen):
             try:
                 pulled(beside.relative_to(EXAMPLES.resolve()).as_posix(), seen)
             except ValueError:
-                continue
+                # a file read upward, outside examples/ and inside the project (a
+                # brief in briefs/, cad-core-058): by its path from examples/
+                try:
+                    inside = beside.relative_to(ROOT).as_posix()
+                except ValueError:
+                    continue
+                pulled(f"../{inside}", seen)
 
 
 def named_example(literal):
@@ -227,8 +234,8 @@ def reach(paths, m):
         if p == MAP.relative_to(ROOT).as_posix():
             check_map = True
             continue
-        if p.startswith("examples/"):
-            name = p[len("examples/"):]
+        if p.startswith(("examples/", "briefs/")):
+            name = p[len("examples/"):] if p.startswith("examples/") else f"../{p}"
             for key, t in ts.items():
                 if name in t["examples"]:
                     crate, stem = key.split("/", 1)
@@ -329,6 +336,16 @@ def self_test():
     expect("shop.cad: its consumers run, and only they",
            eng == consumers and {"library", "bed", "carriage", "tailstock", "lathe_assembly"} <= eng)
     expect("shop.cad: a test with no library in its examples (feed) does not run", "feed" not in eng)
+
+    # briefs/proa.cad (cad-core-058): read upward by the platform, so the tests that build
+    # the platform run, and only those.
+    r = reach(["briefs/proa.cad"], m)
+    eng = r["tests"].get("cad-engine", set())
+    readers = {k.split("/", 1)[1] for k, t in ts.items()
+               if k.startswith("cad-engine/") and "../briefs/proa.cad" in t["examples"]}
+    expect("briefs/proa.cad: the platform's tests run, and only they",
+           eng == readers and {"proa_platform", "proa_brief"} <= eng
+           and "proa_socket" not in eng and not r["unmapped"])
 
     # A leaf crate: only it and its direct dependents test.
     r = reach(["crates/board-core/src/lib.rs"], m)

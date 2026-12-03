@@ -111,7 +111,7 @@ fn across(v: &Outcome) -> (f64, f64) {
     (lo, hi)
 }
 
-/// The verdict the brief's statement (`proa-brief.cad`, T8.10) has in a
+/// The verdict the brief's statement (`briefs/proa.cad`, T8.10) has in a
 /// state, as the build gives it.
 fn verdict<'a>(o: &'a Outcome, statement: &str, state: &str) -> &'a VerdictFacts {
     o.brief()
@@ -144,28 +144,24 @@ fn lets() -> HashMap<String, f64> {
 
 // ---- 1. Sailing: from the hull body's lee side to the ama's outer side
 
-/// The brief's limit (2): at least 5.0 m, stated in `proa-brief.cad` and
-/// read by the board as not yet testable: the two sides are a
-/// placeholder's, with no place until T8.8. This file's arithmetic on the
-/// boxes stands in until then: 4974, 26 short: the
-/// folded ama is placed by the brief's 300 under the pod (Q16), and the beam
-/// as drawn moves the ama 3224 between its states (its two halves of 1740,
-/// the socket's 80 and the joint's 200 fold offset), where the brief's
-/// budget (4.1) needs 3250.
+/// The brief's limit (2): at least 5.0 m, stated in `briefs/proa.cad` as
+/// the sailing span from the main hull's front to the ama's back, and read
+/// by the board between the boxes of what realises the two (cad-core-058).
+/// 4974, 26 short: the folded ama is placed by the brief's 300 under the pod
+/// (Q16), and the beam as drawn moves the ama 3224 between its states (its
+/// two halves of 1740, the socket's 80 and the joint's 200 fold offset),
+/// where the brief's budget (4.1) needs 3250.
 #[test]
 fn sailing_the_lee_side_to_the_ama_outer_side_is_4974_26_short_of_5000() {
     let limit = verdict(
         platform(),
-        "limit proa.sailing-beam :at-least 5000 mm :when sailing",
+        "limit proa.sailing-span :at-least 5000 mm :when sailing",
         "sailing",
     );
     assert_eq!(limit.verdict, Verdict::NotYetTestable, "{limit:?}");
-    assert!(
-        limit
-            .reason
-            .as_deref()
-            .unwrap()
-            .contains("no place until T8.8"),
+    assert_eq!(
+        limit.reason.as_deref(),
+        Some("read between two instances' faces, not along the whole"),
         "{limit:?}"
     );
     let v = state(platform(), "sailing");
@@ -343,7 +339,7 @@ fn sailing_the_ama_swings_fore_and_aft_without_the_stays_and_not_with_them() {
 
 // ---- 3. Folded: overall width
 
-/// The brief's limit (2): at most 2.55 m, stated in `proa-brief.cad` and
+/// The brief's limit (2): at most 2.55 m, stated in `briefs/proa.cad` and
 /// met, the board's verdict. The lee pod's lee side to the ama's outer
 /// side, 2550: the ama is placed by the brief's 300 under the pod (Q16), so
 /// the figure is the brief's arithmetic, read back from the build (and
@@ -567,12 +563,21 @@ fn folding_as_written_is_the_middle_station() {
     assert!((3.0..=3.6).contains(&at_deg), "{at_deg}");
 }
 
-/// The folding state at a station: the copied corpus with the folding
-/// `let`s at `beta` and the other two states' blocks taken out.
+/// The folding state at a station: the copied corpus, laid out as the
+/// project lays it out (`examples/proa/`, the brief it reads in `briefs/`,
+/// cad-core-058), with the folding `let`s at `beta` and the other two
+/// states' blocks taken out.
 fn build_station(beta: f64) -> Outcome {
-    let d = PathBuf::from(format!("target/proa-platform/station-{beta}"));
-    let _ = std::fs::remove_dir_all(&d);
+    let top = PathBuf::from(format!("target/proa-platform/station-{beta}"));
+    let _ = std::fs::remove_dir_all(&top);
+    let d = top.join("examples/proa");
     std::fs::create_dir_all(&d).unwrap();
+    std::fs::create_dir_all(top.join("briefs")).unwrap();
+    std::fs::copy(
+        examples().join("../briefs/proa.cad"),
+        top.join("briefs/proa.cad"),
+    )
+    .unwrap();
     for e in std::fs::read_dir(examples().join("proa")).unwrap() {
         let p = e.unwrap().path();
         if p.extension().is_some_and(|x| x == "cad") {
@@ -610,7 +615,7 @@ fn build_station(beta: f64) -> Outcome {
         }
     }
     std::fs::write(d.join("platform.cad"), kept.join("\n")).unwrap();
-    build_file(&d.join("platform.cad"), &d.join("out"))
+    build_file(&d.join("platform.cad"), &top.join("out"))
 }
 
 /// Nothing clashes at the fold's middle station (the state as written) or at
@@ -639,5 +644,87 @@ fn folding_nothing_clashes_at_15_30_45_60_75_degrees() {
         let (lo, _) = bounds(s, "ama-1");
         near(lo[1], y, "the ama where the arithmetic puts it");
         near(lo[0], lets()["ama-corner-x"], "straight in");
+    }
+}
+
+// ---- the brief's tree on the drawing (cad-core-058)
+
+/// The platform's text as one state builds it: the design's own lines and
+/// that state's blocks (`variant :as <state>` to the next blank line), the
+/// others blanked, as the engine splits it.
+fn state_text(source: &str, state: &str) -> String {
+    let mut out = String::new();
+    let mut open: Option<&str> = None;
+    for l in source.lines() {
+        let mut w = l.split_whitespace();
+        if let (Some("variant"), Some(":as"), Some(name)) = (w.next(), w.next(), w.next()) {
+            open = Some(name);
+        } else if l.trim().is_empty() {
+            open = None;
+        }
+        if open.is_none_or(|o| o == state) {
+            out.push_str(l);
+        }
+        out.push('\n');
+    }
+    out
+}
+
+/// The platform brings in the conceptual brief itself, read upward from it
+/// (`brief "../../briefs/proa.cad"`, within the project), and each state
+/// checks clean, with no kernel: every one of its instances realises a path
+/// of the brief (40 sailing; the stays and the lock pins are sailing's
+/// own), each connection's feet landing on what realises its ends.
+#[test]
+fn each_state_checks_with_every_instance_realising_a_path_of_the_brief() {
+    use cad_board::api::core::Ops;
+    use cad_engine::api::build::check_design;
+    use cad_vocab::api::lexicon::Lexicon;
+    let source = std::fs::read_to_string(examples().join("proa/platform.cad")).unwrap();
+    assert!(!examples().join("proa/proa-brief.cad").exists(), "retired");
+    for (state, drawn) in STATES.into_iter().zip([40, 36, 36]) {
+        let r = check_design(
+            &state_text(&source, state),
+            &Lexicon::base().unwrap(),
+            &examples().join("proa"),
+        );
+        let errors: Vec<String> = r
+            .problems()
+            .iter()
+            .filter(|p| p.is_error())
+            .map(|p| {
+                format!(
+                    "{} {} (line {})",
+                    p.kind.code(),
+                    p.kind.message(),
+                    p.loc.line
+                )
+            })
+            .collect();
+        assert!(errors.is_empty(), "{state}: {errors:#?}");
+        let concept = r.concept().expect("the brief's tree");
+        assert_eq!(concept.nodes()[0], ("proa", "product"));
+        let realising: Vec<&str> = r
+            .realised()
+            .iter()
+            .flat_map(|x| x.instances().iter().map(|(i, _)| i.as_str()))
+            .collect();
+        assert_eq!(realising.len(), drawn, "{state}: {realising:?}");
+        let instances = r
+            .board()
+            .iter::<cad_board::api::assembly::InstanceId>()
+            .len();
+        assert_eq!(instances, drawn, "{state}: every instance realises a path");
+        // the measure the brief names by its own parts, through what realises them
+        let span = r
+            .brief()
+            .iter()
+            .find(|s| s.text() == "define proa.sailing-span :from main-hull.front :to ama.back")
+            .unwrap();
+        assert_eq!(
+            span.reading(),
+            Err("read between two instances' faces, not along the whole"),
+            "{state}"
+        );
     }
 }

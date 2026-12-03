@@ -1,4 +1,4 @@
-; The brief pack (T8.10, cad-core-045; rulings on cad-core-044, 2026-12-02): a design brief's statements, each a declaration — verb, subject, named values — written in a brief file of its own and brought into a design by `brief`. The subject is a path, the product then its parts, read as a word's name operand is (ruled 2026-10-19). A statement makes nothing on the board; the build gives each a verdict.
+; The brief pack (T8.10, cad-core-045; rulings on cad-core-044, 2026-12-02): a design brief's statements, each a declaration — verb, subject, named values — written in a brief file of its own and brought into a design by `brief`, the file read upward from the design where it is, within the project (a product has its brief before its drawing: `briefs/`; ruling 3 on cad-core-057). The subject is a path, the product then its parts, read as a word's name operand is (ruled 2026-10-19). A statement makes nothing on the board; the build gives each a verdict.
 ; The conceptual level (T8.8, cad-core-047; rulings on cad-core-046): `define` states the product's tree by full path, `connect` joins two of its assemblies or parts directly by a named connection, landing on a face of each (cad-core-048), `prefer` and `choose` weigh and settle an assembly's alternatives; the check reports the tree and builds nothing.
 ; The slots are as `pack.rs` says; the pack is the word's domain.
 ; lowers nothing: no word here puts an instruction in the program or a node on the board, so the kernel-run cache's salt leaves this file out (scripts/gate-lib.sh, cad-core-048 slice 0; held by brief_words.rs, the_brief_pack_lowers_nothing).
@@ -8,8 +8,8 @@
   :outputs []
   :file true
   :op brief
-  :gloss "the statements of the brief in the file named, relative to this one, made of this design: each path checked against its parts, and each statement given a verdict on every build, in each state it holds in — met; not met, with the figure and by how much; or not yet testable, with the reason; a limit not met does not stop the build, and the design's status says it was not met"
-  :example "brief \"proa-brief.cad\"")
+  :gloss "the statements of the brief in the file named, relative to this one and within the project, made of this design: each path checked against its parts, and each statement given a verdict on every build, in each state it holds in — met; not met, with the figure and by how much; or not yet testable, with the reason; a limit not met does not stop the build, and the design's status says it was not met"
+  :example "brief \"../../briefs/proa.cad\"")
 
 (word realise
   :inputs []

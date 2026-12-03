@@ -279,23 +279,6 @@ fn more_than_sixteen_combinations_are_refused() {
     assert_eq!(concept(&r).unchosen().len(), 6);
 }
 
-/// The proa's first brief reads as it did: no tree beyond its product, no
-/// connection, its outline; its four statements still the ones it gives.
-#[test]
-fn the_first_brief_s_form_is_unchanged() {
-    let src = std::fs::read_to_string(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../examples/proa/proa-brief.cad"
-    ))
-    .unwrap();
-    let r = checked(&src);
-    assert!(r.problems().is_empty(), "{:?}", problems(&r));
-    let c = concept(&r);
-    assert_eq!(c.nodes(), [("proa", "product")]);
-    assert!(c.connections().is_empty() && c.questions().is_empty());
-    assert_eq!(c.standing(), Standing::Outline);
-}
-
 // ---------------------------------------------------------------------------
 // Named connections, boxes placed from the brief alone (T8.8, cad-core-048;
 // the owner's ruling of 2026-12-02, "named connection is the interface").

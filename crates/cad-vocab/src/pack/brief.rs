@@ -1,7 +1,8 @@
 //! The brief (T8.10, cad-core-045; rulings on cad-core-044, 2026-12-02): a
 //! design brief's statements, each a declaration — verb, subject, named
 //! values — in a file of its own, brought into a design by `brief
-//! "proa-brief.cad"`. The subject is a path, the product then its parts,
+//! "../../briefs/proa.cad"`, read relative to the design and within the
+//! project (cad-core-058). The subject is a path, the product then its parts,
 //! read after the verb as a word's name operand is (ruled 2026-10-19).
 //!
 //! The first slice holds two verbs. `define` states the product once
@@ -222,6 +223,20 @@ impl Face {
         }
     }
 
+    /// The axis the face is square to: 0 x, 1 y, 2 z.
+    pub(crate) fn axis(self) -> usize {
+        match self {
+            Face::Right | Face::Left => 0,
+            Face::Back | Face::Front => 1,
+            Face::Top | Face::Bottom => 2,
+        }
+    }
+
+    /// Whether it faces along its axis (+x, +y, +z) or against it.
+    pub(crate) fn positive(self) -> bool {
+        matches!(self, Face::Right | Face::Back | Face::Top)
+    }
+
     /// The face across the box from this one.
     pub(crate) fn opposite(self) -> Face {
         match self {
@@ -346,6 +361,10 @@ impl Kind {
 enum Reading {
     /// The whole's extent along an axis, 0 x, 1 y, 2 z.
     Extent(usize),
+    /// Square from a face of one instance's box to a face of another's,
+    /// each instance the one realising the part the side names (`realise`,
+    /// cad-core-058).
+    Faces([(String, Face); 2]),
     /// Not yet: why.
     Unread(String),
 }
@@ -389,7 +408,60 @@ impl Statement {
     pub fn reading(&self) -> Result<usize, &str> {
         match &self.reading {
             Reading::Extent(axis) => Ok(*axis),
+            Reading::Faces(_) => Err("read between two instances' faces, not along the whole"),
             Reading::Unread(why) => Err(why),
+        }
+    }
+
+    /// The figure the statement's measure reads from the boxes of the
+    /// instances drawn in one state, each by its name, its lower and upper
+    /// corners in mm: the whole's extent along an axis, or square from one
+    /// realised instance's face to another's (cad-core-058); or why it
+    /// cannot be read (Law 12: never a guess).
+    pub fn measure(&self, boxes: &[(&str, [f64; 3], [f64; 3])]) -> Result<f64, String> {
+        match &self.reading {
+            Reading::Unread(why) => Err(why.clone()),
+            Reading::Extent(axis) => {
+                if boxes.is_empty() {
+                    return Err("no instance is drawn in this state".to_owned());
+                }
+                let (mut lo, mut hi) = (f64::INFINITY, f64::NEG_INFINITY);
+                for (_, min, max) in boxes {
+                    let (Some(a), Some(b)) = (min.get(*axis), max.get(*axis)) else {
+                        return Err(format!("the axis {axis} is no axis of a box"));
+                    };
+                    lo = lo.min(*a);
+                    hi = hi.max(*b);
+                }
+                Ok(hi - lo)
+            }
+            Reading::Faces([(a, fa), (b, fb)]) => {
+                let at = |name: &str, face: Face| -> Result<(usize, f64), String> {
+                    let (_, min, max) = boxes
+                        .iter()
+                        .find(|(n, ..)| *n == name)
+                        .ok_or_else(|| format!("`{name}` is not drawn in this state"))?;
+                    let axis = face.axis();
+                    let plane = if face.positive() {
+                        max.get(axis)
+                    } else {
+                        min.get(axis)
+                    };
+                    plane
+                        .map(|p| (axis, *p))
+                        .ok_or_else(|| format!("`{name}` has no box"))
+                };
+                let (xa, pa) = at(a, *fa)?;
+                let (xb, pb) = at(b, *fb)?;
+                if xa != xb {
+                    return Err(format!(
+                        "`{a}`'s {} and `{b}`'s {} are not square to one axis",
+                        fa.name(),
+                        fb.name()
+                    ));
+                }
+                Ok((pb - pa).abs())
+            }
         }
     }
 }
@@ -1858,7 +1930,7 @@ impl Machine<'_> {
             refuse(
                 self,
                 "",
-                "write the file it reads after it, in quotes: `brief \"proa-brief.cad\"`"
+                "write the file it reads after it, in quotes: `brief \"../../briefs/proa.cad\"`"
                     .to_owned(),
                 loc,
             );
@@ -1890,7 +1962,7 @@ impl Machine<'_> {
             refuse(
                 self,
                 &file,
-                "it was not read: a brief is read beside the file that names it, when the file is checked or built"
+                "it was not read: a brief is read relative to the file that names it, within the project, when the file is checked or built"
                     .to_owned(),
                 at,
             );
@@ -1935,8 +2007,10 @@ impl Machine<'_> {
                     let mut why = Vec::new();
                     let mut placeholders = Vec::new();
                     let mut made = Vec::new();
+                    let mut faces: Vec<(String, Face)> = Vec::new();
                     for side in [from, to] {
                         match self.side_of(side) {
+                            Ok(Side::Realised(instance, face)) => faces.push((instance, face)),
                             Ok(Side::Placeholder) => placeholders.push(format!("`{side}`")),
                             Ok(Side::Made) => made.push(format!("`{side}`")),
                             Ok(Side::Waits(reason)) => why.push(reason),
@@ -1967,7 +2041,13 @@ impl Machine<'_> {
                         ));
                     }
                     reasons.extend(why);
-                    let reading = Reading::Unread(reasons.join("; "));
+                    let reading = match faces.as_slice() {
+                        [a, b] => Reading::Faces([a.clone(), b.clone()]),
+                        _ if reasons.is_empty() => {
+                            Reading::Unread("one side is realised and the other is not".to_owned())
+                        }
+                        _ => Reading::Unread(reasons.join("; ")),
+                    };
                     defined.push((d.subject.clone(), reading.clone()));
                     reading
                 }
@@ -1998,6 +2078,14 @@ impl Machine<'_> {
         let Some((part, side)) = path.split_once('.') else {
             return Err(format!("`{path}` is no side: a side is `part.side`"));
         };
+        // a part of the brief, by its name, through what realises it
+        // (cad-core-058): in a design that says what it realises, the brief's
+        // names are the brief's own, whatever the design calls its parts
+        if !self.realised.is_empty()
+            && let Some(found) = self.realised_side(part, side)
+        {
+            return found;
+        }
         let board = &self.board;
         let Some(id) = board
             .iter::<PartId>()
@@ -2065,6 +2153,8 @@ impl Machine<'_> {
 
 /// A side a brief names, as the design holds it.
 enum Side {
+    /// A part of the brief, by the instance realising it, and its face.
+    Realised(String, Face),
     Placeholder,
     Made,
     Waits(String),

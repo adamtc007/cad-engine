@@ -194,6 +194,15 @@ impl Machine<'_> {
             );
         };
         let Some(concept) = self.concept.clone() else {
+            // a brief named and refused, or not read, is said once, at its
+            // own line: what realises its paths waits on it
+            let named = self
+                .problems
+                .iter()
+                .any(|p| matches!(&p.kind, ProblemKind::Brief { file, .. } if !file.is_empty()));
+            if named {
+                return;
+            }
             for w in &written {
                 let why = if self.brief.is_some() {
                     format!("`{}`: the brief states no product, so no path", w.path)
@@ -596,4 +605,58 @@ pub(crate) fn copies_read(
         out.push(t);
     }
     out
+}
+
+impl Machine<'_> {
+    /// A side a brief's measure names, `part.face`, where `part` is no part
+    /// of the design: the brief's part of that name (its last name, or its
+    /// path after the product), through the one instance realising it
+    /// (cad-core-058); `None` where the brief has no part of that name, or
+    /// the side is no face of a box (then the design's part's interface).
+    pub(super) fn realised_side(
+        &self,
+        part: &str,
+        face: &str,
+    ) -> Option<Result<super::Side, String>> {
+        let concept = self.concept.as_ref()?;
+        let named: Vec<&str> = concept
+            .nodes
+            .iter()
+            .filter(|n| n.kind == "part")
+            .map(|n| n.path.as_str())
+            .filter(|p| {
+                p.rsplit('.').next() == Some(part)
+                    || p.split_once('.').is_some_and(|(_, rest)| rest == part)
+            })
+            .collect();
+        let path = match named.as_slice() {
+            [] => return None,
+            [one] => *one,
+            many => {
+                return Some(Err(format!(
+                    "`{part}.{face}`: `{part}` names {} parts of the brief ({}): write its path",
+                    many.len(),
+                    many.join(", ")
+                )));
+            }
+        };
+        // a side that is no face of a box is an interface of the design's
+        // part of that name, read as before
+        let f = super::Face::parse(face)?;
+        let instances: Vec<&str> = self
+            .realised
+            .iter()
+            .filter(|r| r.path == path)
+            .flat_map(|r| r.instances.iter().map(|(i, _)| i.as_str()))
+            .collect();
+        Some(Ok(match instances.as_slice() {
+            [] => super::Side::Waits(format!("`{path}` is not drawn: nothing realises it")),
+            [one] => super::Side::Realised((*one).to_owned(), f),
+            many => super::Side::Waits(format!(
+                "`{path}` is {} off ({}): a measure is from one",
+                many.len(),
+                many.join(", ")
+            )),
+        }))
+    }
 }

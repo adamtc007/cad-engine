@@ -1,12 +1,13 @@
-//! The brief's first words on the proa (T8.10, cad-core-045; rulings on
-//! cad-core-044): `examples/proa/proa-brief.cad`, brought into the platform
-//! by `brief`, states the product once and four statements of
-//! EOP-VS-PROA-001 section 2, verb, subject, named values. The board gives
-//! each a verdict in each state it holds in: met; not met, with the figure
-//! and by how much; or not yet testable, with the reason. A limit not met
-//! does not stop the build: the parts build, and the design carries a status
-//! that cannot be read as success. A `:when` naming a state the design does
-//! not draw is an open question, not an error.
+//! The brief's verdicts on the proa (T8.10, cad-core-045; rulings on
+//! cad-core-044): the platform (`examples/proa/platform.cad`) brings in the
+//! conceptual brief itself, `briefs/proa.cad`, read upward from it within
+//! the project (cad-core-058; `examples/proa/proa-brief.cad` retired). The
+//! board gives each limit and measure a verdict in each state it holds in:
+//! met; not met, with the figure and by how much; or not yet testable, with
+//! the reason. A limit not met does not stop the build: the parts build, and
+//! the design carries a status that cannot be read as success. A `:when`
+//! naming a state the design does not draw is an open question, not an
+//! error.
 
 #![allow(
     clippy::unwrap_used,
@@ -24,14 +25,18 @@ use cad_engine::api::{
     outcome::{Outcome, Status, Verdict, VerdictFacts},
 };
 
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
 fn examples() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")
+    root().join("examples")
 }
 
 const WIDTH: &str = "limit proa.external-envelope.width :at-most 2550 mm :when folded";
 const LENGTH: &str = "limit proa.external-envelope.length :at-most 8000 mm";
-const BEAM: &str = "define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side";
-const BEAM_LIMIT: &str = "limit proa.sailing-beam :at-least 5000 mm :when sailing";
+const SPAN: &str = "define proa.sailing-span :from main-hull.front :to ama.back";
+const SPAN_LIMIT: &str = "limit proa.sailing-span :at-least 5000 mm :when sailing";
 
 /// The platform as written, built once for the file's tests.
 fn platform() -> &'static Outcome {
@@ -44,20 +49,23 @@ fn platform() -> &'static Outcome {
     })
 }
 
-/// The proa's files copied, the brief's lines edited by `edit`, built.
+/// The proa's files and its brief copied as the project lays them out
+/// (`examples/proa/`, `briefs/`), the brief's lines edited by `edit`, built.
 fn built_with(dir: &str, edit: impl Fn(String) -> String) -> Outcome {
     let d = PathBuf::from(format!("target/proa-brief/{dir}"));
     let _ = std::fs::remove_dir_all(&d);
-    std::fs::create_dir_all(&d).unwrap();
+    let proa = d.join("examples/proa");
+    std::fs::create_dir_all(&proa).unwrap();
+    std::fs::create_dir_all(d.join("briefs")).unwrap();
     for e in std::fs::read_dir(examples().join("proa")).unwrap() {
         let p = e.unwrap().path();
         if p.extension().is_some_and(|x| x == "cad") {
-            std::fs::copy(&p, d.join(p.file_name().unwrap())).unwrap();
+            std::fs::copy(&p, proa.join(p.file_name().unwrap())).unwrap();
         }
     }
-    let brief = std::fs::read_to_string(d.join("proa-brief.cad")).unwrap();
-    std::fs::write(d.join("proa-brief.cad"), edit(brief)).unwrap();
-    build_file(&d.join("platform.cad"), &d.join("out"))
+    let brief = std::fs::read_to_string(root().join("briefs/proa.cad")).unwrap();
+    std::fs::write(d.join("briefs/proa.cad"), edit(brief)).unwrap();
+    build_file(&proa.join("platform.cad"), &d.join("out"))
 }
 
 /// The verdicts of one statement, by the state each is for.
@@ -113,32 +121,28 @@ fn the_length_is_met_at_8000_in_all_three_states() {
     }
 }
 
-/// Between sides of placeholders, which have no place until T8.8: not yet
-/// testable, the define and the limit on it, each naming that reason.
+/// The sailing span, from the main hull's front to the ama's back, read
+/// between the boxes of the instances realising them (`realise`,
+/// cad-core-058): the define in every state the design draws, the limit on
+/// it sailing.
 #[test]
-fn the_sailing_beam_is_not_yet_testable_for_want_of_a_placeholder_s_place() {
+fn the_sailing_span_is_read_through_what_realises_its_parts() {
     let o = platform();
-    // the define has no `:when`: every state the design draws; the limit
-    // on it, sailing
     for (statement, states) in [
-        (BEAM, &["sailing", "folding", "folded"][..]),
-        (BEAM_LIMIT, &["sailing"][..]),
+        (SPAN, &["sailing", "folding", "folded"][..]),
+        (SPAN_LIMIT, &["sailing"][..]),
     ] {
         let v = verdicts(o, statement);
         let got: Vec<&str> = v.iter().filter_map(|v| v.state.as_deref()).collect();
         assert_eq!(got, states, "{statement}: {:?}", o.brief());
         for v in v {
             assert_eq!(v.verdict, Verdict::NotYetTestable, "{v:?}");
-            assert_eq!(v.figure, None);
-            let reason = v.reason.as_deref().unwrap();
-            assert!(
-                reason.contains("`hull-body.lee-side` is a side of a placeholder")
-                    && reason.contains("no place until T8.8"),
-                "{reason}"
+            assert_eq!(
+                v.reason.as_deref(),
+                Some("read between two instances' faces, not along the whole")
             );
         }
     }
-    // the brief met where it can be tested: the design reads as it did
     assert_eq!(o.brief().len(), 8, "{:?}", o.brief());
     assert_eq!(o.status(), Status::Partial);
     parts_built(o);
@@ -169,8 +173,12 @@ fn a_width_limit_of_2549_is_not_met_by_1_and_the_status_says_so() {
 /// on the board (a query), not an error.
 #[test]
 fn a_state_the_design_does_not_draw_is_an_open_question() {
+    // a state the brief declares, and the platform does not draw
     let o = built_with("aground", |b| {
-        format!("{b}limit proa.external-envelope.length :at-most 8000 mm :when aground\n")
+        b.replace(
+            "define  proa.folded  :kind state",
+            "define  proa.folded  :kind state\ndefine  proa.aground :kind state",
+        ) + "limit proa.external-envelope.length :at-most 8000 mm :when aground\n"
     });
     let statement = "limit proa.external-envelope.length :at-most 8000 mm :when aground";
     let v = verdicts(&o, statement);

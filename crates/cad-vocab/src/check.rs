@@ -3536,7 +3536,7 @@ impl<'a> Machine<'a> {
                     ProblemKind::Brief {
                         file: String::new(),
                         why: format!(
-                            "`{}` is a statement of a brief, written in a brief file and brought in by `brief \"proa-brief.cad\"`",
+                            "`{}` is a statement of a brief, written in a brief file and brought in by `brief \"../../briefs/proa.cad\"`",
                             e.name
                         ),
                     },

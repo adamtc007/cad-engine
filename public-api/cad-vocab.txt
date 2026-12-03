@@ -140,6 +140,7 @@ pub struct cad_vocab::api::brief::Statement
 impl cad_vocab::api::brief::Statement
 pub fn cad_vocab::api::brief::Statement::bound(&self) -> core::option::Option<(cad_vocab::api::brief::Bound, core::option::Option<f64>)>
 pub fn cad_vocab::api::brief::Statement::loc(&self) -> cad_vocab::api::read::Loc
+pub fn cad_vocab::api::brief::Statement::measure(&self, &[(&str, [f64; 3], [f64; 3])]) -> core::result::Result<f64, alloc::string::String>
 pub fn cad_vocab::api::brief::Statement::reading(&self) -> core::result::Result<usize, &str>
 pub fn cad_vocab::api::brief::Statement::text(&self) -> &str
 pub fn cad_vocab::api::brief::Statement::when(&self) -> core::option::Option<&str>
