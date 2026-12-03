@@ -79,7 +79,7 @@ mod boxes;
 mod realise;
 mod sheet;
 pub use boxes::{Arrangement, Closure, FromBoxes};
-pub use realise::{Judged, Realised, judged};
+pub use realise::{Judged, Realised, drawn_under, judged};
 pub(crate) use realise::{Written, copies_read};
 pub use sheet::sheets;
 
@@ -787,6 +787,9 @@ struct Source {
     subject: String,
     /// A module's line, with the capability it provides.
     module: Option<Option<String>>,
+    /// The connection the line makes, by its path (`:as`, cad-core-048):
+    /// what is drawn of it rests on the line (cad-core-058).
+    connection: Option<String>,
     rests_on: Vec<String>,
     chosen: Option<String>,
 }
@@ -1636,6 +1639,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 said: d.text.clone(),
                 subject: d.subject.clone(),
                 module: (d.node == Some(Kind::Module)).then(|| d.provides.clone()),
+                connection: d.name.clone(),
                 rests_on: d.rests_on.clone(),
                 // a choice's reason is what it holds chosen
                 chosen: d.chosen.clone().or_else(|| d.because.clone()),

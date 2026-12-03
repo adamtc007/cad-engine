@@ -416,5 +416,5 @@ examples = ["plate.cad"]
 files = []
 
 [tests."cad-mcp/stdio"]
-examples = ["bearing-cap.cad", "bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "motor.step", "nose-cap.cad", "plate.cad", "shop.cad", "spindle-housing-choice.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing.cad", "spindle.cad"]
+examples = ["../briefs/proa.cad", "bearing-cap.cad", "bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "motor.step", "nose-cap.cad", "plate.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad", "shop.cad", "spindle-housing-choice.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing.cad", "spindle.cad"]
 files = []

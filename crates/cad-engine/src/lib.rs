@@ -47,7 +47,7 @@ pub mod api {
     pub mod build {
         pub use crate::assembly::{check_design, check_design_on};
         pub use crate::build::{
-            build, build_file, build_file_from_step, build_file_kept, build_file_with,
+            brief_list, build, build_file, build_file_from_step, build_file_kept, build_file_with,
             build_file_within, build_with,
         };
         pub use crate::deliver::{export, render};

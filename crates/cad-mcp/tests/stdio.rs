@@ -1812,3 +1812,35 @@ modules whose capability rests on 2
         "{r}"
     );
 }
+
+/// Asked rests_on of a drawn design that brings its brief in (cad-core-058):
+/// the brief's list, then what is drawn under the section, the part files
+/// and the designs to rebuild, as scripts/check-brief.sh prints it of the
+/// design; no kernel.
+#[tokio::test]
+async fn check_of_a_drawn_design_says_what_is_drawn_under_a_section() {
+    let mut c = Client::start().await;
+    let platform = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/proa/platform.cad")
+        .to_string_lossy()
+        .into_owned();
+    let r = c
+        .call("check", json!({ "path": platform, "rests_on": "4.2" }))
+        .await;
+    let list = r["list"].as_str().unwrap();
+    let want = cad_engine::api::build::brief_list(
+        std::path::Path::new(&platform),
+        &cad_vocab::api::brief::Asking::RestsOn("4.2".to_owned()),
+    )
+    .unwrap();
+    assert_eq!(list, want);
+    assert!(list.starts_with("resting on 4.2\n"), "{list}");
+    assert!(
+        list.contains("drawn under it, in platform.cad\n  line 276  realise proa.fold-joints :copy 1 :by lock-pin-a (sailing only)\n"),
+        "{list}"
+    );
+    assert!(
+        list.ends_with("designs to rebuild\n  platform.cad\n  fold-joint.cad\n  socket.cad\n"),
+        "{list}"
+    );
+}

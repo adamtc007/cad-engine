@@ -415,3 +415,46 @@ fn a_state_the_brief_lacks_is_not_yet_testable() {
         errors(&r)
     );
 }
+
+/// What is drawn under a section (cad-core-058; ruling 6 on cad-core-057):
+/// a realise line whose path rests on a statement resting on it, its own or
+/// one above it; a connection's by the line that makes it, not by the line's
+/// first end.
+#[test]
+fn what_is_drawn_under_a_section_rests_on_its_line_or_one_above_it() {
+    use cad_vocab::api::brief::drawn_under;
+    let brief = BRIEF
+        .replace(
+            "define p.beam.twin :kind alternative",
+            "define p.beam.twin :kind alternative :rests-on \"4.2\"",
+        )
+        .replace(
+            "connect p.hulls.hull.pod :to p.hulls.hull :as pod-joint :on back :from front",
+            "connect p.hulls.hull.pod :to p.hulls.hull :as pod-joint :on back :from front :rests-on \"4.1\"",
+        );
+    let r = with(&brief, DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let lines = |section: &str| -> Vec<(u32, String)> {
+        drawn_under(&r, section)
+            .into_iter()
+            .map(|(l, t, files)| {
+                assert!(files.is_empty(), "placeholders: no part file");
+                (l, t)
+            })
+            .collect()
+    };
+    // the halves, under twin-jointed
+    assert_eq!(
+        lines("4.2"),
+        [(32, "realise p.beam.twin.half :by half-a half-b".to_owned())]
+    );
+    // the pod joint, by the line that makes it; not the pod, its first end
+    assert_eq!(
+        lines("4"),
+        [
+            (32, "realise p.beam.twin.half :by half-a half-b".to_owned()),
+            (33, "realise p.pod-joint :by pod-on-body".to_owned())
+        ]
+    );
+    assert!(lines("2").is_empty());
+}

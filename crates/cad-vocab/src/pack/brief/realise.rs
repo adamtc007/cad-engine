@@ -1076,3 +1076,53 @@ pub fn judged(
         unanswered,
     })
 }
+
+/// What is drawn under a section of the product's V&S (cad-core-058; ruling
+/// 6 on cad-core-057): each `realise` line of the design whose path rests on
+/// a statement resting on the section (or on a section under it), or on a
+/// module whose capability does, its own line or any line above it, a
+/// connection's by the line that makes it; by its line in the design, as
+/// written, with the part files its instances are made from (a placeholder
+/// has none). Empty where the design realises nothing or nothing rests on
+/// the section.
+pub fn drawn_under(
+    report: &crate::check::Report,
+    section: &str,
+) -> Vec<(u32, String, Vec<String>)> {
+    use cad_board::api::assembly::PartSource;
+    let Some(concept) = report.concept() else {
+        return Vec::new();
+    };
+    let resting: Vec<&str> = concept
+        .sources
+        .iter()
+        .filter(|x| x.rests_on(section))
+        // a line that makes a connection is the connection's, not its
+        // first end's
+        .map(|x| x.connection.as_deref().unwrap_or(x.subject.as_str()))
+        .collect();
+    let board = report.board();
+    let file_of = |instance: &str| -> Option<String> {
+        let id = board
+            .iter::<InstanceId>()
+            .into_iter()
+            .find(|i| board.get(*i).is_some_and(|x| x.name() == instance))?;
+        let part = board.part_of(id)?;
+        match board.get(part)?.source() {
+            PartSource::Made { file, .. } => Some(file.clone()),
+            PartSource::Tbd { .. } => None,
+        }
+    };
+    report
+        .realised()
+        .iter()
+        .filter(|r| resting.iter().any(|s| r.path == *s || under(&r.path, s)))
+        .map(|r| {
+            let mut files: Vec<String> =
+                r.instances.iter().filter_map(|(i, _)| file_of(i)).collect();
+            files.sort();
+            files.dedup();
+            (r.loc.line, r.text.clone(), files)
+        })
+        .collect()
+}

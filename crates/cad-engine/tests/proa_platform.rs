@@ -830,3 +830,67 @@ fn the_platform_is_breached_by_each_part_outside_its_box() {
     );
     near(b.by.unwrap(), 1580.0, "beam b folded the other way");
 }
+
+/// What rests on 4.2, asked of the platform (cad-core-058; ruling 6 on
+/// cad-core-057), with no kernel: the brief's list, then each realise line
+/// whose path rests on a line resting on 4.2, its own or one above it (the
+/// halves under twin-jointed and the beams' module, the sockets, fold
+/// joints, clamp and stays by the lines that make them), the part files
+/// those instances are made from, and the designs to rebuild.
+#[test]
+fn what_rests_on_4_2_is_drawn_in_the_platform_and_named_to_rebuild() {
+    use cad_engine::api::build::brief_list;
+    use cad_vocab::api::brief::Asking;
+    let list = brief_list(
+        &examples().join("proa/platform.cad"),
+        &Asking::RestsOn("4.2".to_owned()),
+    )
+    .unwrap();
+    let drawn = &list[list.find("drawn under it").unwrap()..];
+    assert_eq!(
+        drawn,
+        "drawn under it, in platform.cad
+  line 276  realise proa.fold-joints :copy 1 :by lock-pin-a (sailing only)
+  line 277  realise proa.fold-joints :copy 2 :by lock-pin-b (sailing only)
+  line 278  realise proa.diagonal-stays :by stay-1 stay-2 (sailing only)
+  line 330  realise proa.beams.main-beam.twin-jointed.inner-half :by inboard-half-a inboard-half-b
+  line 331  realise proa.beams.main-beam.twin-jointed.outer-half :by outboard-half-a outboard-half-b
+  line 334  realise proa.hull-side-sockets :copy 1 :by inboard-seat-a inboard-liner-a inboard-plug-a inboard-bolt-a
+  line 335  realise proa.hull-side-sockets :copy 2 :by inboard-seat-b inboard-liner-b inboard-plug-b inboard-bolt-b
+  line 336  realise proa.ama-side-sockets :copy 1 :by outboard-seat-a outboard-liner-a outboard-plug-a outboard-bolt-a
+  line 337  realise proa.ama-side-sockets :copy 2 :by outboard-seat-b outboard-liner-b outboard-plug-b outboard-bolt-b
+  line 338  realise proa.fold-joints :copy 1 :by inboard-knuckle-a outboard-knuckle-a hinge-pin-a
+  line 339  realise proa.fold-joints :copy 2 :by inboard-knuckle-b outboard-knuckle-b hinge-pin-b
+  line 340  realise proa.ama-clamp :by pad-a pad-b
+  line 341  realise proa.diagonal-stays :by inboard-lug-a inboard-lug-b outboard-lug-a outboard-lug-b
+part files
+  draw-bolt.cad
+  hinge-pin.cad
+  knuckle-ama.cad
+  knuckle-hull.cad
+  liner.cad
+  lock-pin.cad
+  plug.cad
+  saddle-pad.cad
+  seat.cad
+  stay-lug.cad
+  stay.cad
+designs to rebuild
+  platform.cad
+  fold-joint.cad
+  socket.cad
+"
+    );
+    // the brief's own list first, as the command gives it of the brief
+    assert!(list.starts_with("resting on 4.2\n  line 18  define proa.sailing :kind state\n"));
+    // a section nothing drawn rests on: the brief's list, nothing drawn
+    let list = brief_list(
+        &examples().join("proa/platform.cad"),
+        &Asking::RestsOn("5".to_owned()),
+    )
+    .unwrap();
+    assert!(
+        list.ends_with("drawn under it, in platform.cad\n  none\npart files\n  none\ndesigns to rebuild\n  none\n"),
+        "{list}"
+    );
+}

@@ -5,10 +5,10 @@
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
 cad-board 362 # cad-core-036-R5: export :as native, the kernel's own document (ExportFormat::Native, Export::written, KernelProfile::native_extension, Board::kernel_profile)
-cad-engine 65 # cad-core-058 slice 3: Outcome::realised, each state's frame, alternatives drawn, paths not drawn and instances answering to no path
+cad-engine 66 # cad-core-058 slice 4: build::brief_list, what a drawn design's brief rests on asked of the design: the brief's list, what is drawn under it, its part files, the designs to rebuild
 cad-freecad 20 # cad-core-034-R5 (i): Kernel moved to cad-lower: Headless and Persistent here, their two constructors
 cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's kernel
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 15 # cad-core-035-R1: stdio_transport, the reader that cannot lose a line (T5.4b ruling 2)
-cad-vocab 125 # cad-core-058 slice 3: brief::judged and Judged (frame, root, verdicts, draws, not_drawn, unanswered), a state's realise lines held against the brief's boxes
+cad-vocab 126 # cad-core-058 slice 4: brief::drawn_under, the realise lines resting on a section of the V&S, with their part files

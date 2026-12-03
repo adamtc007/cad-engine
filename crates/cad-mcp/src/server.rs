@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use cad_board::api::core::Cursor;
 use cad_board::api::ledger::KernelProfile;
-use cad_engine::api::build::{check_design, check_design_on};
+use cad_engine::api::build::{brief_list, check_design, check_design_on};
 use cad_vocab::api::{
     brief::{Asking, listed},
     check::check as check_source,
@@ -376,7 +376,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it. Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it; so is a drawn design that brings its brief in (`brief \"…\"`, its paths realised by `realise`), and asked a section it adds what is drawn under it (each realise line whose path rests on it, its own line or one above it), the part files those instances are made from, and the designs to rebuild. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<CheckArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -394,14 +394,30 @@ impl CadServer {
             }
         };
         if let Some(asking) = asking {
-            let report = check_source(&src, &lexicon()?);
-            if report.concept().is_none() {
+            let brief = {
+                let report = check_source(&src, &lexicon()?);
+                report
+                    .concept()
+                    .is_some()
+                    .then(|| listed(&report, &asking).unwrap_or_else(|refused| refused))
+            };
+            if let Some(list) = brief {
+                return Ok(text(&serde_json::json!({ "list": list })));
+            }
+            // a drawn design that brings its brief in (cad-core-058): the
+            // brief's list, then what is drawn under the section, the part
+            // files and the designs to rebuild, as the command prints it
+            if !src.lines().any(|l| l.trim_start().starts_with("brief \"")) {
                 return Err(invalid(format!(
-                    "{} is no brief: rests_on and chosen are asked of a brief",
+                    "{} is no brief: rests_on and chosen are asked of a brief, or of a design that brings one in",
                     args.path
                 )));
             }
-            let list = listed(&report, &asking).unwrap_or_else(|refused| refused);
+            let at = path.clone();
+            let list = tokio::task::spawn_blocking(move || brief_list(&at, &asking))
+                .await
+                .map_err(|e| fault(format!("check task: {e}")))?
+                .unwrap_or_else(|refused| refused);
             return Ok(text(&serde_json::json!({ "list": list })));
         }
         let asked = match args.profile.as_deref() {
@@ -439,7 +455,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts (placed by hand, or by the mate solver from the grounded instance outward), and the assembly's instance count, volume, mates (each with its state and, for a journal in a bore, its ISO 286 fit), DoF ledger (mobility after every mate, each instance's freedoms left), interference (clear by bounds where the boxes are apart, else the kernel's common volume) and the bill of materials it records with `bom`; a part file that names parts is a sub-assembly, built as an assembly of its own and brought in as one unit. A design with choice points (`5 mm :or 3 mm`) is rehearsed: its answer carries the choices (each with its alternatives, the one chosen and what refuted the others), every fork played with its facts, and the rehearsal_budget as used/limit (CAD_REHEARSAL_BUDGET, default 50); on every build the kernel_budget as used/limit (default 200; a design of variants spends it per variant, kernel_calls_design its total) and the shared and repeated rounds answered from an earlier run of the same content."
+        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts (placed by hand, or by the mate solver from the grounded instance outward), and the assembly's instance count, volume, mates (each with its state and, for a journal in a bore, its ISO 286 fit), DoF ledger (mobility after every mate, each instance's freedoms left), interference (clear by bounds where the boxes are apart, else the kernel's common volume) and the bill of materials it records with `bom`; a part file that names parts is a sub-assembly, built as an assembly of its own and brought in as one unit. A design with choice points (`5 mm :or 3 mm`) is rehearsed: its answer carries the choices (each with its alternatives, the one chosen and what refuted the others), every fork played with its facts, and the rehearsal_budget as used/limit (CAD_REHEARSAL_BUDGET, default 50); on every build the kernel_budget as used/limit (default 200; a design of variants spends it per variant, kernel_calls_design its total) and the shared and repeated rounds answered from an earlier run of the same content. A design that brings its brief in carries `brief`, each statement's verdict and each realised instance's (inside its box at its place) in each state, met, not met by how much and where, or not yet testable and why, a verdict not met making the status breached; and `realised`, each state's frame (brief = drawn + frame), the alternatives drawn, the paths not drawn and the instances answering to no path."
     )]
     async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;

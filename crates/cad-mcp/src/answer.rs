@@ -13,7 +13,7 @@ use cad_board::api::{
 };
 use cad_engine::api::outcome::{
     AssemblyFacts, ChoiceFacts, DimensionFacts, Executor, Failure, ForkFacts, InstanceFacts,
-    InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord,
+    InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord, Verdict,
 };
 use cad_vocab::api::{
     brief::{printed, sheets as drawn_sheets},
@@ -442,7 +442,54 @@ pub(crate) fn build(o: &Outcome) -> Value {
         "repeated_rounds": o.budget().repeated,
         "kept_rounds": o.budget().kept,
         "rounds": o.rounds(),
+        // the brief's verdicts, each statement and each realised instance in
+        // each state it holds in (T8.10, cad-core-058); and each state's
+        // frame, alternatives drawn, paths not drawn and instances answering
+        // to no path
+        "brief": verdicts(o),
+        "realised": realised(o),
     })
+}
+
+/// The brief's verdicts, each statement and each realised instance in each
+/// state it holds in (T8.10, cad-core-058).
+fn verdicts(o: &Outcome) -> Vec<Value> {
+    o.brief()
+        .iter()
+        .map(|v| {
+            json!({
+                "statement": v.statement,
+                "state": v.state,
+                "verdict": match v.verdict {
+                    Verdict::Met => "met",
+                    Verdict::NotMet => "not met",
+                    Verdict::NotYetTestable => "not yet testable",
+                },
+                "figure": v.figure,
+                "bound": v.bound,
+                "by": v.by,
+                "reason": v.reason,
+            })
+        })
+        .collect()
+}
+
+/// Each state's frame, alternatives drawn, paths not drawn and instances
+/// answering to no path, where the design realises its brief (cad-core-058).
+fn realised(o: &Outcome) -> Vec<Value> {
+    o.realised()
+        .iter()
+        .map(|r| {
+            json!({
+                "state": r.state,
+                "frame": r.frame,
+                "from": r.from,
+                "draws": r.draws,
+                "not_drawn": r.not_drawn,
+                "answers_to_no_path": r.unanswered,
+            })
+        })
+        .collect()
 }
 
 /// A choice point: its alternatives, the one chosen, and what refuted the others.
