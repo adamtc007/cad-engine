@@ -488,6 +488,16 @@ impl CadServer {
         let path = self.paths.resolve(&args.path)?;
         read_source(&path)?;
         let to = self.paths.resolve(&args.to)?;
+        // in any case: the Mac's file names take no notice of it (cad-core-053)
+        if to
+            .file_name()
+            .is_some_and(|n| n.to_string_lossy().to_ascii_lowercase().ends_with(".cad"))
+        {
+            return Err(invalid(format!(
+                "export refuses {}: the tools never write .cad source",
+                to.display()
+            )));
+        }
         let dir = scratch()?;
         let run_in = dir.clone();
         let file = format!("design.{}", args.format);

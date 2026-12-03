@@ -227,6 +227,27 @@ async fn a_client_is_told_how_to_design_from_a_brief() {
     assert_eq!(named.len(), 2, "{named:?}");
 }
 
+/// The tools never write `.cad` source (cad-core-053): `export` refuses a
+/// target whose name ends in .cad, whatever its case (the Mac's file names
+/// take no notice of it), and the file there is as it was. Refused before
+/// anything is built.
+#[tokio::test]
+async fn export_refuses_a_cad_target_and_leaves_it_as_it_was() {
+    let mut c = Client::start().await;
+    for name in ["kept.cad", "kept-too.CAD"] {
+        let to = scratch(name, BARE);
+        let r = c
+            .call_error(
+                "export",
+                json!({ "path": plate(), "format": "step", "to": to }),
+            )
+            .await;
+        let message = r["error"]["message"].as_str().unwrap_or_default();
+        assert!(message.contains("never write .cad source"), "{r}");
+        assert_eq!(std::fs::read_to_string(&to).unwrap(), BARE);
+    }
+}
+
 /// `export` builds the file and writes the design where it is told: the
 /// plate as STEP, headless.
 #[tokio::test]
