@@ -120,8 +120,8 @@ pub(crate) struct Draft {
     when: Option<String>,
     /// A node of the product's tree, by kind (T8.8).
     node: Option<Kind>,
-    /// How many off (`:off`).
-    off: Option<Count>,
+    /// How many off (`:off`); `Some(None)` where written `?`.
+    off: Option<Option<Count>>,
     /// The box it takes, each side in mm or `None` for `?`.
     envelope: Option<[Option<f64>; 3]>,
     /// The node a connection joins the subject to (`:to`).
@@ -135,17 +135,18 @@ pub(crate) struct Draft {
     name: Option<String>,
     /// Where a connection lands: the face of the part it goes to (`:on`),
     /// the face of the part it comes from (`:from`), and the place on that
-    /// face from its centre (`:at`).
+    /// face from its centre (`:at`), each figure `None` where written `?`.
     on: Option<Face>,
     from_face: Option<Face>,
-    at: Option<[f64; 2]>,
+    at: Option<[Option<f64>; 2]>,
     /// The quarter-turns the part a connection comes from stands turned by,
-    /// in degrees (`:turned`, cad-core-049).
-    turned: Option<f64>,
+    /// in degrees (`:turned`, cad-core-049); `Some(None)` where written `?`.
+    turned: Option<Option<f64>>,
     /// A connection let go in the state `:when` names (`:released`).
     released: bool,
-    /// A row's spacing in mm and the axis it is along (`:spaced`, `:along`).
-    spaced: Option<f64>,
+    /// A row's spacing in mm and the axis it is along (`:spaced`, `:along`);
+    /// the spacing `Some(None)` where written `?`.
+    spaced: Option<Option<f64>>,
     along: Option<usize>,
     /// The part of an alternative that carries the connection the line is
     /// on (`:carried-by`, cad-core-054-R1).
@@ -208,6 +209,16 @@ impl Face {
         }
     }
 
+    /// The face's own two axes, in x, y, z order: what `:at`'s two figures
+    /// are along.
+    fn axes(self) -> [&'static str; 2] {
+        match self {
+            Face::Top | Face::Bottom => ["x", "y"],
+            Face::Front | Face::Back => ["x", "z"],
+            Face::Left | Face::Right => ["y", "z"],
+        }
+    }
+
     /// The face across the box from this one.
     pub(crate) fn opposite(self) -> Face {
         match self {
@@ -227,35 +238,69 @@ impl Face {
 pub(crate) struct Landing {
     on: Option<Face>,
     from: Option<Face>,
-    at: Option<[f64; 2]>,
+    at: Option<[Option<f64>; 2]>,
 }
 
 impl Landing {
-    /// The face of the part it goes to, the face of the part it comes from,
-    /// and the place: a face not written is the one facing the face written.
+    /// The face of the part it goes to and the face of the part it comes
+    /// from: a face not written is the one facing the face written.
+    fn sides(self) -> Option<(Face, Face)> {
+        match (self.on, self.from) {
+            (Some(on), Some(from)) => Some((on, from)),
+            (Some(on), None) => Some((on, on.opposite())),
+            (None, Some(from)) => Some((from.opposite(), from)),
+            (None, None) => None,
+        }
+    }
+
+    /// The two faces and the place: the place at the face's centre where
+    /// `:at` is left out; `None` where no face is said, or a figure of the
+    /// place is `?` (`open` says which).
     pub(crate) fn faces(self) -> Option<(Face, Face, [f64; 2])> {
-        let (on, from) = match (self.on, self.from) {
-            (Some(on), Some(from)) => (on, from),
-            (Some(on), None) => (on, on.opposite()),
-            (None, Some(from)) => (from.opposite(), from),
-            (None, None) => return None,
-        };
-        Some((on, from, self.at.unwrap_or([0.0, 0.0])))
+        let (on, from) = self.sides()?;
+        match self.at {
+            None => Some((on, from, [0.0, 0.0])),
+            Some([Some(u), Some(v)]) => Some((on, from, [u, v])),
+            Some(_) => None,
+        }
+    }
+
+    /// Where a figure of the place is `?`: where it lands, on which face,
+    /// and along which of its axes (cad-core-056-R2).
+    pub(crate) fn open(self) -> Option<String> {
+        let (on, _) = self.sides()?;
+        let at = self.at?;
+        let open: Vec<&str> = on
+            .axes()
+            .iter()
+            .zip(at)
+            .filter(|(_, v)| v.is_none())
+            .map(|(a, _)| *a)
+            .collect();
+        (!open.is_empty()).then(|| {
+            format!(
+                "where it lands on the {} face is `?` along {}",
+                on.name(),
+                open.join(" and ")
+            )
+        })
     }
 }
 
 impl fmt::Display for Landing {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Some((on, from, [u, v])) = self.faces() else {
+        let Some((on, from)) = self.sides() else {
             return Ok(());
         };
+        let figure = |v: Option<f64>| v.map_or_else(|| "?".to_owned(), |x| format!("{x} mm"));
+        let [u, v] = self.at.unwrap_or([Some(0.0), Some(0.0)]);
         write!(
             f,
-            "on its {} from the {} at {} mm {} mm",
+            "on its {} from the {} at {} {}",
             on.name(),
             from.name(),
-            u,
-            v
+            figure(u),
+            figure(v)
         )
     }
 }
@@ -421,16 +466,27 @@ pub(crate) struct Said {
 /// degrees as written and the axis, x, y or z.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Turn {
-    degrees: f64,
+    /// `None` where written `?` (cad-core-056-R2).
+    degrees: Option<f64>,
     about: String,
 }
 
 impl Turn {
+    /// Whether how far it is turned is `?`.
+    pub(crate) fn open(&self) -> bool {
+        self.degrees.is_none()
+    }
+
     /// The axes the turned box's extents swap, as a permutation of x, y and
     /// z: an odd number of quarter-turns swaps the two axes other than the
-    /// one it is about; an even number swaps nothing.
+    /// one it is about; an even number swaps nothing. A turn of `?` places
+    /// nothing (`open`, read first by the boxes), so its axes are never
+    /// read; they are given as none swapped.
     pub(crate) fn axes(&self) -> [usize; 3] {
-        let odd = (self.degrees / 90.0).round().rem_euclid(2.0) > 0.5;
+        let Some(degrees) = self.degrees else {
+            return [0, 1, 2];
+        };
+        let odd = (degrees / 90.0).round().rem_euclid(2.0) > 0.5;
         match (odd, self.about.as_str()) {
             (false, _) => [0, 1, 2],
             (true, "x") => [0, 2, 1],
@@ -442,7 +498,10 @@ impl Turn {
 
 impl fmt::Display for Turn {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "turned {} deg about {}", self.degrees, self.about)
+        match self.degrees {
+            Some(d) => write!(f, "turned {d} deg about {}", self.about),
+            None => write!(f, "turned ? deg about {}", self.about),
+        }
     }
 }
 
@@ -530,6 +589,34 @@ impl Connection {
             .or_else(|| every.and_then(|said| said.turn.as_ref()))
     }
 
+    /// The figure written `?` that keeps it from placing in `state`, as the
+    /// closure says it (cad-core-056-R2): its landing's place, or its turn.
+    pub(crate) fn open_in(&self, state: Option<&str>) -> Option<String> {
+        if let Some(why) = self.landing_in(state).and_then(Landing::open) {
+            return Some(why);
+        }
+        self.turn_in(state)
+            .filter(|t| t.open())
+            .map(|_| "how far it is turned is `?`".to_owned())
+    }
+
+    /// Each line, its carriers' included, with the state it names.
+    fn lines(&self) -> Vec<(Option<&str>, &Said)> {
+        let own = std::iter::once((self.every.as_ref(), self.exceptions.as_slice()));
+        let carried = self
+            .carriers
+            .iter()
+            .map(|c| (c.every.as_ref(), c.exceptions.as_slice()));
+        own.chain(carried)
+            .flat_map(|(every, exceptions)| {
+                every
+                    .map(|s| (None, s))
+                    .into_iter()
+                    .chain(exceptions.iter().map(|(w, s)| (Some(w.as_str()), s)))
+            })
+            .collect()
+    }
+
     /// Whether any line says where it lands, its carriers' included.
     fn lands(&self) -> bool {
         self.every
@@ -606,7 +693,8 @@ struct Node {
     path: String,
     kind: &'static str,
     depth: usize,
-    off: Option<u32>,
+    /// How many off; `Some(None)` where written `?`.
+    off: Option<Option<u32>>,
     envelope: Option<[Option<f64>; 3]>,
     mark: Option<Mark>,
     row: Option<Row>,
@@ -1117,19 +1205,26 @@ impl fmt::Display for Shown<'_> {
                 n.kind,
                 width = n.depth.saturating_mul(2)
             )?;
-            if let Some(off) = n.off {
-                write!(f, ", {off} off")?;
+            match n.off {
+                Some(Some(off)) => write!(f, ", {off} off")?,
+                Some(None) => write!(f, ", ? off")?,
+                None => {}
             }
-            if let Some(Row {
-                spacing: Some((spaced, axis)),
-                ..
-            }) = n.row
-            {
-                let side = EXTENTS
+            let side = |axis: usize| {
+                EXTENTS
                     .iter()
                     .find(|(_, a)| *a == axis)
-                    .map_or("", |(s, _)| *s);
-                write!(f, ", {spaced} mm apart along its {side}")?;
+                    .map_or("", |(s, _)| *s)
+            };
+            match n.row.map(|r| r.spacing) {
+                Some(Spacing::Said(spaced, axis)) => {
+                    write!(f, ", {spaced} mm apart along its {}", side(axis))?;
+                }
+                Some(Spacing::Open(Some(axis))) => {
+                    write!(f, ", ? mm apart along its {}", side(axis))?;
+                }
+                Some(Spacing::Open(None)) => write!(f, ", ? mm apart")?,
+                Some(Spacing::NotSaid) | None => {}
             }
             match &n.mark {
                 Some(Mark::Open(true)) => write!(f, ", preferred")?,
@@ -1438,7 +1533,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 path: at.clone(),
                 kind: d.node.map_or("", Kind::name),
                 depth,
-                off: d.off.map(Count::get),
+                off: d.off.map(|o| o.map(Count::get)),
                 envelope: d.envelope,
                 mark: mark(d),
                 row: row_of(d),
@@ -1588,9 +1683,8 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
     }
     for n in c.nodes.iter().filter(|n| n.kind == "part") {
         if let Some(Row {
-            count,
-            spacing: None,
-            ..
+            count: Some(count),
+            spacing: Spacing::NotSaid,
         }) = n.row
             && c.holding(&n.path) != Holding::SetAside
         {
@@ -1600,12 +1694,54 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             ));
         }
     }
+    // a figure written `?` (cad-core-056-R2): a count, a spacing
+    for n in c
+        .nodes
+        .iter()
+        .filter(|n| matches!(n.kind, "part" | "assembly"))
+        .filter(|n| c.holding(&n.path) != Holding::SetAside)
+    {
+        let Some(row) = n.row else {
+            continue;
+        };
+        if row.count.is_none() {
+            questions.push(format!("`{}`: how many off is `?` (`:off`)", n.path));
+        }
+        if let Spacing::Open(_) = row.spacing {
+            questions.push(match row.count {
+                Some(count) => format!(
+                    "`{}` is {count} off: its spacing is `?` (`:spaced`)",
+                    n.path
+                ),
+                None => format!("`{}`: its spacing is `?` (`:spaced`)", n.path),
+            });
+        }
+    }
     for k in &c.connections {
         if k.holding != Holding::SetAside && !k.lands() {
             questions.push(format!(
                 "`{}`: where it lands is not said yet (`:on`, `:from`, `:at`)",
                 k.name
             ));
+        }
+    }
+    // a landing's place or a turn written `?` (cad-core-056-R2), line by line
+    for k in c
+        .connections
+        .iter()
+        .filter(|k| k.holding != Holding::SetAside)
+    {
+        for (when, said) in k.lines() {
+            let when = when.map(|w| format!(" when {w}")).unwrap_or_default();
+            if let Some(why) = said.landing.and_then(Landing::open) {
+                questions.push(format!("`{}`: {why}{when} (`:at`)", k.name));
+            }
+            if said.turn.as_ref().is_some_and(Turn::open) {
+                questions.push(format!(
+                    "`{}`: how far it is turned is `?`{when} (`:turned`)",
+                    k.name
+                ));
+            }
         }
     }
     // a private choice not made: one line for each assembly
@@ -2266,19 +2402,34 @@ fn read_statement(
                 d.released = true;
                 k = k.saturating_sub(1);
             }
+            // a figure not known is `?`, with its unit or without
+            // (cad-core-056-R2): a row's spacing, a limit's bound, a turn
+            (Ty::Length | Ty::Angle, Some(TokenKind::BareNumber))
+                if value_at.is_some_and(|v| as_written(lines, v) == "?") =>
+            {
+                if let Some(v) = value_at {
+                    bare.push(v.loc);
+                }
+                match (param.ty, key.as_str()) {
+                    (Ty::Angle, _) => d.turned = Some(None),
+                    (_, "spaced") => d.spaced = Some(None),
+                    (_, _) => bound(&mut d, key)?,
+                }
+            }
             (Ty::Length, Some(TokenKind::Literal(l)))
                 if key == "spaced" && l.ty() == Ty::Length =>
             {
-                let Some(s) = l.value.filter(|s| *s > 0.0) else {
+                if l.value.is_some_and(|s| s <= 0.0) {
                     return Err(format!(
                         "`:{key}` is the spacing of the row, a figure in mm more than 0 (`3700 mm`)"
                     ));
-                };
-                d.spaced = Some(s);
+                }
+                d.spaced = Some(l.value);
             }
             (Ty::Angle, Some(TokenKind::Literal(l))) if l.ty() == Ty::Angle => {
                 let Some(deg) = l.value else {
-                    return Err(format!("`:{key}` is a figure in deg, not `?`"));
+                    d.turned = Some(None);
+                    continue;
                 };
                 let quarters = (deg / 90.0).round();
                 if (deg - quarters * 90.0).abs() > 1e-9 {
@@ -2286,7 +2437,7 @@ fn read_statement(
                         "a box stays a box: `:{key}` is a quarter-turn, a multiple of 90 deg, and {deg} deg is not"
                     ));
                 }
-                d.turned = Some(deg);
+                d.turned = Some(Some(deg));
             }
             (Ty::Angle, _) => {
                 return Err(format!(
@@ -2302,18 +2453,10 @@ fn read_statement(
                 d.along = Some(axis);
             }
             (Ty::Length, Some(TokenKind::Literal(l))) if l.ty() == Ty::Length => {
-                let b = if key == "at-most" {
-                    Bound::AtMost
-                } else {
-                    Bound::AtLeast
-                };
-                if d.bound.is_some() {
-                    return Err(
-                        "a limit has one bound, `:at-most` or `:at-least`; a range is two limits"
-                            .to_owned(),
-                    );
+                bound(&mut d, key)?;
+                if let Some((b, _)) = d.bound {
+                    d.bound = Some((b, l.value));
                 }
-                d.bound = Some((b, l.value));
             }
             (Ty::Length, Some(TokenKind::Literal(l))) => {
                 return Err(format!(
@@ -2362,8 +2505,12 @@ fn read_statement(
                 let mut place: [Option<f64>; 2] = [None; 2];
                 let mut at = k.saturating_sub(1);
                 for v in &mut place {
-                    match toks.get(at).map(|tok| &tok.kind) {
-                        Some(TokenKind::Literal(l)) if l.ty() == Ty::Length => *v = l.value,
+                    match toks.get(at).copied().map(|tok| (&tok.kind, tok)) {
+                        Some((TokenKind::Literal(l), _)) if l.ty() == Ty::Length => *v = l.value,
+                        // a figure not known (cad-core-056-R2)
+                        Some((TokenKind::BareNumber, tok)) if as_written(lines, tok) == "?" => {
+                            bare.push(tok.loc);
+                        }
                         Some(_) | None => {
                             return Err(format!(
                                 "`:{key}` is a place on the face from its centre, two lengths along it: `:{key} 0 mm 425 mm`"
@@ -2372,12 +2519,7 @@ fn read_statement(
                     }
                     at = at.saturating_add(1);
                 }
-                let [Some(u), Some(v)] = place else {
-                    return Err(format!(
-                        "`:{key}` is a place on the face, two figures in mm, not `?`: a landing not yet known is left out"
-                    ));
-                };
-                d.at = Some([u, v]);
+                d.at = Some(place);
                 k = at;
             }
             (Ty::Movement | Ty::Axis, Some(TokenKind::Word(n)))
@@ -2453,6 +2595,16 @@ fn read_statement(
             // `:off 2`: the key names the unit, as `2 off` does
             (Ty::Count, Some(value)) => {
                 let n = match (value, value_at) {
+                    // how many not known (cad-core-056-R2)
+                    (TokenKind::Literal(l), _) if l.unit == Unit::Off && l.value.is_none() => {
+                        d.off = Some(None);
+                        continue;
+                    }
+                    (TokenKind::BareNumber, Some(at)) if as_written(lines, at) == "?" => {
+                        bare.push(at.loc);
+                        d.off = Some(None);
+                        continue;
+                    }
                     (TokenKind::Literal(l), _) if l.unit == Unit::Off => l.value,
                     (TokenKind::BareNumber, Some(at)) => {
                         let n = as_written(lines, at).parse::<f64>().ok();
@@ -2468,7 +2620,7 @@ fn read_statement(
                         "`:{key}` is how many, a whole number of at least one: `:{key} 2`"
                     ));
                 };
-                d.off = Some(count);
+                d.off = Some(Some(count));
             }
             // three lengths, length width height, each in mm or `?` (Law 12)
             (Ty::Envelope, _) => {
@@ -2644,6 +2796,23 @@ fn read_statement(
     Ok(d)
 }
 
+/// A limit's bound by its key, its figure not yet read: one bound to a
+/// limit.
+fn bound(d: &mut Draft, key: &str) -> Result<(), String> {
+    let b = if key == "at-most" {
+        Bound::AtMost
+    } else {
+        Bound::AtLeast
+    };
+    if d.bound.is_some() {
+        return Err(
+            "a limit has one bound, `:at-most` or `:at-least`; a range is two limits".to_owned(),
+        );
+    }
+    d.bound = Some((b, None));
+    Ok(())
+}
+
 /// The kind of the node at `path` the brief defines above, the product's
 /// own as `None` inside `Some`.
 fn kind_at(path: &str, before: &[Draft]) -> Option<Option<Kind>> {
@@ -2740,11 +2909,17 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
 /// A row's form (cad-core-049): `:spaced` with a part several off and the
 /// side it is along; `:along` with `:spaced`.
 fn row_refusal(d: &Draft) -> Result<(), String> {
-    let off = d.off.map_or(1, Count::get);
-    if d.spaced.is_some() && off < 2 {
+    // how many off not known may be several (cad-core-056-R2)
+    let several = match d.off {
+        None => false,
+        Some(None) => true,
+        Some(Some(c)) => c.get() > 1,
+    };
+    if d.spaced.is_some() && !several {
         return Err("`:spaced` is the spacing of a part several off (`:off 2`)".to_owned());
     }
-    if d.spaced.is_some() && d.along.is_none() {
+    // a spacing of `?` may leave its side unsaid
+    if matches!(d.spaced, Some(Some(_))) && d.along.is_none() {
         return Err(
             "`:spaced` says the side it is along: `:along length`, `width` or `height`".to_owned(),
         );
@@ -2763,20 +2938,36 @@ pub(crate) type Compared<'a> = (&'a str, &'a str, Vec<(&'a [String], FromBoxes)>
 
 /// A row as a node's line says it; `None` for a node one off.
 fn row_of(d: &Draft) -> Option<Row> {
-    let count = d.off.map(Count::get).filter(|n| *n > 1)?;
-    Some(Row {
-        count,
-        spacing: d.spaced.zip(d.along),
-    })
+    let count = match d.off? {
+        Some(c) if c.get() > 1 => Some(c.get()),
+        Some(_) => return None,
+        None => None,
+    };
+    let spacing = match (d.spaced, d.along) {
+        (Some(Some(s)), Some(axis)) => Spacing::Said(s, axis),
+        (Some(None), axis) => Spacing::Open(axis),
+        (Some(Some(_)) | None, _) => Spacing::NotSaid,
+    };
+    Some(Row { count, spacing })
 }
 
 /// A part or assembly several off (cad-core-049): that many boxes, `:spaced`
 /// apart along an axis of the brief's frame (0 x, 1 y, 2 z), or no spacing
-/// said yet.
+/// said yet; how many `None` where written `?`, which may be several
+/// (cad-core-056-R2).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Row {
-    count: u32,
-    spacing: Option<(f64, usize)>,
+    count: Option<u32>,
+    spacing: Spacing,
+}
+
+/// A row's spacing: not said, written `?` (its side, where said), or a
+/// figure in mm along an axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Spacing {
+    NotSaid,
+    Open(Option<usize>),
+    Said(f64, usize),
 }
 
 /// A `connect` against the tree above it. A line on a node joins it `:to`

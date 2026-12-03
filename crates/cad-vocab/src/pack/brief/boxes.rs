@@ -23,7 +23,7 @@
 //! the first (`:handed` withdrawn, owner 2026-12-02), and two rows joined
 //! copy to copy. Each row reports the clear space between its copies.
 
-use super::{Bound, Concept, Connection, Draft, Face, Holding, Mark, extent_of, under};
+use super::{Bound, Concept, Connection, Draft, Face, Holding, Mark, Spacing, extent_of, under};
 use std::fmt;
 
 /// Two figures within this, in mm, are the same place.
@@ -330,8 +330,10 @@ fn unit(i: usize) -> [f64; 3] {
 /// A node's row, read from its line: count, spacing, axis.
 fn row_of(n: &super::Node) -> Option<(u32, f64, usize)> {
     let r = n.row?;
-    let (spaced, axis) = r.spacing?;
-    Some((r.count, spaced, axis))
+    match (r.count, r.spacing) {
+        (Some(count), Spacing::Said(spaced, axis)) => Some((count, spaced, axis)),
+        (_, _) => None,
+    }
 }
 
 impl Boxed<'_> {
@@ -484,18 +486,30 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             path: &n.path,
             part: n.kind == "part",
             extent: match (n.envelope, n.kind, n.row) {
+                // nothing guessed (cad-core-056-R2): a count of `?` is not
+                // one, a spacing of `?` is not zero
+                (_, _, Some(super::Row { count: None, .. })) => {
+                    Err(format!("`{}`: how many off is `?`", n.path))
+                }
                 (
                     _,
                     _,
                     Some(super::Row {
-                        count,
-                        spacing: None,
-                        ..
+                        count: Some(count),
+                        spacing: Spacing::NotSaid,
                     }),
                 ) => Err(format!(
                     "`{}` is {count} off: its spacing is not said yet",
                     n.path
                 )),
+                (
+                    _,
+                    _,
+                    Some(super::Row {
+                        count: Some(count),
+                        spacing: Spacing::Open(_),
+                    }),
+                ) => Err(format!("`{}` is {count} off: its spacing is `?`", n.path)),
                 (Some([Some(l), Some(w), Some(h)]), _, _) => Ok([l, w, h]),
                 (Some(_), _, _) => Err(format!("`{}` has a `?` in its envelope", n.path)),
                 (None, "part", _) => Err(format!("`{}` has no envelope yet", n.path)),
@@ -606,6 +620,10 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     let turn = |k: &Connection| k.turn_in(when).map_or(UPRIGHT, super::Turn::axes);
     // the landing's offset, cA − cB, with A and B standing as given
     let landed = |k: &Connection, e: &Edge, axes_a: [usize; 3], axes_b: [usize; 3]| {
+        // a figure of `?` places nothing (cad-core-056-R2)
+        if k.open_in(when).is_some() {
+            return None;
+        }
         let (on, _from, at) = k.landing_in(when).and_then(|l| l.faces())?;
         let ea = standing_extent(axes_a, extent(e.a));
         let eb = standing_extent(axes_b, extent(e.b));
@@ -697,6 +715,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             Closure::NotPlaced(why)
         } else if k.released_in(when) {
             Closure::Released
+        } else if let Some(why) = k.open_in(when) {
+            Closure::NotPlaced(why)
         } else if k.landing_in(when).and_then(|l| l.faces()).is_none() {
             Closure::NotPlaced("where it lands is not said yet".to_owned())
         } else {
@@ -787,7 +807,15 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 }
                 None => unplaced.push((
                     b.label(copy),
-                    format!("no connection with a landing reaches it from `{root_name}`"),
+                    // the figure of `?` that keeps it from its place, where
+                    // one does (cad-core-056-R2)
+                    active
+                        .iter()
+                        .filter(|k| k.ends.0 == b.path || k.ends.1 == b.path)
+                        .find_map(|k| k.open_in(when).map(|why| format!("`{}`: {why}", k.name)))
+                        .unwrap_or_else(|| {
+                            format!("no connection with a landing reaches it from `{root_name}`")
+                        }),
                 )),
             }
         }

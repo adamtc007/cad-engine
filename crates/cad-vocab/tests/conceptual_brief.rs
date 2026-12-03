@@ -2201,3 +2201,215 @@ fn the_v_and_s_is_named_on_the_product() {
         assert!(p.iter().any(|x| x.contains(want)), "{brief}: {p:?}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// A figure not known is `?`, everywhere (cad-core-056-R2; rulings on
+// cad-core-056-R1, the owner's of 2026-12-03): a landing's place, a row's
+// spacing, a count and a turn take `?` as an envelope's size and a limit's
+// bound do. Each is an open question by name and by which figure; what cannot
+// be placed for want of it is not placed, with that reason; nothing is
+// guessed, and the rest of the brief places as before.
+// ---------------------------------------------------------------------------
+
+/// A hull and a float clamped to it, placed; then five things each wanting
+/// one figure.
+const GAPS: &str = "define  boat :kind product
+define  boat.hull  :kind part :envelope 1000 mm 400 mm 300 mm
+define  boat.float :kind part :envelope 500 mm 200 mm 200 mm
+define  boat.stud  :kind part :envelope 50 mm 50 mm 50 mm :off ?
+define  boat.pad   :kind part :envelope 100 mm 100 mm 20 mm :off 2 :spaced ?
+define  boat.cleat :kind part :envelope 80 mm 40 mm 40 mm
+define  boat.fin   :kind part :envelope 300 mm 20 mm 200 mm
+connect boat.float :to boat.hull :as float-clamp :on back :at 0 mm 0 mm
+connect boat.stud  :to boat.hull :as stud-fix :on top
+connect boat.pad   :to boat.hull :as pad-fix :on bottom
+connect boat.cleat :to boat.hull :as cleat-fix :on top :at ? 100 mm
+connect boat.fin   :to boat.hull :as fin-mount :on bottom :turned ? :about z
+limit   boat.external-envelope.length :at-most ?
+";
+
+#[test]
+fn a_figure_not_known_is_an_open_question_and_places_nothing_that_wants_it() {
+    let r = checked(GAPS);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{}", cad_vocab::api::brief::printed(&r, None).unwrap());
+    for q in [
+        "`boat.stud`: how many off is `?` (`:off`)",
+        "`boat.pad` is 2 off: its spacing is `?` (`:spaced`)",
+        "`boat.cleat-fix`: where it lands on the top face is `?` along x (`:at`)",
+        "`boat.fin-mount`: how far it is turned is `?` (`:turned`)",
+    ] {
+        assert!(
+            c.questions().contains(&q.to_owned()),
+            "{q}: {:?}",
+            c.questions()
+        );
+    }
+    let a = &c.arrangements()[0];
+    assert_eq!(
+        a.closures(),
+        [
+            ("boat.float-clamp", Closure::Places("boat.float".to_owned())),
+            (
+                "boat.stud-fix",
+                Closure::NotPlaced("`boat.stud`: how many off is `?`".to_owned())
+            ),
+            (
+                "boat.pad-fix",
+                Closure::NotPlaced("`boat.pad` is 2 off: its spacing is `?`".to_owned())
+            ),
+            (
+                "boat.cleat-fix",
+                Closure::NotPlaced("where it lands on the top face is `?` along x".to_owned())
+            ),
+            (
+                "boat.fin-mount",
+                Closure::NotPlaced("how far it is turned is `?`".to_owned())
+            ),
+        ]
+    );
+    // nothing guessed: a count of `?` is not one, a spacing of `?` not zero
+    let placed: Vec<&str> = a.boxes().iter().map(|(p, ..)| *p).collect();
+    assert_eq!(placed, ["boat.hull", "boat.float"]);
+    assert!(matches!(a.verdicts()[0].1, FromBoxes::NotYetTestable(_)));
+    // each part not placed says the `?` it waits on
+    let printed = cad_vocab::api::brief::printed(&r, None).unwrap();
+    for line in [
+        "not placed        boat.cleat: `boat.cleat-fix`: where it lands on the top face is `?` along x\n",
+        "not placed        boat.fin: `boat.fin-mount`: how far it is turned is `?`\n",
+    ] {
+        assert!(printed.contains(line), "{line}{printed}");
+    }
+    // the rest places as before: the hull and the float alone
+    let alone = GAPS
+        .lines()
+        .filter(|l| {
+            !["boat.stud", "boat.pad", "boat.cleat", "boat.fin", "limit"]
+                .iter()
+                .any(|w| l.contains(w))
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let r0 = checked(&format!("{alone}\n"));
+    assert!(r0.problems().is_empty(), "{:?}", problems(&r0));
+    assert_eq!(concept(&r0).arrangements()[0].boxes(), a.boxes());
+}
+
+/// The tree says `?` where it was written.
+#[test]
+fn the_tree_shows_a_count_and_a_spacing_not_known() {
+    let printed = cad_vocab::api::brief::printed(&checked(GAPS), None).unwrap();
+    assert!(
+        printed.contains("  stud  part, ? off, envelope 50 mm 50 mm 50 mm\n"),
+        "{printed}"
+    );
+    assert!(
+        printed.contains("  pad  part, 2 off, ? mm apart, envelope 100 mm 100 mm 20 mm\n"),
+        "{printed}"
+    );
+    assert!(
+        printed.contains(
+            "rigid, turned ? deg about z in every state, on its bottom from the top at 0 mm 0 mm"
+        ),
+        "{printed}"
+    );
+    assert!(
+        printed.contains("on its top from the bottom at ? 100 mm"),
+        "{printed}"
+    );
+}
+
+/// Each spelling of `?` a figure takes, with its unit or without, is taken.
+#[test]
+fn a_figure_not_known_is_taken_with_its_unit_or_without() {
+    let base = "define  boat :kind product
+define  boat.hull  :kind part :envelope 1000 mm 400 mm 300 mm
+define  boat.state :kind state
+";
+    for (line, question) in [
+        (
+            "define boat.pad :kind part :off ? off",
+            "`boat.pad`: how many off is `?` (`:off`)",
+        ),
+        (
+            "define boat.pad :kind part :off ? :spaced ? mm :along width",
+            "`boat.pad`: its spacing is `?` (`:spaced`)",
+        ),
+        (
+            "define boat.pad :kind part :off 3 :spaced ? mm :along width",
+            "`boat.pad` is 3 off: its spacing is `?` (`:spaced`)",
+        ),
+        (
+            "define boat.pad :kind part\nconnect boat.pad :to boat.hull :as fix :on top :at ? ?",
+            "`boat.fix`: where it lands on the top face is `?` along x and y (`:at`)",
+        ),
+        (
+            "define boat.pad :kind part\nconnect boat.pad :to boat.hull :as fix :from top :at 0 mm ? mm",
+            "`boat.fix`: where it lands on the bottom face is `?` along y (`:at`)",
+        ),
+        (
+            "define boat.pad :kind part\nconnect boat.pad :to boat.hull :as fix :on front\nconnect boat.fix :on front :at ? mm 0 mm :when state",
+            "`boat.fix`: where it lands on the front face is `?` along x when state (`:at`)",
+        ),
+        (
+            "define boat.pad :kind part\nconnect boat.pad :to boat.hull :as fix :on top :turned ? deg :about x",
+            "`boat.fix`: how far it is turned is `?` (`:turned`)",
+        ),
+        ("limit boat.external-envelope.width :at-least ? mm", ""),
+        ("limit boat.external-envelope.width :at-most ?", ""),
+    ] {
+        let r = checked(&format!("{base}{line}\n"));
+        assert!(r.problems().is_empty(), "{line}: {:?}", problems(&r));
+        if !question.is_empty() {
+            let qs = concept(&r).questions();
+            assert!(qs.contains(&question.to_owned()), "{line}: {qs:?}");
+        }
+    }
+}
+
+/// `?` stands for a figure and nothing else: a place is still two of them,
+/// a row is still several off, a count is still at least one.
+#[test]
+fn a_question_mark_is_a_figure_and_the_form_still_holds() {
+    let base = "define  boat :kind product
+define  boat.hull  :kind part :envelope 1000 mm 400 mm 300 mm
+";
+    for (line, says) in [
+        (
+            "define boat.pad :kind part\nconnect boat.pad :to boat.hull :as fix :on top :at ?",
+            "`:at` is a place on the face from its centre, two lengths along it",
+        ),
+        (
+            "define boat.pad :kind part :spaced ?",
+            "`:spaced` is the spacing of a part several off (`:off 2`)",
+        ),
+        (
+            "define boat.pad :kind part :off 0",
+            "`:off` is how many, a whole number of at least one",
+        ),
+        (
+            "define boat.pad :kind part :off 2 :spaced 0 mm :along length",
+            "`:spaced` is the spacing of the row, a figure in mm more than 0",
+        ),
+        (
+            "define boat.pad :kind part :off 2 :spaced 100 mm",
+            "`:spaced` says the side it is along",
+        ),
+        (
+            "define boat.pad :kind part\nconnect boat.pad :to boat.hull :as fix :at ? ?",
+            "`:at` is a place on the face `:on` names",
+        ),
+        (
+            "define boat.pad :kind part\nconnect boat.pad :to boat.hull :as fix :on top :turned 45 deg :about z",
+            "a box stays a box",
+        ),
+    ] {
+        let got = problems(&checked(&format!("{base}{line}\n")));
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        assert!(
+            got[0].starts_with("C0097") && got[0].contains(says),
+            "{line}: {got:?}"
+        );
+    }
+}
