@@ -386,3 +386,25 @@ Receipt read; check-item green on its one run (87 s), 0 facts differ, no halt. A
 
 Parts 1, 2 and 3 of the app are landed. What remains is its test: a new conversation, told only to read the toolroom lathe's V&S and make its first brief.
 
+## The app's test (2026-12-03): the toolroom lathe read cold — read by the sandbox
+
+The owner ran a new conversation with only the engine's instructions. It wrote `briefs/toolroom-lathe.cad` (207 lines; 5 states, 19 named connections, single-tilt preferred against two-plane) and, on the owner's rulings in that conversation, took the lathe's V&S to v0.4 (`17002f1`). The brief checks; 10 sheets.
+
+Kept to the rules:
+- every figure is marked: the V&S's with its section, `?`, or CHOSEN with its reason (most CHOSEN figures are the T7 drawn example's, and say so);
+- the V&S's own undecided structure (one swivel joint or two, 5.8) is two alternatives, with the V&S's stated preference as `prefer`, not `choose`;
+- the V&S was changed only by the owner's ruling, with a revision row;
+- it found a disagreement the drawn example hides: T7's stack puts the table's face 20 above the spindle axis; the V&S's 40 + 30 + 30 puts it 50 below.
+
+Not kept:
+- two things the V&S leaves undecided are in comments only, so the engine does not list them as open: "rotary or quartering" (3.2) and the rear cassette's interface (3.3). The instructions say alternatives; neither is structure enough to be one. **There is no statement for "this is not decided" short of an alternative.**
+
+What it showed about the engine:
+1. **One `?` anywhere makes every envelope limit "not yet testable",** though the placed boxes already stand at 1200 x 400 x 610 and the sheet dimensions them. A verdict on what is placed so far, said as such, is wanted.
+2. **A part fitted only in another state is reported as "no connection with a landing reaches it".** True, and misleading: it is not fitted in this state.
+3. **A sheet's long notes run off its edge;** a part is named twice in one message.
+4. **Ten sheets from five states and two alternatives:** machine modes as states multiply sheets that differ by one box.
+5. **Landings are still figures worked out by hand** (-450, 475): the known cost, met again on a second product.
+
+Whether the designer saw a sheet as a picture in that conversation: asked of the owner.
+
