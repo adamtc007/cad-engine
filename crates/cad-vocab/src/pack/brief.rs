@@ -132,6 +132,9 @@ pub(crate) struct Draft {
     /// A row's spacing in mm and the axis it is along (`:spaced`, `:along`).
     spaced: Option<f64>,
     along: Option<usize>,
+    /// The part of an alternative that carries the connection the line is
+    /// on (`:carried-by`, cad-core-054-R1).
+    carried_by: Option<String>,
 }
 
 impl Draft {
@@ -417,6 +420,34 @@ pub struct Connection {
     /// In every state: `None` where its first line names a state.
     every: Option<Said>,
     exceptions: Vec<(String, Said)>,
+    /// Each alternative's part that carries it, where it is made to an
+    /// assembly (cad-core-054-R1), in the order written.
+    carriers: Vec<Carrier>,
+    /// In an arrangement, the carrier taken: where it lands and how it
+    /// stands are its.
+    by: Option<Carrier>,
+}
+
+/// The part of an alternative that carries a connection made to its
+/// assembly, and its own lines: where it lands and how it stands, in every
+/// state and in each state its own line names. Private to the assembly.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Carrier {
+    part: String,
+    assembly: String,
+    alternative: String,
+    every: Option<Said>,
+    exceptions: Vec<(String, Said)>,
+}
+
+/// A line's own in `state`, else the one in every state.
+fn said_in<'a>(
+    every: Option<&'a Said>,
+    exceptions: &'a [(String, Said)],
+    state: Option<&str>,
+) -> (Option<&'a Said>, Option<&'a Said>) {
+    let own = state.and_then(|s| exceptions.iter().find(|(w, _)| w == s).map(|(_, x)| x));
+    (own, every)
 }
 
 impl Connection {
@@ -433,10 +464,12 @@ impl Connection {
     /// Where it lands in `state`: the state's own line's landing, else the
     /// one it has in every state.
     pub(crate) fn landing_in(&self, state: Option<&str>) -> Option<Landing> {
-        state
-            .and_then(|s| self.exceptions.iter().find(|(w, _)| w == s))
-            .and_then(|(_, said)| said.landing)
-            .or_else(|| self.every.as_ref().and_then(|said| said.landing))
+        let (own, every) = match &self.by {
+            Some(c) => said_in(c.every.as_ref(), &c.exceptions, state),
+            None => said_in(self.every.as_ref(), &self.exceptions, state),
+        };
+        own.and_then(|said| said.landing)
+            .or_else(|| every.and_then(|said| said.landing))
     }
 
     /// Whether it is let go in `state`.
@@ -449,18 +482,60 @@ impl Connection {
     /// The turn it stands at in `state`: the state's own line's, else the
     /// one it has in every state.
     pub(crate) fn turn_in(&self, state: Option<&str>) -> Option<&Turn> {
-        state
-            .and_then(|s| self.exceptions.iter().find(|(w, _)| w == s))
-            .and_then(|(_, said)| said.turn.as_ref())
-            .or_else(|| self.every.as_ref().and_then(|said| said.turn.as_ref()))
+        let (own, every) = match &self.by {
+            Some(c) => said_in(c.every.as_ref(), &c.exceptions, state),
+            None => said_in(self.every.as_ref(), &self.exceptions, state),
+        };
+        own.and_then(|said| said.turn.as_ref())
+            .or_else(|| every.and_then(|said| said.turn.as_ref()))
     }
 
-    /// Whether any line says where it lands.
+    /// Whether any line says where it lands, its carriers' included.
     fn lands(&self) -> bool {
         self.every
             .iter()
             .chain(self.exceptions.iter().map(|(_, s)| s))
+            .chain(
+                self.carriers
+                    .iter()
+                    .flat_map(|c| c.every.iter().chain(c.exceptions.iter().map(|(_, s)| s))),
+            )
             .any(|s| s.landing.is_some())
+    }
+
+    /// In an arrangement taking the alternatives `taking`, by path: the
+    /// connection with its carried end put as the carrier taken, which lands
+    /// it and stands it; itself where nothing carries it; or why it places
+    /// nothing, the alternative taken not carrying it.
+    pub(crate) fn carried(&self, taking: &[String]) -> Result<Connection, String> {
+        let Some(first) = self.carriers.first() else {
+            return Ok(self.clone());
+        };
+        let assembly = first.assembly.as_str();
+        match self
+            .carriers
+            .iter()
+            .find(|c| taking.contains(&c.alternative))
+        {
+            Some(c) => {
+                let mut k = self.clone();
+                if k.ends.0 == assembly {
+                    k.ends.0 = c.part.clone();
+                } else {
+                    k.ends.1 = c.part.clone();
+                }
+                k.by = Some(c.clone());
+                Ok(k)
+            }
+            None => {
+                let taken: Vec<String> = taking
+                    .iter()
+                    .filter(|t| parent_of(t) == assembly)
+                    .map(|t| format!("`{t}`"))
+                    .collect();
+                Err(format!("{} does not carry it", taken.join(" and ")))
+            }
+        }
     }
 
     /// The two nodes, by path, as the first line of the pair writes them.
@@ -573,6 +648,29 @@ impl Concept {
             .filter(|n| self.holding(&n.path) != Holding::SetAside)
             .map(|n| n.path.as_str())
             .collect()
+    }
+
+    /// Each alternative, not set aside, that does not carry a connection
+    /// its assembly has (cad-core-054-R1), by path, with the connection's:
+    /// a connection made to an assembly that some of its alternatives carry
+    /// and this one does not.
+    pub fn not_carried(&self) -> Vec<(&str, &str)> {
+        let mut out = Vec::new();
+        for k in &self.connections {
+            let Some(first) = k.carriers.first() else {
+                continue;
+            };
+            for n in self.nodes.iter().filter(|n| {
+                n.kind == "alternative"
+                    && parent_of(&n.path) == first.assembly
+                    && self.holding(&n.path) != Holding::SetAside
+            }) {
+                if !k.carriers.iter().any(|c| c.alternative == n.path) {
+                    out.push((n.path.as_str(), k.name.as_str()));
+                }
+            }
+        }
+        out
     }
 
     /// The alternatives `prefer` marks, by path.
@@ -696,6 +794,36 @@ impl fmt::Display for Concept {
                 c.ends.1,
                 said.join("; ")
             )?;
+            // each carrier, privately: where it lands and how it stands
+            let stands = |line: &Said, when: &str| {
+                let mut stood = match &line.turn {
+                    Some(t) => format!("{t}{when}"),
+                    None => when.trim_start().to_owned(),
+                };
+                if let Some(l) = &line.landing {
+                    stood.push_str(&format!(", {l}"));
+                }
+                stood
+            };
+            for x in &c.carriers {
+                let mut carried: Vec<String> = Vec::new();
+                if let Some(every) = &x.every {
+                    carried.push(stands(every, " in every state"));
+                }
+                for (state, s) in &x.exceptions {
+                    carried.push(stands(s, &format!(" when {state}")));
+                }
+                writeln!(
+                    f,
+                    "  {:10}    carried by {}: {}",
+                    "",
+                    x.part,
+                    carried.join("; ")
+                )?;
+            }
+        }
+        for (alt, k) in self.not_carried() {
+            writeln!(f, "  {:10}    `{alt}` does not carry `{k}`", "")?;
         }
         let unchosen = self.unchosen();
         match self.standing() {
@@ -925,11 +1053,52 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                     holding,
                     every: None,
                     exceptions: Vec::new(),
+                    carriers: Vec::new(),
+                    by: None,
                 });
                 c.connections.len().checked_sub(1)
             }
             (_, _) => c.connections.iter().position(|k| k.name == d.subject),
         };
+        // a line `:carried-by` a part: an alternative's own, private
+        if let Some(part) = &d.carried_by {
+            let alternative = c
+                .nodes
+                .iter()
+                .find(|n| {
+                    n.kind == "alternative"
+                        && (*part == n.path || under(part, &n.path))
+                        && at.and_then(|i| c.connections.get(i)).is_some_and(|k| {
+                            let a = parent_of(&n.path);
+                            k.ends.0 == a || k.ends.1 == a
+                        })
+                })
+                .map(|n| n.path.clone());
+            if let (Some(k), Some(alternative)) =
+                (at.and_then(|i| c.connections.get_mut(i)), alternative)
+            {
+                let i = match k.carriers.iter().position(|x| x.alternative == alternative) {
+                    Some(i) => i,
+                    None => {
+                        k.carriers.push(Carrier {
+                            part: part.clone(),
+                            assembly: parent_of(&alternative).to_owned(),
+                            alternative,
+                            every: None,
+                            exceptions: Vec::new(),
+                        });
+                        k.carriers.len().saturating_sub(1)
+                    }
+                };
+                if let Some(x) = k.carriers.get_mut(i) {
+                    match &d.when {
+                        Some(state) => x.exceptions.push((state.clone(), said)),
+                        None => x.every = Some(said),
+                    }
+                }
+            }
+            continue;
+        }
         if let Some(k) = at.and_then(|i| c.connections.get_mut(i)) {
             match &d.when {
                 Some(state) => k.exceptions.push((state.clone(), said)),
@@ -1457,6 +1626,7 @@ fn read_statement(
         released: false,
         spaced: None,
         along: None,
+        carried_by: None,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -1567,6 +1737,9 @@ fn read_statement(
             (Ty::Side, Some(TokenKind::Word(n))) if key == "from" => d.from = Some(n.clone()),
             (Ty::Side, Some(TokenKind::Word(n))) => d.to = Some(n.clone()),
             (Ty::State, Some(TokenKind::Word(n))) => d.when = Some(n.clone()),
+            (Ty::Node, Some(TokenKind::Word(n))) if key == "carried-by" => {
+                d.carried_by = Some(n.clone());
+            }
             (Ty::Node, Some(TokenKind::Word(n))) => d.target = Some(n.clone()),
             (Ty::Face, Some(TokenKind::Word(n))) if Face::parse(n).is_some() => {
                 if key == "on" {
@@ -1958,6 +2131,9 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     if let Some(w) = &d.when {
         state_declared(w, before)?;
     }
+    if let Some(part) = &d.carried_by {
+        return carrier(d, part, before);
+    }
     // a line written against a connection's name: it in another state
     if before
         .iter()
@@ -1965,8 +2141,14 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     {
         if d.target.is_some() || d.name.is_some() {
             return Err(format!(
-                "`{s}` is a connection: a line on it says how it holds in a state, with no `:to` or `:as`"
+                "`{s}` is a connection: a line on it says how it holds in a state, or which part carries it, with no `:to` or `:as`"
             ));
+        }
+        let carried = before
+            .iter()
+            .any(|b| b.carried_by.is_some() && b.subject == *s);
+        if carried && lands_or_turns(d) {
+            return Err(private(s));
         }
         let Some(w) = &d.when else {
             return Err(format!(
@@ -2045,6 +2227,120 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
         return Err(format!(
             "`{s}` and `{to}` are joined copy to copy: rows of the same count, spacing and side"
         ));
+    }
+    Ok(())
+}
+
+/// Whether a line says where a connection lands or how it stands.
+fn lands_or_turns(d: &Draft) -> bool {
+    d.on.is_some() || d.from_face.is_some() || d.at.is_some() || d.turned.is_some()
+}
+
+/// The refusal of a landing or a turn on a carried connection's own line.
+fn private(s: &str) -> String {
+    format!(
+        "where it lands and how it stands are said by each carrier, privately: `{s}`'s own lines say which two it joins, what it allows and whether it is released"
+    )
+}
+
+/// The alternative a carrier lies in: the node directly under an end of the
+/// connection that is an assembly, an alternative, holding the part.
+fn alternative_of(part: &str, ends: [&str; 2], before: &[Draft]) -> Option<String> {
+    ends.iter()
+        .filter(|e| kind_at(e, before) == Some(Some(Kind::Assembly)))
+        .find_map(|e| {
+            let rest = part.strip_prefix(*e)?.strip_prefix('.')?;
+            let alt = format!("{e}.{}", rest.split('.').next()?);
+            (kind_at(&alt, before) == Some(Some(Kind::Alternative)) && alt != part).then_some(alt)
+        })
+}
+
+/// A line `:carried-by` a part, on a connection's path (cad-core-054-R1):
+/// the connection named above it, made to an assembly; the part one of an
+/// alternative of that assembly, defined above; the line says where it
+/// lands and how it stands, not what it allows or that it is released (those
+/// are public); one part of an alternative carries it, once in a state, and
+/// at one end; its own lines say no landing and no turn.
+fn carrier(d: &Draft, part: &str, before: &[Draft]) -> Result<(), String> {
+    let s = &d.subject;
+    let Some(made) = before
+        .iter()
+        .find(|b| b.verb == "connect" && b.name.as_ref() == Some(s))
+    else {
+        return Err(format!(
+            "`:carried-by` is said on a connection's path, named above it, and `{s}` is none: `connect <name> :carried-by <part> :on <face> :from <face> :at x y`"
+        ));
+    };
+    if d.target.is_some() || d.name.is_some() {
+        return Err(format!(
+            "`{s}` is a connection: a line on it says how it holds in a state, or which part carries it, with no `:to` or `:as`"
+        ));
+    }
+    if d.allows.is_some() || d.released {
+        return Err(
+            "what a connection allows and whether it is released are public, said on its own lines; a carrier's line says where it lands and how it stands"
+                .to_owned(),
+        );
+    }
+    match kind_at(part, before) {
+        None => {
+            return Err(format!(
+                "`{part}` is not defined above it: a connection is carried by a part of an alternative"
+            ));
+        }
+        Some(Some(Kind::Assembly | Kind::Part)) => {}
+        Some(other) => {
+            return Err(format!(
+                "a connection is carried by a part or an assembly, and `{part}` is {}",
+                kind_name(other)
+            ));
+        }
+    }
+    let ends = [
+        made.subject.as_str(),
+        made.target.as_deref().unwrap_or_default(),
+    ];
+    let Some(alt) = alternative_of(part, ends, before) else {
+        return Err(format!(
+            "`{part}` lies inside neither end of `{s}` that is an assembly, in one of its alternatives: a connection is carried by a part of an alternative of the assembly it is made to"
+        ));
+    };
+    let own = before
+        .iter()
+        .filter(|b| b.verb == "connect" && b.carried_by.is_none())
+        .filter(|b| b.name.as_ref() == Some(s) || b.subject == *s);
+    if own.into_iter().any(lands_or_turns) {
+        return Err(private(s));
+    }
+    for b in before
+        .iter()
+        .filter(|b| b.verb == "connect" && b.subject == *s)
+    {
+        let Some(other) = &b.carried_by else {
+            continue;
+        };
+        let Some(other_alt) = alternative_of(other, ends, before) else {
+            continue;
+        };
+        if parent_of(&other_alt) != parent_of(&alt) {
+            return Err(format!(
+                "`{s}` is carried at one end, and `{other}` carries it at the other"
+            ));
+        }
+        if other_alt != alt {
+            continue;
+        }
+        if other != part {
+            return Err(format!(
+                "`{alt}` carries `{s}` on `{other}`: an alternative carries a connection on one part"
+            ));
+        }
+        if b.when == d.when {
+            return Err(match &d.when {
+                Some(w) => format!("`{alt}` carries `{s}` once when {w}"),
+                None => format!("`{alt}` carries `{s}` once in every state"),
+            });
+        }
     }
     Ok(())
 }

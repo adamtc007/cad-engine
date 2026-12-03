@@ -1157,3 +1157,244 @@ fn the_proa_s_brief_file_checks_and_reports() {
         }
     }
 }
+
+// ---- the connection is public (cad-core-054-R1; the owner's ruling of
+// 2026-12-03 and the rulings on cad-core-054): a connection is written once,
+// to the assembly; each alternative says, privately, which of its parts
+// carries it, where it lands and how it stands, state by state.
+
+/// A rig whose arm is short (one link) or long (a root and a tip): one
+/// socket, written once to the arm, carried by the short link and by the
+/// long root, the long root standing turned a quarter when stowed.
+const RIG: &str = "define  rig :kind product
+define  rig.deployed :kind state
+define  rig.stowed :kind state
+define  rig.base :kind part :envelope 1000 mm 1000 mm 100 mm
+define  rig.arm :kind assembly
+define  rig.arm.short :kind alternative
+define  rig.arm.short.link :kind part :envelope 200 mm 400 mm 100 mm
+define  rig.arm.long :kind alternative
+define  rig.arm.long.root :kind part :envelope 300 mm 200 mm 100 mm
+define  rig.arm.long.tip :kind part :envelope 200 mm 600 mm 100 mm
+prefer  rig.arm.long
+connect rig.arm :to rig.base :as arm-socket
+connect rig.arm-socket :allows turn :about z :when stowed
+connect rig.arm-socket :carried-by rig.arm.short.link :on top :from bottom :at 0 mm 0 mm
+connect rig.arm-socket :carried-by rig.arm.long.root :on top :from bottom :at 0 mm 100 mm
+connect rig.arm-socket :carried-by rig.arm.long.root :turned 90 deg :about z :on top :from bottom :at 100 mm 0 mm :when stowed
+connect rig.arm.long.tip :to rig.arm.long.root :as elbow :on back :from front
+";
+
+fn boxes_of(c: &Concept, state: &str, alt: &str) -> Vec<(String, [f64; 3], [f64; 3])> {
+    c.arrangements()
+        .iter()
+        .find(|a| a.state() == state && a.taking() == [alt.to_owned()])
+        .unwrap_or_else(|| panic!("no arrangement in {state} taking {alt}"))
+        .boxes()
+        .into_iter()
+        .map(|(p, lo, hi)| (p.to_owned(), lo, hi))
+        .collect()
+}
+
+/// The socket is one connection, from the arm; each alternative places its
+/// own carrier by its own landing, in each state: the short link the same in
+/// both, the long root moved and turned when stowed, its tip with it.
+#[test]
+fn a_connection_to_an_assembly_is_carried_by_each_alternative_in_each_state() {
+    let r = checked(RIG);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    let socket: Vec<(&str, (&str, &str))> = c
+        .connections()
+        .iter()
+        .map(|k| (k.name(), k.ends()))
+        .collect();
+    assert_eq!(
+        socket,
+        [
+            ("rig.arm-socket", ("rig.arm", "rig.base")),
+            ("rig.elbow", ("rig.arm.long.tip", "rig.arm.long.root")),
+        ]
+    );
+    let base = (
+        "rig.base".to_owned(),
+        [0.0, 0.0, 0.0],
+        [1000.0, 1000.0, 100.0],
+    );
+    let link = (
+        "rig.arm.short.link".to_owned(),
+        [400.0, 300.0, 100.0],
+        [600.0, 700.0, 200.0],
+    );
+    for state in ["deployed", "stowed"] {
+        assert_eq!(
+            boxes_of(c, state, "rig.arm.short"),
+            [base.clone(), link.clone()],
+            "{state}"
+        );
+    }
+    assert_eq!(
+        boxes_of(c, "deployed", "rig.arm.long"),
+        [
+            base.clone(),
+            (
+                "rig.arm.long.root".to_owned(),
+                [350.0, 500.0, 100.0],
+                [650.0, 700.0, 200.0]
+            ),
+            (
+                "rig.arm.long.tip".to_owned(),
+                [400.0, 700.0, 100.0],
+                [600.0, 1300.0, 200.0]
+            ),
+        ]
+    );
+    assert_eq!(
+        boxes_of(c, "stowed", "rig.arm.long"),
+        [
+            base,
+            (
+                "rig.arm.long.root".to_owned(),
+                [500.0, 350.0, 100.0],
+                [700.0, 650.0, 200.0]
+            ),
+            (
+                "rig.arm.long.tip".to_owned(),
+                [300.0, 650.0, 100.0],
+                [900.0, 850.0, 200.0]
+            ),
+        ]
+    );
+    for a in c.arrangements() {
+        for (k, closure) in a.closures() {
+            assert!(
+                matches!(closure, Closure::Places(_)),
+                "{} {:?}: {k}: {closure:?}",
+                a.state(),
+                a.taking()
+            );
+        }
+    }
+    assert!(c.not_carried().is_empty(), "{:?}", c.not_carried());
+}
+
+/// A third alternative that does not carry the socket: it is reported, by
+/// name, and in its arrangements the socket places nothing.
+#[test]
+fn an_alternative_that_does_not_carry_a_connection_is_reported() {
+    let brief = format!(
+        "{RIG}define  rig.arm.none :kind alternative\ndefine  rig.arm.none.stub :kind part :envelope 100 mm 100 mm 100 mm\n"
+    );
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    assert_eq!(c.not_carried(), [("rig.arm.none", "rig.arm-socket")]);
+    let a = c
+        .arrangements()
+        .iter()
+        .find(|a| a.state() == "deployed" && a.taking() == ["rig.arm.none".to_owned()])
+        .expect("an arrangement taking none");
+    assert_eq!(
+        a.closures(),
+        [(
+            "rig.arm-socket",
+            Closure::NotPlaced("`rig.arm.none` does not carry it".to_owned())
+        )]
+    );
+    assert!(c.to_string().contains("does not carry it"), "{c}");
+}
+
+/// A brief that writes no `:carried-by` means what it meant: the fixture
+/// proa, its sockets on the beam assembly with no carrier, reads as before.
+#[test]
+fn a_brief_with_no_carrier_is_read_as_before() {
+    let r = checked(PROA);
+    let c = concept(&r);
+    assert!(c.not_carried().is_empty());
+    for a in c.arrangements() {
+        for (k, closure) in a.closures() {
+            if k.ends_with("socket") {
+                assert_eq!(
+                    closure,
+                    Closure::NotPlaced("where it lands is not said yet".to_owned()),
+                    "{k}"
+                );
+            }
+        }
+    }
+}
+
+/// `:carried-by`'s refusals, each a C0097 at its own line.
+#[test]
+fn a_carrier_line_s_refusals() {
+    let head = RIG
+        .lines()
+        .filter(|l| !l.contains(":carried-by") && !l.contains("as elbow"))
+        .collect::<Vec<_>>()
+        .join("\n")
+        + "\n";
+    for (line, says) in [
+        (
+            "connect rig.arm-socket :carried-by rig.arm.short.wing :on top",
+            "`rig.arm.short.wing` is not defined above it",
+        ),
+        (
+            "connect rig.base-socket :carried-by rig.arm.short.link :on top",
+            "`:carried-by` is said on a connection's path",
+        ),
+        (
+            "connect rig.arm-socket :carried-by rig.base :on top",
+            "`rig.base` lies inside neither end of `rig.arm-socket` that is an assembly",
+        ),
+        (
+            "connect rig.arm-socket :carried-by rig.arm.short.link :allows turn :about z",
+            "what a connection allows and whether it is released are public",
+        ),
+        (
+            "connect rig.arm-socket :carried-by rig.arm.short.link :released :when stowed",
+            "what a connection allows and whether it is released are public",
+        ),
+        (
+            "connect rig.arm-socket :carried-by rig.arm.short.link :on top\nconnect rig.arm-socket :carried-by rig.arm.short.link :on top",
+            "`rig.arm.short` carries `rig.arm-socket` once in every state",
+        ),
+        (
+            "connect rig.arm-socket :carried-by rig.arm.long.root :on top\nconnect rig.arm-socket :carried-by rig.arm.long.tip :on top :when stowed",
+            "`rig.arm.long` carries `rig.arm-socket` on `rig.arm.long.root`",
+        ),
+        (
+            "connect rig.arm-socket :carried-by rig.arm.short.link :on top\nconnect rig.arm-socket :on top :when stowed",
+            "where it lands and how it stands are said by each carrier",
+        ),
+        (
+            "connect rig.arm-socket :carried-by rig.arm.short.link :on top :as other",
+            "a line on it says how it holds in a state, or which part carries it",
+        ),
+    ] {
+        let r = checked(&format!("{head}{line}\n"));
+        let got = problems(&r);
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        let at = head.lines().count() + line.lines().count();
+        assert!(
+            got[0].starts_with("C0097")
+                && got[0].contains(says)
+                && got[0].ends_with(&format!("(line {at})")),
+            "{line}: {got:?}"
+        );
+    }
+    // a carrier where the public line already lands is refused too
+    let landed = head.replace(
+        "connect rig.arm :to rig.base :as arm-socket",
+        "connect rig.arm :to rig.base :as arm-socket :on top",
+    );
+    let r = checked(&format!(
+        "{landed}connect rig.arm-socket :carried-by rig.arm.short.link :on top\n"
+    ));
+    let got = problems(&r);
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].contains("where it lands and how it stands are said by each carrier"),
+        "{got:?}"
+    );
+}

@@ -528,17 +528,29 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             .and_then(|b| b.extent.as_ref().ok().copied())
             .unwrap_or_default()
     };
-    let active: Vec<&Connection> = c
+    // each connection holding, its carried end put as the carrier taken
+    // (cad-core-054-R1), or why nothing carries it here
+    let held: Vec<(Connection, Option<String>)> = c
         .connections
         .iter()
         .filter(|k| {
             k.holds_in(when) && included(c, &k.ends.0, &taking) && included(c, &k.ends.1, &taking)
         })
+        .map(|k| match k.carried(&taking) {
+            Ok(k) => (k, None),
+            Err(why) => (k.clone(), Some(why)),
+        })
         .collect();
+    let active: Vec<&Connection> = held.iter().map(|(k, _)| k).collect();
+    let uncarried = |ki: usize| held.get(ki).and_then(|(_, why)| why.clone());
     // each connection's edges, box to box
     let edges: Vec<Vec<Edge>> = active
         .iter()
-        .map(|k| {
+        .enumerate()
+        .map(|(ki, k)| {
+            if uncarried(ki).is_some() {
+                return Vec::new();
+            }
             let (Some(na), Some(nb)) = (node_of(&k.ends.0), node_of(&k.ends.1)) else {
                 return Vec::new();
             };
@@ -681,7 +693,9 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 .and_then(|n| nodes.get(n))
                 .map(|nb| nb.extent.clone())
         };
-        let closure = if k.released_in(when) {
+        let closure = if let Some(why) = uncarried(ki) {
+            Closure::NotPlaced(why)
+        } else if k.released_in(when) {
             Closure::Released
         } else if k.landing_in(when).and_then(|l| l.faces()).is_none() {
             Closure::NotPlaced("where it lands is not said yet".to_owned())

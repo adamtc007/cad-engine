@@ -87,6 +87,7 @@ impl cad_vocab::api::brief::Concept
 pub fn cad_vocab::api::brief::Concept::arrangements(&self) -> &[cad_vocab::api::brief::Arrangement]
 pub fn cad_vocab::api::brief::Concept::connections(&self) -> &[cad_vocab::api::brief::Connection]
 pub fn cad_vocab::api::brief::Concept::nodes(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn cad_vocab::api::brief::Concept::not_carried(&self) -> alloc::vec::Vec<(&str, &str)>
 pub fn cad_vocab::api::brief::Concept::preferred(&self) -> alloc::vec::Vec<&str>
 pub fn cad_vocab::api::brief::Concept::questions(&self) -> &[alloc::string::String]
 pub fn cad_vocab::api::brief::Concept::side_by_side(&self) -> alloc::vec::Vec<(&'_ str, &'_ str, alloc::vec::Vec<(&'_ [alloc::string::String], cad_vocab::api::brief::FromBoxes)>)>

@@ -35,12 +35,13 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(to node) (as connection) (on face) (from face) (at point2) (allows movement) (turned angle) (about axis) (released flag) (when state)]
+  :optional [(to node) (as connection) (on face) (from face) (at point2) (allows movement) (turned angle) (about axis) (released flag) (when state) (carried-by node)]
   :op connect
   ; named connection is the interface (owner, 2026-12-02): the name is required and the connection's path is the product then the name; a line about it in another state is written against that path (cad-core-048)
   ; a box's faces in the brief's frame: x along, y across, z up; top +z, bottom -z, back +y, front -y, right +x, left -x; `:at` is along the face's two axes in x, y, z order, from its centre; faces are as the boxes stand in the state
+  ; the connection is public, the rest of the assembly private (owner, 2026-12-03): a connection to an assembly is written once, to it; a line on its path `:carried-by` a part of one of its alternatives says, privately, where it lands and how it stands, in every state or `:when` one (cad-core-054-R1)
   ; `:turned` is in quarter-turns, so a box stays a box: the part it comes from stands turned from how it stands on the part it goes to; `:released` in a state, it places nothing and is not verified (cad-core-049)
-  :gloss "in a brief, join one assembly or part to another :as a named connection, directly: rigid unless it allows a turn, a slide or both (:allows, :about the axis), or standing turned by quarter-turns (:turned, :about the axis); where it lands, :on a face of the part it goes to, :from the facing face of the part it comes from, :at a place on that face from its centre; in every state, or with :when only in the state named; a line on the connection's own path says how it holds in another state, or that it is let go in it (:released)"
+  :gloss "in a brief, join one assembly or part to another :as a named connection, directly: rigid unless it allows a turn, a slide or both (:allows, :about the axis), or standing turned by quarter-turns (:turned, :about the axis); where it lands, :on a face of the part it goes to, :from the facing face of the part it comes from, :at a place on that face from its centre; in every state, or with :when only in the state named; a line on the connection's own path says how it holds in another state, or that it is let go in it (:released); a connection to an assembly, a line on its path says which part of an alternative carries it (:carried-by), and where it lands and how it stands, privately"
   :example "connect proa.ama :to proa.main-hull :as ama-clamp :on bottom :from top :at 0 mm 425 mm :when folded")
 
 (word prefer
