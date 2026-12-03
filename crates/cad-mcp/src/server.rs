@@ -579,16 +579,48 @@ impl CadServer {
     }
 }
 
+/// What a client is told on connecting: the tools.
+const TOOLS: &str = "Tools over .cad source files, which they never write. Call vocabulary first to learn \
+    the words and outline first on any design, then check, build, interfaces, bom, queries and legal_moves with a file path; inspect reads a STEP file; \
+    export writes the design to the file named by to, and render draws a sheet or a \
+    view as a PNG, or one of a brief's sheets as SVG.";
+
+/// And how to design from a brief (cad-core-053, the text as ruled).
+const DESIGNING: &str = r"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
+
+The product's own Vision & Scope (prose) is the bible. You never change a
+figure in it. The designer rules; a ruling goes into its revision record,
+and the brief follows.
+
+This server checks a brief and draws it; it never writes the brief's file.
+You edit the brief's file yourself, with your own file tools.
+
+First reading. Given a V&S and no brief, write briefs/<product>.cad:
+the product, its states, its assemblies and parts as boxes, its named
+connections, and alternatives wherever the V&S has not decided. Every
+figure is one of three things: the V&S's, open (`?`), or chosen by you.
+Mark which in a `\` comment on its line: `V&S <section>` or `CHOSEN` with
+your reason. Never a figure without one of these. Then check the brief,
+show a sheet, and list back what is open and what you chose.
+
+Each turn after that:
+1. Say the designer's intent back as the statements you will change.
+2. Edit the brief. Check it.
+3. Report what changed in the verdicts, in plain words, with the figures.
+4. Show the sheet where the change is seen (render, by the sheet's name).
+5. Say anything you chose that the designer did not say.
+
+A limit not met is a finding, not an error: report it and by how much. Do
+not move a figure to make a limit met. Where the structure itself is
+undecided, keep the alternatives side by side; choose one only when the
+designer does, with the designer's reason. Use the designer's names for
+things. Ask when a valid brief needs something only the designer knows.";
+
 #[tool_handler(router = self.tool_router)]
 impl ServerHandler for CadServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("cad-mcp", env!("CARGO_PKG_VERSION")))
-            .with_instructions(
-                "Tools over .cad source files, which they never write. Call vocabulary first to learn \
-                 the words and outline first on any design, then check, build, interfaces, bom, queries and legal_moves with a file path; inspect reads a STEP file; \
-                 export writes the design to the file named by to, and render draws a sheet or a \
-                 view as a PNG, or one of a brief's sheets as SVG.",
-            )
+            .with_instructions(format!("{TOOLS}\n\n{DESIGNING}"))
     }
 }

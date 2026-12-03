@@ -23,6 +23,8 @@ struct Client {
     reader: BufReader<ReadHalf<DuplexStream>>,
     writer: WriteHalf<DuplexStream>,
     next: u64,
+    /// What the server's answer to `initialize` told the client to do.
+    instructions: String,
 }
 
 impl Client {
@@ -51,6 +53,7 @@ impl Client {
             reader: BufReader::new(r),
             writer: w,
             next: 1,
+            instructions: String::new(),
         };
         let init = c
             .request(
@@ -67,6 +70,10 @@ impl Client {
             "{init}"
         );
         assert_eq!(init["result"]["serverInfo"]["name"], "cad-mcp", "{init}");
+        c.instructions = init["result"]["instructions"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
         c.send(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
             .await;
         c
@@ -160,6 +167,64 @@ async fn it_lists_exactly_its_ten_tools() {
             "vocabulary"
         ]
     );
+}
+
+/// How an AI conducts a design from a brief (cad-core-053), as ruled.
+const DESIGNING: &str = r"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
+
+The product's own Vision & Scope (prose) is the bible. You never change a
+figure in it. The designer rules; a ruling goes into its revision record,
+and the brief follows.
+
+This server checks a brief and draws it; it never writes the brief's file.
+You edit the brief's file yourself, with your own file tools.
+
+First reading. Given a V&S and no brief, write briefs/<product>.cad:
+the product, its states, its assemblies and parts as boxes, its named
+connections, and alternatives wherever the V&S has not decided. Every
+figure is one of three things: the V&S's, open (`?`), or chosen by you.
+Mark which in a `\` comment on its line: `V&S <section>` or `CHOSEN` with
+your reason. Never a figure without one of these. Then check the brief,
+show a sheet, and list back what is open and what you chose.
+
+Each turn after that:
+1. Say the designer's intent back as the statements you will change.
+2. Edit the brief. Check it.
+3. Report what changed in the verdicts, in plain words, with the figures.
+4. Show the sheet where the change is seen (render, by the sheet's name).
+5. Say anything you chose that the designer did not say.
+
+A limit not met is a finding, not an error: report it and by how much. Do
+not move a figure to make a limit met. Where the structure itself is
+undecided, keep the alternatives side by side; choose one only when the
+designer does, with the designer's reason. Use the designer's names for
+things. Ask when a valid brief needs something only the designer knows.";
+
+/// A client is told in its first exchange how to design from a brief: no
+/// document beside the V&S. The tools the text names are in the tool list, so
+/// the instructions cannot drift from the engine.
+#[tokio::test]
+async fn a_client_is_told_how_to_design_from_a_brief() {
+    let mut c = Client::start().await;
+    let told = c.instructions.clone();
+    assert!(told.starts_with("Tools over .cad source files"), "{told}");
+    assert!(told.ends_with(&format!("\n\n{DESIGNING}")), "{told}");
+    assert!(told.len() < 6 * 1024, "{} bytes", told.len());
+
+    let r = c.request("tools/list", json!({})).await;
+    let words: Vec<String> = DESIGNING
+        .split(|ch: char| !(ch.is_ascii_alphabetic() || ch == '_'))
+        .map(str::to_ascii_lowercase)
+        .collect();
+    let named: Vec<&str> = r["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .filter(|n| words.iter().any(|w| w == n))
+        .collect();
+    // the text names two tools: one renamed or dropped leaves fewer
+    assert_eq!(named.len(), 2, "{named:?}");
 }
 
 /// `export` builds the file and writes the design where it is told: the
