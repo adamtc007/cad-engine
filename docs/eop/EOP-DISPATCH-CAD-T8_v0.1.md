@@ -458,3 +458,13 @@ Scoreboard, the chain link by link:
 
 So the top of the chain is proven for a change's effect and unproven for traceability; the two missing links are the first and the fourth. Order after modules: the source of a statement read by the engine, then the brief's tree mapped onto a drawn design.
 
+## Owner's ruling (2026-12-03): the V&S is the overarching intent; the capabilities are what it needs
+
+Owner: "provides - now that could be a quite complex description - and it needs to 'make sense' to a llm --- its where hil expresses intent - (to the llm) and llm parses and interprets the implications"; "the V&S is overarching 'intent' I intend to desing and build a fol[d]ing beam proa,,,, the prov[id]es is what that over all intent needs to have (capabilities) to deliver - and the provides is likely a set of llm sessions with me to refine and hone".
+
+1. **Two levels of intent.** The V&S states the overarching intent for the product. The capabilities are what that intent needs in order to be delivered; each is provided by one module.
+2. **`:provides` is prose for the AI.** The engine carries it and does not parse it. The AI interprets what it implies (connections the module needs, limits, requirements, questions for the designer); each implication the designer accepts becomes an ordinary statement in the brief with that capability as its source. Nothing enters silently.
+3. **A capability is honed over several conversations with the designer.** Its full text lives in the product's V&S, a section for each module, revised there with the revision record; the brief's `:provides` is its headline and names the section. One V&S, nothing beside it.
+4. **What the engine can hold to:** every module says a capability; every statement that came from one names it; when a capability's text changes, what rested on it is listed. Whether the prose is good is between the designer and the AI.
+5. **A conversation about one capability needs that module's section and the public connections of the others, not their insides.** The public and private rule is what lets the work be done a module at a time.
+
