@@ -514,3 +514,17 @@ The halt: "A figure not known is `?`; a landing not known is left out" is untrue
 2. **`choose`:** its `:because` is what it holds chosen, and `--chosen` lists it: the session's reading confirmed. The sentence says so.
 3. **Three halts on one paragraph** (053, 053-R2, 056, 056-R1) each found a place where the engine was not as regular as a plain sentence about it. The stop clause is doing its work; the cost is the sandbox's, for writing sentences it had not tried.
 
+## Rulings on cad-core-056-R2 (2026-12-03) — what each statement rests on: closed
+
+Receipt read; check-item green on its one run (122 s), 0 facts differ, no halt. `?` is taken wherever a brief takes a figure; the instructions' first reading starts from capabilities and says where each statement comes from (2,234 bytes). Both briefs read as before. **The first of the chain's two missing links is closed.**
+
+1. **Deviations accepted:** `:turned ?` (a turn is a figure; the session saw the sentence would otherwise be untrue); a bare `?` as a limit's bound; `:spaced ?` without `:along`; an unplaced part naming the `?` it waits on.
+2. **OQ1: the paragraph moves.** "When the V&S changes ..." goes after the numbered turns, so "Each turn after that" follows the first reading again. The sandbox placed it wrongly. Carried by the next item that touches the instructions.
+3. **OQ2: stays refused.** A face is not a figure; a landing whose face is not known is left out.
+4. **OQ3: as it is.**
+5. **The named values are read from the checker's refusal** because the lexicon's public record does not list them: noted, no item.
+
+Scoreboard against the owner's statement of the same day (the chain): V&S to brief statement, closed; product to module to connection to part, closed; a change's effect, working (limits on what is placed so far, held); **brief to drawn design, the one link left**; drawn design to kernels, working.
+
+Next: that link, entry first (cad-core-057): what a drawn design knows of a brief today, and the smallest form in which a drawn assembly or part says which path it realises. Nothing built until ruled.
+
