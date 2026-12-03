@@ -183,33 +183,46 @@ pub(crate) fn check(
 /// The check's answer on a brief standing by itself (T8.8, cad-core-050):
 /// under `brief`, the report `scripts/check-brief.sh` prints, word for word
 /// (a limit not met is in it, and leaves `ok` as it was), or the refusal. A
-/// source that is no brief is answered as before. A brief that checks is
-/// drawn beside it, under `brief_sketches` (cad-core-051).
+/// source that is no brief is answered as before. A brief that checks has its
+/// sheets named under `brief_sheets`, one per state and alternative; the
+/// drawing itself is `render`'s to give (cad-core-052).
 pub(crate) fn on_brief(mut answer: Value, report: &Report) -> Value {
     if report.concept().is_none() {
         return answer;
     }
     let checks = printed(report);
-    // a brief that checks is drawn: one sheet per state and alternative
-    // (cad-core-051); `sketches` is taken, by each sketch's degrees of
-    // freedom
-    let drawn: Option<Vec<Value>> = match (&checks, report.concept()) {
-        (Ok(_), Some(c)) => Some(
-            drawn_sheets(c)
-                .into_iter()
-                .map(|(name, svg)| json!({ "name": name, "svg": svg }))
-                .collect(),
-        ),
+    let named: Option<Vec<String>> = match (&checks, report.concept()) {
+        (Ok(_), Some(c)) => Some(drawn_sheets(c).into_iter().map(|(name, _)| name).collect()),
         _ => None,
     };
     let text = checks.unwrap_or_else(|refused| refused);
     if let Some(o) = answer.as_object_mut() {
         o.insert("brief".to_owned(), json!(text));
-        if let Some(drawn) = drawn {
-            o.insert("brief_sketches".to_owned(), Value::Array(drawn));
+        if let Some(named) = named {
+            o.insert("brief_sheets".to_owned(), json!(named));
         }
     }
     answer
+}
+
+/// `render` on a brief (cad-core-052): the SVG of the sheet named, or why
+/// there is none: the brief's refusal, or the names it does have. `None`
+/// where the source is no brief.
+pub(crate) fn brief_sheet(report: &Report, name: &str) -> Option<Result<String, String>> {
+    let concept = report.concept()?;
+    Some(printed(report).and_then(|_| {
+        let mut sheets = drawn_sheets(concept);
+        match sheets.iter().position(|(n, _)| n == name) {
+            Some(at) => Ok(sheets.swap_remove(at).1),
+            None => {
+                let names: Vec<&str> = sheets.iter().map(|(n, _)| n.as_str()).collect();
+                Err(format!(
+                    "no sheet {name}: the brief's sheets are {}",
+                    names.join(", ")
+                ))
+            }
+        }
+    }))
 }
 
 /// The check's answer on a profile it was asked for: the profile named, and

@@ -410,48 +410,77 @@ async fn check_of_a_brief_answers_with_the_report_the_command_prints() {
     assert!(r.get("brief").is_none(), "{r}");
 }
 
-/// A brief that checks is answered with its sketches beside its report,
-/// under `brief_sketches` (`sketches` is each sketch's degrees of freedom)
-/// (cad-core-051): one SVG per state and alternative, named as the command
-/// names its files, the same bytes `api::brief::sheets` draws. A refused
-/// brief and a design that is no brief have none.
+/// A conversation reads the report on every turn and shows one sheet at a
+/// time (cad-core-052): `check` on a brief names its sheets under
+/// `brief_sheets`, small enough to be read inline, and `render` with one of
+/// those names returns that SVG, the bytes `api::brief::sheets` draws. A name
+/// the brief does not have is refused with the names it has. A refused brief
+/// and a design that is no brief have no `brief_sheets`.
 #[tokio::test]
-async fn check_of_a_brief_returns_its_sketches_beside_the_report() {
-    let mut c = Client::start().await;
+async fn a_briefs_sheets_are_named_by_check_and_drawn_by_render() {
+    let mut c = Client::start_in(repo()).await;
+    let proa = repo().join("briefs/proa.cad");
+    let path = proa.to_string_lossy().into_owned();
     let r = c
-        .call(
-            "check",
-            json!({ "path": scratch("sketched-brief.cad", SMALL_BRIEF) }),
+        .request(
+            "tools/call",
+            json!({ "name": "check", "arguments": { "path": path } }),
         )
         .await;
-    assert_eq!(r["ok"], true, "{r}");
+    let answer = r["result"]["content"][0]["text"].as_str().expect("text");
+    assert!(answer.len() < 16 * 1024, "{} bytes", answer.len());
+    let answer: Value = serde_json::from_str(answer).expect("json");
+
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
-    let report = cad_vocab::api::check::check(SMALL_BRIEF, &lexicon);
+    let source = std::fs::read_to_string(&proa).unwrap();
+    let report = cad_vocab::api::check::check(&source, &lexicon);
     let drawn = cad_vocab::api::brief::sheets(report.concept().unwrap());
-    let want: Vec<serde_json::Value> = drawn
+    let names: Vec<&str> = drawn.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names.len(), 6, "{names:?}");
+    assert_eq!(answer["brief_sheets"], json!(names), "{answer}");
+
+    let svg = &drawn
         .iter()
-        .map(|(name, svg)| json!({ "name": name, "svg": svg }))
-        .collect();
-    assert_eq!(r["brief_sketches"], json!(want), "{r}");
-    assert_eq!(r["brief_sketches"][0]["name"], "folded", "{r}");
-    assert!(
-        r["brief_sketches"][0]["svg"]
-            .as_str()
-            .unwrap()
-            .contains("data-limit=\"not met\""),
+        .find(|(n, _)| n == "folded--twin-jointed")
+        .unwrap()
+        .1;
+    let r = c
+        .request(
+            "tools/call",
+            json!({ "name": "render", "arguments": { "path": path, "name": "folded--twin-jointed" } }),
+        )
+        .await;
+    assert_eq!(
+        r["result"]["content"],
+        json!([{ "type": "text", "text": svg }]),
         "{r}"
     );
-    let bad = SMALL_BRIEF.replace(":to boat.hull", ":to boat.mast");
+
     let r = c
-        .call(
-            "check",
-            json!({ "path": scratch("bad-sketched-brief.cad", &bad) }),
-        )
+        .call_error("render", json!({ "path": path, "name": "folded" }))
         .await;
+    let message = r["error"]["message"].as_str().expect("refused");
+    for n in &names {
+        assert!(message.contains(n), "{n}: {message}");
+    }
+
+    let bad = SMALL_BRIEF.replace(":to boat.hull", ":to boat.mast");
+    let bad = scratch("bad-sheeted-brief.cad", &bad);
+    let mut c = Client::start().await;
+    let r = c.call("check", json!({ "path": bad })).await;
     assert_eq!(r["ok"], false, "{r}");
-    assert!(r.get("brief_sketches").is_none(), "{r}");
+    assert!(r.get("brief_sheets").is_none(), "{r}");
+    let r = c
+        .call_error("render", json!({ "path": bad, "name": "folded" }))
+        .await;
+    assert!(
+        r["error"]["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("boat.mast")),
+        "{r}"
+    );
     let r = c.call("check", json!({ "path": plate() })).await;
-    assert!(r.get("brief_sketches").is_none(), "{r}");
+    assert!(r.get("brief_sheets").is_none(), "{r}");
 }
 
 /// At the end of the plate the feature layer offers a new sketch, a dress-up

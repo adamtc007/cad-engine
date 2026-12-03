@@ -92,7 +92,8 @@ pub(crate) struct RenderArgs {
     /// Path of a `.cad` source file, absolute or relative to the server's working directory.
     pub(crate) path: String,
     /// The sheet (drawn by the GUI's renderer) or the view (its own projection,
-    /// headless) to draw, by the name the source gives it.
+    /// headless) to draw, by the name the source gives it; on a brief, a sheet
+    /// by a name `check` lists under `brief_sheets`.
     pub(crate) name: String,
 }
 
@@ -362,7 +363,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks is also drawn, under `brief_sketches`: one SVG sheet per state and alternative ({name, svg}, the names scripts/check-brief.sh --sheets gives its files), each the boxes in three views (from above, the side and the end) at one scale, every box outlined and named, the envelope with its three sizes, a connection that does not close marked with its gap, a limit not met marked on the size it limits. Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<CheckArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -513,14 +514,19 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file and draw a sheet or a view as a PNG: a sheet by the GUI's renderer, a view by its own projection (hidden lines removed), headless. Returns the picture, and its facts: which executor drew it and which tool rasterised it."
+        description = "Build a .cad file and draw a sheet or a view as a PNG: a sheet by the GUI's renderer, a view by its own projection (hidden lines removed), headless. Returns the picture, and its facts: which executor drew it and which tool rasterised it. On a brief standing by itself, nothing is built: name is one of `brief_sheets` and the answer is that sheet's SVG as text, one sheet at a time: the boxes in three views (from above, the side and the end) at one scale, every box outlined and named, the envelope with its three sizes, a connection that does not close marked with its gap, a limit not met marked on the size it limits. A name the brief does not have is refused with the names it has."
     )]
     async fn render(
         &self,
         Parameters(args): Parameters<RenderArgs>,
     ) -> Result<CallToolResult, McpError> {
         let path = self.paths.resolve(&args.path)?;
-        read_source(&path)?;
+        let src = read_source(&path)?;
+        // a brief is drawn from itself, with no kernel (cad-core-052)
+        if let Some(sheet) = answer::brief_sheet(&check_source(&src, &lexicon()?), &args.name) {
+            let svg = sheet.map_err(invalid)?;
+            return Ok(CallToolResult::success(vec![ContentBlock::text(svg)]));
+        }
         let dir = scratch()?;
         let run_in = dir.clone();
         let png = dir.join("picture.png");
@@ -582,7 +588,7 @@ impl ServerHandler for CadServer {
                 "Tools over .cad source files, which they never write. Call vocabulary first to learn \
                  the words and outline first on any design, then check, build, interfaces, bom, queries and legal_moves with a file path; inspect reads a STEP file; \
                  export writes the design to the file named by to, and render draws a sheet or a \
-                 view as a PNG.",
+                 view as a PNG, or one of a brief's sheets as SVG.",
             )
     }
 }
