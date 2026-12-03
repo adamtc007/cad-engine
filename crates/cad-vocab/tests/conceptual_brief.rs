@@ -118,14 +118,17 @@ fn three_connections_under_no_alternative_are_fixed() {
     );
 }
 
-/// Two alternatives of the main beam, neither chosen: the design is
-/// `conceptual`. Chosen, with its reason, it has its `outline`; the other
-/// stays in the record.
+/// Where the design stands is read from its public side (the owner's
+/// ruling of 2026-12-03, cad-core-054-R1): two alternatives of the main
+/// beam, neither chosen, behind the same connections (both sockets made to
+/// the beam): `outline`, the choice private. Chosen, with its reason, the
+/// other stays in the record.
 #[test]
-fn conceptual_until_chosen_then_its_outline() {
+fn outline_with_alternatives_unchosen_behind_the_same_connections() {
     let r = checked(PROA);
     let c = concept(&r);
-    assert_eq!(c.standing(), Standing::Conceptual);
+    assert_eq!(c.standing(), Standing::Outline);
+    assert!(c.to_string().contains("design  outline: every connection fixed; 2 alternatives not chosen behind them, private (proa.main-beam.twin, preferred; proa.main-beam.single)"), "{c}");
     assert_eq!(
         c.unchosen(),
         ["proa.main-beam.twin", "proa.main-beam.single"]
@@ -1509,4 +1512,133 @@ fn a_considered_line_s_refusals() {
             "{line}: {got:?}"
         );
     }
+}
+
+/// Conceptual where any connection is considered, or where an assembly's
+/// alternatives do not all carry the same connections; the report says
+/// which (cad-core-054-R1). A connection made from outside the assembly to
+/// a part inside one alternative is one that alternative carries.
+#[test]
+fn conceptual_where_a_connection_is_considered_or_the_alternatives_differ() {
+    let r = checked(RIG);
+    assert_eq!(concept(&r).standing(), Standing::Outline);
+
+    let r = checked(&format!(
+        "{RIG}connect rig.arm-socket :considered \"a pin or a bolted flange\"\n"
+    ));
+    let c = concept(&r);
+    assert_eq!(c.standing(), Standing::Conceptual);
+    assert!(
+        c.to_string()
+            .contains("design  conceptual: 1 connection considered (rig.arm-socket)"),
+        "{c}"
+    );
+
+    // a third alternative that does not carry the socket
+    let r = checked(&format!(
+        "{RIG}define  rig.arm.none :kind alternative\ndefine  rig.arm.none.stub :kind part :envelope 100 mm 100 mm 100 mm\n"
+    ));
+    let c = concept(&r);
+    assert_eq!(c.standing(), Standing::Conceptual);
+    assert!(
+        c.to_string().contains(
+            "design  conceptual: `rig.arm`'s alternatives do not carry the same connections (`rig.arm.none` does not carry `rig.arm-socket`)"
+        ),
+        "{c}"
+    );
+
+    // a connection from outside the arm straight to the long root: only the
+    // long arm carries it
+    let r = checked(&format!(
+        "{RIG}connect rig.arm.long.root :to rig.base :as root-stay\n"
+    ));
+    let c = concept(&r);
+    assert_eq!(c.standing(), Standing::Conceptual);
+    assert!(
+        c.to_string().contains(
+            "design  conceptual: `rig.arm`'s alternatives do not carry the same connections (`rig.arm.short` does not carry `rig.root-stay`)"
+        ),
+        "{c}"
+    );
+    // chosen, the others set aside, nothing is weighed against it
+    let r = checked(&format!(
+        "{RIG}connect rig.arm.long.root :to rig.base :as root-stay\nchoose rig.arm.long :because \"it reaches\"\n"
+    ));
+    assert_eq!(concept(&r).standing(), Standing::Outline);
+}
+
+fn brief_file(name: &str) -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../briefs")
+        .join(name);
+    std::fs::read_to_string(&path).expect("a brief file")
+}
+
+/// The proa's brief file, its sockets written once to the main beam and
+/// carried by each alternative: it stands at outline with its two
+/// alternatives unchosen, because both carry the same connections; the fold
+/// joints are private.
+#[test]
+fn the_proa_s_brief_stands_at_outline_its_beam_choice_private() {
+    let r = checked(&brief_file("proa.cad"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    assert_eq!(c.standing(), Standing::Outline);
+    assert!(c.not_carried().is_empty(), "{:?}", c.not_carried());
+    assert_eq!(c.unchosen(), [ONE_PIECE, TWIN]);
+    let held: Vec<(&str, (&str, &str), Holding)> = c
+        .connections()
+        .iter()
+        .map(|k| (k.name(), k.ends(), k.holding()))
+        .collect();
+    let socket = |n: &'static str, to: &'static str| (n, ("proa.main-beam", to), Holding::Fixed);
+    assert!(
+        held.contains(&socket("proa.hull-side-sockets", "proa.main-hull.seat-pod")),
+        "{held:?}"
+    );
+    assert!(
+        held.contains(&socket("proa.ama-side-sockets", "proa.ama")),
+        "{held:?}"
+    );
+    assert!(
+        held.contains(&("proa.fold-joints", (OUTER, INNER), Holding::Private)),
+        "{held:?}"
+    );
+    assert!(
+        held.iter().all(|(n, ..)| !n.starts_with("proa.beam-")),
+        "{held:?}"
+    );
+}
+
+/// The toolroom lathe's brief file, its carrier's seat written once and its
+/// two undecided interfaces said considered: it stands conceptual, naming
+/// the two.
+#[test]
+fn the_lathe_s_brief_stands_conceptual_naming_its_two_considered_connections() {
+    let r = checked(&brief_file("toolroom-lathe.cad"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    assert_eq!(c.standing(), Standing::Conceptual);
+    let printed = c.to_string();
+    assert!(
+        printed.contains("design  conceptual: 2 connections considered (toolroom-lathe.table-bearing; toolroom-lathe.rear-cassette-interface)"),
+        "{printed}"
+    );
+    assert!(c.not_carried().is_empty(), "{:?}", c.not_carried());
+    let q = c.questions();
+    assert!(
+        q.contains(
+            &"`toolroom-lathe.table-bearing` is considered: rotary or quartering".to_owned()
+        ),
+        "{q:?}"
+    );
+    assert!(q.contains(&"`toolroom-lathe.rear-cassette-interface` is considered: a vertical cassette or Radford-derived interface".to_owned()), "{q:?}");
+    let names: Vec<&str> = c.connections().iter().map(|k| k.name()).collect();
+    assert!(names.contains(&"toolroom-lathe.carrier-seat"), "{names:?}");
+    assert!(
+        names
+            .iter()
+            .all(|n| !n.starts_with("toolroom-lathe.carrier-on-")),
+        "{names:?}"
+    );
 }

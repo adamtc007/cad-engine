@@ -49,6 +49,19 @@
 //! two named connections may join one pair. For each state the report sets
 //! each alternative's verdicts side by side against the same limits
 //! (`Concept::side_by_side`).
+//!
+//! The connection is public, the rest of the assembly private (the owner's
+//! ruling of 2026-12-03, cad-core-054-R1): a connection is made once, to an
+//! assembly, and each alternative says on a line on its path which of its
+//! parts carries it, where it lands and how it stands, state by state
+//! (`:carried-by`); a connection not decided says so, and what is not
+//! (`:considered`). A connection inside an alternative not chosen is
+//! `private`. Where the design stands is read from its public side: its
+//! `outline` when every connection is fixed, whatever alternatives are
+//! unchosen behind them; `conceptual` while one is considered or an
+//! assembly's alternatives do not all carry the same connections. The open
+//! questions are the three kinds of gap: a `?`, a private choice not made,
+//! an interface not decided.
 
 use crate::check::{Machine, Report, file_refusal};
 use crate::lexicon::Lexicon;
@@ -351,9 +364,11 @@ impl Holding {
     }
 }
 
-/// Where the design stands (ruling 6 on cad-core-046): `conceptual` while
-/// an alternative is still weighed, and with its `outline` when every
-/// assembly's alternative is chosen, whatever its sizes are doing.
+/// Where the design stands, read from its public side (the owner's ruling of
+/// 2026-12-03, cad-core-054-R1, correcting ruling 6 on cad-core-046):
+/// `outline` when every connection is fixed, whatever alternatives are
+/// unchosen behind them; `conceptual` while any connection is considered,
+/// or an assembly's alternatives do not all carry the same connections.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Standing {
     Conceptual,
@@ -639,13 +654,80 @@ impl Concept {
         out
     }
 
-    /// `conceptual` while any alternative is not chosen, else `outline`.
+    /// `conceptual` while any connection is considered, or an assembly's
+    /// alternatives not chosen do not all carry the same connections; else
+    /// `outline`.
     pub fn standing(&self) -> Standing {
-        if self.unchosen().is_empty() {
+        if self.considered().is_empty() && self.differing().is_empty() {
             Standing::Outline
         } else {
             Standing::Conceptual
         }
+    }
+
+    /// The connections said still considered, not set aside, by path.
+    fn considered(&self) -> Vec<&str> {
+        self.connections
+            .iter()
+            .filter(|k| k.holding == Holding::Considered)
+            .map(|k| k.name.as_str())
+            .collect()
+    }
+
+    /// The connections an alternative carries: those made to its assembly
+    /// that it carries, and those from outside its assembly to a node inside
+    /// it.
+    fn carries(&self, alternative: &str) -> Vec<&str> {
+        let assembly = parent_of(alternative);
+        let inside = |p: &str| p == alternative || under(p, alternative);
+        let outside = |p: &str| p != assembly && !under(p, assembly);
+        self.connections
+            .iter()
+            .filter(|k| {
+                k.carriers.iter().any(|c| c.alternative == alternative)
+                    || (inside(&k.ends.0) && outside(&k.ends.1))
+                    || (inside(&k.ends.1) && outside(&k.ends.0))
+            })
+            .map(|k| k.name.as_str())
+            .collect()
+    }
+
+    /// Each assembly whose alternatives not chosen do not all carry the same
+    /// connections, and each such alternative with a connection another of
+    /// them carries and it does not, in the tree's order.
+    fn differing(&self) -> Vec<(&str, Vec<(&str, &str)>)> {
+        let unchosen = self.unchosen();
+        let mut out: Vec<(&str, Vec<(&str, &str)>)> = Vec::new();
+        let mut seen: Vec<&str> = Vec::new();
+        for a in &unchosen {
+            let assembly = parent_of(a);
+            if seen.contains(&assembly) {
+                continue;
+            }
+            seen.push(assembly);
+            let alts: Vec<&str> = unchosen
+                .iter()
+                .copied()
+                .filter(|x| parent_of(x) == assembly)
+                .collect();
+            let carried: Vec<Vec<&str>> = alts.iter().map(|x| self.carries(x)).collect();
+            let mut every: Vec<&str> = Vec::new();
+            for k in carried.iter().flatten() {
+                if !every.contains(k) {
+                    every.push(k);
+                }
+            }
+            let mut missing = Vec::new();
+            for (x, has) in alts.iter().zip(&carried) {
+                for k in every.iter().filter(|k| !has.contains(k)) {
+                    missing.push((*x, *k));
+                }
+            }
+            if !missing.is_empty() {
+                out.push((assembly, missing));
+            }
+        }
+        out
     }
 
     /// The alternatives still weighed, by path: neither chosen nor set aside,
@@ -835,30 +917,52 @@ impl fmt::Display for Concept {
             writeln!(f, "  {:10}    `{alt}` does not carry `{k}`", "")?;
         }
         let unchosen = self.unchosen();
+        let marked: Vec<String> = unchosen
+            .iter()
+            .map(|a| {
+                if self.preferred().contains(a) {
+                    format!("{a}, preferred")
+                } else {
+                    (*a).to_owned()
+                }
+            })
+            .collect();
+        let plural = |n: usize, one: &str, many: &str| {
+            if n == 1 {
+                format!("{n} {one}")
+            } else {
+                format!("{n} {many}")
+            }
+        };
         match self.standing() {
-            Standing::Outline => writeln!(f, "design  outline")?,
+            Standing::Outline if unchosen.is_empty() => writeln!(f, "design  outline")?,
+            Standing::Outline => writeln!(
+                f,
+                "design  outline: every connection fixed; {} not chosen behind them, private ({})",
+                plural(unchosen.len(), "alternative", "alternatives"),
+                marked.join("; ")
+            )?,
             Standing::Conceptual => {
-                let marked: Vec<String> = unchosen
-                    .iter()
-                    .map(|a| {
-                        if self.preferred().contains(a) {
-                            format!("{a}, preferred")
-                        } else {
-                            (*a).to_owned()
-                        }
-                    })
-                    .collect();
-                writeln!(
-                    f,
-                    "design  conceptual: {} {} not chosen ({})",
-                    unchosen.len(),
-                    if unchosen.len() == 1 {
-                        "alternative"
-                    } else {
-                        "alternatives"
-                    },
-                    marked.join("; ")
-                )?;
+                let mut why: Vec<String> = Vec::new();
+                let considered = self.considered();
+                if !considered.is_empty() {
+                    why.push(format!(
+                        "{} considered ({})",
+                        plural(considered.len(), "connection", "connections"),
+                        considered.join("; ")
+                    ));
+                }
+                for (assembly, missing) in self.differing() {
+                    let said: Vec<String> = missing
+                        .iter()
+                        .map(|(x, k)| format!("`{x}` does not carry `{k}`"))
+                        .collect();
+                    why.push(format!(
+                        "`{assembly}`'s alternatives do not carry the same connections ({})",
+                        said.join(", ")
+                    ));
+                }
+                writeln!(f, "design  conceptual: {}", why.join("; "))?;
             }
         }
         for a in &self.arrangements {

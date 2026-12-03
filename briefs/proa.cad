@@ -63,18 +63,30 @@ connect proa.main-hull.lee-pod :to proa.main-hull :as lee-pod-joint :on front :f
 \ seat-pod: on the hull's back face, its underside 1100 up.
 connect proa.main-hull.seat-pod :to proa.main-hull :as seat-pod-joint :on back :from front :at 0 mm 375 mm
 
+\ The beam's sockets are its public side (the owner's ruling of 2026-12-03:
+\ the connection is public, the rest of the assembly private): each is made
+\ once, to the main beam, and each alternative says privately which of its
+\ parts carries it, where it lands and how it stands. One-piece and
+\ twin-jointed carry the same sockets, so which beam is a private choice.
+\
 \ The hull-side sockets (V&S 4.1, 4.2): on the seat pod, the two beams
-\ centred on it. Each socket's axis stands under the centre of its half's end,
-\ 80 in from the pod's edge (y 1420): CHOSEN, so that folded the inner half
-\ lies over the pod, flush with its edge. A socket is seated down and into the
-\ pod: the half stands on the pod's top. Sailing, the half runs out across
-\ from it: its centre 1740/2 - 80 = 790 outboard of the axis.
-connect proa.main-beam.twin-jointed.inner-half :to proa.main-hull.seat-pod :as hull-side-sockets :on top :from bottom :at 0 mm 910 mm
-\ Folding: lifted, the half turns in it about a vertical axis (V&S 4.2).
+\ centred on it. Each socket's axis stands 80 in from the pod's edge
+\ (y 1420): CHOSEN, so that folded the inner half lies over the pod, flush
+\ with its edge. A socket is seated down and into the pod: the beam stands
+\ on the pod's top. Folding: lifted, the beam turns in it about a vertical
+\ axis (V&S 4.2).
+connect proa.main-beam :to proa.main-hull.seat-pod :as hull-side-sockets
 connect proa.hull-side-sockets :allows turn :about z :when folding
-\ Folded: turned a quarter, the half lies along the hull over the pod, from
-\ its socket's axis on (both beams the same way, plain copies).
-connect proa.hull-side-sockets :turned 90 deg :about z :on top :from bottom :at 790 mm 120 mm :when folded
+\ twin-jointed: the inner half carries it, under the centre of the half's
+\ end. Sailing, the half runs out across from it: its centre 1740/2 - 80 =
+\ 790 outboard of the axis. Folded: turned a quarter, the half lies along the
+\ hull over the pod, from its socket's axis on (both beams the same way,
+\ plain copies).
+connect proa.hull-side-sockets :carried-by proa.main-beam.twin-jointed.inner-half :on top :from bottom :at 0 mm 910 mm
+connect proa.hull-side-sockets :carried-by proa.main-beam.twin-jointed.inner-half :turned 90 deg :about z :on top :from bottom :at 790 mm 120 mm :when folded
+\ one-piece: the beam carries it, rigid; it does not fold. Sailing its centre
+\ is 1750 - 80 outboard of the axis.
+connect proa.hull-side-sockets :carried-by proa.main-beam.one-piece.beam :on top :from bottom :at 0 mm 1790 mm
 
 \ The fold joints (V&S 4.2): end to end, sailing rigid (both pins in).
 connect proa.main-beam.twin-jointed.outer-half :to proa.main-beam.twin-jointed.inner-half :as fold-joints :on back :from front
@@ -90,22 +102,18 @@ connect proa.fold-joints :turned 180 deg :about z :when folded
 \ under the beam's station. CHOSEN by the fold: folded, the outer half lies
 \ beside the inner, its socket 160 outboard of the hull-side one (y 1580), and
 \ the ama's inner side is o = 300 under the pod (y 1200); so 1580 - 1200.
-\ Sailing: the socket under the outer half's end, the half's centre 685
-\ inboard of the ama's centre.
-connect proa.main-beam.twin-jointed.outer-half :to proa.ama :as ama-side-sockets :on top :from bottom :at 0 mm -685 mm
+connect proa.main-beam :to proa.ama :as ama-side-sockets
 connect proa.ama-side-sockets :allows turn :about z :when folding
+\ twin-jointed: the outer half carries it. Sailing: the socket under the
+\ outer half's end, the half's centre 685 inboard of the ama's centre.
 \ Folded: seated still (V&S 4.2: the sockets then side by side; 4.1: the
 \ ama-side socket outboard of the pod's edge), the half turned a quarter from
 \ how the ama stands, its centre 790 along and 105 across from the ama's.
-connect proa.ama-side-sockets :turned 90 deg :about z :on top :from bottom :at 790 mm 105 mm :when folded
-
-\ one-piece: the same sockets on the pod and on the ama, the beam rigid.
-\ Sailing its centre is 1750 - 80 outboard of the hull-side axis; its ama-side
-\ socket, 80 in from its end, stands 380 in from the ama's inner side.
-connect proa.main-beam.one-piece.beam :to proa.main-hull.seat-pod :as beam-hull-sockets :on top :from bottom :at 0 mm 1790 mm
-connect proa.beam-hull-sockets :allows turn :about z :when folding
-connect proa.main-beam.one-piece.beam :to proa.ama :as beam-ama-sockets :on top :from bottom :at 0 mm -1565 mm
-connect proa.beam-ama-sockets :allows turn :about z :when folding
+connect proa.ama-side-sockets :carried-by proa.main-beam.twin-jointed.outer-half :on top :from bottom :at 0 mm -685 mm
+connect proa.ama-side-sockets :carried-by proa.main-beam.twin-jointed.outer-half :turned 90 deg :about z :on top :from bottom :at 790 mm 105 mm :when folded
+\ one-piece: the beam carries it, 80 in from its end, 380 in from the ama's
+\ inner side. Folded it does not close: the beam does not fold.
+connect proa.ama-side-sockets :carried-by proa.main-beam.one-piece.beam :on top :from bottom :at 0 mm -1565 mm
 
 \ The ama clamp (V&S 4.2): folded, the ama drawn in under the seat pod and
 \ held up into its pads, o = 300 under it (cad-core-041's table, V&S Q16): its

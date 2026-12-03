@@ -140,6 +140,9 @@ connect toolroom-lathe.main-saddle :to toolroom-lathe.bed :as z1-axis :on top :f
 \ Both drawn central: CHOSEN.
 connect toolroom-lathe.rotary-cross-slide.slide :to toolroom-lathe.main-saddle :as cross-slide-ways :on top :from bottom :at 0 mm 0 mm :allows slide :about y
 connect toolroom-lathe.rotary-cross-slide.flush-table :to toolroom-lathe.rotary-cross-slide.slide :as table-bearing :on top :from bottom :at 0 mm 0 mm :allows turn :about z
+\ Not decided, so said considered (the owner's ruling of 2026-12-03: an
+\ undecided interface is a connection still considered), in the V&S's words.
+connect toolroom-lathe.table-bearing :considered "rotary or quartering"
 
 \ Turning tools, the second interface family (V&S 4): the Radford-style
 \ drop-in holder on the table's ground face, when turning. 100 forward of the
@@ -172,10 +175,13 @@ connect toolroom-lathe.articulated-holder.two-plane.output-body :to toolroom-lat
 connect toolroom-lathe.second-swivel :allows turn :about y :when orienting
 
 \ The powered carrier on the locked Huron output body (V&S 5.8, 5.9.4): one
-\ joint, written once for each alternative. 20 up, its foot level with the
+\ seat, made once, to the articulated holder (the owner's ruling of
+\ 2026-12-03: the connection is public, the rest of the assembly private);
+\ each alternative's output body carries it. 20 up, its foot level with the
 \ table's face: CHOSEN.
-connect toolroom-lathe.powered-carrier :to toolroom-lathe.articulated-holder.single-tilt.output-body :as carrier-on-tilt-output :on right :from left :at 0 mm 20 mm
-connect toolroom-lathe.powered-carrier :to toolroom-lathe.articulated-holder.two-plane.output-body :as carrier-on-huron-output :on back :from front :at 0 mm 20 mm
+connect toolroom-lathe.powered-carrier :to toolroom-lathe.articulated-holder :as carrier-seat
+connect toolroom-lathe.carrier-seat :carried-by toolroom-lathe.articulated-holder.single-tilt.output-body :on right :from left :at 0 mm 20 mm
+connect toolroom-lathe.carrier-seat :carried-by toolroom-lathe.articulated-holder.two-plane.output-body :on back :from front :at 0 mm 20 mm
 
 \ The motor "above and inward" (V&S 5.9.2): on the carrier's top, 50 towards
 \ the headstock, which is towards the Huron body when single-tilt: CHOSEN.
@@ -199,6 +205,7 @@ connect toolroom-lathe.rear-carriage :to toolroom-lathe.bed :as z2-axis :on top 
 \ decided. 50 above the face's centre, the cassette's centre on the spindle
 \ axis: CHOSEN.
 connect toolroom-lathe.rear-cassette :to toolroom-lathe.rear-carriage :as rear-cassette-interface :on left :from right :at 0 mm 50 mm
+connect toolroom-lathe.rear-cassette-interface :considered "a vertical cassette or Radford-derived interface"
 
 \ ==== the limits
 \ The machine envelope, 1200 along the bed by 1000 by 1000 (V&S 3.4).
