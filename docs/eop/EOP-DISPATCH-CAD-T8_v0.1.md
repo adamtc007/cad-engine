@@ -420,3 +420,11 @@ Owner, on how gaps are handled at the conceptual stage: "we already support 1..n
 
 Gaps, then, are three and each has one way to be said: a figure not known (`?`); a private choice not made (alternatives); an interface not decided (a connection considered). The engine lists all three as what is open.
 
+## Rulings on cad-core-054 (2026-12-03) — halted before slice 1, rightly
+
+The owner's ruling says the proa's two beams "carry the same sockets"; true of the boat, not of `briefs/proa.cad`, which writes each alternative's sockets as its own named connections and none to `proa.main-beam`. The session saw that the proa could read outline only for the wrong reason, or conceptual, and stopped. Nothing built (`3108ca4`, the receipt alone). The sandbox wrote a stop condition against a brief it had not re-read.
+
+1. **`briefs/proa.cad` changes in this item.** It is written the wrong way round by the owner's ruling: the sockets at the hull and at the ama are each written once, to `proa.main-beam`, and each alternative carries them. No figure and no landing moves; every limit verdict and every gap stays as it is. Only the connections' names and where the design stands change.
+2. **How a connection is carried is private, state by state.** The carrier's line takes `:when`, `:turned` and `:about` beside its landing, so the twin-jointed halves turn when folded and the one-piece beam does not. What stays on the public line: which two it joins, its name, what it allows, and whether it is released.
+3. **The receipt's list of what is written the wrong way round is accepted** as the work of slice 3: the proa's sockets, the lathe's carrier seat, the lathe's two undecided interfaces. The diagonal stays not reaching the sockets is noted, not ordered.
+
