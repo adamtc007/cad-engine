@@ -135,6 +135,9 @@ pub(crate) struct Draft {
     /// The part of an alternative that carries the connection the line is
     /// on (`:carried-by`, cad-core-054-R1).
     carried_by: Option<String>,
+    /// What is undecided of the connection the line is on (`:considered`,
+    /// cad-core-054-R1).
+    considered: Option<String>,
 }
 
 impl Draft {
@@ -324,12 +327,15 @@ pub(crate) struct Brought {
 }
 
 /// Whether a connection holds in the design as it stands (ruling 6 on
-/// cad-core-046): `fixed` unless it lies inside an alternative not yet
-/// chosen, then `considered`; inside an alternative another was chosen
-/// over, set aside and kept in the record.
+/// cad-core-046; the owner's ruling of 2026-12-03, cad-core-054-R1):
+/// `fixed`; `private` where it lies inside an alternative not yet chosen
+/// (the assembly's own business); `considered` where the brief says it is
+/// not decided; inside an alternative another was chosen over, set aside
+/// and kept in the record.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Holding {
     Fixed,
+    Private,
     Considered,
     SetAside,
 }
@@ -338,6 +344,7 @@ impl Holding {
     fn name(self) -> &'static str {
         match self {
             Holding::Fixed => "fixed",
+            Holding::Private => "private",
             Holding::Considered => "considered",
             Holding::SetAside => "set aside",
         }
@@ -426,6 +433,8 @@ pub struct Connection {
     /// In an arrangement, the carrier taken: where it lands and how it
     /// stands are its.
     by: Option<Carrier>,
+    /// What is undecided, where the brief says it is still considered.
+    considered: Option<String>,
 }
 
 /// The part of an alternative that carries a connection made to its
@@ -694,7 +703,7 @@ impl Concept {
             .iter()
             .filter(|n| path == n.path || under(path, &n.path))
             .filter_map(|n| match n.mark {
-                Some(Mark::Open(_)) => Some(Holding::Considered),
+                Some(Mark::Open(_)) => Some(Holding::Private),
                 Some(Mark::SetAside) => Some(Holding::SetAside),
                 Some(Mark::Chosen(_)) | None => None,
             })
@@ -1055,11 +1064,20 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                     exceptions: Vec::new(),
                     carriers: Vec::new(),
                     by: None,
+                    considered: None,
                 });
                 c.connections.len().checked_sub(1)
             }
             (_, _) => c.connections.iter().position(|k| k.name == d.subject),
         };
+        // a line saying it is still considered, and what is undecided
+        if let Some(what) = &d.considered {
+            if let Some(k) = at.and_then(|i| c.connections.get_mut(i)) {
+                k.considered = Some(what.clone());
+                k.holding = k.holding.max(Holding::Considered);
+            }
+            continue;
+        }
         // a line `:carried-by` a part: an alternative's own, private
         if let Some(part) = &d.carried_by {
             let alternative = c
@@ -1149,6 +1167,38 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 "`{}`: where it lands is not said yet (`:on`, `:from`, `:at`)",
                 k.name
             ));
+        }
+    }
+    // a private choice not made: one line for each assembly
+    let mut weighed: Vec<&str> = Vec::new();
+    for a in c.unchosen() {
+        let assembly = parent_of(a);
+        if weighed.contains(&assembly) {
+            continue;
+        }
+        weighed.push(assembly);
+        let preferred = c.preferred();
+        let named: Vec<String> = c
+            .unchosen()
+            .into_iter()
+            .filter(|x| parent_of(x) == assembly)
+            .map(|x| {
+                if preferred.contains(&x) {
+                    format!("{x}, preferred")
+                } else {
+                    x.to_owned()
+                }
+            })
+            .collect();
+        questions.push(format!(
+            "`{assembly}`: which alternative is not chosen yet, a private choice ({})",
+            named.join("; ")
+        ));
+    }
+    // an interface not decided
+    for k in &c.connections {
+        if let (Some(what), true) = (&k.considered, k.holding != Holding::SetAside) {
+            questions.push(format!("`{}` is considered: {what}", k.name));
         }
     }
     c.questions = questions;
@@ -1627,6 +1677,7 @@ fn read_statement(
         spaced: None,
         along: None,
         carried_by: None,
+        considered: None,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -1792,6 +1843,16 @@ fn read_statement(
                 } else {
                     d.allows = Some(n.clone());
                 }
+            }
+            (Ty::Text, Some(TokenKind::Text(what)))
+                if key == "considered" && !what.trim().is_empty() =>
+            {
+                d.considered = Some(what.clone());
+            }
+            (Ty::Text, _) if key == "considered" => {
+                return Err(format!(
+                    "`:{key}` is what is undecided, in quotes: `connect proa.ama-clamp :considered \"a pin or a strap\"`"
+                ));
             }
             (Ty::Text, Some(TokenKind::Text(why))) if !why.trim().is_empty() => {
                 d.because = Some(why.clone());
@@ -2131,6 +2192,9 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     if let Some(w) = &d.when {
         state_declared(w, before)?;
     }
+    if d.considered.is_some() {
+        return considered(d, before);
+    }
     if let Some(part) = &d.carried_by {
         return carrier(d, part, before);
     }
@@ -2241,6 +2305,50 @@ fn private(s: &str) -> String {
     format!(
         "where it lands and how it stands are said by each carrier, privately: `{s}`'s own lines say which two it joins, what it allows and whether it is released"
     )
+}
+
+/// A line saying a connection is still considered (cad-core-054-R1): on the
+/// path of a connection named above it, in every state, once, and saying
+/// nothing else.
+fn considered(d: &Draft, before: &[Draft]) -> Result<(), String> {
+    let s = &d.subject;
+    if d.target.is_some() || d.name.is_some() {
+        return Err(format!(
+            "a connection is said considered on a line on its own path: `connect <name> :considered \"what is undecided\"`, not on `{s}`'s"
+        ));
+    }
+    if d.when.is_some() {
+        return Err(
+            "a connection is considered in every state: no `:when` (it is undecided, not undecided in a state)"
+                .to_owned(),
+        );
+    }
+    if lands_or_turns(d)
+        || d.allows.is_some()
+        || d.about.is_some()
+        || d.released
+        || d.carried_by.is_some()
+    {
+        return Err(
+            "a line that says a connection is considered says only what is undecided: its other lines say the rest"
+                .to_owned(),
+        );
+    }
+    if !before
+        .iter()
+        .any(|b| b.verb == "connect" && b.name.as_ref() == Some(s))
+    {
+        return Err(format!(
+            "`{s}` is no connection named above it: `:considered` is said on a connection's path"
+        ));
+    }
+    if before
+        .iter()
+        .any(|b| b.subject == *s && b.considered.is_some())
+    {
+        return Err(format!("`{s}` is said considered once"));
+    }
+    Ok(())
 }
 
 /// The alternative a carrier lies in: the node directly under an end of the

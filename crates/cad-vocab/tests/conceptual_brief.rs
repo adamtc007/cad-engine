@@ -159,6 +159,7 @@ fn a_part_with_a_question_mark_or_no_envelope_is_an_open_question() {
             "`proa.hull-socket`: where it lands is not said yet (`:on`, `:from`, `:at`)",
             "`proa.ama-socket`: where it lands is not said yet (`:on`, `:from`, `:at`)",
             "`proa.ama-clamp`: where it lands is not said yet (`:on`, `:from`, `:at`)",
+            "`proa.main-beam`: which alternative is not chosen yet, a private choice (proa.main-beam.twin, preferred; proa.main-beam.single)",
         ]
     );
     let r = checked(&PROA.replace(" :envelope 8000 mm 4100 mm ?", ""));
@@ -169,11 +170,12 @@ fn a_part_with_a_question_mark_or_no_envelope_is_an_open_question() {
     );
 }
 
-/// A connection inside an alternative is `considered` until its
-/// alternative is chosen, then `fixed`; one inside the alternative not
-/// chosen is set aside, kept in the record.
+/// A connection inside an alternative is `private` until its alternative
+/// is chosen, then `fixed`; one inside the alternative not chosen is set
+/// aside, kept in the record (cad-core-054-R1: `considered` is a connection
+/// said undecided).
 #[test]
-fn a_connection_inside_an_alternative_is_considered_until_chosen() {
+fn a_connection_inside_an_alternative_is_private_until_chosen() {
     let brief = format!(
         "{PROA}connect proa.main-beam.twin.beam :to proa.main-hull :as twin-socket\nconnect proa.main-beam.single.beam :to proa.main-hull :as single-socket\n"
     );
@@ -184,11 +186,7 @@ fn a_connection_inside_an_alternative_is_considered_until_chosen() {
         .iter()
         .map(|k| k.holding())
         .collect();
-    assert_eq!(
-        held[3..],
-        [Holding::Considered, Holding::Considered],
-        "{held:?}"
-    );
+    assert_eq!(held[3..], [Holding::Private, Holding::Private], "{held:?}");
 
     let r = checked(&format!("{brief}{CHOSEN}"));
     let c = concept(&r);
@@ -488,7 +486,7 @@ fn a_connection_is_named_and_a_state_line_is_written_against_the_name() {
         c.connections()[2].ends(),
         ("proa.main-beam.one-piece.beam", "proa.main-hull.seat-pod")
     );
-    assert_eq!(c.connections()[3].holding(), Holding::Considered);
+    assert_eq!(c.connections()[3].holding(), Holding::Private);
 }
 
 /// A part with a `?` in its envelope is not placed and stays an open
@@ -689,7 +687,13 @@ fn the_folding_brief_checks_and_arranges_each_alternative_in_each_state() {
         }
     }
     assert_eq!(got, want);
-    assert!(c.questions().is_empty(), "{:?}", c.questions());
+    // the one gap is the private choice not made (cad-core-054-R1)
+    assert_eq!(
+        c.questions(),
+        [
+            "`proa.main-beam`: which alternative is not chosen yet, a private choice (proa.main-beam.one-piece; proa.main-beam.twin-jointed)"
+        ]
+    );
 }
 
 const INNER: &str = "proa.main-beam.twin-jointed.inner-half";
@@ -1397,4 +1401,112 @@ fn a_carrier_line_s_refusals() {
         got[0].contains("where it lands and how it stands are said by each carrier"),
         "{got:?}"
     );
+}
+
+/// A connection said still considered, on its own path, with what is
+/// undecided: placed and verified as before; its standing is `considered`;
+/// it is an open question with its text. An inner joint of an alternative
+/// not chosen is `private`.
+#[test]
+fn a_connection_considered_is_placed_as_before_and_is_an_open_question() {
+    let before = concept(&checked(RIG)).arrangements().to_vec();
+    let brief = format!("{RIG}connect rig.arm-socket :considered \"a pin or a bolted flange\"\n");
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    let held: Vec<(&str, Holding)> = c
+        .connections()
+        .iter()
+        .map(|k| (k.name(), k.holding()))
+        .collect();
+    assert_eq!(
+        held,
+        [
+            ("rig.arm-socket", Holding::Considered),
+            ("rig.elbow", Holding::Private),
+        ]
+    );
+    assert_eq!(c.arrangements(), before.as_slice());
+    assert_eq!(
+        c.questions(),
+        [
+            "`rig.arm`: which alternative is not chosen yet, a private choice (rig.arm.short; rig.arm.long, preferred)",
+            "`rig.arm-socket` is considered: a pin or a bolted flange",
+        ]
+    );
+    assert!(
+        c.to_string()
+            .contains("  considered  rig.arm-socket, rig.arm to rig.base"),
+        "{c}"
+    );
+}
+
+/// The three kinds of gap, each said one way, are all open questions: a
+/// figure not known (`?`), a private choice not made, an interface not
+/// decided. Chosen, the private choice is no longer one.
+#[test]
+fn open_questions_list_the_three_kinds_of_gap() {
+    let brief = RIG.replace(
+        "rig.arm.long.tip :kind part :envelope 200 mm 600 mm 100 mm",
+        "rig.arm.long.tip :kind part :envelope ? 600 mm 100 mm",
+    ) + "connect rig.arm-socket :considered \"a pin or a bolted flange\"\n";
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    assert_eq!(
+        concept(&r).questions(),
+        [
+            "`rig.arm.long.tip`: its envelope's length is `?`",
+            "`rig.arm`: which alternative is not chosen yet, a private choice (rig.arm.short; rig.arm.long, preferred)",
+            "`rig.arm-socket` is considered: a pin or a bolted flange",
+        ]
+    );
+    let r = checked(&format!(
+        "{brief}choose rig.arm.long :because \"it reaches\"\n"
+    ));
+    assert_eq!(
+        concept(&r).questions(),
+        [
+            "`rig.arm.long.tip`: its envelope's length is `?`",
+            "`rig.arm-socket` is considered: a pin or a bolted flange",
+        ]
+    );
+}
+
+/// `:considered`'s refusals, each a C0097 at its own line.
+#[test]
+fn a_considered_line_s_refusals() {
+    for (line, says) in [
+        (
+            "connect rig.arm-socket :considered \"a pin\" :when stowed",
+            "a connection is considered in every state",
+        ),
+        (
+            "connect rig.arm-socket :considered \"a pin\" :allows turn :about z",
+            "a line that says a connection is considered says only what is undecided",
+        ),
+        (
+            "connect rig.arm :to rig.base :as other-socket :considered \"a pin\"",
+            "a connection is said considered on a line on its own path",
+        ),
+        (
+            "connect rig.arm-socket :considered \"a pin\"\nconnect rig.arm-socket :considered \"a bolt\"",
+            "`rig.arm-socket` is said considered once",
+        ),
+        (
+            "connect rig.arm-socket :considered \" \"",
+            "`:considered` is what is undecided, in quotes",
+        ),
+    ] {
+        let r = checked(&format!("{RIG}{line}\n"));
+        let got = problems(&r);
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        let at = RIG.lines().count() + line.lines().count();
+        assert!(
+            got[0].starts_with("C0097")
+                && got[0].contains(says)
+                && got[0].ends_with(&format!("(line {at})")),
+            "{line}: {got:?}"
+        );
+    }
 }

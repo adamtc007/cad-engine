@@ -40,6 +40,7 @@ pub fn cad_vocab::api::brief::FromBoxes::fmt(&self, &mut core::fmt::Formatter<'_
 pub enum cad_vocab::api::brief::Holding
 pub cad_vocab::api::brief::Holding::Considered
 pub cad_vocab::api::brief::Holding::Fixed
+pub cad_vocab::api::brief::Holding::Private
 pub cad_vocab::api::brief::Holding::SetAside
 impl core::clone::Clone for cad_vocab::api::brief::Holding
 pub fn cad_vocab::api::brief::Holding::clone(&self) -> Self
