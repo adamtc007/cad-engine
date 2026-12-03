@@ -376,3 +376,13 @@ The prompt carried a placeholder where the instructions' text should have been. 
 2. **`export` refuses a `.cad` target.** The instructions already say the tools never write `.cad` source; the session saw no check on `to`. Made true in R3 as a second slice, fixture first.
 3. **The sandbox's own rule from two halts on wording:** a text a session must land word for word is tried against the engine by the sandbox before it is issued.
 
+## Rulings on cad-core-053-R3 (2026-12-03) — the AI's standing instructions: closed
+
+Receipt read; check-item green on its one run (87 s), 0 facts differ, no halt. A client receives 1,904 bytes of instructions, the owner's conduct text word for word after the tools paragraph. `export` refuses a `.cad` target; before the fix it did overwrite one.
+
+1. **Deviations accepted:** check-step twice before the first commit; the red runs by plain `cargo test --release`.
+2. **A link under another name that points at a `.cad` file: not closed.** The refusal answers the mistake an AI makes (naming the source as the target). A link made to defeat it is not that mistake; no item.
+3. **The binary the app runs is rebuilt by the sandbox** after this ruling.
+
+Parts 1, 2 and 3 of the app are landed. What remains is its test: a new conversation, told only to read the toolroom lathe's V&S and make its first brief.
+
