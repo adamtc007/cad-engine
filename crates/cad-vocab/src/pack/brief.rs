@@ -154,6 +154,14 @@ pub(crate) struct Draft {
     /// The capability a module provides, prose the engine carries and does
     /// not read (`:provides`, cad-core-055).
     provides: Option<String>,
+    /// The sections of the product's V&S the statement rests on, by number
+    /// (`:rests-on`, cad-core-056); a module's are its capability's.
+    rests_on: Vec<String>,
+    /// What was chosen and why (`:chosen`, cad-core-056).
+    chosen: Option<String>,
+    /// As written, its words one space apart, less what it rests on and
+    /// what it holds chosen.
+    said: String,
 }
 
 impl Draft {
@@ -604,6 +612,42 @@ struct Node {
     provides: Option<String>,
 }
 
+/// What a statement of the brief rests on (cad-core-056): the sections of
+/// the product's V&S, what was chosen, either, both or neither.
+#[derive(Clone, Debug, PartialEq)]
+struct Source {
+    line: u32,
+    /// As written, less what it rests on and what it holds chosen.
+    said: String,
+    subject: String,
+    /// A module's line, with the capability it provides.
+    module: Option<Option<String>>,
+    rests_on: Vec<String>,
+    chosen: Option<String>,
+}
+
+impl Source {
+    /// Whether it rests on the section numbered, or on one under it.
+    fn rests_on(&self, section: &str) -> bool {
+        self.rests_on
+            .iter()
+            .any(|s| s == section || under(s, section))
+    }
+}
+
+/// What the check is asked to list of a brief (cad-core-056).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Asking {
+    /// The statements resting on the section numbered (and on the sections
+    /// under it), and the modules whose capability does.
+    RestsOn(String),
+    /// The statements that say neither what they rest on nor what was
+    /// chosen.
+    Nothing,
+    /// Each thing chosen, with its text.
+    Chosen,
+}
+
 /// What the check reports of a brief's conceptual level, with no kernel
 /// (T8.8, cad-core-047): the product's tree, each connection and how it
 /// holds, where the design stands, and its open questions.
@@ -613,9 +657,113 @@ pub struct Concept {
     connections: Vec<Connection>,
     questions: Vec<String>,
     arrangements: Vec<Arrangement>,
+    /// What each statement rests on, in the order written (cad-core-056).
+    sources: Vec<Source>,
 }
 
 impl Concept {
+    /// The list asked for (cad-core-056): each statement by its line, as
+    /// written less what it rests on.
+    fn listed(&self, asking: &Asking) -> String {
+        let mut out = String::new();
+        let line = |to: &mut String, x: &Source, what: &str| {
+            to.push_str(&format!("  line {}  {what}\n", x.line));
+        };
+        match asking {
+            Asking::RestsOn(section) => {
+                out.push_str(&format!("resting on {section}\n"));
+                let statements: Vec<&Source> = self
+                    .sources
+                    .iter()
+                    .filter(|x| x.module.is_none() && x.rests_on(section))
+                    .collect();
+                if statements.is_empty() {
+                    out.push_str("  none\n");
+                }
+                for x in statements {
+                    line(&mut out, x, &x.said);
+                }
+                out.push_str(&format!("modules whose capability rests on {section}\n"));
+                let modules: Vec<&Source> = self
+                    .sources
+                    .iter()
+                    .filter(|x| x.module.is_some() && x.rests_on(section))
+                    .collect();
+                if modules.is_empty() {
+                    out.push_str("  none\n");
+                }
+                for x in modules {
+                    let provides = match &x.module {
+                        Some(Some(p)) => format!("provides \"{p}\""),
+                        Some(None) | None => "provides nothing said yet".to_owned(),
+                    };
+                    line(
+                        &mut out,
+                        x,
+                        &format!(
+                            "{} {provides}: what is under it rests on its capability",
+                            x.subject
+                        ),
+                    );
+                }
+            }
+            Asking::Nothing => {
+                out.push_str("resting on nothing\n");
+                let none: Vec<&Source> = self
+                    .sources
+                    .iter()
+                    .filter(|x| x.rests_on.is_empty() && x.chosen.is_none())
+                    .collect();
+                if none.is_empty() {
+                    out.push_str("  none\n");
+                }
+                for x in none {
+                    line(&mut out, x, &x.said);
+                }
+            }
+            Asking::Chosen => {
+                out.push_str("chosen\n");
+                let chosen: Vec<(&Source, &str)> = self
+                    .sources
+                    .iter()
+                    .filter_map(|x| x.chosen.as_deref().map(|c| (x, c)))
+                    .collect();
+                if chosen.is_empty() {
+                    out.push_str("  none\n");
+                }
+                for (x, c) in chosen {
+                    line(&mut out, x, &format!("{}: {c}", x.subject));
+                }
+            }
+        }
+        out
+    }
+
+    /// The report's line of what the statements rest on (cad-core-056).
+    fn sources_line(&self) -> String {
+        let all = self.sources.len();
+        let resting = self
+            .sources
+            .iter()
+            .filter(|x| !x.rests_on.is_empty())
+            .count();
+        let chosen = self.sources.iter().filter(|x| x.chosen.is_some()).count();
+        let neither = self
+            .sources
+            .iter()
+            .filter(|x| x.rests_on.is_empty() && x.chosen.is_none())
+            .count();
+        let (rest, hold, say) = (
+            if resting == 1 { "rests" } else { "rest" },
+            if chosen == 1 { "holds" } else { "hold" },
+            if neither == 1 { "says" } else { "say" },
+        );
+        format!(
+            "sources  of {all} {}, {resting} {rest} on the V&S, {chosen} {hold} something chosen, {neither} {say} neither",
+            if all == 1 { "statement" } else { "statements" }
+        )
+    }
+
     /// Each node by path and kind, the product first, each node's children
     /// under it in the order written.
     pub fn nodes(&self) -> Vec<(&str, &str)> {
@@ -1045,6 +1193,7 @@ impl fmt::Display for Concept {
                 writeln!(f, "design  conceptual: {}", why.join("; "))?;
             }
         }
+        writeln!(f, "{}", self.sources_line())?;
         for a in &self.arrangements {
             write!(f, "{a}")?;
         }
@@ -1149,6 +1298,17 @@ pub fn printed(report: &Report) -> Result<String, String> {
     Ok(out)
 }
 
+/// What a brief rests on, as asked (cad-core-056): `Ok` with the list
+/// alone, each statement by its line; `Err` with the refusal `printed`
+/// gives, where the brief is refused or is no brief.
+pub fn listed(report: &Report, asking: &Asking) -> Result<String, String> {
+    printed(report)?;
+    report
+        .concept()
+        .map(|c| c.listed(asking))
+        .ok_or_else(|| "refused\n  not a brief\n".to_owned())
+}
+
 /// The concept a brief's statements, as read, state: `None` where the
 /// product is not stated.
 fn concept(drafts: &[Draft]) -> Option<Concept> {
@@ -1220,6 +1380,18 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         connections: Vec::new(),
         questions: Vec::new(),
         arrangements: Vec::new(),
+        sources: drafts
+            .iter()
+            .filter(|d| !d.product && matches!(d.verb, "define" | "connect" | "limit"))
+            .map(|d| Source {
+                line: d.line,
+                said: d.said.clone(),
+                subject: d.subject.clone(),
+                module: (d.node == Some(Kind::Module)).then(|| d.provides.clone()),
+                rests_on: d.rests_on.clone(),
+                chosen: d.chosen.clone(),
+            })
+            .collect(),
     };
     for d in drafts.iter().filter(|d| d.verb == "connect") {
         let said = Said {
@@ -1774,6 +1946,7 @@ fn statements(
         ) {
             Ok(mut d) => {
                 d.text = written(&lines, toks);
+                d.said = said(&lines, toks);
                 if d.product {
                     product = Some(d.subject.clone());
                 }
@@ -1859,6 +2032,39 @@ fn written(lines: &[&str], toks: &[&Token]) -> String {
     span.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// A statement as written, its words one space apart, less its
+/// `:rests-on` and `:chosen` and their values.
+fn said(lines: &[&str], toks: &[&Token]) -> String {
+    let mut kept: Vec<String> = Vec::new();
+    let mut skip = false;
+    for t in toks {
+        if std::mem::take(&mut skip) {
+            continue;
+        }
+        if matches!(&t.kind, TokenKind::Named(k) if k == "rests-on" || k == "chosen") {
+            skip = true;
+            continue;
+        }
+        kept.push(as_written(lines, t));
+    }
+    kept.join(" ")
+}
+
+/// Sections of a V&S by number (`"2, 4.1"`), each digits joined by dots;
+/// `None` where there is none or one is not a number.
+fn sections(what: &str) -> Option<Vec<String>> {
+    let said: Vec<String> = what
+        .split(|c: char| c == ',' || c.is_whitespace())
+        .filter(|s| !s.is_empty())
+        .map(|s| s.trim_end_matches('.').to_owned())
+        .collect();
+    let numbered = |s: &String| {
+        s.split('.')
+            .all(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+    };
+    (!said.is_empty() && said.iter().all(numbered)).then_some(said)
+}
+
 /// A token's text as written, for a number the reader found no unit after.
 fn as_written(lines: &[&str], t: &Token) -> String {
     written(lines, &[t])
@@ -1919,6 +2125,9 @@ fn read_statement(
         carried_by: None,
         considered: None,
         provides: None,
+        rests_on: Vec::new(),
+        chosen: None,
+        said: String::new(),
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -2106,6 +2315,27 @@ fn read_statement(
                     product.unwrap_or("proa")
                 ));
             }
+            (Ty::Text, value) if key == "rests-on" => {
+                let Some(said) = (match value {
+                    Some(TokenKind::Text(what)) => sections(what),
+                    Some(_) | None => None,
+                }) else {
+                    return Err(format!(
+                        "`:{key}` names sections of the product's V&S by number, in quotes: `:{key} \"2, 4.1\"`"
+                    ));
+                };
+                d.rests_on = said;
+            }
+            (Ty::Text, Some(TokenKind::Text(what)))
+                if key == "chosen" && !what.trim().is_empty() =>
+            {
+                d.chosen = Some(what.clone());
+            }
+            (Ty::Text, _) if key == "chosen" => {
+                return Err(format!(
+                    "`:{key}` is what was chosen and why, in quotes: `:{key} \"1100 across, from the width budget\"`"
+                ));
+            }
             (Ty::Text, Some(TokenKind::Text(why))) if !why.trim().is_empty() => {
                 d.because = Some(why.clone());
             }
@@ -2211,6 +2441,12 @@ fn read_statement(
                     &d.subject,
                     "the product: its intent is its V&S",
                 ));
+            }
+            if !d.rests_on.is_empty() || d.chosen.is_some() {
+                return Err(
+                    "the product rests on nothing: it is its V&S; its statements say what they rest on"
+                        .to_owned(),
+                );
             }
         }
         "define" if d.node.is_some() => {

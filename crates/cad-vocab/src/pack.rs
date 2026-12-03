@@ -27,8 +27,8 @@ mod reference;
 mod sketch;
 
 pub use brief::{
-    Arrangement, Bound, Closure, Concept, Connection, FromBoxes, Holding, Standing, Statement,
-    printed, sheets,
+    Arrangement, Asking, Bound, Closure, Concept, Connection, FromBoxes, Holding, Standing,
+    Statement, listed, printed, sheets,
 };
 pub(crate) use brief::{Brought, as_brief};
 pub(crate) use library::with_lets;

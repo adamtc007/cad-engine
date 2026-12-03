@@ -73,8 +73,8 @@ pub mod api {
     /// reports it with no kernel.
     pub mod brief {
         pub use crate::pack::{
-            Arrangement, Bound, Closure, Concept, Connection, FromBoxes, Holding, Standing,
-            Statement, printed, sheets,
+            Arrangement, Asking, Bound, Closure, Concept, Connection, FromBoxes, Holding, Standing,
+            Statement, listed, printed, sheets,
         };
     }
 }

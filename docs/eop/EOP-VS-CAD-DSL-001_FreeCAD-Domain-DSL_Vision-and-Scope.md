@@ -1369,9 +1369,9 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `library` | library | 12 | 72 | — | — | — |
 | `let` | library | 0 | 162 | — | — | — |
 | `brief` | brief | 0 | 0 | — | — | — |
-| `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:spaced`, `:along`, `:from`, `:to`, `:provides` |
-| `limit` | brief | 0 | 0 | — | — | `:at-most`, `:at-least`, `:when` |
-| `connect` | brief | 0 | 0 | — | — | `:to`, `:as`, `:on`, `:from`, `:at`, `:allows`, `:turned`, `:about`, `:released`, `:when`, `:carried-by`, `:considered` |
+| `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:spaced`, `:along`, `:from`, `:to`, `:provides`, `:rests-on`, `:chosen` |
+| `limit` | brief | 0 | 0 | — | — | `:at-most`, `:at-least`, `:when`, `:rests-on`, `:chosen` |
+| `connect` | brief | 0 | 0 | — | — | `:to`, `:as`, `:on`, `:from`, `:at`, `:allows`, `:turned`, `:about`, `:released`, `:when`, `:carried-by`, `:considered`, `:rests-on`, `:chosen` |
 | `prefer` | brief | 0 | 0 | — | — | — |
 | `choose` | brief | 0 | 0 | — | — | — |
 
@@ -1409,10 +1409,14 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `define :from`: never used
 - `define :to`: never used
 - `define :provides`: never used
+- `define :rests-on`: never used
+- `define :chosen`: never used
 - `limit`: 0 uses (under 3)
 - `limit :at-most`: never used
 - `limit :at-least`: never used
 - `limit :when`: never used
+- `limit :rests-on`: never used
+- `limit :chosen`: never used
 - `connect`: 0 uses (under 3)
 - `connect :to`: never used
 - `connect :as`: never used
@@ -1426,6 +1430,8 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `connect :when`: never used
 - `connect :carried-by`: never used
 - `connect :considered`: never used
+- `connect :rests-on`: never used
+- `connect :chosen`: never used
 - `prefer`: 0 uses (under 3)
 - `choose`: 0 uses (under 3)
 

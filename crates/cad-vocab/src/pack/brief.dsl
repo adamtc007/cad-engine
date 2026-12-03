@@ -15,8 +15,9 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(kind noun-kind) (off count) (envelope envelope) (spaced length) (along extent) (from side) (to side) (provides text)]
+  :optional [(kind noun-kind) (off count) (envelope envelope) (spaced length) (along extent) (from side) (to side) (provides text) (rests-on text) (chosen text)]
   :op define
+  ; what a statement rests on (cad-core-056): `:rests-on "2, 4.1"`, sections of the product's V&S by number; `:chosen "<what and why>"`, what was chosen and not given; either or both, on define, connect and limit; a module's `:rests-on` is its capability's, and what is under the module rests on the capability
   ; the product is stated once, first: `define proa :kind product`; every path of the brief starts with it; a node's parent is the path above it, defined above it (T8.8, cad-core-047)
   ; a module groups assemblies under the capability it provides (owner, 2026-12-03, cad-core-055): one name under the product, no box and no connections of its own; its public side is what crosses it; `:provides` is prose the engine carries and does not read, its full text in the product's V&S
   ; several off is that many boxes, a row `:spaced` apart `:along` the product's length, width or height, standing evenly about where its landing puts it, each a plain copy of the first (cad-core-049; `:handed` withdrawn by the owner, 2026-12-02: a feature of a part or a connection at the draughting level)
@@ -27,7 +28,7 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(at-most length) (at-least length) (when state)]
+  :optional [(at-most length) (at-least length) (when state) (rests-on text) (chosen text)]
   :op limit
   :gloss "in a brief, bound a measure of the product at most or at least a length, in the state :when names or else in every state the design draws: the box round every instance (external-envelope.length along x, .width across y, .height up z), or a measure the brief defines"
   :example "limit proa.external-envelope.width :at-most 2550 mm :when folded")
@@ -36,7 +37,7 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(to node) (as connection) (on face) (from face) (at point2) (allows movement) (turned angle) (about axis) (released flag) (when state) (carried-by node) (considered text)]
+  :optional [(to node) (as connection) (on face) (from face) (at point2) (allows movement) (turned angle) (about axis) (released flag) (when state) (carried-by node) (considered text) (rests-on text) (chosen text)]
   :op connect
   ; named connection is the interface (owner, 2026-12-02): the name is required and the connection's path is the product then the name; a line about it in another state is written against that path (cad-core-048)
   ; a box's faces in the brief's frame: x along, y across, z up; top +z, bottom -z, back +y, front -y, right +x, left -x; `:at` is along the face's two axes in x, y, z order, from its centre; faces are as the boxes stand in the state

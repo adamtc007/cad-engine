@@ -1090,6 +1090,7 @@ const SMALL_PRINTED: &str = "tree
 connections
   fixed       boat.clamp, boat.float to boat.hull: rigid in every state, on its back from the front at 0 mm 0 mm
 design  outline
+sources  of 5 statements, 0 rest on the V&S, 0 hold something chosen, 5 say neither
 boxes, folded
   boat.hull  x 0..4000  y 0..1000  z 0..500
   boat.float  x 500..3500  y 1000..1400  z 50..450
@@ -1933,5 +1934,120 @@ tree
             "`proa.rig` is not connected: not yet part of `proa`",
             "`proa.boards` is not connected: not yet part of `proa`",
         ]
+    );
+}
+
+/// What each statement rests on (cad-core-056): `:rests-on` names sections
+/// of the product's V&S by number, `:chosen` says what was chosen and why;
+/// a module's `:rests-on` is its capability's.
+const SOURCED: &str = "define  boat :kind product
+define  boat.folded :kind state :rests-on \"4\"
+define  boat.hulls :kind module :provides \"floats\" :rests-on \"3, 4.1\"
+define  boat.hulls.hull  :kind part :envelope 4000 mm 1000 mm 500 mm :rests-on \"2, 4.1.2\" :chosen \"1000 across, from the width budget\"
+define  boat.hulls.float :kind part :envelope 3000 mm 400 mm 400 mm :chosen \"a float of 400, as drawn\"
+connect boat.hulls.float :to boat.hulls.hull :as clamp :on back :from front
+limit   boat.external-envelope.width :at-most 1200 mm :when folded :rests-on \"2\"
+";
+
+/// The report gains one line after where the design stands: how many
+/// statements rest on the V&S, how many hold something chosen, how many say
+/// neither. The product's own line is not counted.
+#[test]
+fn the_report_says_how_many_statements_rest_on_the_v_and_s() {
+    let r = checked(SOURCED);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let printed = cad_vocab::api::brief::printed(&r).expect("the brief checks");
+    assert!(
+        printed.contains(
+            "design  outline\nsources  of 6 statements, 4 rest on the V&S, 2 hold something chosen, 1 says neither\n"
+        ),
+        "{printed}"
+    );
+}
+
+/// Asked, the check lists the statements resting on a section (and on the
+/// sections under it), and the modules whose capability does.
+#[test]
+fn the_statements_resting_on_a_section_are_listed() {
+    use cad_vocab::api::brief::{Asking, listed};
+    let r = checked(SOURCED);
+    assert_eq!(
+        listed(&r, &Asking::RestsOn("4.1".to_owned())).as_deref(),
+        Ok("resting on 4.1
+  line 4  define boat.hulls.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+modules whose capability rests on 4.1
+  line 3  boat.hulls provides \"floats\": what is under it rests on its capability
+")
+    );
+    assert_eq!(
+        listed(&r, &Asking::RestsOn("2".to_owned())).as_deref(),
+        Ok("resting on 2
+  line 4  define boat.hulls.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+  line 7  limit boat.external-envelope.width :at-most 1200 mm :when folded
+modules whose capability rests on 2
+  none
+")
+    );
+    assert_eq!(
+        listed(&r, &Asking::Nothing).as_deref(),
+        Ok("resting on nothing
+  line 6  connect boat.hulls.float :to boat.hulls.hull :as clamp :on back :from front
+")
+    );
+    assert_eq!(
+        listed(&r, &Asking::Chosen).as_deref(),
+        Ok("chosen
+  line 4  boat.hulls.hull: 1000 across, from the width budget
+  line 5  boat.hulls.float: a float of 400, as drawn
+")
+    );
+}
+
+/// A brief that says neither reads as today but for the line.
+#[test]
+fn a_brief_that_says_neither_reads_as_before_but_for_the_line() {
+    let r = checked(SMALL);
+    let printed = cad_vocab::api::brief::printed(&r).expect("the brief checks");
+    assert_eq!(printed, SMALL_PRINTED);
+    let before: String = SMALL_PRINTED
+        .lines()
+        .filter(|l| !l.starts_with("sources  "))
+        .map(|l| format!("{l}\n"))
+        .collect();
+    assert_eq!(before.lines().count(), SMALL_PRINTED.lines().count() - 1);
+}
+
+/// The form is checked: sections are numbers; the product and `prefer`
+/// take neither, the product's intent being its V&S.
+#[test]
+fn rests_on_names_sections_by_number_and_not_on_the_product() {
+    for (line, want) in [
+        (
+            "define  boat.hull :kind part :rests-on \"three\"",
+            "`:rests-on` names sections of the product's V&S by number",
+        ),
+        (
+            "define  boat.hull :kind part :rests-on \"\"",
+            "`:rests-on` names sections of the product's V&S by number",
+        ),
+        (
+            "define  boat.hull :kind part :chosen \"\"",
+            "`:chosen` is what was chosen and why, in quotes",
+        ),
+        (
+            "prefer  boat.hull :rests-on \"2\"",
+            "`prefer` takes no `:rests-on`",
+        ),
+    ] {
+        let r = checked(&format!("define  boat :kind product\n{line}\n"));
+        let p = problems(&r);
+        assert!(p.iter().any(|x| x.contains(want)), "{line}: {p:?}");
+    }
+    let r = checked("define  boat :kind product :rests-on \"2\"\n");
+    let p = problems(&r);
+    assert!(
+        p.iter()
+            .any(|x| x.contains("the product rests on nothing: it is its V&S")),
+        "{p:?}"
     );
 }
