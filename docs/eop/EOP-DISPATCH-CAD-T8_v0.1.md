@@ -491,3 +491,16 @@ Receipt read; check-item green on its one run (122 s), 0 facts differ, no halt. 
 
 Next: the source of a statement, read by the engine (cad-core-056): the first of the chain's two missing links.
 
+## Rulings on cad-core-056 (2026-12-03) — what each statement rests on: built but for the instructions; halted rightly on one sentence
+
+Receipt read; check-item green on its one run (122 s), 0 facts differ. Slices 1 to 3 and the proa's rewrite landed. Re-run by the sandbox: `sources  of 40 statements, 40 rest on the V&S, 18 hold something chosen, 0 say neither`; `--rests-on 4.1` lists the pods, the main beam, both alternatives and the sockets by line; `--chosen` gives each chosen thing with its reason. The first of the chain's two missing links is in.
+
+1. **OQ1, the halt: (a).** `prefer` takes `:rests-on` and `:chosen`; `choose` takes `:rests-on` (its `:because` is its reason); both are counted. The product's line names its V&S and takes neither. A preference that rests on the V&S and cannot say so is a hole in exactly what this item is for.
+2. **OQ2: the sentence is corrected.** "A figure not known is `?`" is untrue of a landing, and was untrue when the sandbox wrote it for cad-core-053-R3. It now reads: "A figure not known is `?`; a landing not known is left out."
+3. **OQ3: the module's line is enough.** A list is not expanded into what is under the module; the AI asks for that if it wants it.
+4. **OQ4: a candidate.** A statement resting on another statement's choice, so that a changed choice lists what follows. It belongs with arithmetic on named values.
+5. **Deviations accepted:** a statement's text leaves out its sources, so verdict lines are unchanged; the refusals of form; `--rests-on 4.1` taking in 4.1.2 and below.
+6. **Five comments kept in the proa's brief** because they cite a ruling or a prompt: right.
+
+Re-issued as cad-core-056-R1 for point 1 and the instructions.
+
