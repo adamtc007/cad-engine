@@ -528,3 +528,18 @@ Scoreboard against the owner's statement of the same day (the chain): V&S to bri
 
 Next: that link, entry first (cad-core-057): what a drawn design knows of a brief today, and the smallest form in which a drawn assembly or part says which path it realises. Nothing built until ruled.
 
+## Rulings on cad-core-057 (2026-12-03) — entry: the brief's tree mapped onto a drawn design: closed, option A
+
+Receipt read (`receipts/inbox/cad-core-057.md`); nothing built, no gate, no kernel run, as ordered. Findings accepted: a drawn design takes only a brief's limits and measures today and drops the tree, connections, alternatives and sources; `proa-brief.cad` holds nothing the conceptual brief cannot; all 40 drawn instances of the platform answer to a path once a connection owns its fittings; the drawing and the brief have drifted (lee pod 2100 longer than its box, seat pod 500 longer and 200 wider, hull 200 narrower, the socket stack's 135 not in the brief, span 26 short).
+
+**Option A is taken:** one word in the brief pack, written in the drawn design: `realise <path> :by <instances or mates>`, `:copy n` for one of several. The drawn part says which box it realises (the owner's direction; option C reverses it). The word's name is put to the owner.
+
+1. **OQ1: it lands breached.** The owner's ruling of 2026-12-02 stands for this as for a limit: build it and say what is not met, with the figure and by how much. That the drawing and the brief disagree is the truth; which of them moves is design work, done in the app with the owner, not by a build session.
+2. **OQ2: the frame** comes from the instance realising the brief's root part, and is printed.
+3. **OQ3: one file, in `briefs/`.** `brief` reads a path upward from the design, within the project. A product has its brief before it has a drawing, so the brief does not live beside a drawing. `examples/proa/proa-brief.cad` is retired; `briefs/proa.cad` becomes an input of the proa corpus.
+4. **OQ4: `:copy n`,** as proposed.
+5. **OQ5: movement waits.** What a connection allows is not judged against the drawn mates in this slice.
+6. **OQ6: downward.** A drawn instance rests on its path's line and on every line above it, so a change that reaches an assembly reaches what is drawn under it.
+7. **OQ7: after.** A connection carrying its own envelope (the socket's height) follows this slice; until then the beams' boxes read out by the stack, and say so.
+8. **The stays' lugs mated to nothing the brief names:** a finding about the drawing, left for the trial.
+
