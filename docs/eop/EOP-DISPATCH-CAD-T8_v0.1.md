@@ -354,3 +354,13 @@ Two things it showed:
 
 Next: that small item (sheets by name, the rename), then part 3, the first reading and the conversation.
 
+## Rulings on cad-core-052 (2026-12-03) — a brief's sheets asked for by name: closed
+
+Receipt read; check-item green on its one run (126 s), 0 facts differ, no halt, no open question. `check` on the proa's brief: 63,161 bytes before, 12,038 after.
+
+1. **The three deviations accepted.** `sheet.rs` and the comment in `boxes.rs` were the list's omission; the session read it rightly and did not stop.
+2. **The binary the app runs is rebuilt by the sandbox** after ruling, since a session builds nothing beyond the gate; the owner restarts the app.
+3. **Whether a sheet returned as text is seen as a picture** in a conversation is part 3's to find.
+
+Next: part 3, the AI's standing instructions, carried by the engine itself and not by a document beside the V&S.
+
