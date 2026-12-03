@@ -408,3 +408,15 @@ What it showed about the engine:
 
 Whether the designer saw a sheet as a picture in that conversation: asked of the owner.
 
+## Owner's ruling (2026-12-03): the connection is public, the rest of the assembly is private
+
+Owner, on how gaps are handled at the conceptual stage: "we already support 1..n assembly permutations - and basically the connectors - shared parts between assemblies are the interfaces"; "the connection is the public part - the rest of the assembly (parts) are private - thats the sense of the phrase / intent"; and to the reading below, "yes - thats the concept here".
+
+1. **Public and private.** An assembly's connections are what the rest of the design sees of it. Its parts, its inner joints and its alternatives are private. An alternative is swapped freely as long as the assembly's connections hold (the software parallel: implementations behind an interface).
+2. **A connection is made to the assembly.** Each alternative says, privately, which of its parts carries the connection and where it lands. The lathe's brief writes one seat twice, once per alternative (`carrier-on-tilt-output`, `carrier-on-huron-output`), because today a connection must name a part: that is the fault this removes.
+3. **An undecided interface is not an alternative.** It is a connection still considered, and is said so directly, with what is undecided (the lathe: "rotary or quartering"; the rear cassette's interface).
+4. **Where a design stands is read from its public side.** Outline: every connection fixed, whatever alternatives are unchosen behind them. Conceptual: any connection considered, or an assembly whose alternatives do not all carry the same connections. This corrects rulings on cad-core-046 point 6 as amended ("conceptual while any alternative is unchosen"), which read the owner's 2026-12-02 statement wrongly a second time.
+5. **The proa by this reading:** one-piece against twin-jointed carries the same sockets at hull and ama, so it is private and the proa stands at outline. "One beam or two" would change the sockets, so it would be public.
+
+Gaps, then, are three and each has one way to be said: a figure not known (`?`); a private choice not made (alternatives); an interface not decided (a connection considered). The engine lists all three as what is open.
+
