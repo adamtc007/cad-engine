@@ -1,10 +1,10 @@
 # Fabricated Precision Toolroom Lathe
-## Vision & Scope — Version 0.3
+## Vision & Scope — Version 0.4
 
-**Document status:** Concept architecture baseline  
-**Revision date:** 22 August 2026  
-**Revision purpose:** Establish the common articulated powered carrier and the structural integration of the QSM Mk2 and grinder spindles  
-**Supersedes:** Version 0.2 concept architecture baseline
+**Document status:** Concept architecture baseline; a living document, revised as the design is explored  
+**Revision date:** 3 December 2026  
+**Revision purpose:** Record the first ruled figures from the conceptual brief (`briefs/toolroom-lathe.cad`): the machine envelope, the bed length and the saddle-to-table stack  
+**Supersedes:** Version 0.3 concept architecture baseline
 
 ---
 
@@ -95,6 +95,14 @@ A second carriage provides an independent Z2 axis and replaces the limitations o
 - other specialist cassettes.
 
 The rear tooling carriage should support quick, repeatable tooling changes through a vertical cassette or Radford-derived interface. A rotating turret may be added only if its workflow benefit justifies the additional indexing, clamping, mass and accuracy requirements.
+
+### 3.4 Machine envelope and ruled figures
+
+The following figures were ruled on 3 December 2026 while the first conceptual brief was explored. Like the targets of 3.1, they stand until the design's exploration changes them; a change is ruled and recorded in section 13.
+
+- **Machine envelope:** the whole machine, in every working configuration, shall fit within 1,200 mm along the bed, 1,000 mm across it and 1,000 mm high.
+- **Bed length:** 1,200 mm.
+- **Saddle-to-table stack:** main saddle 40 mm, cross-slide 30 mm and flush table 30 mm deep, so the table's ground mounting face stands 100 mm above the bed's top and 50 mm below the spindle axis at the 150 mm centre height.
 
 ## 4. Interface-led machine system
 
@@ -906,6 +914,7 @@ The concept succeeds when:
 | 0.1 | Prior concept baseline | Established fabricated toolroom-lathe direction, rotary cross-slide, QSM, Radford tooling and independent rear tooling carriage |
 | 0.2 | 22 August 2026 | Adopted the common QSM/TPG drop-in holder standard; defined datum hierarchy, flush ground face, precision dowels, blind clamp matrix, specialised cartridge philosophy and complete structural load-path rationale; added the provisional uprated-QSM torque, speed, tooling and proof-test envelope; defined the Huron-derived articulated Radford holder |
 | 0.3 | 22 August 2026 | Established the shared 1.5 kW articulated powered carrier; made the QSM Mk2 gearbox a process-specific cassette; separated large- and small-wheel grinder spindles; defined the spindle receiver, local torque-injection path and above/inward mass arrangement; and placed the complete indirect drive on the terminal side of the final Huron articulation |
+| 0.4 | 3 December 2026 | Recorded the first figures ruled from the conceptual brief: the machine envelope (1,200 × 1,000 × 1,000 mm), the bed length (1,200 mm) and the saddle-to-table stack (40 + 30 + 30 mm, the table's face 50 mm below the spindle axis); added section 3.4; the document declared living |
 
 ---
 
