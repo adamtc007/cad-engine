@@ -440,3 +440,5 @@ Owner: "f1 car - I think we have a gap between the high level design and assembl
 
 Order: after cad-core-054-R1. Its proof: the proa's brief regrouped as modules, with the rig as a placeholder (the brief today is the platform only).
 
+6. **A module says the capability it provides** (owner, the same day: "provides 'the' capability - yes I like that - that is the 'intent'"): `define proa.rig :kind module :provides "drives the hull by wind"`. The module is the thing; the capability is what it is for, and is the designer's intent for it. One capability, said once on its module. It is what the AI reasons from when asking what a module still lacks, and where a requirement on a capability will attach.
+
