@@ -829,6 +829,48 @@ fn the_platform_is_breached_by_each_part_outside_its_box() {
         "folded",
     );
     near(b.by.unwrap(), 1580.0, "beam b folded the other way");
+    // folding, the sockets and the fold joints allow a turn: the halves and
+    // the ama carried across them are free to move, and their boxes cannot
+    // say where they stand (ruling 1 on cad-core-058); the hull and its pods
+    // are judged as in the other states
+    // each named by the moving connection nearest it
+    for (statement, across) in [
+        (
+            "realise proa.beams.main-beam.twin-jointed.inner-half[1] :by inboard-half-a",
+            "hull-side-sockets",
+        ),
+        (
+            "realise proa.beams.main-beam.twin-jointed.inner-half[2] :by inboard-half-b",
+            "hull-side-sockets",
+        ),
+        (
+            "realise proa.beams.main-beam.twin-jointed.outer-half[1] :by outboard-half-a",
+            "fold-joints",
+        ),
+        (
+            "realise proa.beams.main-beam.twin-jointed.outer-half[2] :by outboard-half-b",
+            "fold-joints",
+        ),
+        ("realise proa.hulls.ama :by ama-1", "ama-side-sockets"),
+    ] {
+        let v = realised(o, statement, "folding");
+        assert_eq!(v.verdict, Verdict::NotYetTestable, "{v:?}");
+        assert_eq!(
+            v.reason,
+            Some(format!(
+                "free to move in this state: across `proa.{across}`, which allows turn about z"
+            )),
+            "{statement}"
+        );
+    }
+    let hull = realised(o, "realise proa.hulls.main-hull :by hull-1", "folding");
+    assert_eq!(hull.verdict, Verdict::Met, "{hull:?}");
+    let pod = realised(
+        o,
+        "realise proa.hulls.main-hull.lee-pod :by lee-pod-1",
+        "folding",
+    );
+    assert_eq!(pod.verdict, Verdict::NotMet, "{pod:?}");
 }
 
 /// What rests on 4.2, asked of the platform (cad-core-058; ruling 6 on

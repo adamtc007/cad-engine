@@ -458,3 +458,97 @@ fn what_is_drawn_under_a_section_rests_on_its_line_or_one_above_it() {
     );
     assert!(lines("2").is_empty());
 }
+
+/// In a state where a connection allows a movement (ruling 1 on
+/// cad-core-058), what is carried across it is free to move and its box
+/// cannot say where it stands: not yet testable. What stands on the first
+/// box by connections that hold still is judged as before.
+#[test]
+fn a_part_carried_across_a_connection_free_to_move_is_not_yet_testable() {
+    let brief = format!("{BRIEF}connect p.sockets :allows turn :about z :when shut\n");
+    let r = with(&brief, DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let verdicts = |state: &str| -> Vec<(String, FromBoxes)> {
+        judged(&r, Some(state), &drawn())
+            .unwrap()
+            .verdicts()
+            .iter()
+            .map(|(s, v, _)| (s.clone(), v.clone()))
+            .collect()
+    };
+    let free = FromBoxes::NotYetTestable(
+        "free to move in this state: across `p.sockets`, which allows turn about z".to_owned(),
+    );
+    assert_eq!(
+        verdicts("shut"),
+        [
+            (
+                "realise p.hulls.hull :by body-1".to_owned(),
+                FromBoxes::Met(0.0)
+            ),
+            (
+                "realise p.hulls.hull.pod :by pod-1".to_owned(),
+                FromBoxes::Met(0.0)
+            ),
+            (
+                "realise p.beam.twin.half[1] :by half-a".to_owned(),
+                free.clone()
+            ),
+            ("realise p.beam.twin.half[2] :by half-b".to_owned(), free),
+        ]
+    );
+    // open, the sockets hold still: half b is 20 high, as before
+    assert!(matches!(verdicts("open")[3].1, FromBoxes::NotMet { .. }));
+}
+
+/// A drawing of an alternative the brief has set aside by `choose` is not
+/// met, with the choice's reason (ruling 3 on cad-core-058); the rest is
+/// judged against the boxes of the alternative chosen. `prefer` alone is no
+/// fault.
+#[test]
+fn a_drawing_of_an_alternative_set_aside_is_not_met_and_one_not_preferred_is_no_fault() {
+    let chosen = format!("{BRIEF}choose p.beam.solid :because \"one bar is stiffer\"\n");
+    let r = with(&chosen, DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let j = judged(&r, Some("open"), &drawn()).unwrap();
+    let why =
+        "the brief set `p.beam.twin` aside: it chose `p.beam.solid`, because one bar is stiffer";
+    let got: Vec<(&str, &FromBoxes, Option<&str>)> = j
+        .verdicts()
+        .iter()
+        .map(|(s, v, w)| (s.as_str(), v, w.as_deref()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (
+                "realise p.hulls.hull :by body-1",
+                &FromBoxes::Met(0.0),
+                None
+            ),
+            (
+                "realise p.hulls.hull.pod :by pod-1",
+                &FromBoxes::Met(0.0),
+                None
+            ),
+            (
+                "realise p.beam.twin.half[1] :by half-a",
+                &FromBoxes::SetAside,
+                Some(why)
+            ),
+            (
+                "realise p.beam.twin.half[2] :by half-b",
+                &FromBoxes::SetAside,
+                Some(why)
+            ),
+        ]
+    );
+    assert_eq!(j.frame(), Ok([500.0, 100.0, 50.0]));
+    // preferred the other way: no fault, judged as before
+    let preferred = format!("{BRIEF}prefer p.beam.solid\n");
+    let r = with(&preferred, DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let j = judged(&r, Some("open"), &drawn()).unwrap();
+    assert_eq!(j.verdicts()[2].1, FromBoxes::Met(0.0));
+    assert!(matches!(j.verdicts()[3].1, FromBoxes::NotMet { .. }));
+}

@@ -61,6 +61,10 @@ fn verdict_line(v: &VerdictFacts) -> String {
         // a realised instance (cad-core-058): inside its box, or outside it by
         // how far, and where; no figure and no bound of a limit's
         Verdict::Met if v.figure.is_none() && v.bound.is_none() => "met: inside its box".to_owned(),
+        // an alternative the brief set aside, drawn (cad-core-059): no figure
+        Verdict::NotMet if v.figure.is_none() && v.bound.is_none() && v.by.is_none() => {
+            format!("not met: {}", v.reason.as_deref().unwrap_or_default())
+        }
         Verdict::NotMet if v.figure.is_none() && v.bound.is_none() => format!(
             "not met, by {}: {}",
             mm(v.by),

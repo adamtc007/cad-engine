@@ -664,6 +664,25 @@ impl Connection {
             .or_else(|| every.and_then(|said| said.turn.as_ref()))
     }
 
+    /// The movement it allows in `state`, said as a drawing office says it
+    /// (`turn about z`): the state's own line's, else the one in every
+    /// state; its carrier's lines read the same way. `None` where it holds
+    /// still (ruling 1 on cad-core-058).
+    pub(crate) fn moves_in(&self, state: Option<&str>) -> Option<String> {
+        let mine = said_in(self.every.as_ref(), &self.exceptions, state);
+        let carried = self
+            .by
+            .as_ref()
+            .map(|c| said_in(c.every.as_ref(), &c.exceptions, state));
+        std::iter::once(mine)
+            .chain(carried)
+            .find_map(|(own, every)| {
+                own.and_then(|said| said.movement.as_ref())
+                    .or_else(|| every.and_then(|said| said.movement.as_ref()))
+            })
+            .map(ToString::to_string)
+    }
+
     /// The figure written `?` that keeps it from placing in `state`, as the
     /// closure says it (cad-core-056-R2): its landing's place, or its turn.
     pub(crate) fn open_in(&self, state: Option<&str>) -> Option<String> {
@@ -1489,6 +1508,7 @@ impl fmt::Display for Shown<'_> {
                             format!("not met, {figure} mm, by {by} mm")
                         }
                         FromBoxes::NotYetTestable(why) => format!("not yet testable: {why}"),
+                        FromBoxes::SetAside => "not met: set aside".to_owned(),
                     };
                     writeln!(f, "    {:40}  {said}", named(t))?;
                 }

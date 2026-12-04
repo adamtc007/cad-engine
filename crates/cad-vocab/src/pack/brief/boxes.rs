@@ -59,6 +59,11 @@ pub enum FromBoxes {
     NotMet { figure: f64, by: f64 },
     /// Not yet testable from the boxes: why.
     NotYetTestable(String),
+    /// Not met, by no figure: what is drawn realises an alternative the
+    /// brief has set aside by `choose` (ruling 3 on cad-core-058); the
+    /// choice and its reason are the verdict's reason. A limit is never
+    /// this.
+    SetAside,
 }
 
 /// One state of the product with one combination of its alternatives, in
@@ -82,6 +87,9 @@ pub struct Arrangement {
     /// landing's face), and where that point of it stands, in mm
     /// (cad-core-051, for the sheet).
     gaps: Vec<(String, [f64; 3], [f64; 3])>,
+    /// Each box carried across a connection that allows a movement in this
+    /// state, by label, and why (ruling 1 on cad-core-058).
+    free: Vec<(String, String)>,
 }
 
 impl Arrangement {
@@ -174,6 +182,15 @@ impl Arrangement {
     /// should meet the part it goes to, and where it stands, in mm.
     pub(super) fn gaps(&self) -> &[(String, [f64; 3], [f64; 3])] {
         &self.gaps
+    }
+
+    /// Why the box of `label` is free to move in this state, where it is
+    /// carried across a connection that allows a movement in it.
+    pub(super) fn free_to_move(&self, label: &str) -> Option<&str> {
+        self.free
+            .iter()
+            .find(|(l, _)| l == label)
+            .map(|(_, why)| why.as_str())
     }
 
     /// Each part, or copy of one, not placed, and why.
@@ -701,6 +718,26 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         }
     }
     let at = |i: usize| placed.get(i).copied().flatten();
+    let free = free_to_move(
+        &active,
+        &edges,
+        when,
+        |ki| uncarried(ki).is_some(),
+        root.map(|r| {
+            (0..nodes.get(r).map_or(0, Boxed::count)).filter_map(move |copy| inst(r, copy))
+        })
+        .into_iter()
+        .flatten()
+        .collect(),
+        instances.len(),
+    )
+    .into_iter()
+    .filter(|(i, _)| at(*i).is_some())
+    .filter_map(|(i, why)| {
+        let x = instances.get(i)?;
+        Some((nodes.get(x.node)?.label(x.copy), why))
+    })
+    .collect();
 
     let mut closures = Vec::new();
     let mut gaps = Vec::new();
@@ -928,7 +965,80 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         envelope,
         verdicts,
         gaps,
+        free,
     }
+}
+
+/// What is carried across a connection that allows a movement in this
+/// state (ruling 1 on cad-core-058), by instance, with why: what holds still
+/// is what the first box reaches through connections holding still, not
+/// let go; anything else reached is free to move, named by the moving
+/// connection nearest it on the way out from what holds still.
+fn free_to_move(
+    active: &[&Connection],
+    edges: &[Vec<Edge>],
+    when: Option<&str>,
+    uncarried: impl Fn(usize) -> bool,
+    root: Vec<usize>,
+    count: usize,
+) -> Vec<(usize, String)> {
+    // None: not reached; Some(None): still; Some(Some(k)): free across k
+    let mut via: Vec<Option<Option<usize>>> = vec![None; count];
+    for r in root {
+        if let Some(slot) = via.get_mut(r) {
+            *slot = Some(None);
+        }
+    }
+    let joins: Vec<(usize, bool, &Edge)> = active
+        .iter()
+        .enumerate()
+        .filter(|(ki, k)| !k.released_in(when) && !uncarried(*ki))
+        .flat_map(|(ki, k)| {
+            let moves = k.moves_in(when).is_some();
+            edges
+                .get(ki)
+                .into_iter()
+                .flatten()
+                .map(move |e| (ki, moves, e))
+        })
+        .collect();
+    // still first, then free, each to a fixed point
+    for still_only in [true, false] {
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for (ki, moves, e) in &joins {
+                if still_only && *moves {
+                    continue;
+                }
+                for (from, to) in [(e.a, e.b), (e.b, e.a)] {
+                    let (Some(Some(was)), Some(None)) =
+                        (via.get(from).copied(), via.get(to).copied())
+                    else {
+                        continue;
+                    };
+                    if let Some(slot) = via.get_mut(to) {
+                        *slot = Some(if *moves { Some(*ki) } else { was });
+                        changed = true;
+                    }
+                }
+            }
+        }
+    }
+    via.iter()
+        .enumerate()
+        .filter_map(|(i, v)| {
+            let k = active.get((*v)??)?;
+            Some((
+                i,
+                format!(
+                    "free to move in this state: across `{}`, which allows {}",
+                    k.name,
+                    k.moves_in(when).unwrap_or_default()
+                ),
+            ))
+        })
+        .collect()
 }
 
 impl fmt::Display for Arrangement {
@@ -988,6 +1098,7 @@ impl fmt::Display for Arrangement {
                 FromBoxes::NotYetTestable(why) => {
                     writeln!(f, "  {:16}  {t}: {why}", "not yet testable")?;
                 }
+                FromBoxes::SetAside => writeln!(f, "  {:16}  {t}: set aside", "not met")?,
             }
         }
         Ok(())

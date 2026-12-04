@@ -42,6 +42,7 @@ pub cad_vocab::api::brief::FromBoxes::NotMet
 pub cad_vocab::api::brief::FromBoxes::NotMet::by: f64
 pub cad_vocab::api::brief::FromBoxes::NotMet::figure: f64
 pub cad_vocab::api::brief::FromBoxes::NotYetTestable(alloc::string::String)
+pub cad_vocab::api::brief::FromBoxes::SetAside
 impl core::clone::Clone for cad_vocab::api::brief::FromBoxes
 pub fn cad_vocab::api::brief::FromBoxes::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_vocab::api::brief::FromBoxes

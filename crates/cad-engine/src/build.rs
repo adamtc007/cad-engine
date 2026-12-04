@@ -451,6 +451,8 @@ fn realise_verdict(
             out.by = Some(*by);
         }
         FromBoxes::NotYetTestable(why) => out.reason = Some(why.clone()),
+        // the reason is the choice's, as the judgement gives it
+        FromBoxes::SetAside => out.verdict = Verdict::NotMet,
     }
     out
 }

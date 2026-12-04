@@ -854,13 +854,48 @@ pub fn judged(
         })
         .map(str::to_owned)
         .collect();
-    // the brief's boxes in this state, with the alternatives drawn
+    // an alternative drawn that the brief has set aside by `choose`: what
+    // realises a path under it is not met, with the choice's reason (ruling
+    // 3 on cad-core-058); `prefer` alone sets nothing aside
+    let set_aside: Vec<(String, String)> = taken
+        .iter()
+        .filter_map(|a| {
+            let node = concept.nodes.iter().find(|n| n.path == *a)?;
+            if node.mark != Some(super::Mark::SetAside) {
+                return None;
+            }
+            let (chosen, why) = alternatives
+                .iter()
+                .filter(|o| super::parent_of(&o.path) == super::parent_of(a))
+                .find_map(|o| match &o.mark {
+                    Some(super::Mark::Chosen(why)) => Some((o.path.as_str(), why.as_str())),
+                    Some(super::Mark::Open(_) | super::Mark::SetAside) | None => None,
+                })?;
+            Some((
+                a.clone(),
+                format!("the brief set `{a}` aside: it chose `{chosen}`, because {why}"),
+            ))
+        })
+        .collect();
+    let aside_of = |path: &str| {
+        set_aside
+            .iter()
+            .find(|(a, _)| under(path, a))
+            .map(|(_, why)| why.clone())
+    };
+    // the brief's boxes in this state, with the alternatives drawn that it
+    // has not set aside (in their place, the ones it chose)
     let want = state.unwrap_or("");
     let arrangement = concept
         .arrangements
         .iter()
         .filter(|a| a.state() == want)
-        .find(|a| taken.iter().all(|t| a.taking().contains(t)));
+        .find(|a| {
+            taken
+                .iter()
+                .filter(|t| !set_aside.iter().any(|(s, _)| s == *t))
+                .all(|t| a.taking().contains(t))
+        });
     let states: Vec<&str> = concept
         .nodes
         .iter()
@@ -881,11 +916,15 @@ pub fn judged(
         };
         for r in realised.iter().filter(|r| !r.is_connection()) {
             for (i, label) in &r.instances {
-                verdicts.push((
-                    format!("realise {label} :by {i}"),
-                    super::FromBoxes::NotYetTestable(why.clone()),
-                    None,
-                ));
+                let statement = format!("realise {label} :by {i}");
+                verdicts.push(match aside_of(&r.path) {
+                    Some(aside) => (statement, super::FromBoxes::SetAside, Some(aside)),
+                    None => (
+                        statement,
+                        super::FromBoxes::NotYetTestable(why.clone()),
+                        None,
+                    ),
+                });
             }
         }
         return Some(Judged {
@@ -985,6 +1024,10 @@ pub fn judged(
                     None,
                 )
             };
+            if let Some(aside) = aside_of(&r.path) {
+                verdicts.push((statement, super::FromBoxes::SetAside, Some(aside)));
+                continue;
+            }
             let t = match &frame {
                 Ok(t) => *t,
                 Err(why) => {
@@ -1004,6 +1047,12 @@ pub fn judged(
                 verdicts.push(not_yet(why));
                 continue;
             };
+            // carried across a connection that allows a movement here: its
+            // box cannot say where it stands (ruling 1 on cad-core-058)
+            if let Some(why) = arrangement.free_to_move(&label) {
+                verdicts.push(not_yet(why.to_owned()));
+                continue;
+            }
             let mut dlo = [f64::INFINITY; 3];
             let mut dhi = [f64::NEG_INFINITY; 3];
             let mut missing = None;
