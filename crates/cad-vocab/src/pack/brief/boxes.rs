@@ -57,6 +57,13 @@ pub enum FromBoxes {
     Met(f64),
     /// Not met: the figure, and by how much, in mm.
     NotMet { figure: f64, by: f64 },
+    /// Met by the boxes placed so far, at this figure in mm, while the
+    /// parts named, each once, are not yet in (cad-core-059): judged on what
+    /// is placed so far when something is not yet placed.
+    MetSoFar {
+        figure: f64,
+        not_yet_in: Vec<String>,
+    },
     /// Not yet testable from the boxes: why.
     NotYetTestable(String),
     /// Not met, by no figure: what is drawn realises an alternative the
@@ -90,6 +97,10 @@ pub struct Arrangement {
     /// Each box carried across a connection that allows a movement in this
     /// state, by label, and why (ruling 1 on cad-core-058).
     free: Vec<(String, String)>,
+    /// Each connection not reached from the first box, by name, and the
+    /// end it does not reach, by label: for the closure said again where
+    /// that end is fitted only in another state.
+    unreached: Vec<(String, String)>,
 }
 
 impl Arrangement {
@@ -191,6 +202,31 @@ impl Arrangement {
             .iter()
             .find(|(l, _)| l == label)
             .map(|(_, why)| why.as_str())
+    }
+
+    /// The external envelope of the boxes placed so far, in mm; `None`
+    /// where none is.
+    fn so_far(&self) -> Option<[f64; 3]> {
+        let lo = self.boxes.iter().map(|(_, lo, _)| *lo).reduce(|a, b| {
+            let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
+            [a0.min(b0), a1.min(b1), a2.min(b2)]
+        });
+        let hi = self.boxes.iter().map(|(_, _, hi)| *hi).reduce(|a, b| {
+            let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
+            [a0.max(b0), a1.max(b1), a2.max(b2)]
+        });
+        lo.zip(hi).map(|(lo, hi)| sub(hi, lo).map(clean))
+    }
+
+    /// Each part, or copy of one, not placed, by label, once.
+    fn not_yet_in(&self) -> Vec<&str> {
+        let mut out: Vec<&str> = Vec::new();
+        for (p, _) in &self.unplaced {
+            if !out.contains(&p.as_str()) {
+                out.push(p);
+            }
+        }
+        out
     }
 
     /// Each part, or copy of one, not placed, and why.
@@ -400,6 +436,7 @@ pub(super) fn arrange(c: &Concept, drafts: &[Draft]) -> Vec<Arrangement> {
             out.push(arrangement(c, drafts, state, taking));
         }
     }
+    not_fitted_here(&mut out);
     out
 }
 
@@ -741,6 +778,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
 
     let mut closures = Vec::new();
     let mut gaps = Vec::new();
+    // each connection not reached, by name, and the end it does not reach
+    let mut unreached: Vec<(String, String)> = Vec::new();
     for (ki, k) in active.iter().enumerate() {
         let (a, b) = (k.ends.0.as_str(), k.ends.1.as_str());
         let end = |p: &str| {
@@ -774,6 +813,15 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             continue;
                         }
                         let (Some(sa), Some(sb)) = (at(e.a), at(e.b)) else {
+                            if found.is_none() {
+                                let short = if at(e.a).is_none() { e.a } else { e.b };
+                                if let Some(l) = instances
+                                    .get(short)
+                                    .and_then(|x| Some(nodes.get(x.node)?.label(x.copy)))
+                                {
+                                    unreached.push((k.name.clone(), l));
+                                }
+                            }
                             found = found.or(Some(Closure::NotPlaced(format!(
                                 "no connection with a landing reaches it from `{root_name}`"
                             ))));
@@ -888,7 +936,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             }
         }
     }
-    let envelope = if unplaced.is_empty() && !boxes.is_empty() {
+    let so_far = {
         let lo = boxes.iter().map(|(_, lo, _)| *lo).reduce(|a, b| {
             let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
             [a0.min(b0), a1.min(b1), a2.min(b2)]
@@ -898,9 +946,15 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             [a0.max(b0), a1.max(b1), a2.max(b2)]
         });
         lo.zip(hi).map(|(lo, hi)| sub(hi, lo).map(clean))
-    } else {
-        None
     };
+    let envelope = so_far.filter(|_| unplaced.is_empty());
+    // what is not yet in, each part once (cad-core-059)
+    let mut not_yet_in: Vec<String> = Vec::new();
+    for (p, _) in &unplaced {
+        if !not_yet_in.contains(p) {
+            not_yet_in.push(p.clone());
+        }
+    }
 
     let mut verdicts = Vec::new();
     for d in drafts.iter().filter(|d| d.verb == "limit") {
@@ -912,45 +966,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         if !holds {
             continue;
         }
-        let verdict = match (extent_of(&d.subject), envelope, d.bound) {
-            (None, _, _) => FromBoxes::NotYetTestable(
-                "a measure between sides is read from the build's facts, not from boxes".to_owned(),
-            ),
-            (Some(_), None, _) => FromBoxes::NotYetTestable(if boxes.is_empty() {
-                "no box is placed".to_owned()
-            } else {
-                format!(
-                    "not every part is placed: {}",
-                    unplaced
-                        .iter()
-                        .map(|(p, why)| format!("`{p}`, {why}"))
-                        .collect::<Vec<_>>()
-                        .join("; ")
-                )
-            }),
-            (Some(_), Some(_), None | Some((_, None))) => {
-                FromBoxes::NotYetTestable("its bound is `? mm`".to_owned())
-            }
-            (Some(axis), Some([x, y, z]), Some((bound, Some(f)))) => {
-                let figure = match axis {
-                    0 => x,
-                    1 => y,
-                    _ => z,
-                };
-                let over = match bound {
-                    Bound::AtMost => figure - f,
-                    Bound::AtLeast => f - figure,
-                };
-                if over <= TOLERANCE {
-                    FromBoxes::Met(figure)
-                } else {
-                    FromBoxes::NotMet {
-                        figure,
-                        by: clean(over),
-                    }
-                }
-            }
-        };
+        let verdict = judge(extent_of(&d.subject), so_far, d.bound, &not_yet_in);
         verdicts.push((d.text.clone(), verdict, extent_of(&d.subject)));
     }
 
@@ -959,6 +975,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         taking,
         boxes,
         closures,
+        unreached,
         unplaced,
         overlaps,
         clearances,
@@ -966,6 +983,119 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         verdicts,
         gaps,
         free,
+    }
+}
+
+/// A limit on the external envelope judged from the boxes (cad-core-059):
+/// with every part placed, met or not met; with some placed, an at-most
+/// limit they already pass is not met (a box added never shrinks the
+/// envelope), one they keep within is met so far, naming what is not yet
+/// in; an at-least limit they already reach is met so far, one they fall
+/// short of not yet testable; with nothing placed, not yet testable.
+fn judge(
+    axis: Option<usize>,
+    so_far: Option<[f64; 3]>,
+    bound: Option<(Bound, Option<f64>)>,
+    not_yet_in: &[String],
+) -> FromBoxes {
+    let Some(axis) = axis else {
+        return FromBoxes::NotYetTestable(
+            "a measure between sides is read from the build's facts, not from boxes".to_owned(),
+        );
+    };
+    let Some([x, y, z]) = so_far else {
+        return FromBoxes::NotYetTestable("no box is placed".to_owned());
+    };
+    let Some((bound, Some(f))) = bound else {
+        return FromBoxes::NotYetTestable("its bound is `? mm`".to_owned());
+    };
+    let figure = match axis {
+        0 => x,
+        1 => y,
+        _ => z,
+    };
+    let over = match bound {
+        Bound::AtMost => figure - f,
+        Bound::AtLeast => f - figure,
+    };
+    let named = || {
+        not_yet_in
+            .iter()
+            .map(|p| format!("`{p}`"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    match (over <= TOLERANCE, not_yet_in.is_empty(), bound) {
+        (true, true, _) => FromBoxes::Met(figure),
+        (true, false, _) => FromBoxes::MetSoFar {
+            figure,
+            not_yet_in: not_yet_in.to_vec(),
+        },
+        (false, true, _) | (false, false, Bound::AtMost) => FromBoxes::NotMet {
+            figure,
+            by: clean(over),
+        },
+        (false, false, Bound::AtLeast) => FromBoxes::NotYetTestable(format!(
+            "{figure} mm so far, {} mm short of its bound; not yet in: {}",
+            clean(over),
+            named()
+        )),
+    }
+}
+
+/// A part no connection reaches in one arrangement that is placed in
+/// another of the same alternatives is fitted only in another state
+/// (cad-core-059; the app's test of 2026-12-03, point 2): said so, of the
+/// part and of each connection that does not reach it.
+fn not_fitted_here(arrangements: &mut [Arrangement]) {
+    const UNREACHED: &str = "no connection with a landing reaches it";
+    let placed: Vec<(Vec<String>, Vec<String>)> = arrangements
+        .iter()
+        .map(|a| {
+            (
+                a.taking.clone(),
+                a.boxes.iter().map(|(p, ..)| p.clone()).collect(),
+            )
+        })
+        .collect();
+    for a in arrangements.iter_mut() {
+        let elsewhere = |label: &str| {
+            placed
+                .iter()
+                .any(|(t, b)| *t == a.taking && b.iter().any(|p| p == label))
+        };
+        let fitted: Vec<bool> = a
+            .unplaced
+            .iter()
+            .map(|(p, why)| why.starts_with(UNREACHED) && elsewhere(p))
+            .collect();
+        let closures: Vec<Option<String>> = a
+            .closures
+            .iter()
+            .map(|(k, c)| match c {
+                Closure::NotPlaced(why) if why.starts_with(UNREACHED) => a
+                    .unreached
+                    .iter()
+                    .find(|(n, l)| n == k && elsewhere(l))
+                    .map(|(_, l)| format!("`{l}` is not fitted in this state")),
+                Closure::NotPlaced(_)
+                | Closure::Places(_)
+                | Closure::Closes
+                | Closure::Gap(_)
+                | Closure::Released
+                | Closure::Misaligned(_) => None,
+            })
+            .collect();
+        for ((_, why), f) in a.unplaced.iter_mut().zip(fitted) {
+            if f {
+                *why = "not fitted in this state".to_owned();
+            }
+        }
+        for ((_, c), said) in a.closures.iter_mut().zip(closures) {
+            if let Some(said) = said {
+                *c = Closure::NotPlaced(said);
+            }
+        }
     }
 }
 
@@ -1087,7 +1217,20 @@ impl fmt::Display for Arrangement {
         }
         match self.envelope {
             Some(e) => writeln!(f, "  {:16}  {}", "envelope", mm(e))?,
-            None => writeln!(f, "  {:16}  not yet: not every part is placed", "envelope")?,
+            None => match self.so_far() {
+                Some(e) => writeln!(
+                    f,
+                    "  {:16}  so far {}; not yet in: {}",
+                    "envelope",
+                    mm(e),
+                    self.not_yet_in()
+                        .iter()
+                        .map(|p| format!("`{p}`"))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )?,
+                None => writeln!(f, "  {:16}  not yet: no box is placed", "envelope")?,
+            },
         }
         for (t, v, _) in &self.verdicts {
             match v {
@@ -1099,6 +1242,9 @@ impl fmt::Display for Arrangement {
                     writeln!(f, "  {:16}  {t}: {why}", "not yet testable")?;
                 }
                 FromBoxes::SetAside => writeln!(f, "  {:16}  {t}: set aside", "not met")?,
+                FromBoxes::MetSoFar { figure, .. } => {
+                    writeln!(f, "  {:16}  {t}: {figure} mm", "met so far")?;
+                }
             }
         }
         Ok(())

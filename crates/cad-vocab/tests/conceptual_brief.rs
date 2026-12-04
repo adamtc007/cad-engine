@@ -481,7 +481,8 @@ fn a_connection_is_named_and_a_state_line_is_written_against_the_name() {
 
 /// A part with a `?` in its envelope is not placed and stays an open
 /// question; what it would have placed is not placed either, and a limit
-/// on the envelope is not yet testable.
+/// on the envelope is judged on what is placed so far, naming what is not
+/// yet in (cad-core-059).
 #[test]
 fn a_part_with_a_question_mark_is_not_placed() {
     let brief = BOXES.replace(
@@ -506,7 +507,126 @@ fn a_part_with_a_question_mark_is_not_placed() {
             Closure::NotPlaced("`proa.ama` has a `?` in its envelope".to_owned())
         )
     );
-    assert!(matches!(a.verdicts()[0].1, FromBoxes::NotYetTestable(_)));
+    assert_eq!(
+        a.verdicts()[0].1,
+        FromBoxes::MetSoFar {
+            figure: 8000.0,
+            not_yet_in: vec!["proa.ama".to_owned()]
+        }
+    );
+}
+
+/// Limits judged on what is placed so far (cad-core-059; the app's test of
+/// 2026-12-03, point 1): an at-most limit the boxes placed already pass is
+/// not met, whatever is still to come in; one they keep within is met so
+/// far, naming each part not yet in once; with nothing placed it is not yet
+/// testable.
+#[test]
+fn a_limit_is_judged_on_what_is_placed_so_far() {
+    let unplaced = BOXES.replace(
+        ":kind part :envelope 6000 mm 550 mm 600 mm",
+        ":kind part :envelope ? 550 mm ?",
+    );
+    let over = unplaced.replace(
+        "external-envelope.length :at-most 8000 mm",
+        "external-envelope.length :at-most 7000 mm",
+    );
+    let r = checked(&over);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let a = arrangement(concept(&r), "sailing");
+    assert_eq!(
+        a.verdicts()[0].1,
+        FromBoxes::NotMet {
+            figure: 8000.0,
+            by: 1000.0
+        }
+    );
+    let r = checked(&unplaced);
+    let printed = arrangement(concept(&r), "sailing").to_string();
+    assert!(
+        printed.contains(
+            "  envelope          so far 8000 mm 5800 mm 1200 mm; not yet in: `proa.ama`\n"
+        ),
+        "{printed}"
+    );
+    assert!(
+        printed.contains(
+            "  met so far        limit proa.external-envelope.length :at-most 8000 mm: 8000 mm\n"
+        ),
+        "{printed}"
+    );
+    // nothing placed: the one part has a `?`
+    let r = checked(
+        "define  boat :kind product\ndefine  boat.hull :kind part :envelope ? 1000 mm 500 mm\nlimit   boat.external-envelope.length :at-most 4000 mm\n",
+    );
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let a = &concept(&r).arrangements()[0];
+    assert!(
+        matches!(&a.verdicts()[0].1, FromBoxes::NotYetTestable(w) if w == "no box is placed"),
+        "{:?}",
+        a.verdicts()
+    );
+}
+
+/// The toolroom lathe's brief (cad-core-059): milling, with the single-tilt
+/// holder, the boxes placed stand 1200 by 400 by 610 and each envelope limit
+/// is met so far, the parts not yet in named once each; a part fitted only
+/// in another state is said so, not as unreached.
+#[test]
+fn the_lathe_s_limits_are_met_so_far_and_a_part_of_another_state_is_not_fitted() {
+    let r = checked(&brief_file("toolroom-lathe.cad"));
+    let c = concept(&r);
+    let milling = taking(
+        c,
+        "milling",
+        "toolroom-lathe.articulated-holder.single-tilt",
+    );
+    let waiting: Vec<String> = [
+        "toolroom-lathe.headstock.main-spindle",
+        "toolroom-lathe.workholding",
+        "toolroom-lathe.turning-holder",
+        "toolroom-lathe.large-wheel-cassette",
+        "toolroom-lathe.small-tool-cassette",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    let got: Vec<FromBoxes> = milling.verdicts().into_iter().map(|(_, v)| v).collect();
+    assert_eq!(
+        got,
+        [1200.0, 400.0, 610.0].map(|figure| FromBoxes::MetSoFar {
+            figure,
+            not_yet_in: waiting.clone()
+        })
+    );
+    let printed = milling.to_string();
+    for (p, why) in [
+        ("turning-holder", "not fitted in this state"),
+        ("large-wheel-cassette", "not fitted in this state"),
+        (
+            "headstock.main-spindle",
+            "`toolroom-lathe.headstock.main-spindle` has a `?` in its envelope",
+        ),
+    ] {
+        let line = format!("  not placed        toolroom-lathe.{p}: {why}\n");
+        assert!(printed.contains(&line), "{line}\n{printed}");
+    }
+    // turning, the articulated holder is off the table: not fitted
+    let turning = taking(
+        c,
+        "turning",
+        "toolroom-lathe.articulated-holder.single-tilt",
+    )
+    .to_string();
+    assert!(
+        turning.contains(
+            "  not placed        toolroom-lathe.articulated-holder.base: not fitted in this state\n"
+        ),
+        "{turning}"
+    );
+    assert!(
+        !turning.contains("no connection with a landing reaches it"),
+        "{turning}"
+    );
 }
 
 /// Boxes that overlap are reported, by pair.
@@ -553,7 +673,8 @@ fn a_connection_with_no_landing_is_an_open_question() {
             Closure::NotPlaced("where it lands is not said yet".to_owned())
         )
     );
-    assert!(matches!(a.verdicts()[0].1, FromBoxes::NotYetTestable(_)));
+    // judged on what is placed so far (cad-core-059)
+    assert!(matches!(a.verdicts()[0].1, FromBoxes::MetSoFar { .. }));
 }
 
 /// The three refusals of named connections, each a C0097 at its own line.
@@ -981,7 +1102,8 @@ fn a_part_several_off_with_no_spacing_is_an_open_question() {
     );
     let a = taking(c, "sailing", TWIN);
     assert!(a.boxes().iter().all(|b| !b.0.contains("half")));
-    assert!(matches!(a.verdicts()[0].1, FromBoxes::NotYetTestable(_)));
+    // judged on what is placed so far (cad-core-059)
+    assert!(matches!(a.verdicts()[0].1, FromBoxes::MetSoFar { .. }));
 }
 
 /// The refusals of a fold, each a C0097 at its own line.

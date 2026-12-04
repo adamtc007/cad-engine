@@ -401,7 +401,8 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
                     not_met = true;
                     let _ = write!(said, ": limit not met, by {} mm", num(*by));
                 }
-                FromBoxes::NotYetTestable(_) | FromBoxes::SetAside => {}
+                FromBoxes::NotYetTestable(_) | FromBoxes::SetAside | FromBoxes::MetSoFar { .. } => {
+                }
             }
         }
         if not_met {
@@ -551,6 +552,14 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
             ),
             FromBoxes::NotYetTestable(why) => (format!("not yet testable: {why}"), "black"),
             FromBoxes::SetAside => ("not met: set aside".to_owned(), RED),
+            FromBoxes::MetSoFar { figure, not_yet_in } => (
+                format!(
+                    "met so far, {} mm; not yet in: {}",
+                    num(figure),
+                    not_yet_in.join(", ")
+                ),
+                "black",
+            ),
         };
         notes.push((format!("{t}: {said}"), colour));
     }

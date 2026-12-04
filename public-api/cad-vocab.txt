@@ -38,6 +38,9 @@ impl core::fmt::Debug for cad_vocab::api::brief::Closure
 pub fn cad_vocab::api::brief::Closure::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_vocab::api::brief::FromBoxes
 pub cad_vocab::api::brief::FromBoxes::Met(f64)
+pub cad_vocab::api::brief::FromBoxes::MetSoFar
+pub cad_vocab::api::brief::FromBoxes::MetSoFar::figure: f64
+pub cad_vocab::api::brief::FromBoxes::MetSoFar::not_yet_in: alloc::vec::Vec<alloc::string::String>
 pub cad_vocab::api::brief::FromBoxes::NotMet
 pub cad_vocab::api::brief::FromBoxes::NotMet::by: f64
 pub cad_vocab::api::brief::FromBoxes::NotMet::figure: f64

@@ -453,6 +453,12 @@ fn realise_verdict(
         FromBoxes::NotYetTestable(why) => out.reason = Some(why.clone()),
         // the reason is the choice's, as the judgement gives it
         FromBoxes::SetAside => out.verdict = Verdict::NotMet,
+        // a limit's verdict only, never a realised instance's; read as met
+        // with what is not yet in as its reason, never as a fault
+        FromBoxes::MetSoFar { not_yet_in, .. } => {
+            out.verdict = Verdict::Met;
+            out.reason = Some(format!("so far; not yet in: {}", not_yet_in.join(", ")));
+        }
     }
     out
 }

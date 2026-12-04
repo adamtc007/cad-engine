@@ -1509,6 +1509,10 @@ impl fmt::Display for Shown<'_> {
                         }
                         FromBoxes::NotYetTestable(why) => format!("not yet testable: {why}"),
                         FromBoxes::SetAside => "not met: set aside".to_owned(),
+                        FromBoxes::MetSoFar { figure, not_yet_in } => format!(
+                            "met so far, {figure} mm; not yet in: {}",
+                            not_yet_in.join(", ")
+                        ),
                     };
                     writeln!(f, "    {:40}  {said}", named(t))?;
                 }
