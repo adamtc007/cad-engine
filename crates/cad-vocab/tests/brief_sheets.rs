@@ -176,3 +176,66 @@ fn each_state_and_alternative_has_its_own_sheet() {
         "{folded}"
     );
 }
+
+/// A sheet's notes are wrapped to the sheet (cad-core-059; the app's test
+/// of 2026-12-03, point 3): at the notes' size a character is taken as
+/// 0.6 of it wide, and no line runs past the margin; a part is named once
+/// in its note.
+#[test]
+fn the_notes_are_kept_on_the_sheet_and_name_a_part_once() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/toolroom-lathe.cad");
+    let source = std::fs::read_to_string(path).expect("briefs/toolroom-lathe.cad");
+    let got = drawn(&source);
+    assert_eq!(got.len(), 10);
+    for (name, svg) in &got {
+        let width: f64 = svg["<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"".len()..]
+            .split("mm\"")
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        let notes = &svg[svg.find(">notes</text>").expect("notes")..];
+        let lines: Vec<&str> = notes
+            .split("<text ")
+            .skip(1)
+            .map(|t| &t[t.find('>').unwrap() + 1..t.find("</text>").unwrap()])
+            .collect();
+        assert!(lines.len() > 1, "{name}");
+        for (t, at) in notes.split("<text ").skip(1).zip(&lines) {
+            let x: f64 = t["x=\"".len()..]
+                .split('"')
+                .next()
+                .unwrap()
+                .parse()
+                .unwrap();
+            let right = x + f64::from(u32::try_from(at.chars().count()).unwrap()) * 3.0 * 0.6;
+            assert!(
+                right <= width - 20.0,
+                "{name}: runs to {right} of {width}: {at}"
+            );
+        }
+        let spindle: Vec<&&str> = lines
+            .iter()
+            .filter(|l| l.contains("headstock.main-spindle"))
+            .collect();
+        for l in spindle {
+            assert_eq!(
+                l.matches("headstock.main-spindle").count(),
+                1,
+                "{name}: {l}"
+            );
+        }
+    }
+    let milling = &got
+        .iter()
+        .find(|(n, _)| n == "milling--single-tilt")
+        .expect("milling, single-tilt")
+        .1;
+    assert!(
+        milling.contains(
+            ">not drawn  toolroom-lathe.headstock.main-spindle: has a `?` in its envelope<"
+        ),
+        "{milling}"
+    );
+}

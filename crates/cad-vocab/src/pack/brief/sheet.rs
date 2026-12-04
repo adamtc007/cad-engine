@@ -42,6 +42,60 @@ const SCALES: [f64; 19] = [
 ];
 /// A line of text in the notes, in mm.
 const LINE: f64 = 5.0;
+/// The notes' text size, in mm.
+const NOTE: f64 = 3.0;
+/// A character of the notes taken as this much of the text size wide.
+const CHAR: f64 = 0.6;
+/// How far a note's lines after its first are set in, in mm.
+const INDENT: f64 = 4.0;
+
+/// The sheet's width before the views widen it.
+fn pick_w(sheet: [f64; 2]) -> f64 {
+    let [w, _] = sheet;
+    w
+}
+
+/// A note broken into lines that fit `room` mm at the notes' size: at the
+/// spaces where it can, a word longer than a line cut where it must.
+fn wrapped(note: &str, room: f64) -> Vec<String> {
+    let most = (room / (NOTE * CHAR)).floor();
+    let most = if most >= 1.0 {
+        most.to_string().parse::<usize>().unwrap_or(1)
+    } else {
+        1
+    };
+    let mut lines: Vec<String> = Vec::new();
+    let mut line = String::new();
+    for word in note.split(' ') {
+        let mut word = word.to_owned();
+        loop {
+            let len = line.chars().count();
+            let wl = word.chars().count();
+            if len == 0 && wl <= most {
+                line = word;
+                break;
+            }
+            if len > 0 && len.saturating_add(1).saturating_add(wl) <= most {
+                line.push(' ');
+                line.push_str(&word);
+                break;
+            }
+            if len > 0 {
+                lines.push(std::mem::take(&mut line));
+                continue;
+            }
+            // a word longer than a line: cut it
+            let head: String = word.chars().take(most).collect();
+            word = word.chars().skip(most).collect();
+            lines.push(head);
+        }
+    }
+    if !line.is_empty() || lines.is_empty() {
+        lines.push(line);
+    }
+    lines
+}
+
 /// The red of a mark: a gap, a limit not met.
 const RED: &str = "#c00000";
 
@@ -245,6 +299,7 @@ fn dimension(
 fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
     let fw = (pick(frame.hi, 0) - pick(frame.lo, 0)) / frame.scale;
     let fd = (pick(frame.hi, 1) - pick(frame.lo, 1)) / frame.scale;
+    let sheet_wide = pick_w(SHEET).max(MARGIN + fw + BETWEEN + fd + 25.0 + MARGIN);
     let fh = (pick(frame.hi, 2) - pick(frame.lo, 2)) / frame.scale;
     let top = MARGIN + 8.0;
     let views = [
@@ -538,6 +593,13 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
         }
     }
     for (p, why) in a.unplaced() {
+        // the part named once: its reason without its name again
+        let quoted = format!("`{p}`");
+        let why = why
+            .strip_prefix(quoted.as_str())
+            .map_or(why.as_str(), |rest| {
+                rest.trim_start_matches(':').trim_start()
+            });
         notes.push((format!("not drawn  {p}: {why}"), "black"));
     }
     for (p, q) in a.overlaps() {
@@ -552,14 +614,10 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
             ),
             FromBoxes::NotYetTestable(why) => (format!("not yet testable: {why}"), "black"),
             FromBoxes::SetAside => ("not met: set aside".to_owned(), RED),
-            FromBoxes::MetSoFar { figure, not_yet_in } => (
-                format!(
-                    "met so far, {} mm; not yet in: {}",
-                    num(figure),
-                    not_yet_in.join(", ")
-                ),
-                "black",
-            ),
+            // what is not yet in is each in its own note above
+            FromBoxes::MetSoFar { figure, .. } => {
+                (format!("met so far, {} mm", num(figure)), "black")
+            }
         };
         notes.push((format!("{t}: {said}"), colour));
     }
@@ -572,19 +630,24 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
             " font-weight=\"bold\"",
             "notes",
         );
+        // wrapped to the sheet, each line after a note's first set in
+        let room = sheet_wide - MARGIN - MARGIN;
         for (n, colour) in &notes {
-            y += LINE;
             let attrs = if *colour == "black" {
                 String::new()
             } else {
                 format!(" fill=\"{colour}\"")
             };
-            text(&mut body, [MARGIN, y], 3.0, &attrs, n);
+            for (i, said) in wrapped(n, room - INDENT).iter().enumerate() {
+                y += LINE;
+                let x = if i == 0 { MARGIN } else { MARGIN + INDENT };
+                text(&mut body, [x, y], NOTE, &attrs, said);
+            }
         }
     }
-    let [sheet_w, sheet_h] = SHEET;
+    let [_, sheet_h] = SHEET;
     let height = sheet_h.max(y + MARGIN);
-    let width = sheet_w.max(MARGIN + fw + BETWEEN + fd + 25.0 + MARGIN);
+    let width = sheet_wide;
     let mut svg = String::new();
     let _ = writeln!(
         svg,
