@@ -649,7 +649,9 @@ const TOOLS: &str = "Tools over .cad source files, which they never write. Call 
     view as a PNG, or one of a brief's sheets as SVG.";
 
 /// And how to design from a brief (cad-core-053, the text as ruled; its
-/// first-reading paragraph as ruled on cad-core-056-R1, cad-core-056-R2).
+/// first-reading paragraph as ruled on cad-core-056-R1, cad-core-056-R2;
+/// the paragraph on a V&S change after the numbered turns, ruling 2 on
+/// cad-core-056-R2).
 const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
@@ -670,15 +672,15 @@ on choose, its :because), or both. A figure not known is `?`. Never a
 figure without one of these. Then check the brief, show a sheet, and list
 back what is open and what you chose.
 
-When the V&S changes, ask the check what rests on the sections that
-changed, and reconsider those statements and no others.
-
 Each turn after that:
 1. Say the designer's intent back as the statements you will change.
 2. Edit the brief. Check it.
 3. Report what changed in the verdicts, in plain words, with the figures.
 4. Show the sheet where the change is seen (render, by the sheet's name).
 5. Say anything you chose that the designer did not say.
+
+When the V&S changes, ask the check what rests on the sections that
+changed, and reconsider those statements and no others.
 
 A limit not met is a finding, not an error: report it and by how much. Do
 not move a figure to make a limit met. Where the structure itself is
