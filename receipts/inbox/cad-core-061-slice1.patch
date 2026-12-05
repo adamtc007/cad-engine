@@ -1,0 +1,721 @@
+diff --git a/conformance/1.1.4.proa.facts b/conformance/1.1.4.proa.facts
+index 42af618..229b4f3 100644
+--- a/conformance/1.1.4.proa.facts
++++ b/conformance/1.1.4.proa.facts
+@@ -6877,6 +6877,9 @@ plug	needs-rehearsal.beam-bolted.drilled	NeedsRehearsal(Transform)
+ plug	needs-rehearsal.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
+ plug	needs-rehearsal.bored.cut	NeedsRehearsal(BooleanWithBase)
+ plug	status	built
++proa-brief	kernel_budget	0/200 shared 0 repeated 0
++proa-brief	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
++proa-brief	status	built
+ saddle-pad	body.bbox	300.0000,200.0000,150.0000
+ saddle-pad	body.solids	1
+ saddle-pad	body.valid	true
+diff --git a/crates/cad-engine/tests/impact.toml b/crates/cad-engine/tests/impact.toml
+index a1cdcdc..05860d1 100644
+--- a/crates/cad-engine/tests/impact.toml
++++ b/crates/cad-engine/tests/impact.toml
+@@ -72,7 +72,7 @@ examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriag
+ files = []
+ 
+ [tests."cad-engine/brief_entry"]
+-examples = ["../briefs/proa.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
++examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/proa-brief.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
+ files = []
+ 
+ [tests."cad-engine/carriage"]
+@@ -292,7 +292,7 @@ examples = ["plate.cad"]
+ files = []
+ 
+ [tests."cad-engine/proa_brief"]
+-examples = ["../briefs/proa.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
++examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/proa-brief.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
+ files = []
+ 
+ [tests."cad-engine/proa_fold"]
+@@ -300,7 +300,7 @@ examples = ["proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "
+ files = []
+ 
+ [tests."cad-engine/proa_platform"]
+-examples = ["../briefs/proa.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
++examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/proa-brief.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
+ files = []
+ 
+ [tests."cad-engine/proa_socket"]
+@@ -416,5 +416,5 @@ examples = ["plate.cad"]
+ files = []
+ 
+ [tests."cad-mcp/stdio"]
+-examples = ["../briefs/proa.cad", "bearing-cap.cad", "bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "motor.step", "nose-cap.cad", "plate.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad", "shop.cad", "spindle-housing-choice.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing.cad", "spindle.cad"]
++examples = ["bearing-cap.cad", "bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "motor.step", "nose-cap.cad", "plate.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/proa-brief.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad", "shop.cad", "spindle-housing-choice.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing.cad", "spindle.cad"]
+ files = []
+diff --git a/crates/cad-engine/tests/proa_brief.rs b/crates/cad-engine/tests/proa_brief.rs
+index a702834..9fbea14 100644
+--- a/crates/cad-engine/tests/proa_brief.rs
++++ b/crates/cad-engine/tests/proa_brief.rs
+@@ -1,7 +1,8 @@
+ //! The brief's verdicts on the proa (T8.10, cad-core-045; rulings on
+ //! cad-core-044): the platform (`examples/proa/platform.cad`) brings in the
+-//! conceptual brief itself, `briefs/proa.cad`, read upward from it within
+-//! the project (cad-core-058; `examples/proa/proa-brief.cad` retired). The
++//! 8 m brief kept beside it as the engine's proof, `proa-brief.cad`
++//! (cad-core-061; from cad-core-058 it read the owner's brief, now the live
++//! one, which no test reads). The
+ //! board gives each limit and measure a verdict in each state it holds in:
+ //! met; not met, with the figure and by how much; or not yet testable, with
+ //! the reason. A limit not met does not stop the build: the parts build, and
+@@ -49,22 +50,21 @@ fn platform() -> &'static Outcome {
+     })
+ }
+ 
+-/// The proa's files and its brief copied as the project lays them out
+-/// (`examples/proa/`, `briefs/`), the brief's lines edited by `edit`, built.
++/// The proa's files and its brief copied (`examples/proa/`, the brief
++/// beside the platform), the brief's lines edited by `edit`, built.
+ fn built_with(dir: &str, edit: impl Fn(String) -> String) -> Outcome {
+     let d = PathBuf::from(format!("target/proa-brief/{dir}"));
+     let _ = std::fs::remove_dir_all(&d);
+     let proa = d.join("examples/proa");
+     std::fs::create_dir_all(&proa).unwrap();
+-    std::fs::create_dir_all(d.join("briefs")).unwrap();
+     for e in std::fs::read_dir(examples().join("proa")).unwrap() {
+         let p = e.unwrap().path();
+         if p.extension().is_some_and(|x| x == "cad") {
+             std::fs::copy(&p, proa.join(p.file_name().unwrap())).unwrap();
+         }
+     }
+-    let brief = std::fs::read_to_string(root().join("briefs/proa.cad")).unwrap();
+-    std::fs::write(d.join("briefs/proa.cad"), edit(brief)).unwrap();
++    let brief = std::fs::read_to_string(proa.join("proa-brief.cad")).unwrap();
++    std::fs::write(proa.join("proa-brief.cad"), edit(brief)).unwrap();
+     build_file(&proa.join("platform.cad"), &d.join("out"))
+ }
+ 
+diff --git a/crates/cad-engine/tests/proa_platform.rs b/crates/cad-engine/tests/proa_platform.rs
+index 2ecb6ca..efb106b 100644
+--- a/crates/cad-engine/tests/proa_platform.rs
++++ b/crates/cad-engine/tests/proa_platform.rs
+@@ -111,7 +111,7 @@ fn across(v: &Outcome) -> (f64, f64) {
+     (lo, hi)
+ }
+ 
+-/// The verdict the brief's statement (`briefs/proa.cad`, T8.10) has in a
++/// The verdict the brief's statement (`proa-brief.cad`, T8.10) has in a
+ /// state, as the build gives it.
+ fn verdict<'a>(o: &'a Outcome, statement: &str, state: &str) -> &'a VerdictFacts {
+     o.brief()
+@@ -144,7 +144,7 @@ fn lets() -> HashMap<String, f64> {
+ 
+ // ---- 1. Sailing: from the hull body's lee side to the ama's outer side
+ 
+-/// The brief's limit (2): at least 5.0 m, stated in `briefs/proa.cad` as
++/// The brief's limit (2): at least 5.0 m, stated in `proa-brief.cad` as
+ /// the sailing span from the main hull's front to the ama's back, and read
+ /// by the board between the boxes of what realises the two (cad-core-058).
+ /// 4974, 26 short: the folded ama is placed by the brief's 300 under the pod
+@@ -336,7 +336,7 @@ fn sailing_the_ama_swings_fore_and_aft_without_the_stays_and_not_with_them() {
+ 
+ // ---- 3. Folded: overall width
+ 
+-/// The brief's limit (2): at most 2.55 m, stated in `briefs/proa.cad` and
++/// The brief's limit (2): at most 2.55 m, stated in `proa-brief.cad` and
+ /// met, the board's verdict. The lee pod's lee side to the ama's outer
+ /// side, 2550: the ama is placed by the brief's 300 under the pod (Q16), so
+ /// the figure is the brief's arithmetic, read back from the build (and
+@@ -561,20 +561,14 @@ fn folding_as_written_is_the_middle_station() {
+ }
+ 
+ /// The folding state at a station: the copied corpus, laid out as the
+-/// project lays it out (`examples/proa/`, the brief it reads in `briefs/`,
+-/// cad-core-058), with the folding `let`s at `beta` and the other two
++/// project lays it out (`examples/proa/`, the brief beside the platform,
++/// cad-core-061), with the folding `let`s at `beta` and the other two
+ /// states' blocks taken out.
+ fn build_station(beta: f64) -> Outcome {
+     let top = PathBuf::from(format!("target/proa-platform/station-{beta}"));
+     let _ = std::fs::remove_dir_all(&top);
+     let d = top.join("examples/proa");
+     std::fs::create_dir_all(&d).unwrap();
+-    std::fs::create_dir_all(top.join("briefs")).unwrap();
+-    std::fs::copy(
+-        examples().join("../briefs/proa.cad"),
+-        top.join("briefs/proa.cad"),
+-    )
+-    .unwrap();
+     for e in std::fs::read_dir(examples().join("proa")).unwrap() {
+         let p = e.unwrap().path();
+         if p.extension().is_some_and(|x| x == "cad") {
+@@ -667,8 +661,9 @@ fn state_text(source: &str, state: &str) -> String {
+     out
+ }
+ 
+-/// The platform brings in the conceptual brief itself, read upward from it
+-/// (`brief "../../briefs/proa.cad"`, within the project), and each state
++/// The platform brings in its brief, the 8 m brief kept beside it as the
++/// engine's proof (`brief "proa-brief.cad"`, resting on v0.19 of the proa's
++/// V&S; cad-core-061: no test reads the owner's live briefs), and each state
+ /// checks clean, with no kernel: every one of its instances realises a path
+ /// of the brief (40 sailing; the stays and the lock pins are sailing's
+ /// own), each connection's feet landing on what realises its ends.
+@@ -678,7 +673,15 @@ fn each_state_checks_with_every_instance_realising_a_path_of_the_brief() {
+     use cad_engine::api::build::check_design;
+     use cad_vocab::api::lexicon::Lexicon;
+     let source = std::fs::read_to_string(examples().join("proa/platform.cad")).unwrap();
+-    assert!(!examples().join("proa/proa-brief.cad").exists(), "retired");
++    assert!(
++        source.lines().any(|l| l.starts_with("brief \"proa-brief.cad\"")),
++        "the platform brings in the brief beside it"
++    );
++    let brief = std::fs::read_to_string(examples().join("proa/proa-brief.cad")).unwrap();
++    assert!(
++        brief.contains(":vision-and-scope \"../../docs/eop/EOP-VS-PROA-001_v0.19.md\""),
++        "the proof's brief rests on v0.19"
++    );
+     for (state, drawn) in STATES.into_iter().zip([40, 36, 36]) {
+         let r = check_design(
+             &state_text(&source, state),
+diff --git a/crates/cad-engine/tests/shared_facts.rs b/crates/cad-engine/tests/shared_facts.rs
+index a76c440..3949c9d 100644
+--- a/crates/cad-engine/tests/shared_facts.rs
++++ b/crates/cad-engine/tests/shared_facts.rs
+@@ -201,8 +201,8 @@ fn holds(occt: &str, fusion: &str) -> bool {
+ fn both_files_hold_the_same_designs() {
+     let (o, f) = (occt(), fusion());
+     assert_eq!(designs(&o), designs(&f));
+-    // 120: proa-brief.cad retired (cad-core-058), the platform reading briefs/proa.cad
+-    assert_eq!(designs(&f).len(), 120);
++    // 121: proa-brief.cad back beside the platform as its brief (cad-core-061)
++    assert_eq!(designs(&f).len(), 121);
+ }
+ 
+ #[test]
+diff --git a/crates/cad-mcp/tests/stdio.rs b/crates/cad-mcp/tests/stdio.rs
+index 89e56af..f3e77b5 100644
+--- a/crates/cad-mcp/tests/stdio.rs
++++ b/crates/cad-mcp/tests/stdio.rs
+@@ -566,7 +566,7 @@ async fn check_of_a_brief_answers_with_the_report_the_command_prints() {
+ #[tokio::test]
+ async fn a_briefs_sheets_are_named_by_check_and_drawn_by_render() {
+     let mut c = Client::start_in(repo()).await;
+-    let proa = repo().join("briefs/proa.cad");
++    let proa = repo().join("examples/proa/proa-brief.cad");
+     let path = proa.to_string_lossy().into_owned();
+     let r = c
+         .request(
+diff --git a/crates/cad-vocab/tests/brief_sheets.rs b/crates/cad-vocab/tests/brief_sheets.rs
+index 9072d91..0564b19 100644
+--- a/crates/cad-vocab/tests/brief_sheets.rs
++++ b/crates/cad-vocab/tests/brief_sheets.rs
+@@ -151,8 +151,9 @@ fn a_brief_of_three_boxes_is_drawn_in_three_views_with_its_envelope_and_its_gap(
+ /// One sheet per state and alternative, named for them.
+ #[test]
+ fn each_state_and_alternative_has_its_own_sheet() {
+-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/proa.cad");
+-    let source = std::fs::read_to_string(path).expect("briefs/proa.cad");
++    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
++        .join("../../examples/proa/proa-brief.cad");
++    let source = std::fs::read_to_string(path).expect("examples/proa/proa-brief.cad");
+     let got = drawn(&source);
+     let names: Vec<&str> = got.iter().map(|(n, _)| n.as_str()).collect();
+     assert_eq!(
+@@ -184,8 +185,8 @@ fn each_state_and_alternative_has_its_own_sheet() {
+ #[test]
+ fn the_notes_are_kept_on_the_sheet_and_name_a_part_once() {
+     let path =
+-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/toolroom-lathe.cad");
+-    let source = std::fs::read_to_string(path).expect("briefs/toolroom-lathe.cad");
++        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/toolroom-lathe-brief.cad");
++    let source = std::fs::read_to_string(path).expect("tests/toolroom-lathe-brief.cad");
+     let got = drawn(&source);
+     assert_eq!(got.len(), 10);
+     for (name, svg) in &got {
+diff --git a/crates/cad-vocab/tests/conceptual_brief.rs b/crates/cad-vocab/tests/conceptual_brief.rs
+index ffdf79b..8390461 100644
+--- a/crates/cad-vocab/tests/conceptual_brief.rs
++++ b/crates/cad-vocab/tests/conceptual_brief.rs
+@@ -1235,15 +1235,17 @@ fn the_command_refuses_a_refused_brief_and_a_source_that_is_no_brief() {
+     assert!(got.is_err(), "{got:?}");
+ }
+ 
+-/// The proa's conceptual brief as a file (`briefs/proa.cad`, cad-core-050),
++/// The proa's 8 m brief as a file (`examples/proa/proa-brief.cad`, the copy
++/// kept as the engine's proof, cad-core-061; cad-core-050),
+ /// outside every corpus: it checks, the command prints its report, each
+ /// state is arranged with each alternative, and every limit on the external
+ /// envelope has its verdict from the boxes. The figures are the brief's to
+ /// change; this holds that the file keeps checking, so it cannot rot.
+ #[test]
+ fn the_proa_s_brief_file_checks_and_reports() {
+-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/proa.cad");
+-    let source = std::fs::read_to_string(&path).expect("briefs/proa.cad");
++    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
++        .join("../../examples/proa/proa-brief.cad");
++    let source = std::fs::read_to_string(&path).expect("examples/proa/proa-brief.cad");
+     let r = checked(&source);
+     assert!(r.problems().is_empty(), "{:?}", problems(&r));
+     let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+@@ -1677,17 +1679,22 @@ fn conceptual_where_a_connection_is_considered_or_the_alternatives_differ() {
+     assert_eq!(concept(&r).standing(), Standing::Outline);
+ }
+ 
+-/// The proa's alternatives and beam halves as `briefs/proa.cad` paths them,
++/// The proa's alternatives and beam halves as its brief file paths them,
+ /// under its beams module (cad-core-055).
+ const FILE_ONE_PIECE: &str = "proa.beams.main-beam.one-piece";
+ const FILE_TWIN: &str = "proa.beams.main-beam.twin-jointed";
+ const FILE_INNER: &str = "proa.beams.main-beam.twin-jointed.inner-half";
+ const FILE_OUTER: &str = "proa.beams.main-beam.twin-jointed.outer-half";
+ 
++/// A brief file pinned outside the owner's live briefs (cad-core-061): the
++/// proa's beside its platform, the lathe's beside these tests.
+ fn brief_file(name: &str) -> String {
+-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+-        .join("../../briefs")
+-        .join(name);
++    let at = match name {
++        "proa.cad" => "../../examples/proa/proa-brief.cad",
++        "toolroom-lathe.cad" => "tests/toolroom-lathe-brief.cad",
++        other => panic!("no pinned brief {other}"),
++    };
++    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(at);
+     std::fs::read_to_string(&path).expect("a brief file")
+ }
+ 
+diff --git a/crates/cad-vocab/tests/realise.rs b/crates/cad-vocab/tests/realise.rs
+index fce9d57..2eb44ba 100644
+--- a/crates/cad-vocab/tests/realise.rs
++++ b/crates/cad-vocab/tests/realise.rs
+@@ -746,7 +746,7 @@ fn free_to_move_only_in_a_state_whose_own_movement_it_is() {
+ #[test]
+ fn the_lathe_s_brief_judges_what_its_slideways_carry() {
+     let brief = std::fs::read_to_string(
+-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/toolroom-lathe.cad"),
++        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/toolroom-lathe-brief.cad"),
+     )
+     .expect("the lathe's brief");
+     let carried = [
+diff --git a/examples/proa/platform.cad b/examples/proa/platform.cad
+index 0fb2ae7..e2e1a9e 100644
+--- a/examples/proa/platform.cad
++++ b/examples/proa/platform.cad
+@@ -17,14 +17,14 @@
+ \ mates; and every other mate between made parts is verified where they stand.
+ \ Frame: the platform's (platform-sizes.cad): x along the hull from its middle, y across toward the ama, z up from the
+ \ water. The beams are a (x -1850) and b (x +1850); inboard is the hull side, outboard the ama side.
+-\ The brief (cad-core-058): briefs/proa.cad, the conceptual brief itself; each drawn instance says below which of its
++\ The brief (cad-core-058, cad-core-061): proa-brief.cad, the 8 m brief kept beside it; each drawn instance says below which of its
+ \ boxes it realises, and a connection which instances or mates make it. The brief's frame is its own (x from the hull's
+ \ stern, y from its lee side, z from its bottom): the build takes it from the instance realising the brief's first box,
+ \ the main hull, and prints it.
+ library "fold-sizes.cad"                                                           ( -- )
+ library "socket-sizes.cad"                                                         ( -- )
+ library "platform-sizes.cad"                                                       ( -- )
+-brief "../../briefs/proa.cad"                                                      ( -- )
++brief "proa-brief.cad"                                                             ( -- )
+ part "knuckle-hull.cad" :as knuckle-hull                                           ( -- part )
+ part "knuckle-ama.cad" :as knuckle-ama                                             ( -- part )
+ part "hinge-pin.cad" :as hinge-pin                                                 ( -- part )
+diff --git a/scripts/impact.py b/scripts/impact.py
+index fd4c137..65963ca 100755
+--- a/scripts/impact.py
++++ b/scripts/impact.py
+@@ -6,8 +6,8 @@
+ * for each kernel test file (an integration test of a crate that reaches FreeCAD:
+   cad-freecad and every crate depending on it), the examples it names, closed over
+   the examples' own `part` / `library` / `import` / `brief` lines, so a test depends on
+-  every file its examples pull in (a brief read upward from its design, `briefs/proa.cad`,
+-  as its path from examples/, `../briefs/proa.cad`: cad-core-058); and the test-tree files it shares (`mod common;`, a
++  every file its examples pull in (a file read upward from its design, inside the project,
++  by its path from examples/, `../<path>`: cad-core-058); and the test-tree files it shares (`mod common;`, a
+   data directory it reads);
+ * for each workspace crate, whether it is pure (no FreeCAD) and its direct
+   dependents (normal and dev edges, from `cargo metadata`).
+@@ -134,8 +134,8 @@ def pulled(example, seen):
+             try:
+                 pulled(beside.relative_to(EXAMPLES.resolve()).as_posix(), seen)
+             except ValueError:
+-                # a file read upward, outside examples/ and inside the project (a
+-                # brief in briefs/, cad-core-058): by its path from examples/
++                # a file read upward, outside examples/ and inside the project
++                # (cad-core-058): by its path from examples/
+                 try:
+                     inside = beside.relative_to(ROOT).as_posix()
+                 except ValueError:
+@@ -234,8 +234,11 @@ def reach(paths, m):
+         if p == MAP.relative_to(ROOT).as_posix():
+             check_map = True
+             continue
+-        if p.startswith(("examples/", "briefs/")):
+-            name = p[len("examples/"):] if p.startswith("examples/") else f"../{p}"
++        if p.startswith("briefs/"):
++            # the owner's live briefs: no test, map or gate reads them (cad-core-061)
++            continue
++        if p.startswith("examples/"):
++            name = p[len("examples/"):]
+             for key, t in ts.items():
+                 if name in t["examples"]:
+                     crate, stem = key.split("/", 1)
+@@ -337,15 +340,20 @@ def self_test():
+            eng == consumers and {"library", "bed", "carriage", "tailstock", "lathe_assembly"} <= eng)
+     expect("shop.cad: a test with no library in its examples (feed) does not run", "feed" not in eng)
+ 
+-    # briefs/proa.cad (cad-core-058): read upward by the platform, so the tests that build
+-    # the platform run, and only those.
+-    r = reach(["briefs/proa.cad"], m)
++    # proa/proa-brief.cad (cad-core-061): brought in by the platform, so the tests that
++    # build the platform run, and only those; the owner's live brief reaches nothing.
++    r = reach(["examples/proa/proa-brief.cad"], m)
+     eng = r["tests"].get("cad-engine", set())
+     readers = {k.split("/", 1)[1] for k, t in ts.items()
+-               if k.startswith("cad-engine/") and "../briefs/proa.cad" in t["examples"]}
+-    expect("briefs/proa.cad: the platform's tests run, and only they",
++               if k.startswith("cad-engine/") and "proa/proa-brief.cad" in t["examples"]}
++    expect("proa/proa-brief.cad: the platform's tests run, and only they",
+            eng == readers and {"proa_platform", "proa_brief"} <= eng
+            and "proa_socket" not in eng and not r["unmapped"])
++    r = reach(["briefs/proa.cad"], m)
++    expect("briefs/proa.cad (the owner's): no test runs, and it is not unmapped",
++           not r["tests"].get("cad-engine") and not r["crates"] and not r["unmapped"])
++    expect("the map names no file under briefs/",
++           not any(e.startswith("../briefs/") for t in ts.values() for e in t["examples"]))
+ 
+     # A leaf crate: only it and its direct dependents test.
+     r = reach(["crates/board-core/src/lib.rs"], m)
+diff --git a/examples/proa/proa-brief.cad b/examples/proa/proa-brief.cad
+new file mode 100644
+index 0000000..f9ab152
+--- /dev/null
++++ b/examples/proa/proa-brief.cad
+@@ -0,0 +1,111 @@
++\ The proa's 8 m brief, after EOP-VS-PROA-001 v0.19 sections 2, 3, 4, 4.1 and 4.2: the engine's proof, kept beside
++\ the platform that realises it (cad-core-061), as briefs/proa.cad was at f78e3dd. Checked by itself, no kernel:
++\     scripts/check-brief.sh examples/proa/proa-brief.cad
++\ The live brief, the owner's, is briefs/proa.cad; no test reads it. This one changes only with the proa corpus.
++\
++\ The frame: x along the hull, y across it towards the ama (back), z up from
++\ the hull's bottom. Each statement says where it comes from (cad-core-056):
++\ :rests-on, the sections of the V&S it rests on; :chosen, what was chosen
++\ that the V&S does not give, and why. Ask what rests on a section:
++\     scripts/check-brief.sh examples/proa/proa-brief.cad --rests-on 4.1
++
++define  proa :kind product :vision-and-scope "../../docs/eop/EOP-VS-PROA-001_v0.19.md"
++
++\ Sailing (beams deployed and locked), folding (one freedom at each joint and
++\ socket, a turn about a vertical pin), folded (afloat, the ama clamped under
++\ the pod). V&S 4's aground is left out: what holds in it (the boards raised)
++\ is the board-units', which this brief does not yet carry.
++define  proa.sailing :kind state :rests-on "4, 4.2"
++define  proa.folding :kind state :rests-on "4, 4.2"
++define  proa.folded  :kind state :rests-on "4, 4.2"
++
++\ The modules (cad-core-055; the owner's rulings of 2026-12-03): each groups
++\ assemblies under the capability it provides, said on it once; its public
++\ side is what crosses it. The V&S is the overarching intent; each :provides
++\ is the headline of what that intent needs, resting on the V&S's sections.
++\ The rig and the boards are placeholders: nothing is in them yet.
++define  proa.hulls  :kind module :provides "floats and carries the crew, their stores and the helm" :rests-on "3, 4.1"
++
++define  proa.hulls.main-hull :kind part :envelope 8000 mm 1100 mm 1500 mm :rests-on "2, 3" :chosen "Its body 1100 across (cad-core-048). 1500 deep (cad-core-041's hull-body-height)."
++
++define  proa.hulls.main-hull.lee-pod  :kind part :envelope 2400 mm 800 mm 600 mm :rests-on "4.1" :chosen "800 across, its overhang p (cad-core-041's table, V&S Q16). 2400 long (cad-core-048). 600 deep (cad-core-041's lee-pod-height), its top level with the hull's."
++
++\ The seat pod, the ama-side pod: it carries the beams' hull-side sockets.
++define  proa.hulls.main-hull.seat-pod :kind part :envelope 4000 mm 400 mm 50 mm :rests-on "4.1" :chosen "400 across, from the width budget of 4.1, hull body and pod together 2000 - p + o = 1500 with p 800 and o 300, less the body's 1100. 4000 long, the two beam stations on it (cad-core-048). 50 deep where the seats stand, its underside 1100 up (cad-core-041: 50 deep, underside 600 in a frame 500 lower)."
++
++define  proa.hulls.ama :kind part :envelope 6000 mm 550 mm 1000 mm :rests-on "2, 3" :chosen "6000 long and 1000 deep (length and depth are open in V&S 3)."
++
++\ The beams, 2 off, about 3700 apart along the hull: one-piece or
++\ twin-jointed, twin-jointed the working assumption (V&S 4.1). The two beams
++\ are plain copies.
++define  proa.beams :kind module :provides "holds the ama at sailing width and folds it in, afloat" :rests-on "1, 4.1, 4.2, 6"
++define  proa.beams.main-beam :kind assembly :rests-on "3, 4.1"
++
++define  proa.beams.main-beam.one-piece :kind alternative :rests-on "4.1"
++define  proa.beams.main-beam.one-piece.beam :kind part :envelope 160 mm 3500 mm 160 mm :off 2 :spaced 3700 mm :along length :rests-on "3, 4.1" :chosen "160 across and 160 deep, as the halves."
++
++\ twin-jointed: each half 160 across, the prompt's, after the drawn platform.
++define  proa.beams.main-beam.twin-jointed :kind alternative :rests-on "4.1, 4.2"
++define  proa.beams.main-beam.twin-jointed.inner-half :kind part :envelope 160 mm 1740 mm 160 mm :off 2 :spaced 3700 mm :along length :rests-on "3, 4.1" :chosen "160 deep."
++define  proa.beams.main-beam.twin-jointed.outer-half :kind part :envelope 160 mm 1740 mm 160 mm :off 2 :spaced 3700 mm :along length :rests-on "3, 4.1" :chosen "160 deep."
++
++define  proa.rig    :kind module :provides "drives the hull by wind" :rests-on "3, 5"
++define  proa.boards :kind module :provides "steers and resists leeway" :rests-on "3, 4, 5"
++
++prefer  proa.beams.main-beam.twin-jointed :rests-on "4.1"
++
++\ The pods are parts of the main hull's own (ruling 9 on cad-core-046).
++connect proa.hulls.main-hull.lee-pod :to proa.hulls.main-hull :as lee-pod-joint :on front :from back :at 0 mm 450 mm :rests-on "4.1" :chosen "on the hull's front face, its top level with the hull's."
++connect proa.hulls.main-hull.seat-pod :to proa.hulls.main-hull :as seat-pod-joint :on back :from front :at 0 mm 375 mm :rests-on "4.1" :chosen "on the hull's back face, its underside 1100 up."
++
++\ The beam's sockets are its public side (the owner's ruling of 2026-12-03:
++\ the connection is public, the rest of the assembly private): each is made
++\ once, to the main beam, and each alternative says privately which of its
++\ parts carries it, where it lands and how it stands. One-piece and
++\ twin-jointed carry the same sockets, so which beam is a private choice.
++\
++\ The hull-side sockets: on the seat pod, the two beams centred on it. A
++\ socket is seated down and into the pod: the beam stands on the pod's top.
++connect proa.beams.main-beam :to proa.hulls.main-hull.seat-pod :as hull-side-sockets :rests-on "4.1, 4.2" :chosen "each socket's axis stands 80 in from the pod's edge (y 1420), so that folded the inner half lies over the pod, flush with its edge."
++connect proa.hull-side-sockets :allows turn :about z :when folding :rests-on "4.2"
++\ twin-jointed: the inner half carries it, under the centre of the half's end.
++connect proa.hull-side-sockets :carried-by proa.beams.main-beam.twin-jointed.inner-half :on top :from bottom :at 0 mm 910 mm :rests-on "4.1, 4.2" :chosen "sailing, the half runs out across from it: its centre 1740/2 - 80 = 790 outboard of the axis."
++connect proa.hull-side-sockets :carried-by proa.beams.main-beam.twin-jointed.inner-half :turned 90 deg :about z :on top :from bottom :at 790 mm 120 mm :when folded :rests-on "4.1, 4.2" :chosen "folded: turned a quarter, the half lies along the hull over the pod, from its socket's axis on (both beams the same way, plain copies)."
++connect proa.hull-side-sockets :carried-by proa.beams.main-beam.one-piece.beam :on top :from bottom :at 0 mm 1790 mm :rests-on "4.1, 4.2" :chosen "one-piece: the beam carries it, rigid; it does not fold. Sailing its centre is 1750 - 80 outboard of the axis."
++
++\ The fold joints: end to end, sailing rigid (both pins in); folding, the lock
++\ pin out, one turn about the vertical hinge pin; folded, through 180 degrees,
++\ the outer half lies beside the inner, like a hairpin, over the ama.
++connect proa.beams.main-beam.twin-jointed.outer-half :to proa.beams.main-beam.twin-jointed.inner-half :as fold-joints :on back :from front :rests-on "4.2"
++connect proa.fold-joints :allows turn :about z :when folding :rests-on "4.2"
++connect proa.fold-joints :turned 180 deg :about z :when folded :rests-on "4.2"
++
++\ The ama-side sockets: on the ama's top, at the same height as the hull-side
++\ ones, so the beam is straight.
++connect proa.beams.main-beam :to proa.hulls.ama :as ama-side-sockets :rests-on "4.1, 4.2" :chosen "where the socket stands on the ama is one place in every state: 380 in from the ama's inner side and under the beam's station, by the fold: folded, the outer half lies beside the inner, its socket 160 outboard of the hull-side one (y 1580), and the ama's inner side is o = 300 under the pod (y 1200); so 1580 - 1200."
++connect proa.ama-side-sockets :allows turn :about z :when folding :rests-on "4.2"
++\ twin-jointed: the outer half carries it.
++connect proa.ama-side-sockets :carried-by proa.beams.main-beam.twin-jointed.outer-half :on top :from bottom :at 0 mm -685 mm :rests-on "4.1, 4.2" :chosen "sailing: the socket under the outer half's end, the half's centre 685 inboard of the ama's centre."
++connect proa.ama-side-sockets :carried-by proa.beams.main-beam.twin-jointed.outer-half :turned 90 deg :about z :on top :from bottom :at 790 mm 105 mm :when folded :rests-on "4.1, 4.2" :chosen "folded: seated still (V&S 4.2: the sockets then side by side; 4.1: the ama-side socket outboard of the pod's edge), the half turned a quarter from how the ama stands, its centre 790 along and 105 across from the ama's."
++connect proa.ama-side-sockets :carried-by proa.beams.main-beam.one-piece.beam :on top :from bottom :at 0 mm -1565 mm :rests-on "4.1, 4.2" :chosen "one-piece: the beam carries it, 80 in from its end, 380 in from the ama's inner side. Folded it does not close: the beam does not fold."
++
++\ The ama clamp: folded, the ama drawn in under the seat pod and held up into
++\ its pads.
++connect proa.hulls.ama :to proa.hulls.main-hull.seat-pod :as ama-clamp :on bottom :from top :at 0 mm 175 mm :when folded :rests-on "4.2" :chosen "o = 300 under it (cad-core-041's table, V&S Q16): its centre 175 outboard of the pod's."
++
++\ The diagonal stays (the owner's ruling of 2026-12-02, a stay is a connection
++\ between the hull and the ama): a crossed pair of wires from the hull-side
++\ socket of one beam to the ama-side socket of the other; a wire has no face
++\ to land on. Let go before the beams fold.
++connect proa.hulls.main-hull.seat-pod :to proa.hulls.ama :as diagonal-stays :rests-on "4.2"
++connect proa.diagonal-stays :released :when folding :rests-on "4.2"
++connect proa.diagonal-stays :released :when folded :rests-on "4.2"
++
++\ The limits: length in every state; the overall width folded.
++limit   proa.external-envelope.length :at-most 8000 mm :rests-on "2"
++limit   proa.external-envelope.width :at-most 2550 mm :when folded :rests-on "2"
++\ Sailing, from the hull body's lee side (its front) to the ama's outer side
++\ (its back), the lee pod additional to it. A measure between sides is read
++\ from a build's facts, so from boxes it is not yet testable.
++define  proa.sailing-span :from main-hull.front :to ama.back :rests-on "2"
++limit   proa.sailing-span :at-least 5000 mm :when sailing :rests-on "2"
+diff --git a/crates/cad-vocab/tests/toolroom-lathe-brief.cad b/crates/cad-vocab/tests/toolroom-lathe-brief.cad
+new file mode 100644
+index 0000000..6fd0193
+--- /dev/null
++++ b/crates/cad-vocab/tests/toolroom-lathe-brief.cad
+@@ -0,0 +1,214 @@
++\ The toolroom lathe's first conceptual brief: a first reading of
++\ docs/eop/EOP-VS-TOOLROOM-LATHE-001_v0.4.md (first read at v0.3), by the app (a conversation), 2026-12-03.
++\ Checked by itself, with no kernel:
++\     scripts/check-brief.sh crates/cad-vocab/tests/toolroom-lathe-brief.cad (a copy kept for the tests, cad-core-061)
++\ Nothing here is built.
++\
++\ The frame: x along the bed from its headstock end, y across it from the
++\ front (the operator's side) to the back, z up from the bed's underside.
++\ Every figure is the V&S's (marked V&S with its section), open (?), or
++\ CHOSEN with its reason. "T7" is examples/toolroom-lathe/brief.cad, the
++\ figures the machine was drawn with at T7; none of them is in the V&S's
++\ revision record.
++\
++
++define  toolroom-lathe :kind product
++
++\ The states. V&S 6: the machine modes (conventional lathe, QSM, large-wheel
++\ grinder, small-tool grinder), one of them fitted at a time. V&S 5.8, 5.9.1:
++\ the articulation is "an adjustment mechanism when released and a static
++\ structural joint when cutting"; orienting is it released.
++define  toolroom-lathe.turning :kind state
++define  toolroom-lathe.milling :kind state
++define  toolroom-lathe.large-wheel-grinding :kind state
++define  toolroom-lathe.small-tool-grinding :kind state
++define  toolroom-lathe.orienting :kind state
++
++\ ---- V&S 3.1: the bed, the headstock, the main spindle
++
++\ bed: a fabricated box section, about 200 across (V&S 3.1). 200 deep:
++\ CHOSEN, "200 mm box-section" read as square (T7). 1200 long: V&S 3.4.
++define  toolroom-lathe.bed :kind part :envelope 1200 mm 200 mm 200 mm
++
++\ headstock: a fabricated, finish-machined structure (V&S 3.1). 300 long and
++\ 250 high: CHOSEN (T7). 200 across: CHOSEN, the bed's width.
++define  toolroom-lathe.headstock :kind part :envelope 300 mm 200 mm 250 mm
++
++\ main-spindle: about 60 in plain bearings, about 35 through (V&S 3.1). Its
++\ length: open. Its axis about 150 above the bed (V&S 3.1): 50 below the
++\ headstock's top as it is boxed here.
++define  toolroom-lathe.headstock.main-spindle :kind part :envelope ? 60 mm 60 mm
++
++\ workholding: a chuck, a faceplate or a fixture (V&S 4). Not the machine's;
++\ here as the other end of the D1-3 nose. Its box: open.
++define  toolroom-lathe.workholding :kind part :envelope ? ? ?
++
++\ ---- V&S 3.2: the main saddle (Z1) and the rotary cross-slide
++
++\ main-saddle: 300 long and 400 across: CHOSEN (T7). 40 deep: V&S 3.4, see
++\ the stack below.
++define  toolroom-lathe.main-saddle :kind part :envelope 300 mm 400 mm 40 mm
++
++\ rotary-cross-slide: "a large, stiff rotary or quartering cross-slide" (V&S
++\ 3.2) with a solid, flush ground table (V&S 5.4). It moves two ways, across
++\ the bed and round, so two parts: CHOSEN (a connection has one axis).
++\ slide 300 by 300, flush-table the box round a 300 table: CHOSEN (T7).
++\ The stack, 40 + 30 + 30: V&S 3.4, so that the table's ground face stands 100
++\ above the bed and 50 below the spindle axis, the height T7 gives a drop-in
++\ holder's tool point above its seat (V&S 5.1: a controlled tool-centre-height
++\ datum). T7's own stack (50 + 50 + 40 + 30 on a 10 way strip) puts the
++\ table's face 20 above the axis; it is not carried here.
++define  toolroom-lathe.rotary-cross-slide :kind assembly
++define  toolroom-lathe.rotary-cross-slide.slide :kind part :envelope 300 mm 300 mm 30 mm
++define  toolroom-lathe.rotary-cross-slide.flush-table :kind part :envelope 300 mm 300 mm 30 mm
++
++\ ---- V&S 4: the Radford-style drop-in turning-tool holder
++\ 80 by 90: V&S 5.3 ("current packaging examples, not frozen"); which way
++\ round on the table: CHOSEN. 70 high: CHOSEN (T7).
++define  toolroom-lathe.turning-holder :kind part :envelope 80 mm 90 mm 70 mm
++
++\ ---- V&S 5.8: the Huron-derived articulated holder
++\ One or two swivel joints is not frozen: "the first design study shall
++\ compare a single large-diameter tilt joint used with cross-slide rotation,
++\ and a fully independent two-plane Huron-style carrier" (V&S 5.8).
++define  toolroom-lathe.articulated-holder :kind assembly
++
++\ base: the Radford-style dowel base, the machine-side Huron body (V&S 5.8,
++\ 5.9.4, 7.1); the same in both. Its footprint the common one, 80 by 90 (V&S
++\ 5.3). 120 high: CHOSEN (T7).
++define  toolroom-lathe.articulated-holder.base :kind part :envelope 80 mm 90 mm 120 mm
++
++\ The powered head from here up is a first arrangement in the radial
++\ position (the tool's axis level, across the bed, towards the work), asked
++\ for by the designer 2026-12-03. Every box and landing in it is CHOSEN.
++\
++\ output-body: a swivel face 160 across, 60 thick: CHOSEN (T7). single-tilt:
++\ it stands on the base's side, its axis along the bed.
++define  toolroom-lathe.articulated-holder.single-tilt :kind alternative
++define  toolroom-lathe.articulated-holder.single-tilt.output-body :kind part :envelope 60 mm 160 mm 160 mm
++
++\ two-plane: a block 160 a side between the base and the output body: CHOSEN
++\ (T7). The output body on the block's face towards the work.
++define  toolroom-lathe.articulated-holder.two-plane :kind alternative
++define  toolroom-lathe.articulated-holder.two-plane.intermediate-body :kind part :envelope 160 mm 160 mm 160 mm
++define  toolroom-lathe.articulated-holder.two-plane.output-body :kind part :envelope 160 mm 60 mm 160 mm
++
++\ V&S 5.8: "the single-tilt arrangement is preferred if it provides the
++\ required tool-axis directions".
++prefer  toolroom-lathe.articulated-holder.single-tilt
++
++\ ---- V&S 6: the common powered carrier and the spindle cassettes
++\ powered-carrier: the terminal powered cradle (V&S 5.9.4), sized by the QSM
++\ duty (V&S 6). 200 by 160 by 200: CHOSEN (T7). Its motor: the common motor,
++\ about 1.5 kW (V&S 6). 200 by 110 by 110: CHOSEN, a guess at a motor of that
++\ rating; none is selected (V&S 8.2).
++define  toolroom-lathe.powered-carrier :kind part :envelope 200 mm 160 mm 200 mm
++define  toolroom-lathe.powered-carrier.motor :kind part :envelope 200 mm 110 mm 110 mm
++
++\ The cassettes (V&S 6.1, 6.2.2): each its own transmission and spindle.
++\ qsm 160 by 120 by 220, large-wheel 140 by 110 by 160, small-tool 120 by 90
++\ by 160: CHOSEN (T7).
++define  toolroom-lathe.qsm-cassette :kind part :envelope 160 mm 120 mm 220 mm
++define  toolroom-lathe.large-wheel-cassette :kind part :envelope 140 mm 110 mm 160 mm
++define  toolroom-lathe.small-tool-cassette :kind part :envelope 120 mm 90 mm 160 mm
++
++\ ---- V&S 3.3: the independent rear tooling carriage (Z2) and one cassette
++\ rear-carriage 250 by 200 by 200, rear-cassette 80 by 100 by 120: CHOSEN (T7).
++define  toolroom-lathe.rear-carriage :kind part :envelope 250 mm 200 mm 200 mm
++define  toolroom-lathe.rear-cassette :kind part :envelope 80 mm 100 mm 120 mm
++
++\ ==== the connections, up the load path of V&S 7.1
++
++\ The headstock on the bed's ground top, at its headstock end ("bed and
++\ headstock continuity", V&S 7.2): flush with the bed's end, CHOSEN.
++connect toolroom-lathe.headstock :to toolroom-lathe.bed :as headstock-seat :on top :from bottom :at -450 mm 0 mm
++
++\ The plain bearings (V&S 3.1): the spindle turns in the headstock. It runs
++\ through the headstock, and a landing is face to face: not landed.
++connect toolroom-lathe.headstock.main-spindle :to toolroom-lathe.headstock :as spindle-bearings :allows turn :about x
++
++\ Workholding, the first interface family (V&S 4): the D1-3 Camlock nose.
++connect toolroom-lathe.workholding :to toolroom-lathe.headstock.main-spindle :as d1-3-nose :on right :from left
++
++\ Z1 (V&S 3.2): the saddle on the bed's top, sliding along it. Drawn at the
++\ middle of the bed: CHOSEN.
++connect toolroom-lathe.main-saddle :to toolroom-lathe.bed :as z1-axis :on top :from bottom :at 0 mm 0 mm :allows slide :about x
++
++\ The cross-slide on the saddle, sliding across the bed; the table on it,
++\ turning ("the 360-degree rotary cross-slide", V&S 5.8). Whether it turns
++\ freely or by quarters is not decided (V&S 3.2: "rotary or quartering").
++\ Both drawn central: CHOSEN.
++connect toolroom-lathe.rotary-cross-slide.slide :to toolroom-lathe.main-saddle :as cross-slide-ways :on top :from bottom :at 0 mm 0 mm :allows slide :about y
++connect toolroom-lathe.rotary-cross-slide.flush-table :to toolroom-lathe.rotary-cross-slide.slide :as table-bearing :on top :from bottom :at 0 mm 0 mm :allows turn :about z
++\ Not decided, so said considered (the owner's ruling of 2026-12-03: an
++\ undecided interface is a connection still considered), in the V&S's words.
++connect toolroom-lathe.table-bearing :considered "rotary or quartering"
++
++\ Turning tools, the second interface family (V&S 4): the Radford-style
++\ drop-in holder on the table's ground face, when turning. 100 forward of the
++\ table's centre, the tool facing the work from the front: CHOSEN.
++connect toolroom-lathe.turning-holder :to toolroom-lathe.rotary-cross-slide.flush-table :as radford-drop-in :on top :from bottom :at 0 mm -100 mm :when turning
++
++\ Powered tools, the third interface family (V&S 4, 5.1 to 5.6): the common
++\ modular drop-in holder standard, the articulated holder's base on the same
++\ ground face. At the table's front corner on the headstock side, the head
++\ then standing along the table: CHOSEN (one footprint or two on the table is
++\ not said). Off the table when turning: CHOSEN.
++connect toolroom-lathe.articulated-holder.base :to toolroom-lathe.rotary-cross-slide.flush-table :as common-drop-in :on top :from bottom :at -110 mm -100 mm
++connect toolroom-lathe.common-drop-in :released :when turning
++
++\ The swivel joints (V&S 5.8): clamped rigid when cutting, turned only when
++\ orienting. Every landing: CHOSEN.
++\ single-tilt: the swivel face on the base's side away from the headstock,
++\ the tilt about the bed's direction, so the tool's axis rises and falls
++\ towards the work. 20 up, the face's foot on the table: its axis then stands
++\ 80 above the table, 30 above the spindle axis.
++connect toolroom-lathe.articulated-holder.single-tilt.output-body :to toolroom-lathe.articulated-holder.base :as tilt-joint :on right :from left :at 0 mm 20 mm
++connect toolroom-lathe.tilt-joint :allows turn :about x :when orienting
++
++\ two-plane: the block on the same side of the base, the same 20 up, turning
++\ about the bed's direction; the output body on the block's face towards the
++\ work, turning about that face's own axis.
++connect toolroom-lathe.articulated-holder.two-plane.intermediate-body :to toolroom-lathe.articulated-holder.base :as first-swivel :on right :from left :at 0 mm 20 mm
++connect toolroom-lathe.first-swivel :allows turn :about x :when orienting
++connect toolroom-lathe.articulated-holder.two-plane.output-body :to toolroom-lathe.articulated-holder.two-plane.intermediate-body :as second-swivel :on back :from front :at 0 mm 0 mm
++connect toolroom-lathe.second-swivel :allows turn :about y :when orienting
++
++\ The powered carrier on the locked Huron output body (V&S 5.8, 5.9.4): one
++\ seat, made once, to the articulated holder (the owner's ruling of
++\ 2026-12-03: the connection is public, the rest of the assembly private);
++\ each alternative's output body carries it. 20 up, its foot level with the
++\ table's face: CHOSEN.
++connect toolroom-lathe.powered-carrier :to toolroom-lathe.articulated-holder :as carrier-seat
++connect toolroom-lathe.carrier-seat :carried-by toolroom-lathe.articulated-holder.single-tilt.output-body :on right :from left :at 0 mm 20 mm
++connect toolroom-lathe.carrier-seat :carried-by toolroom-lathe.articulated-holder.two-plane.output-body :on back :from front :at 0 mm 20 mm
++
++\ The motor "above and inward" (V&S 5.9.2): on the carrier's top, 50 towards
++\ the headstock, which is towards the Huron body when single-tilt: CHOSEN.
++connect toolroom-lathe.powered-carrier.motor :to toolroom-lathe.powered-carrier :as motor-mount :on top :from bottom :at -50 mm 0 mm
++
++\ The spindle receiver (V&S 5.9): one receiver, three cassettes, one fitted
++\ at a time. The cassette "should enter or embrace the receiver"; boxes meet
++\ face to face, so each stands on the carrier's face towards the work, its
++\ foot level with the carrier's, the spindle "low, on the working side" (V&S
++\ 5.9.2): CHOSEN.
++connect toolroom-lathe.qsm-cassette :to toolroom-lathe.powered-carrier :as qsm-in-receiver :on back :from front :at 0 mm 10 mm :when milling
++connect toolroom-lathe.large-wheel-cassette :to toolroom-lathe.powered-carrier :as large-wheel-in-receiver :on back :from front :at 0 mm -20 mm :when large-wheel-grinding
++connect toolroom-lathe.small-tool-cassette :to toolroom-lathe.powered-carrier :as small-tool-in-receiver :on back :from front :at 0 mm -20 mm :when small-tool-grinding
++
++\ Z2 (V&S 3.3): the rear carriage on the bed's top, sliding along it. Drawn
++\ at the bed's far end: CHOSEN.
++connect toolroom-lathe.rear-carriage :to toolroom-lathe.bed :as z2-axis :on top :from bottom :at 475 mm 0 mm :allows slide :about x
++
++\ The rear cassette on the carriage's face towards the work: "a vertical
++\ cassette or Radford-derived interface" (V&S 3.3), which of the two not
++\ decided. 50 above the face's centre, the cassette's centre on the spindle
++\ axis: CHOSEN.
++connect toolroom-lathe.rear-cassette :to toolroom-lathe.rear-carriage :as rear-cassette-interface :on left :from right :at 0 mm 50 mm
++connect toolroom-lathe.rear-cassette-interface :considered "a vertical cassette or Radford-derived interface"
++
++\ ==== the limits
++\ The machine envelope, 1200 along the bed by 1000 by 1000 (V&S 3.4).
++limit   toolroom-lathe.external-envelope.length :at-most 1200 mm
++limit   toolroom-lathe.external-envelope.width :at-most 1000 mm
++limit   toolroom-lathe.external-envelope.height :at-most 1000 mm
