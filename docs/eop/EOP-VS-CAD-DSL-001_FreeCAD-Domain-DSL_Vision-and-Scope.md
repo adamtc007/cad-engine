@@ -1272,7 +1272,7 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `realise` | brief | `( -- )` | in a drawn design, say which path of its brief the instances named realise, or for a connection its instances or mates: one of several off by :copy; each is held inside its box at its place on every build | `realise proa.hulls.main-hull :by hull-1` |
 | `define` | brief | `( -- )` | in a brief, name the product, once (:kind product); or a module of it, one name under it, and the capability it provides (:kind module, :provides); or a node of it by its full path, an assembly or a part, how many off and the box it takes (:envelope, ? where not yet known), several off spaced along a side, an alternative of an assembly, or a state of the product; or a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound | `define proa.main-hull :kind part :envelope 8000 mm 4100 mm ?` |
 | `limit` | brief | `( -- )` | in a brief, bound a measure of the product at most or at least a length, in the state :when names or else in every state the design draws: the box round every instance (external-envelope.length along x, .width across y, .height up z), or a measure the brief defines | `limit proa.external-envelope.width :at-most 2550 mm :when folded` |
-| `connect` | brief | `( -- )` | in a brief, join one assembly or part to another :as a named connection, directly: rigid unless it allows a turn, a slide or both (:allows, :about the axis), or standing turned by quarter-turns (:turned, :about the axis); where it lands, :on a face of the part it goes to, :from the facing face of the part it comes from, :at a place on that face from its centre; in every state, or with :when only in the state named; a line on the connection's own path says how it holds in another state, or that it is let go in it (:released); a connection to an assembly, a line on its path says which part of an alternative carries it (:carried-by), and where it lands and how it stands, privately; or that it is still considered, and what is undecided (:considered) | `connect proa.ama :to proa.main-hull :as ama-clamp :on bottom :from top :at 0 mm 425 mm :when folded` |
+| `connect` | brief | `( -- )` | in a brief, join one assembly or part to another :as a named connection, directly: rigid unless it allows a turn, a slide or both (:allows, :about the axis), or standing turned by quarter-turns (:turned, :about the axis); where it lands, :on a face of the part it goes to, :from the facing face of the part it comes from, :at a place on that face from its centre; in every state, or with :when only in the state named; a line on the connection's own path says how it holds in another state, or that it is let go in it (:released); a connection to an assembly, a line on its path says which part of an alternative carries it (:carried-by), and where it lands and how it stands, privately; or that it is still considered, and what is undecided (:considered); on the line that makes it, its own box where its size matters (:envelope, ? where not yet known), what comes standing off by it | `connect proa.ama :to proa.main-hull :as ama-clamp :on bottom :from top :at 0 mm 425 mm :when folded` |
 | `prefer` | brief | `( -- )` | in a brief, mark an alternative of an assembly as the working assumption, until one is chosen | `prefer proa.main-beam.twin` |
 | `choose` | brief | `( -- )` | in a brief, settle which alternative of an assembly the design takes, and say why: the others stay in the record, set aside | `choose proa.main-beam.twin :because "two thin beams fold under the deck"` |
 
@@ -1373,7 +1373,7 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `realise` | brief | 0 | 0 | — | — | `:copy` |
 | `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:spaced`, `:along`, `:from`, `:to`, `:provides`, `:rests-on`, `:chosen`, `:vision-and-scope` |
 | `limit` | brief | 0 | 0 | — | — | `:at-most`, `:at-least`, `:when`, `:rests-on`, `:chosen` |
-| `connect` | brief | 0 | 0 | — | — | `:to`, `:as`, `:on`, `:from`, `:at`, `:allows`, `:turned`, `:about`, `:released`, `:when`, `:carried-by`, `:considered`, `:rests-on`, `:chosen` |
+| `connect` | brief | 0 | 0 | — | — | `:to`, `:as`, `:on`, `:from`, `:at`, `:allows`, `:turned`, `:about`, `:released`, `:when`, `:carried-by`, `:considered`, `:envelope`, `:rests-on`, `:chosen` |
 | `prefer` | brief | 0 | 0 | — | — | `:rests-on`, `:chosen` |
 | `choose` | brief | 0 | 0 | — | — | `:rests-on` |
 
@@ -1435,6 +1435,7 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `connect :when`: never used
 - `connect :carried-by`: never used
 - `connect :considered`: never used
+- `connect :envelope`: never used
 - `connect :rests-on`: never used
 - `connect :chosen`: never used
 - `prefer`: 0 uses (under 3)

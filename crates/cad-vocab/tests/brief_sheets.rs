@@ -239,3 +239,46 @@ fn the_notes_are_kept_on_the_sheet_and_name_a_part_once() {
         "{milling}"
     );
 }
+
+/// A connection that says its envelope (cad-core-060) is drawn as a box of
+/// its own, marked as a connection, in each view and in the parts list; the
+/// envelope outlined and dimensioned counts it, and a limit is marked on it.
+#[test]
+fn a_connection_s_box_is_drawn_and_counted_in_the_envelope() {
+    let brief = "define  boat :kind product
+define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.deck :kind part :envelope 1000 mm 600 mm 100 mm
+connect boat.deck :to boat.hull :as plinth :on top :from bottom :at 500 mm 0 mm :envelope 400 mm 200 mm 150 mm
+limit   boat.external-envelope.height :at-most 700 mm
+";
+    let got = drawn(brief);
+    let svg = &got[0].1;
+    let (above, side, end) = (
+        view(svg, "from above"),
+        view(svg, "from the side"),
+        view(svg, "from the end"),
+    );
+    // the plinth: x 2300..2700 y 400..600 z 500..650
+    let mark = |r: String| format!("{r} data-connection=\"\"/>");
+    let want = mark(rect("boat.plinth", 2300.0, -600.0, 400.0, 200.0));
+    assert!(above.contains(&want), "{want}\n{above}");
+    let want = mark(rect("boat.plinth", 2300.0, -650.0, 400.0, 150.0));
+    assert!(side.contains(&want), "{want}\n{side}");
+    let want = mark(rect("boat.plinth", 400.0, -650.0, 200.0, 150.0));
+    assert!(end.contains(&want), "{want}\n{end}");
+    // the deck on its far face
+    let want = format!("{}/>", rect("boat.deck", 2000.0, -750.0, 1000.0, 100.0));
+    assert!(side.contains(&want), "{want}\n{side}");
+    // in the parts list, as it stands
+    assert!(
+        svg.contains(">boat.plinth</tspan><tspan x=\"120\">400 × 200 × 150</tspan>"),
+        "{svg}"
+    );
+    // counted in the envelope, and the limit marked on it
+    assert!(
+        svg.contains(
+            "data-size=\"height\" data-limit=\"not met\">height 750 mm: limit not met, by 50 mm<"
+        ),
+        "{svg}"
+    );
+}

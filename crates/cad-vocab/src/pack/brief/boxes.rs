@@ -22,6 +22,14 @@
 //! where the landing puts the row, `:spaced` apart, each a plain copy of
 //! the first (`:handed` withdrawn, owner 2026-12-02), and two rows joined
 //! copy to copy. Each row reports the clear space between its copies.
+//!
+//! A connection is a part with a foot in both camps (the owner's ruling of
+//! 2026-12-02; cad-core-060): one that says its envelope has a box of its
+//! own, standing on the face it lands on as the part it goes to stands, at
+//! the landing's place, one box to each pair of boxes it joins; the part it
+//! comes from lands on its far face, so stands off by its size along that
+//! direction. Its box is drawn and counted in the external envelope; a `?`
+//! in it places nothing across it.
 
 use super::{Bound, Concept, Connection, Draft, Face, Holding, Mark, Spacing, extent_of, under};
 use std::fmt;
@@ -101,6 +109,11 @@ pub struct Arrangement {
     /// end it does not reach, by label: for the closure said again where
     /// that end is fitted only in another state.
     unreached: Vec<(String, String)>,
+    /// The label of each box that is a connection's own (cad-core-060).
+    joints: Vec<String>,
+    /// Each connection with a size whose box is not drawn here, by label:
+    /// not yet in, as a part not placed is.
+    undrawn: Vec<String>,
 }
 
 impl Arrangement {
@@ -218,15 +231,26 @@ impl Arrangement {
         lo.zip(hi).map(|(lo, hi)| sub(hi, lo).map(clean))
     }
 
-    /// Each part, or copy of one, not placed, by label, once.
+    /// Each part, or copy of one, not placed, by label, once; then each
+    /// connection with a size whose box is not drawn.
     fn not_yet_in(&self) -> Vec<&str> {
         let mut out: Vec<&str> = Vec::new();
-        for (p, _) in &self.unplaced {
+        for p in self
+            .unplaced
+            .iter()
+            .map(|(p, _)| p)
+            .chain(self.undrawn.iter())
+        {
             if !out.contains(&p.as_str()) {
                 out.push(p);
             }
         }
         out
+    }
+
+    /// Whether the box of `label` is a connection's own (cad-core-060).
+    pub(super) fn is_joint(&self, label: &str) -> bool {
+        self.joints.iter().any(|j| j == label)
     }
 
     /// Each part, or copy of one, not placed, and why.
@@ -286,12 +310,23 @@ fn plane(f: Face) -> ([f64; 3], [f64; 3]) {
 
 /// Where the centre of the part a connection comes from stands from the
 /// centre of the part it goes to, by its landing: across the face it goes
-/// to, face to face, then along that face by `:at`.
-fn offset(on: Face, at: [f64; 2], from_extent: [f64; 3], to_extent: [f64; 3]) -> [f64; 3] {
+/// to, face to face, then along that face by `:at`; `between` is the
+/// connection's own size across the face, what comes standing off by it
+/// (cad-core-060), 0 where it has none.
+fn offset(
+    on: Face,
+    at: [f64; 2],
+    from_extent: [f64; 3],
+    to_extent: [f64; 3],
+    between: f64,
+) -> [f64; 3] {
     let n = normal(on);
     let (u, v) = plane(on);
     let [au, av] = at;
-    let across = scale(n, (along(n, to_extent) + along(n, from_extent)) / 2.0);
+    let across = scale(
+        n,
+        (along(n, to_extent) + along(n, from_extent)) / 2.0 + between,
+    );
     add(across, add(scale(u, au), scale(v, av)))
 }
 
@@ -522,6 +557,9 @@ struct Edge {
     b: usize,
     /// The row's offset of the copy, from A's side.
     row: [f64; 3],
+    /// Where on B the connection's own box stands from B's centre, along
+    /// the face: under A's copy where A is the row, else at the landing.
+    foot: [f64; 3],
 }
 
 impl Edge {
@@ -634,6 +672,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                                 a,
                                 b,
                                 row: [0.0; 3],
+                                foot: [0.0; 3],
                             });
                         }
                     }
@@ -642,7 +681,12 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                     for i in 0..ba.count() {
                         let row = ba.copy_at(i);
                         if let (Some(a), Some(b)) = (inst(na, i), inst(nb, 0)) {
-                            out.push(Edge { a, b, row });
+                            out.push(Edge {
+                                a,
+                                b,
+                                row,
+                                foot: row,
+                            });
                         }
                     }
                 }
@@ -654,6 +698,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                                 a,
                                 b,
                                 row: scale(row, -1.0),
+                                foot: [0.0; 3],
                             });
                         }
                     }
@@ -664,6 +709,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             a,
                             b,
                             row: [0.0; 3],
+                            foot: [0.0; 3],
                         });
                     }
                 }
@@ -681,7 +727,13 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         let (on, _from, at) = k.landing_in(when).and_then(|l| l.faces())?;
         let ea = standing_extent(axes_a, extent(e.a));
         let eb = standing_extent(axes_b, extent(e.b));
-        Some(e.expected(offset(on, at, ea, eb)))
+        // the connection's own size, standing as the part it lands on
+        // stands (cad-core-060)
+        let between = k
+            .envelope()
+            .flatten()
+            .map_or(0.0, |size| along(normal(on), standing_extent(axes_b, size)));
+        Some(e.expected(offset(on, at, ea, eb, between)))
     };
 
     // breadth first from the tree's first box
@@ -755,7 +807,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         }
     }
     let at = |i: usize| placed.get(i).copied().flatten();
-    let free = free_to_move(
+    let free_at = free_to_move(
         &active,
         &edges,
         when,
@@ -767,14 +819,15 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         .flatten()
         .collect(),
         instances.len(),
-    )
-    .into_iter()
-    .filter(|(i, _)| at(*i).is_some())
-    .filter_map(|(i, why)| {
-        let x = instances.get(i)?;
-        Some((nodes.get(x.node)?.label(x.copy), why))
-    })
-    .collect();
+    );
+    let mut free: Vec<(String, String)> = free_at
+        .iter()
+        .filter(|(i, _)| at(*i).is_some())
+        .filter_map(|(i, why)| {
+            let x = instances.get(*i)?;
+            Some((nodes.get(x.node)?.label(x.copy), why.clone()))
+        })
+        .collect();
 
     let mut closures = Vec::new();
     let mut gaps = Vec::new();
@@ -920,6 +973,62 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             }
         }
     }
+    // each connection's own box, where it says its size (cad-core-060): on
+    // the face it lands on, as the part it goes to stands, one to each pair
+    // of boxes it joins; with what that part carries, free to move with it
+    let mut joints: Vec<String> = Vec::new();
+    let mut undrawn: Vec<String> = Vec::new();
+    for (ki, k) in active.iter().enumerate() {
+        let Some(size) = k.envelope() else {
+            continue;
+        };
+        if uncarried(ki).is_some() || k.released_in(when) {
+            continue;
+        }
+        let pairs = edges.get(ki).map_or(&[][..], Vec::as_slice);
+        if pairs.is_empty() {
+            undrawn.push(k.name.clone());
+            continue;
+        }
+        let several = pairs.len() > 1;
+        for (ei, e) in pairs.iter().enumerate() {
+            let label = if several {
+                format!("{}[{}]", k.name, ei.saturating_add(1))
+            } else {
+                k.name.clone()
+            };
+            let stands = size
+                .filter(|_| k.open_in(when).is_none())
+                .zip(at(e.b))
+                .zip(k.landing_in(when).and_then(|l| l.faces()));
+            let Some(((joint, sb), (on, _, [au, av]))) = stands else {
+                undrawn.push(label);
+                continue;
+            };
+            let n = normal(on);
+            let (u, v) = plane(on);
+            let eb = standing_extent(sb.axes, extent(e.b));
+            let ec = standing_extent(sb.axes, joint);
+            let centre = add(
+                add(sb.centre, e.foot),
+                add(
+                    scale(n, (along(n, eb) + along(n, ec)) / 2.0),
+                    add(scale(u, au), scale(v, av)),
+                ),
+            );
+            let half = scale(ec, 0.5);
+            if let Some((_, why)) = free_at.iter().find(|(i, _)| *i == e.b) {
+                free.push((label.clone(), why.clone()));
+            }
+            boxes.push((
+                label.clone(),
+                sub(centre, half).map(clean),
+                add(centre, half).map(clean),
+            ));
+            of.push(k.name.as_str());
+            joints.push(label);
+        }
+    }
     let mut overlaps = Vec::new();
     for (i, ((p, lo, hi), pp)) in boxes.iter().zip(&of).enumerate() {
         for ((q, lo2, hi2), qq) in boxes.iter().zip(&of).skip(i.saturating_add(1)) {
@@ -947,10 +1056,11 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         });
         lo.zip(hi).map(|(lo, hi)| sub(hi, lo).map(clean))
     };
-    let envelope = so_far.filter(|_| unplaced.is_empty());
-    // what is not yet in, each part once (cad-core-059)
+    let envelope = so_far.filter(|_| unplaced.is_empty() && undrawn.is_empty());
+    // what is not yet in, each part once (cad-core-059), then each
+    // connection's box not drawn (cad-core-060)
     let mut not_yet_in: Vec<String> = Vec::new();
-    for (p, _) in &unplaced {
+    for p in unplaced.iter().map(|(p, _)| p).chain(&undrawn) {
         if !not_yet_in.contains(p) {
             not_yet_in.push(p.clone());
         }
@@ -983,6 +1093,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         verdicts,
         gaps,
         free,
+        joints,
+        undrawn,
     }
 }
 

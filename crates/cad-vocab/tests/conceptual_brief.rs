@@ -2518,3 +2518,183 @@ define  boat.hull  :kind part :envelope 1000 mm 400 mm 300 mm
         );
     }
 }
+
+/// A connection that says its envelope (cad-core-060; the owner's ruling of
+/// 2026-12-02, a connection is a part with a foot in both camps): a plinth
+/// 150 high between a hull and a deck. Its box stands on the face it lands
+/// on, the hull's top, at the landing's place; the deck lands on its far
+/// face, so it stands 150 higher than it would with no envelope.
+const PLINTH: &str = "define  boat :kind product
+define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.deck :kind part :envelope 1000 mm 600 mm 100 mm
+connect boat.deck :to boat.hull :as plinth :on top :from bottom :at 500 mm 0 mm :envelope 400 mm 200 mm 150 mm
+limit   boat.external-envelope.height :at-most 700 mm
+";
+
+#[test]
+fn a_connection_s_envelope_stands_off_what_comes_and_is_a_box_of_its_own() {
+    let r = checked(PLINTH);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    let a = arrangement(c, "");
+    assert_eq!(
+        a.boxes(),
+        [
+            ("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 500.0]),
+            ("boat.deck", [2000.0, 200.0, 650.0], [3000.0, 800.0, 750.0]),
+            (
+                "boat.plinth",
+                [2300.0, 400.0, 500.0],
+                [2700.0, 600.0, 650.0]
+            ),
+        ]
+    );
+    assert_eq!(
+        a.closures(),
+        [("boat.plinth", Closure::Places("boat.deck".to_owned()))]
+    );
+    assert!(a.overlaps().is_empty(), "{:?}", a.overlaps());
+    // counted in the external envelope
+    assert_eq!(a.envelope(), Some([4000.0, 1000.0, 750.0]));
+    assert_eq!(
+        a.verdicts(),
+        [(
+            "limit boat.external-envelope.height :at-most 700 mm",
+            FromBoxes::NotMet {
+                figure: 750.0,
+                by: 50.0
+            }
+        )]
+    );
+    // the report says the connection's size on its line
+    let printed = c.to_string();
+    assert!(
+        printed.contains(
+            "  fixed       boat.plinth, boat.deck to boat.hull: rigid in every state, on its top from the bottom at 500 mm 0 mm, envelope 400 mm 200 mm 150 mm\n"
+        ),
+        "{printed}"
+    );
+    // with no envelope the connection has no size, as before
+    let bare = checked(&PLINTH.replace(" :envelope 400 mm 200 mm 150 mm", ""));
+    let a = arrangement(concept(&bare), "");
+    assert_eq!(
+        a.boxes(),
+        [
+            ("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 500.0]),
+            ("boat.deck", [2000.0, 200.0, 500.0], [3000.0, 800.0, 600.0]),
+        ]
+    );
+}
+
+/// A quarter-turn landing turns what comes, not the connection: its box
+/// stands as the part it lands on stands, and what comes stands turned on
+/// its far face. A connection landing on a part that is itself turned
+/// stands turned with it.
+#[test]
+fn a_connection_s_box_stands_as_the_part_it_lands_on() {
+    let about_z = PLINTH.replace(":at 500 mm 0 mm", ":at 500 mm 0 mm :turned 90 deg :about z");
+    let r = checked(&about_z);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let a = arrangement(concept(&r), "");
+    assert_eq!(
+        a.boxes(),
+        [
+            ("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 500.0]),
+            ("boat.deck", [2200.0, 0.0, 650.0], [2800.0, 1000.0, 750.0]),
+            (
+                "boat.plinth",
+                [2300.0, 400.0, 500.0],
+                [2700.0, 600.0, 650.0]
+            ),
+        ]
+    );
+    // a step on the turned deck stands as the deck stands: its 300 along
+    // lies across y, and it is 20 high
+    let stepped = format!(
+        "{about_z}define  boat.cabin :kind part :envelope 200 mm 200 mm 100 mm
+connect boat.cabin :to boat.deck :as step :on top :from bottom :envelope 300 mm 100 mm 20 mm
+"
+    );
+    let r = checked(&stepped);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let a = arrangement(concept(&r), "");
+    assert_eq!(
+        a.boxes()[2..],
+        [
+            ("boat.cabin", [2400.0, 400.0, 770.0], [2600.0, 600.0, 870.0]),
+            (
+                "boat.plinth",
+                [2300.0, 400.0, 500.0],
+                [2700.0, 600.0, 650.0]
+            ),
+            ("boat.step", [2450.0, 350.0, 750.0], [2550.0, 650.0, 770.0]),
+        ]
+    );
+}
+
+/// A `?` in a connection's envelope is an open question, by which figure;
+/// nothing is placed across it, with that reason, and a limit is judged on
+/// what is placed so far.
+#[test]
+fn a_question_mark_in_a_connection_s_envelope_is_an_open_question() {
+    let open = PLINTH.replace("200 mm 150 mm", "200 mm ?");
+    let r = checked(&open);
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let c = concept(&r);
+    assert!(
+        c.questions()
+            .contains(&"`boat.plinth`: its envelope's height is `?`".to_owned()),
+        "{:?}",
+        c.questions()
+    );
+    let a = arrangement(c, "");
+    assert_eq!(
+        a.boxes(),
+        [("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 500.0])]
+    );
+    assert_eq!(
+        a.closures(),
+        [(
+            "boat.plinth",
+            Closure::NotPlaced("its envelope's height is `?`".to_owned())
+        )]
+    );
+    assert!(
+        a.to_string().contains(
+            "  not placed        boat.deck: `boat.plinth`: its envelope's height is `?`\n"
+        ),
+        "{a}"
+    );
+    assert_eq!(
+        a.verdicts()[0].1,
+        FromBoxes::MetSoFar {
+            figure: 500.0,
+            not_yet_in: vec!["boat.deck".to_owned(), "boat.plinth".to_owned()]
+        }
+    );
+}
+
+/// A connection's envelope is public, said once, on the line that makes it:
+/// not on a line about it in a state, not on a carrier's line.
+#[test]
+fn a_connection_s_envelope_is_said_once_on_the_line_that_makes_it() {
+    let states = "define  boat :kind product
+define  boat.afloat :kind state
+define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.deck :kind part :envelope 1000 mm 600 mm 100 mm
+connect boat.deck :to boat.hull :as plinth :on top :from bottom
+connect boat.plinth :allows turn :about z :when afloat :envelope 400 mm 200 mm 150 mm
+";
+    let r = checked(states);
+    let p = problems(&r);
+    assert!(
+        p.iter().any(|e| e.contains(
+            "a connection's envelope is public, said once, on the line that makes it: `connect boat.deck :to boat.hull :as plinth … :envelope l w h`"
+        ) && e.ends_with("(line 6)")),
+        "{p:?}"
+    );
+}

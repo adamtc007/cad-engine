@@ -9,7 +9,9 @@
 //! front is nearest the view below), from the side (the front: x across, z
 //! up) under it, and from the end (the right: y across, z up) beside that.
 //! Every box is outlined in each view and carries its item number; the parts
-//! list under the views names each one. The external envelope is outlined
+//! list under the views names each one. A connection's own box, where it
+//! says its size (cad-core-060), is drawn as a box and marked as a
+//! connection. The external envelope is outlined
 //! dashed in each view, with its length, width and height dimensioned; a
 //! limit on one of those sizes is marked on its dimension, red where it is
 //! not met. A connection that does not close is a red line from where the
@@ -363,9 +365,15 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
         }
         for (p, l, h) in &boxes {
             let [x, y, w, hh] = v.rect(*l, *h);
+            // a connection's own box is marked as one (cad-core-060)
+            let joint = if a.is_joint(p) {
+                " data-connection=\"\""
+            } else {
+                ""
+            };
             let _ = writeln!(
                 body,
-                "<rect data-box=\"{}\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"/>",
+                "<rect data-box=\"{}\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{joint}/>",
                 escaped(p),
                 num(x),
                 num(y),

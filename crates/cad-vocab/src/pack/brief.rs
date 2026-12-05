@@ -600,6 +600,10 @@ pub struct Connection {
     by: Option<Carrier>,
     /// What is undecided, where the brief says it is still considered.
     considered: Option<String>,
+    /// Its own box, each side in mm or `None` for `?`, as the line that
+    /// makes it says (`:envelope`, cad-core-060): public, one for every
+    /// alternative that carries it; `None` where it has no size.
+    envelope: Option<[Option<f64>; 3]>,
 }
 
 /// The part of an alternative that carries a connection made to its
@@ -689,9 +693,22 @@ impl Connection {
         if let Some(why) = self.landing_in(state).and_then(Landing::open) {
             return Some(why);
         }
+        if let Some(open) = self.envelope.as_ref().and_then(open_sides) {
+            return Some(format!("its envelope's {open} `?`"));
+        }
         self.turn_in(state)
             .filter(|t| t.open())
             .map(|_| "how far it is turned is `?`".to_owned())
+    }
+
+    /// Its own box, along, across and up as the part it lands on stands, in
+    /// mm (cad-core-060): `None` where it has no size; `Some(None)` where a
+    /// side is `?`.
+    pub(crate) fn envelope(&self) -> Option<Option<[f64; 3]>> {
+        self.envelope.map(|e| match e {
+            [Some(l), Some(w), Some(h)] => Some([l, w, h]),
+            _ => None,
+        })
     }
 
     /// Each line, its carriers' included, with the state it names.
@@ -1234,6 +1251,23 @@ impl Concept {
 }
 
 /// The path a node's path lies under; the product's is empty.
+/// The sides of an envelope written `?`, named, with the verb that follows
+/// them (`height is`, `length and height are`); `None` where every side is
+/// known.
+fn open_sides(e: &[Option<f64>; 3]) -> Option<String> {
+    let open: Vec<&str> = SIDES
+        .iter()
+        .zip(e)
+        .filter(|(_, v)| v.is_none())
+        .map(|(s, _)| *s)
+        .collect();
+    match open.as_slice() {
+        [] => None,
+        [one] => Some(format!("{one} is")),
+        [init @ .., last] => Some(format!("{} and {last} are", init.join(", "))),
+    }
+}
+
 fn parent_of(path: &str) -> &str {
     path.rsplit_once('.').map_or("", |(above, _)| above)
 }
@@ -1368,9 +1402,16 @@ impl fmt::Display for Shown<'_> {
                 };
                 said.push(how(s, &when));
             }
+            let size = c.envelope.map_or_else(String::new, |e| {
+                let sides: Vec<String> = e
+                    .iter()
+                    .map(|v| v.map_or_else(|| "?".to_owned(), |x| format!("{x} mm")))
+                    .collect();
+                format!(", envelope {}", sides.join(" "))
+            });
             writeln!(
                 f,
-                "  {:10}  {}, {} to {}: {}",
+                "  {:10}  {}, {} to {}: {}{size}",
                 c.holding.name(),
                 c.name,
                 c.ends.0,
@@ -1702,6 +1743,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                     carriers: Vec::new(),
                     by: None,
                     considered: None,
+                    envelope: d.envelope,
                 });
                 c.connections.len().checked_sub(1)
             }
@@ -1769,19 +1811,20 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         match &n.envelope {
             None => questions.push(format!("`{}` has no envelope yet", n.path)),
             Some(e) => {
-                let open: Vec<&str> = SIDES
-                    .iter()
-                    .zip(e)
-                    .filter(|(_, v)| v.is_none())
-                    .map(|(s, _)| *s)
-                    .collect();
-                let (named, verb) = match open.as_slice() {
-                    [] => continue,
-                    [one] => ((*one).to_owned(), "is"),
-                    [init @ .., last] => (format!("{} and {last}", init.join(", ")), "are"),
-                };
-                questions.push(format!("`{}`: its envelope's {named} {verb} `?`", n.path));
+                if let Some(open) = open_sides(e) {
+                    questions.push(format!("`{}`: its envelope's {open} `?`", n.path));
+                }
             }
+        }
+    }
+    // a connection's envelope with a `?` in it (cad-core-060)
+    for k in c
+        .connections
+        .iter()
+        .filter(|k| k.holding != Holding::SetAside)
+    {
+        if let Some(open) = k.envelope.as_ref().and_then(open_sides) {
+            questions.push(format!("`{}`: its envelope's {open} `?`", k.name));
         }
     }
     for n in c.nodes.iter().filter(|n| n.kind == "part") {
@@ -3128,6 +3171,27 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     landing_refusal(d)?;
     if let Some(w) = &d.when {
         state_declared(w, before)?;
+    }
+    // a connection's envelope is public, said once, on the line that makes
+    // it (cad-core-060)
+    if d.envelope.is_some() && (d.target.is_none() || d.name.is_none()) {
+        let made = before
+            .iter()
+            .find(|b| b.verb == "connect" && b.name.as_ref() == Some(s));
+        let line = made.map_or_else(
+            || "`connect <node> :to <node> :as <name> … :envelope l w h`".to_owned(),
+            |b| {
+                format!(
+                    "`connect {} :to {} :as {} … :envelope l w h`",
+                    b.subject,
+                    b.target.as_deref().unwrap_or_default(),
+                    s.rsplit('.').next().unwrap_or_default()
+                )
+            },
+        );
+        return Err(format!(
+            "a connection's envelope is public, said once, on the line that makes it: {line}"
+        ));
     }
     if d.considered.is_some() {
         return considered(d, before);
