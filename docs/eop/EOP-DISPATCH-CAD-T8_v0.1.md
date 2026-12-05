@@ -574,3 +574,12 @@ To the sandbox's recommendation on cad-core-059's question, owner: "yes". What a
 
 Held (2026-12-05): the working tree holds uncommitted work that is not a session's (`briefs/proa.cad` changed, the proa's V&S renamed v0.19 to v0.21): the owner's trial in the app, part-way. The drawn platform reads that brief, so no build session goes out until it is committed and the platform's facts re-recorded if its verdicts moved.
 
+## Finding (2026-12-05): the proa's V&S has moved under its brief, and the engine did not say so
+
+The owner's trial took the proa's V&S from v0.19 to v0.21 (uncommitted at the time of reading): 39 ft, an Atlantic crossing, folded width at most 3.96 m, a sliding beam; the elbow fold, the turning sockets, the polyurethane liners, the ama clamp and the 2.55 m width withdrawn. Compared by the sandbox, section by section: all twelve sections of v0.19 read differently in v0.21, and six are new.
+
+`briefs/proa.cad` was re-pointed at v0.21 by one line. It still checks, still reads `outline`, still says `41 of 41 statements rest on the V&S`; 34 of them rest on section 4 and its parts, 21 on 4.1, 22 on 4.2. Every one of those sections now says something else. The drawn platform realises that brief.
+
+1. **The gap.** The engine holds that a section exists, not that it still says what the statement rested on. Re-pointing the brief at a new version silently carries every statement across. Wanted: asked with the older V&S, the check lists the sections whose text changed, the statements resting on them, what is drawn under those, and the designs to rebuild; and a brief is moved to a new version of its V&S only when that list has been worked through.
+2. **The proa's brief and drawing now describe a boat the V&S has withdrawn.** They remain the engine's proof (a corpus of 19 designs on two kernels). If `briefs/proa.cad` is rewritten for v0.21, the platform's `realise` lines lose their paths and the proa corpus goes red. So the old brief must be parted from the new before the new is written. Put to the owner.
+
