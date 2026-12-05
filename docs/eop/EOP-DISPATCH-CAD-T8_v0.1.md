@@ -568,3 +568,9 @@ Receipt read; check-item green on its one run (124 s), 0 facts differ; the proa'
 
 Next: a connection carrying its own envelope (cad-core-060), the engine's part only; putting the proa's socket stack into its brief is design work for the trial.
 
+## Owner's ruling (2026-12-05): "free to move" is a state's own movement
+
+To the sandbox's recommendation on cad-core-059's question, owner: "yes". What a connection carries is "free to move", and not judged, only where the movement is allowed in that state and not in every state. An axis that moves in every state (the lathe's z1) is drawn at a station, which its landing says, and is judged there. A state such as folding is the movement itself and has no station. Carried by cad-core-060.
+
+Held (2026-12-05): the working tree holds uncommitted work that is not a session's (`briefs/proa.cad` changed, the proa's V&S renamed v0.19 to v0.21): the owner's trial in the app, part-way. The drawn platform reads that brief, so no build session goes out until it is committed and the platform's facts re-recorded if its verdicts moved.
+
