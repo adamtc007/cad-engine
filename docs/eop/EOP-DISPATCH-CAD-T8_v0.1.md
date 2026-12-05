@@ -594,3 +594,14 @@ Owner, on the proa's V&S having moved from v0.19 to v0.21: "do it" (part the old
    - the 8 m brief kept beside its drawing as the engine's proof (`examples/proa/`), resting on v0.19, so the proa corpus stays as recorded; `briefs/proa.cad` is then the live brief, free to be changed.
 4. **Then the trial proper, in the app with the owner:** `briefs/proa.cad` taken from v0.19 to v0.21 by that list.
 
+## Rulings on cad-core-060 (2026-12-05) — a connection carries its envelope; "free to move" as ruled: closed
+
+Receipt read; the baseline on the tree as found green; check-item green on its one run (112 s), 0 facts differ; both briefs' reports and sheets byte for byte as before; no halt.
+
+1. **The session went ahead under a "Held" line** because its prompt, issued after, named that section and set its own guards: right. It read each of the three commits the sandbox made meanwhile before its next commit.
+2. **Its two calls accepted:** a connection's box stands turned as the part it lands on stands; a `?` anywhere in its envelope places nothing across it, as a part's does.
+3. **The lathe's saddle, cross-slide and rear carriage are judged at their stations** in every state, by the owner's ruling of the same day.
+4. **The session read its own memory notes before the code.** AGENTS rule 18 has notes written to the receipt; it does not yet say a session reads none of its own. Noted for the owner, as on four earlier items.
+
+Next: cad-core-061, the delta between two versions of a V&S as the engine's answer, and the live briefs parted from the engine's proof.
+
