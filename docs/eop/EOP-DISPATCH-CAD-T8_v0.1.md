@@ -558,3 +558,13 @@ Receipt read; check-item green on its one run (120 s), 0 facts differ in all thr
 
 Next, in this order: a tidy item (cad-core-059: points 1 and 3 above; limits judged on what is placed so far; a part not fitted in a state said as that; a sheet's notes kept on the sheet; the instructions' paragraph moved, rulings on cad-core-056-R2 point 2). Then a connection carrying its own envelope. The trial is open to the owner from now: the proa's drawing and brief disagree, and the app can show where.
 
+## Rulings on cad-core-059 (2026-12-05) — tidy, verdicts that say what they know: closed
+
+Receipt read; check-item green on its one run (124 s), 0 facts differ; the proa's five folding rows re-recorded on both kernels, the platform's 44 brief rows the same on each; no halt. The lathe's three envelope limits now read "met so far" (1200 long; 400 to 520 wide; 450 high turning, 610 otherwise) with what is not yet in named.
+
+1. **Deviations accepted:** item 2's test without a kernel in `realise.rs`; an at-least limit not yet reached while parts are missing reads "not yet testable" (a part still to come could reach it: right); the same "not fitted in this state" wording on the connection lines.
+2. **The two check-step runs lost to a loaded Mac** (Spotlight): the third, 84 s, gates the commit. Noted; no rule.
+3. **The session's question, put to the owner with the sandbox's recommendation:** a connection that allows a movement in every state (the lathe's z1 slideway) makes all it carries "free to move" in every state, so never judged. Recommended: "free to move" only where the movement is allowed in that state and not in every state. An axis that always moves is drawn at a station, which its landing says; a state such as folding is the movement itself and has no station.
+
+Next: a connection carrying its own envelope (cad-core-060), the engine's part only; putting the proa's socket stack into its brief is design work for the trial.
+
