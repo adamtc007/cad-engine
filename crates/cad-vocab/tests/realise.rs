@@ -552,3 +552,115 @@ fn a_drawing_of_an_alternative_set_aside_is_not_met_and_one_not_preferred_is_no_
     assert_eq!(j.verdicts()[2].1, FromBoxes::Met(0.0));
     assert!(matches!(j.verdicts()[3].1, FromBoxes::NotMet { .. }));
 }
+
+/// The brief with the sockets' size said (cad-core-060): each 50 by 50 and
+/// 20 high, standing on the hull's deck under each half.
+fn with_sockets_sized() -> String {
+    BRIEF.replace(
+        "connect p.beam :to p.hulls.hull :as sockets\n",
+        "connect p.beam :to p.hulls.hull :as sockets :envelope 50 mm 50 mm 20 mm\n",
+    )
+}
+
+/// Fittings that realise a connection with an envelope are judged inside
+/// its box, all of one copy's in that copy's box, as a part's instances are
+/// inside theirs (cad-core-060). What stands on the connection now stands
+/// off by its height: half b, seated on its fitting, is met; half a, drawn
+/// on the deck, is not, by the 20 mm the brief now carries, and nothing is
+/// said of a height the brief does not carry.
+#[test]
+fn fittings_realising_a_connection_are_judged_inside_its_box() {
+    let brief = with_sockets_sized();
+    let r = with(&brief, DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let j = judged(&r, Some("open"), &drawn()).unwrap();
+    let got: Vec<(&str, &FromBoxes, Option<&str>)> = j
+        .verdicts()
+        .iter()
+        .map(|(s, v, w)| (s.as_str(), v, w.as_deref()))
+        .collect();
+    assert_eq!(
+        got,
+        [
+            (
+                "realise p.hulls.hull :by body-1",
+                &FromBoxes::Met(0.0),
+                None
+            ),
+            (
+                "realise p.hulls.hull.pod :by pod-1",
+                &FromBoxes::Met(0.0),
+                None
+            ),
+            (
+                "realise p.beam.twin.half[1] :by half-a",
+                &FromBoxes::NotMet {
+                    figure: 20.0,
+                    by: 20.0
+                },
+                Some("outside its box by 20 mm up z (drawn z 100..150; box z 120..170)")
+            ),
+            (
+                "realise p.beam.twin.half[2] :by half-b",
+                &FromBoxes::Met(0.0),
+                None
+            ),
+            (
+                "realise p.sockets[1] :by seat-a",
+                &FromBoxes::Met(0.0),
+                None
+            ),
+            (
+                "realise p.sockets[2] :by seat-b",
+                &FromBoxes::Met(0.0),
+                None
+            ),
+        ]
+    );
+    // a fitting drawn taller than the connection's box is outside it
+    let mut tall = drawn();
+    tall[3] = ("seat-b", [275.0, -25.0, 50.0], [325.0, 25.0, 80.0]);
+    let j = judged(&r, Some("open"), &tall).unwrap();
+    assert_eq!(
+        j.verdicts()[5],
+        (
+            "realise p.sockets[2] :by seat-b".to_owned(),
+            FromBoxes::NotMet {
+                figure: 10.0,
+                by: 10.0
+            },
+            Some("outside its box by 10 mm up z (drawn z 100..130; box z 100..120)".to_owned())
+        )
+    );
+}
+
+/// Where the connection allows a movement, what is carried across it is
+/// free to move; its own box stands on the part it lands on, which holds
+/// still, so its fittings are judged.
+#[test]
+fn a_connection_s_fittings_stand_with_the_part_it_lands_on() {
+    let brief = format!(
+        "{}connect p.sockets :allows turn :about z :when shut\n",
+        with_sockets_sized()
+    );
+    let r = with(&brief, DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let j = judged(&r, Some("shut"), &drawn()).unwrap();
+    let got: Vec<(&str, &FromBoxes)> = j
+        .verdicts()
+        .iter()
+        .map(|(s, v, _)| (s.as_str(), v))
+        .collect();
+    let free = FromBoxes::NotYetTestable(
+        "free to move in this state: across `p.sockets`, which allows turn about z".to_owned(),
+    );
+    assert_eq!(
+        got[2..],
+        [
+            ("realise p.beam.twin.half[1] :by half-a", &free),
+            ("realise p.beam.twin.half[2] :by half-b", &free),
+            ("realise p.sockets[1] :by seat-a", &FromBoxes::Met(0.0)),
+            ("realise p.sockets[2] :by seat-b", &FromBoxes::Met(0.0)),
+        ]
+    );
+}

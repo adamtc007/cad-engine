@@ -84,10 +84,23 @@ impl Realised {
     }
 
     /// Whether it realises a connection: its instances are the connection's
-    /// fittings, which have no box of their own in the brief.
+    /// fittings, which have a box of their own in the brief only where the
+    /// connection says its envelope (cad-core-060).
     pub(crate) fn is_connection(&self) -> bool {
         self.kind == Realisable::Connection
     }
+}
+
+/// Whether a `realise` line is judged against a box: a part's or an
+/// assembly's always; a connection's where the connection says its
+/// envelope and the line names its fittings (cad-core-060). A connection
+/// with no size has no box, and its line no verdict, as before.
+fn boxed(c: &Concept, r: &Realised) -> bool {
+    !r.is_connection()
+        || (!r.instances.is_empty()
+            && c.connections
+                .iter()
+                .any(|k| k.name == r.path && k.envelope().is_some()))
 }
 
 /// How many off a node of the brief is: `Some(1)` where not said, `None`
@@ -914,7 +927,7 @@ pub fn judged(
             ),
             Some(_) | None => "the brief places no box".to_owned(),
         };
-        for r in realised.iter().filter(|r| !r.is_connection()) {
+        for r in realised.iter().filter(|r| boxed(concept, r)) {
             for (i, label) in &r.instances {
                 let statement = format!("realise {label} :by {i}");
                 verdicts.push(match aside_of(&r.path) {
@@ -984,11 +997,13 @@ pub fn judged(
         ),
     };
     // a part carrying a connection made of fittings stands on them, whose
-    // height the brief does not carry yet (ruling 7 on cad-core-057)
+    // height the brief does not carry yet (ruling 7 on cad-core-057), where
+    // the connection says no envelope (cad-core-060)
     let stands_on = |path: &str| -> Option<String> {
         concept
             .connections
             .iter()
+            .filter(|k| k.envelope().is_none())
             .filter(|k| k.carriers.iter().any(|c| c.part == path))
             .find(|k| {
                 realised
@@ -1000,21 +1015,23 @@ pub fn judged(
                 k.name
             ))
     };
-    for r in realised.iter().filter(|r| !r.is_connection()) {
-        // an assembly's instances are one box
-        let groups: Vec<(String, Vec<&str>)> = if r.kind == Realisable::Assembly {
-            let label = r
-                .instances
-                .first()
-                .map(|(_, l)| l.clone())
-                .unwrap_or_default();
-            vec![(label, r.instances.iter().map(|(i, _)| i.as_str()).collect())]
-        } else {
-            r.instances
-                .iter()
-                .map(|(i, l)| (l.clone(), vec![i.as_str()]))
-                .collect()
-        };
+    for r in realised.iter().filter(|r| boxed(concept, r)) {
+        // an assembly's instances are one box; a connection's fittings of
+        // one copy are one box, its own (cad-core-060)
+        let groups: Vec<(String, Vec<&str>)> =
+            if r.kind == Realisable::Assembly || r.is_connection() {
+                let label = r
+                    .instances
+                    .first()
+                    .map(|(_, l)| l.clone())
+                    .unwrap_or_default();
+                vec![(label, r.instances.iter().map(|(i, _)| i.as_str()).collect())]
+            } else {
+                r.instances
+                    .iter()
+                    .map(|(i, l)| (l.clone(), vec![i.as_str()]))
+                    .collect()
+            };
         for (label, names) in groups {
             let statement = format!("realise {label} :by {}", names.join(" "));
             let not_yet = |why: String| {
@@ -1036,13 +1053,28 @@ pub fn judged(
                 }
             };
             let Some((blo, bhi)) = box_of(&label) else {
+                // a connection's box not drawn says why by its closure
+                let closed = arrangement
+                    .closures()
+                    .into_iter()
+                    .find(|(k, _)| r.is_connection() && *k == r.path)
+                    .and_then(|(_, c)| match c {
+                        super::Closure::NotPlaced(why) => Some(why),
+                        super::Closure::Released => Some("released in this state".to_owned()),
+                        super::Closure::Places(_)
+                        | super::Closure::Closes
+                        | super::Closure::Gap(_)
+                        | super::Closure::Misaligned(_) => None,
+                    });
                 let why = arrangement
                     .unplaced()
                     .iter()
                     .find(|(p, _)| *p == label || *p == r.path)
+                    .map(|(_, why)| why.clone())
+                    .or(closed)
                     .map_or_else(
                         || format!("`{label}` has no box in this state"),
-                        |(_, why)| format!("`{label}` has no place: {why}"),
+                        |why| format!("`{label}` has no place: {why}"),
                     );
                 verdicts.push(not_yet(why));
                 continue;
