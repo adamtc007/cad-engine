@@ -664,3 +664,145 @@ fn a_connection_s_fittings_stand_with_the_part_it_lands_on() {
         ]
     );
 }
+
+/// A saddle on ways that slide in every state, and an arm on a pivot that
+/// turns only when stowed (the owner's ruling of 2026-12-05: "free to move"
+/// is a state's own movement).
+const SLIDES: &str = "define m :kind product
+define m.working :kind state
+define m.stowed :kind state
+define m.bed :kind part :envelope 1000 mm 200 mm 100 mm
+define m.saddle :kind part :envelope 200 mm 200 mm 50 mm
+define m.arm :kind part :envelope 50 mm 50 mm 300 mm
+connect m.saddle :to m.bed :as ways :on top :from bottom :at -200 mm 0 mm :allows slide :about x
+connect m.arm :to m.saddle :as pivot :on top :from bottom
+connect m.pivot :allows turn :about y :when stowed
+";
+
+const SLID: &str = "brief \"b.cad\"
+tbd part :as bed-body :envelope 1000 mm 200 mm 100 mm
+tbd part :as saddle-body :envelope 200 mm 200 mm 50 mm
+tbd part :as arm-body :envelope 50 mm 50 mm 300 mm
+bed-body instance :as bed-1
+bed-1 ground
+saddle-body instance :as saddle-1
+arm-body instance :as arm-1
+realise m.bed :by bed-1
+realise m.saddle :by saddle-1
+realise m.arm :by arm-1
+";
+
+/// What a connection carries is free to move, and not judged, only where
+/// it allows the movement in that state and not in every state. The ways
+/// slide in every state: the saddle is drawn at a station, which its
+/// landing says, and is judged there. The pivot turns only when stowed: the
+/// arm is free to move then, and judged when working.
+#[test]
+fn free_to_move_only_in_a_state_whose_own_movement_it_is() {
+    let r = with(SLIDES, SLID);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let drawn = [
+        ("bed-1", [0.0, 0.0, 0.0], [1000.0, 200.0, 100.0]),
+        ("saddle-1", [200.0, 0.0, 100.0], [400.0, 200.0, 150.0]),
+        ("arm-1", [275.0, 75.0, 150.0], [325.0, 125.0, 450.0]),
+    ];
+    let verdicts = |state: &str| -> Vec<(String, FromBoxes)> {
+        judged(&r, Some(state), &drawn)
+            .unwrap()
+            .verdicts()
+            .iter()
+            .map(|(s, v, _)| (s.clone(), v.clone()))
+            .collect()
+    };
+    let met = |s: &str| (s.to_owned(), FromBoxes::Met(0.0));
+    assert_eq!(
+        verdicts("working"),
+        [
+            met("realise m.bed :by bed-1"),
+            met("realise m.saddle :by saddle-1"),
+            met("realise m.arm :by arm-1"),
+        ]
+    );
+    assert_eq!(
+        verdicts("stowed"),
+        [
+            met("realise m.bed :by bed-1"),
+            met("realise m.saddle :by saddle-1"),
+            (
+                "realise m.arm :by arm-1".to_owned(),
+                FromBoxes::NotYetTestable(
+                    "free to move in this state: across `m.pivot`, which allows turn about y"
+                        .to_owned()
+                )
+            ),
+        ]
+    );
+}
+
+/// The lathe's brief (the app's test of 2026-12-03): its slideways (z1, the
+/// cross-slide's ways, z2) and the table's bearing move in every state, so
+/// what they carry is judged at the station their landings say. A design
+/// drawn exactly at the brief's boxes is met in every state.
+#[test]
+fn the_lathe_s_brief_judges_what_its_slideways_carry() {
+    let brief = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/toolroom-lathe.cad"),
+    )
+    .expect("the lathe's brief");
+    let carried = [
+        ("bed", "toolroom-lathe.bed"),
+        ("saddle", "toolroom-lathe.main-saddle"),
+        ("slide", "toolroom-lathe.rotary-cross-slide.slide"),
+        ("table", "toolroom-lathe.rotary-cross-slide.flush-table"),
+        ("rear", "toolroom-lathe.rear-carriage"),
+    ];
+    let mut design = "brief \"b.cad\"\ntbd part :as body :envelope 10 mm 10 mm 10 mm\n".to_owned();
+    for (i, _) in carried {
+        design.push_str(&format!("body instance :as {i}-1\n"));
+    }
+    design.push_str("bed-1 ground\n");
+    for (i, p) in carried {
+        design.push_str(&format!("realise {p} :by {i}-1\n"));
+    }
+    let r = with(&brief, &design);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let c = r.concept().expect("the brief");
+    for state in [
+        "turning",
+        "milling",
+        "large-wheel-grinding",
+        "small-tool-grinding",
+        "orienting",
+    ] {
+        // drawn where the brief's boxes stand in the state
+        let a = c
+            .arrangements()
+            .iter()
+            .find(|a| a.state() == state)
+            .unwrap();
+        let boxes = a.boxes();
+        let drawn: Vec<(&str, [f64; 3], [f64; 3])> = carried
+            .iter()
+            .map(|(i, p)| {
+                let (_, lo, hi) = boxes.iter().find(|(l, ..)| l == p).unwrap();
+                (
+                    match *i {
+                        "bed" => "bed-1",
+                        "saddle" => "saddle-1",
+                        "slide" => "slide-1",
+                        "table" => "table-1",
+                        _ => "rear-1",
+                    },
+                    *lo,
+                    *hi,
+                )
+            })
+            .collect();
+        let j = judged(&r, Some(state), &drawn).unwrap();
+        for (s, v, _) in j.verdicts() {
+            println!("{state}: {s}: {v:?}");
+            assert_eq!(*v, FromBoxes::Met(0.0), "{state}: {s}");
+        }
+        assert_eq!(j.verdicts().len(), 5, "{state}");
+    }
+}

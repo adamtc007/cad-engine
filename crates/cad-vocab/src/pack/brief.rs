@@ -687,6 +687,18 @@ impl Connection {
             .map(ToString::to_string)
     }
 
+    /// Whether the movement it allows is allowed in every one of the
+    /// product's `states` (in the one unnamed state where it declares none):
+    /// then it is no state's own movement, and what it carries is drawn at
+    /// the station its landing says and judged there (the owner's ruling of
+    /// 2026-12-05, cad-core-060).
+    pub(crate) fn moves_in_every(&self, states: &[&str]) -> bool {
+        if states.is_empty() {
+            return self.moves_in(None).is_some();
+        }
+        states.iter().all(|s| self.moves_in(Some(s)).is_some())
+    }
+
     /// The figure written `?` that keeps it from placing in `state`, as the
     /// closure says it (cad-core-056-R2): its landing's place, or its turn.
     pub(crate) fn open_in(&self, state: Option<&str>) -> Option<String> {

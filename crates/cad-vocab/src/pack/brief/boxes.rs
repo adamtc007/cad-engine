@@ -807,10 +807,12 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         }
     }
     let at = |i: usize| placed.get(i).copied().flatten();
+    let named_states: Vec<&str> = states_of(c);
     let free_at = free_to_move(
         &active,
         &edges,
         when,
+        &named_states,
         |ki| uncarried(ki).is_some(),
         root.map(|r| {
             (0..nodes.get(r).map_or(0, Boxed::count)).filter_map(move |copy| inst(r, copy))
@@ -1211,15 +1213,28 @@ fn not_fitted_here(arrangements: &mut [Arrangement]) {
     }
 }
 
+/// The product's states, by name, in the order declared.
+fn states_of(c: &Concept) -> Vec<&str> {
+    c.nodes
+        .iter()
+        .filter(|n| n.kind == "state")
+        .map(|n| n.path.rsplit('.').next().unwrap_or_default())
+        .collect()
+}
+
 /// What is carried across a connection that allows a movement in this
 /// state (ruling 1 on cad-core-058), by instance, with why: what holds still
 /// is what the first box reaches through connections holding still, not
 /// let go; anything else reached is free to move, named by the moving
-/// connection nearest it on the way out from what holds still.
+/// connection nearest it on the way out from what holds still. A movement
+/// allowed in every one of the product's `states` is no state's own: it
+/// holds still here, what it carries drawn at the station its landing says
+/// (the owner's ruling of 2026-12-05, cad-core-060).
 fn free_to_move(
     active: &[&Connection],
     edges: &[Vec<Edge>],
     when: Option<&str>,
+    states: &[&str],
     uncarried: impl Fn(usize) -> bool,
     root: Vec<usize>,
     count: usize,
@@ -1236,7 +1251,7 @@ fn free_to_move(
         .enumerate()
         .filter(|(ki, k)| !k.released_in(when) && !uncarried(*ki))
         .flat_map(|(ki, k)| {
-            let moves = k.moves_in(when).is_some();
+            let moves = k.moves_in(when).is_some() && !k.moves_in_every(states);
             edges
                 .get(ki)
                 .into_iter()
