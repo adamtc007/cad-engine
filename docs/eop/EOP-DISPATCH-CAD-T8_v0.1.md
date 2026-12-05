@@ -583,3 +583,14 @@ The owner's trial took the proa's V&S from v0.19 to v0.21 (uncommitted at the ti
 1. **The gap.** The engine holds that a section exists, not that it still says what the statement rested on. Re-pointing the brief at a new version silently carries every statement across. Wanted: asked with the older V&S, the check lists the sections whose text changed, the statements resting on them, what is drawn under those, and the designs to rebuild; and a brief is moved to a new version of its V&S only when that list has been worked through.
 2. **The proa's brief and drawing now describe a boat the V&S has withdrawn.** They remain the engine's proof (a corpus of 19 designs on two kernels). If `briefs/proa.cad` is rewritten for v0.21, the platform's `realise` lines lose their paths and the proa corpus goes red. So the old brief must be parted from the new before the new is written. Put to the owner.
 
+## Owner's ruling (2026-12-05): a changed V&S is delta'd, its impact analysed, then the changes made
+
+Owner, on the proa's V&S having moved from v0.19 to v0.21: "do it" (part the old brief from the new); "this is a good test - the V&s has changed - we need to to delta it and impact analyse the changes - then make them".
+
+1. **The order of work when a V&S changes:** the delta between the two versions; the impact of each change on the brief's statements, on what is drawn under them, and on the designs to rebuild; then the changes, made and proven. Not a fresh start: the brief that exists is carried forward change by change.
+2. **Done by the sandbox the same day (`88304c4`):** v0.19 kept beside v0.21; `briefs/proa.cad` back on v0.19, since re-pointing it carried 41 statements across unexamined.
+3. **Ordered, after cad-core-060 (cad-core-061):**
+   - the delta as the engine's answer: asked with an older version of the V&S, the sections changed, new and gone; the statements resting on each; what is drawn under them; the designs to rebuild; and the new sections nothing rests on yet;
+   - the 8 m brief kept beside its drawing as the engine's proof (`examples/proa/`), resting on v0.19, so the proa corpus stays as recorded; `briefs/proa.cad` is then the live brief, free to be changed.
+4. **Then the trial proper, in the app with the owner:** `briefs/proa.cad` taken from v0.19 to v0.21 by that list.
+
