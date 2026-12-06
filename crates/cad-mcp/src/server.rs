@@ -695,7 +695,7 @@ const TOOLS: &str = "Tools over .cad source files, which they never write. Call 
 /// And how to design from a brief (cad-core-053, the text as ruled; its
 /// first-reading paragraph as ruled on cad-core-056-R1, cad-core-056-R2;
 /// the paragraph on a V&S change after the numbered turns, ruling 2 on
-/// cad-core-056-R2).
+/// cad-core-056-R2, replaced by cad-core-061's).
 const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
@@ -723,8 +723,11 @@ Each turn after that:
 4. Show the sheet where the change is seen (render, by the sheet's name).
 5. Say anything you chose that the designer did not say.
 
-When the V&S changes, ask the check what rests on the sections that
-changed, and reconsider those statements and no others.
+When the V&S changes, leave the brief naming the version it was written
+to. Ask the check for the delta against the new version, and work
+through every statement it lists with the designer: change it, or say
+that it stands. Name the new version in the brief only when the list is
+done.
 
 A limit not met is a finding, not an error: report it and by how much. Do
 not move a figure to make a limit met. Where the structure itself is
