@@ -617,3 +617,14 @@ Fusion's add-in now reports 2707.1.23; the Fusion record and `shared_facts.rs` a
 
 Re-issued as cad-core-061-R1: slice 1 from the patch with point 1, then slices 2 to 4 as written.
 
+## Rulings on cad-core-061-R1 (2026-12-06) — the delta between two versions of a V&S; the live briefs parted: closed
+
+Receipt read; check-item green on its one run (128 s); no recorded fact differs on any corpus or either kernel and nothing was recorded; nothing under `briefs/` changed; no halt. The proa, v0.19 against v0.21: 12 sections read differently, none gone, 3 new, none the same; 96 statement lines listed. `briefs/` is now the owner's and the app's: no test, map or gate script reads a file there.
+
+1. **OQ, headings such as `4.2a`:** a section's number may end in a letter. `4.2a`, `4.4a` and `4.4b` are sections; a statement may rest on one. Carried by cad-core-062.
+2. **OQ, the revision record read as part of section 10:** a section ends at the next heading at its own level or above, numbered or not. The revision record is no section, and a new row in it changes none. Carried by cad-core-062.
+3. **The answer's size (19 KB through cad-mcp, a statement listed under each section above it):** the delta answers first with one line for each section (its number and heading, how it reads, how many statements rest on it, how many are drawn under them); a section's list is asked for with `--rests-on`, as today, or the whole with the delta in full. Carried by cad-core-062.
+4. **Accepted:** the public surface grown by two functions in each of cad-vocab and cad-engine, budgets raised with reasons; the two names the slice's grep still shows (a pinned text, and the rule that `briefs/` reaches nothing).
+
+**The trial proper is open to the owner:** `briefs/proa.cad` is live, names v0.19, and is to be taken to v0.21 by the delta, in the app.
+
