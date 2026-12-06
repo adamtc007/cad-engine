@@ -151,8 +151,9 @@ fn a_brief_of_three_boxes_is_drawn_in_three_views_with_its_envelope_and_its_gap(
 /// One sheet per state and alternative, named for them.
 #[test]
 fn each_state_and_alternative_has_its_own_sheet() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/proa.cad");
-    let source = std::fs::read_to_string(path).expect("briefs/proa.cad");
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/proa/proa-brief.cad");
+    let source = std::fs::read_to_string(path).expect("examples/proa/proa-brief.cad");
     let got = drawn(&source);
     let names: Vec<&str> = got.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(
@@ -184,8 +185,8 @@ fn each_state_and_alternative_has_its_own_sheet() {
 #[test]
 fn the_notes_are_kept_on_the_sheet_and_name_a_part_once() {
     let path =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/toolroom-lathe.cad");
-    let source = std::fs::read_to_string(path).expect("briefs/toolroom-lathe.cad");
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/toolroom-lathe-brief.cad");
+    let source = std::fs::read_to_string(path).expect("tests/toolroom-lathe-brief.cad");
     let got = drawn(&source);
     assert_eq!(got.len(), 10);
     for (name, svg) in &got {

@@ -1073,6 +1073,46 @@ pub fn conformance_facts_on(profile: KernelProfile, o: &Outcome, out: &Path) -> 
     }
 }
 
+/// The designs of a corpus, by name and path, in name order: each `.cad`
+/// file in `dir` (the parts an assembly names are read beside it), but a
+/// brief standing by itself (ruling 1 on cad-core-061): it lowers nothing
+/// and no kernel sees it; it is an input of the designs that bring it in.
+pub fn corpus_designs(dir: &Path) -> Vec<(String, PathBuf)> {
+    let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(dir)
+        .map(|d| {
+            d.filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|p| p.extension().is_some_and(|e| e == "cad"))
+                .filter(|p| !stands_alone_as_a_brief(p))
+                .map(|p| {
+                    let name = p
+                        .file_stem()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned();
+                    (name, p)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    out.sort();
+    out
+}
+
+/// Whether the file at `p` is a brief standing by itself: checked alone,
+/// with nothing beside it read, it states a product. A design that brings
+/// a brief in states none of its own; a file not read is no brief.
+fn stands_alone_as_a_brief(p: &Path) -> bool {
+    let Ok(source) = std::fs::read_to_string(p) else {
+        return false;
+    };
+    let Ok(lexicon) = cad_vocab::api::lexicon::Lexicon::base() else {
+        return false;
+    };
+    cad_vocab::api::check::check(&source, &lexicon)
+        .concept()
+        .is_some()
+}
+
 /// The facts record of a Fusion version, `fusion-<version>.facts` in `dir`: a
 /// version with none is refused, and is adopted by a recorded run, named, never
 /// by drift (T5 standing ruling 3; V&S "Substrate change detection").

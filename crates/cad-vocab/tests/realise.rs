@@ -746,7 +746,7 @@ fn free_to_move_only_in_a_state_whose_own_movement_it_is() {
 #[test]
 fn the_lathe_s_brief_judges_what_its_slideways_carry() {
     let brief = std::fs::read_to_string(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/toolroom-lathe.cad"),
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/toolroom-lathe-brief.cad"),
     )
     .expect("the lathe's brief");
     let carried = [

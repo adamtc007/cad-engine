@@ -72,7 +72,7 @@ examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriag
 files = []
 
 [tests."cad-engine/brief_entry"]
-examples = ["../briefs/proa.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
+examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/proa-brief.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
 files = []
 
 [tests."cad-engine/carriage"]
@@ -96,6 +96,10 @@ examples = ["bearing-cap.cad"]
 files = []
 
 [tests."cad-engine/contradictions"]
+examples = []
+files = []
+
+[tests."cad-engine/corpus_designs"]
 examples = []
 files = []
 
@@ -292,7 +296,7 @@ examples = ["plate.cad"]
 files = []
 
 [tests."cad-engine/proa_brief"]
-examples = ["../briefs/proa.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
+examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/proa-brief.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
 files = []
 
 [tests."cad-engine/proa_fold"]
@@ -300,7 +304,7 @@ examples = ["proa/fittings.cad", "proa/fold-joint.cad", "proa/fold-sizes.cad", "
 files = []
 
 [tests."cad-engine/proa_platform"]
-examples = ["../briefs/proa.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
+examples = ["proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/proa-brief.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad"]
 files = []
 
 [tests."cad-engine/proa_socket"]
@@ -416,5 +420,5 @@ examples = ["plate.cad"]
 files = []
 
 [tests."cad-mcp/stdio"]
-examples = ["../briefs/proa.cad", "bearing-cap.cad", "bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "motor.step", "nose-cap.cad", "plate.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad", "shop.cad", "spindle-housing-choice.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing.cad", "spindle.cad"]
+examples = ["bearing-cap.cad", "bearing-shell.cad", "drive-cap.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "motor.step", "nose-cap.cad", "plate.cad", "proa/draw-bolt.cad", "proa/fittings.cad", "proa/fold-sizes.cad", "proa/hinge-pin.cad", "proa/knuckle-ama.cad", "proa/knuckle-hull.cad", "proa/liner.cad", "proa/lock-pin.cad", "proa/platform-sizes.cad", "proa/platform.cad", "proa/plug.cad", "proa/proa-brief.cad", "proa/saddle-pad.cad", "proa/seat.cad", "proa/socket-sizes.cad", "proa/stay-lug.cad", "proa/stay.cad", "shop.cad", "spindle-housing-choice.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing.cad", "spindle.cad"]
 files = []

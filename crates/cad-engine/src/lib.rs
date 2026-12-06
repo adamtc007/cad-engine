@@ -73,7 +73,8 @@ pub mod api {
     pub mod conformance {
         pub use crate::conformance::{
             ConformanceFacts, FactDifferenceFacts, conformance_facts, conformance_facts_on,
-            differences, fusion_corpus_replaced, fusion_record, normalised_document, read_facts,
+            corpus_designs, differences, fusion_corpus_replaced, fusion_record,
+            normalised_document, read_facts,
         };
     }
 }

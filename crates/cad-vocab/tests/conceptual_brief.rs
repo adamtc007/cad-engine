@@ -1235,15 +1235,17 @@ fn the_command_refuses_a_refused_brief_and_a_source_that_is_no_brief() {
     assert!(got.is_err(), "{got:?}");
 }
 
-/// The proa's conceptual brief as a file (`briefs/proa.cad`, cad-core-050),
+/// The proa's 8 m brief as a file (`examples/proa/proa-brief.cad`, the copy
+/// kept as the engine's proof, cad-core-061; cad-core-050),
 /// outside every corpus: it checks, the command prints its report, each
 /// state is arranged with each alternative, and every limit on the external
 /// envelope has its verdict from the boxes. The figures are the brief's to
 /// change; this holds that the file keeps checking, so it cannot rot.
 #[test]
 fn the_proa_s_brief_file_checks_and_reports() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../briefs/proa.cad");
-    let source = std::fs::read_to_string(&path).expect("briefs/proa.cad");
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/proa/proa-brief.cad");
+    let source = std::fs::read_to_string(&path).expect("examples/proa/proa-brief.cad");
     let r = checked(&source);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
     let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
@@ -1677,17 +1679,22 @@ fn conceptual_where_a_connection_is_considered_or_the_alternatives_differ() {
     assert_eq!(concept(&r).standing(), Standing::Outline);
 }
 
-/// The proa's alternatives and beam halves as `briefs/proa.cad` paths them,
+/// The proa's alternatives and beam halves as its brief file paths them,
 /// under its beams module (cad-core-055).
 const FILE_ONE_PIECE: &str = "proa.beams.main-beam.one-piece";
 const FILE_TWIN: &str = "proa.beams.main-beam.twin-jointed";
 const FILE_INNER: &str = "proa.beams.main-beam.twin-jointed.inner-half";
 const FILE_OUTER: &str = "proa.beams.main-beam.twin-jointed.outer-half";
 
+/// A brief file pinned outside the owner's live briefs (cad-core-061): the
+/// proa's beside its platform, the lathe's beside these tests.
 fn brief_file(name: &str) -> String {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../briefs")
-        .join(name);
+    let at = match name {
+        "proa.cad" => "../../examples/proa/proa-brief.cad",
+        "toolroom-lathe.cad" => "tests/toolroom-lathe-brief.cad",
+        other => panic!("no pinned brief {other}"),
+    };
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(at);
     std::fs::read_to_string(&path).expect("a brief file")
 }
 

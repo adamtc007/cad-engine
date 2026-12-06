@@ -201,7 +201,7 @@ fn holds(occt: &str, fusion: &str) -> bool {
 fn both_files_hold_the_same_designs() {
     let (o, f) = (occt(), fusion());
     assert_eq!(designs(&o), designs(&f));
-    // 120: proa-brief.cad retired (cad-core-058), the platform reading briefs/proa.cad
+    // 120: a brief standing by itself is no design (ruling 1 on cad-core-061): proa-brief.cad is an input
     assert_eq!(designs(&f).len(), 120);
 }
 

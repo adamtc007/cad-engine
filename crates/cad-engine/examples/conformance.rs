@@ -97,24 +97,10 @@ fn facts_file(corpus: &str, version: &str) -> String {
     }
 }
 
-/// Each example of a corpus by name and path: built from its file, so the
-/// parts an assembly names are read beside it.
+/// Each example of a corpus by name and path (`corpus_designs`): a brief
+/// standing by itself is no design of it (ruling 1 on cad-core-061).
 fn examples(dir: &str) -> Vec<(String, PathBuf)> {
-    let mut out: Vec<(String, PathBuf)> = std::fs::read_dir(root().join(dir))
-        .expect("the corpus directory")
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|e| e == "cad"))
-        .map(|p| {
-            let name = p
-                .file_stem()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .into_owned();
-            (name, p)
-        })
-        .collect();
-    out.sort();
-    out
+    cad_engine::api::conformance::corpus_designs(&root().join(dir))
 }
 
 /// The Fusion the add-in is in, asked of it: the version a facts file is named by.

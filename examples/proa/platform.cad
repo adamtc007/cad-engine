@@ -17,14 +17,14 @@
 \ mates; and every other mate between made parts is verified where they stand.
 \ Frame: the platform's (platform-sizes.cad): x along the hull from its middle, y across toward the ama, z up from the
 \ water. The beams are a (x -1850) and b (x +1850); inboard is the hull side, outboard the ama side.
-\ The brief (cad-core-058): briefs/proa.cad, the conceptual brief itself; each drawn instance says below which of its
+\ The brief (cad-core-058, cad-core-061): proa-brief.cad, the 8 m brief kept beside it; each drawn instance says below which of its
 \ boxes it realises, and a connection which instances or mates make it. The brief's frame is its own (x from the hull's
 \ stern, y from its lee side, z from its bottom): the build takes it from the instance realising the brief's first box,
 \ the main hull, and prints it.
 library "fold-sizes.cad"                                                           ( -- )
 library "socket-sizes.cad"                                                         ( -- )
 library "platform-sizes.cad"                                                       ( -- )
-brief "../../briefs/proa.cad"                                                      ( -- )
+brief "proa-brief.cad"                                                             ( -- )
 part "knuckle-hull.cad" :as knuckle-hull                                           ( -- part )
 part "knuckle-ama.cad" :as knuckle-ama                                             ( -- part )
 part "hinge-pin.cad" :as hinge-pin                                                 ( -- part )

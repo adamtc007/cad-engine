@@ -111,7 +111,7 @@ fn across(v: &Outcome) -> (f64, f64) {
     (lo, hi)
 }
 
-/// The verdict the brief's statement (`briefs/proa.cad`, T8.10) has in a
+/// The verdict the brief's statement (`proa-brief.cad`, T8.10) has in a
 /// state, as the build gives it.
 fn verdict<'a>(o: &'a Outcome, statement: &str, state: &str) -> &'a VerdictFacts {
     o.brief()
@@ -144,7 +144,7 @@ fn lets() -> HashMap<String, f64> {
 
 // ---- 1. Sailing: from the hull body's lee side to the ama's outer side
 
-/// The brief's limit (2): at least 5.0 m, stated in `briefs/proa.cad` as
+/// The brief's limit (2): at least 5.0 m, stated in `proa-brief.cad` as
 /// the sailing span from the main hull's front to the ama's back, and read
 /// by the board between the boxes of what realises the two (cad-core-058).
 /// 4974, 26 short: the folded ama is placed by the brief's 300 under the pod
@@ -336,7 +336,7 @@ fn sailing_the_ama_swings_fore_and_aft_without_the_stays_and_not_with_them() {
 
 // ---- 3. Folded: overall width
 
-/// The brief's limit (2): at most 2.55 m, stated in `briefs/proa.cad` and
+/// The brief's limit (2): at most 2.55 m, stated in `proa-brief.cad` and
 /// met, the board's verdict. The lee pod's lee side to the ama's outer
 /// side, 2550: the ama is placed by the brief's 300 under the pod (Q16), so
 /// the figure is the brief's arithmetic, read back from the build (and
@@ -561,20 +561,14 @@ fn folding_as_written_is_the_middle_station() {
 }
 
 /// The folding state at a station: the copied corpus, laid out as the
-/// project lays it out (`examples/proa/`, the brief it reads in `briefs/`,
-/// cad-core-058), with the folding `let`s at `beta` and the other two
+/// project lays it out (`examples/proa/`, the brief beside the platform,
+/// cad-core-061), with the folding `let`s at `beta` and the other two
 /// states' blocks taken out.
 fn build_station(beta: f64) -> Outcome {
     let top = PathBuf::from(format!("target/proa-platform/station-{beta}"));
     let _ = std::fs::remove_dir_all(&top);
     let d = top.join("examples/proa");
     std::fs::create_dir_all(&d).unwrap();
-    std::fs::create_dir_all(top.join("briefs")).unwrap();
-    std::fs::copy(
-        examples().join("../briefs/proa.cad"),
-        top.join("briefs/proa.cad"),
-    )
-    .unwrap();
     for e in std::fs::read_dir(examples().join("proa")).unwrap() {
         let p = e.unwrap().path();
         if p.extension().is_some_and(|x| x == "cad") {
@@ -667,8 +661,9 @@ fn state_text(source: &str, state: &str) -> String {
     out
 }
 
-/// The platform brings in the conceptual brief itself, read upward from it
-/// (`brief "../../briefs/proa.cad"`, within the project), and each state
+/// The platform brings in its brief, the 8 m brief kept beside it as the
+/// engine's proof (`brief "proa-brief.cad"`, resting on v0.19 of the proa's
+/// V&S; cad-core-061: no test reads the owner's live briefs), and each state
 /// checks clean, with no kernel: every one of its instances realises a path
 /// of the brief (40 sailing; the stays and the lock pins are sailing's
 /// own), each connection's feet landing on what realises its ends.
@@ -678,7 +673,17 @@ fn each_state_checks_with_every_instance_realising_a_path_of_the_brief() {
     use cad_engine::api::build::check_design;
     use cad_vocab::api::lexicon::Lexicon;
     let source = std::fs::read_to_string(examples().join("proa/platform.cad")).unwrap();
-    assert!(!examples().join("proa/proa-brief.cad").exists(), "retired");
+    assert!(
+        source
+            .lines()
+            .any(|l| l.starts_with("brief \"proa-brief.cad\"")),
+        "the platform brings in the brief beside it"
+    );
+    let brief = std::fs::read_to_string(examples().join("proa/proa-brief.cad")).unwrap();
+    assert!(
+        brief.contains(":vision-and-scope \"../../docs/eop/EOP-VS-PROA-001_v0.19.md\""),
+        "the proof's brief rests on v0.19"
+    );
     for (state, drawn) in STATES.into_iter().zip([40, 36, 36]) {
         let r = check_design(
             &state_text(&source, state),

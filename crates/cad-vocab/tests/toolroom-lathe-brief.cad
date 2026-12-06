@@ -1,0 +1,214 @@
+\ The toolroom lathe's first conceptual brief: a first reading of
+\ docs/eop/EOP-VS-TOOLROOM-LATHE-001_v0.4.md (first read at v0.3), by the app (a conversation), 2026-12-03.
+\ Checked by itself, with no kernel:
+\     scripts/check-brief.sh crates/cad-vocab/tests/toolroom-lathe-brief.cad (a copy kept for the tests, cad-core-061)
+\ Nothing here is built.
+\
+\ The frame: x along the bed from its headstock end, y across it from the
+\ front (the operator's side) to the back, z up from the bed's underside.
+\ Every figure is the V&S's (marked V&S with its section), open (?), or
+\ CHOSEN with its reason. "T7" is examples/toolroom-lathe/brief.cad, the
+\ figures the machine was drawn with at T7; none of them is in the V&S's
+\ revision record.
+\
+
+define  toolroom-lathe :kind product
+
+\ The states. V&S 6: the machine modes (conventional lathe, QSM, large-wheel
+\ grinder, small-tool grinder), one of them fitted at a time. V&S 5.8, 5.9.1:
+\ the articulation is "an adjustment mechanism when released and a static
+\ structural joint when cutting"; orienting is it released.
+define  toolroom-lathe.turning :kind state
+define  toolroom-lathe.milling :kind state
+define  toolroom-lathe.large-wheel-grinding :kind state
+define  toolroom-lathe.small-tool-grinding :kind state
+define  toolroom-lathe.orienting :kind state
+
+\ ---- V&S 3.1: the bed, the headstock, the main spindle
+
+\ bed: a fabricated box section, about 200 across (V&S 3.1). 200 deep:
+\ CHOSEN, "200 mm box-section" read as square (T7). 1200 long: V&S 3.4.
+define  toolroom-lathe.bed :kind part :envelope 1200 mm 200 mm 200 mm
+
+\ headstock: a fabricated, finish-machined structure (V&S 3.1). 300 long and
+\ 250 high: CHOSEN (T7). 200 across: CHOSEN, the bed's width.
+define  toolroom-lathe.headstock :kind part :envelope 300 mm 200 mm 250 mm
+
+\ main-spindle: about 60 in plain bearings, about 35 through (V&S 3.1). Its
+\ length: open. Its axis about 150 above the bed (V&S 3.1): 50 below the
+\ headstock's top as it is boxed here.
+define  toolroom-lathe.headstock.main-spindle :kind part :envelope ? 60 mm 60 mm
+
+\ workholding: a chuck, a faceplate or a fixture (V&S 4). Not the machine's;
+\ here as the other end of the D1-3 nose. Its box: open.
+define  toolroom-lathe.workholding :kind part :envelope ? ? ?
+
+\ ---- V&S 3.2: the main saddle (Z1) and the rotary cross-slide
+
+\ main-saddle: 300 long and 400 across: CHOSEN (T7). 40 deep: V&S 3.4, see
+\ the stack below.
+define  toolroom-lathe.main-saddle :kind part :envelope 300 mm 400 mm 40 mm
+
+\ rotary-cross-slide: "a large, stiff rotary or quartering cross-slide" (V&S
+\ 3.2) with a solid, flush ground table (V&S 5.4). It moves two ways, across
+\ the bed and round, so two parts: CHOSEN (a connection has one axis).
+\ slide 300 by 300, flush-table the box round a 300 table: CHOSEN (T7).
+\ The stack, 40 + 30 + 30: V&S 3.4, so that the table's ground face stands 100
+\ above the bed and 50 below the spindle axis, the height T7 gives a drop-in
+\ holder's tool point above its seat (V&S 5.1: a controlled tool-centre-height
+\ datum). T7's own stack (50 + 50 + 40 + 30 on a 10 way strip) puts the
+\ table's face 20 above the axis; it is not carried here.
+define  toolroom-lathe.rotary-cross-slide :kind assembly
+define  toolroom-lathe.rotary-cross-slide.slide :kind part :envelope 300 mm 300 mm 30 mm
+define  toolroom-lathe.rotary-cross-slide.flush-table :kind part :envelope 300 mm 300 mm 30 mm
+
+\ ---- V&S 4: the Radford-style drop-in turning-tool holder
+\ 80 by 90: V&S 5.3 ("current packaging examples, not frozen"); which way
+\ round on the table: CHOSEN. 70 high: CHOSEN (T7).
+define  toolroom-lathe.turning-holder :kind part :envelope 80 mm 90 mm 70 mm
+
+\ ---- V&S 5.8: the Huron-derived articulated holder
+\ One or two swivel joints is not frozen: "the first design study shall
+\ compare a single large-diameter tilt joint used with cross-slide rotation,
+\ and a fully independent two-plane Huron-style carrier" (V&S 5.8).
+define  toolroom-lathe.articulated-holder :kind assembly
+
+\ base: the Radford-style dowel base, the machine-side Huron body (V&S 5.8,
+\ 5.9.4, 7.1); the same in both. Its footprint the common one, 80 by 90 (V&S
+\ 5.3). 120 high: CHOSEN (T7).
+define  toolroom-lathe.articulated-holder.base :kind part :envelope 80 mm 90 mm 120 mm
+
+\ The powered head from here up is a first arrangement in the radial
+\ position (the tool's axis level, across the bed, towards the work), asked
+\ for by the designer 2026-12-03. Every box and landing in it is CHOSEN.
+\
+\ output-body: a swivel face 160 across, 60 thick: CHOSEN (T7). single-tilt:
+\ it stands on the base's side, its axis along the bed.
+define  toolroom-lathe.articulated-holder.single-tilt :kind alternative
+define  toolroom-lathe.articulated-holder.single-tilt.output-body :kind part :envelope 60 mm 160 mm 160 mm
+
+\ two-plane: a block 160 a side between the base and the output body: CHOSEN
+\ (T7). The output body on the block's face towards the work.
+define  toolroom-lathe.articulated-holder.two-plane :kind alternative
+define  toolroom-lathe.articulated-holder.two-plane.intermediate-body :kind part :envelope 160 mm 160 mm 160 mm
+define  toolroom-lathe.articulated-holder.two-plane.output-body :kind part :envelope 160 mm 60 mm 160 mm
+
+\ V&S 5.8: "the single-tilt arrangement is preferred if it provides the
+\ required tool-axis directions".
+prefer  toolroom-lathe.articulated-holder.single-tilt
+
+\ ---- V&S 6: the common powered carrier and the spindle cassettes
+\ powered-carrier: the terminal powered cradle (V&S 5.9.4), sized by the QSM
+\ duty (V&S 6). 200 by 160 by 200: CHOSEN (T7). Its motor: the common motor,
+\ about 1.5 kW (V&S 6). 200 by 110 by 110: CHOSEN, a guess at a motor of that
+\ rating; none is selected (V&S 8.2).
+define  toolroom-lathe.powered-carrier :kind part :envelope 200 mm 160 mm 200 mm
+define  toolroom-lathe.powered-carrier.motor :kind part :envelope 200 mm 110 mm 110 mm
+
+\ The cassettes (V&S 6.1, 6.2.2): each its own transmission and spindle.
+\ qsm 160 by 120 by 220, large-wheel 140 by 110 by 160, small-tool 120 by 90
+\ by 160: CHOSEN (T7).
+define  toolroom-lathe.qsm-cassette :kind part :envelope 160 mm 120 mm 220 mm
+define  toolroom-lathe.large-wheel-cassette :kind part :envelope 140 mm 110 mm 160 mm
+define  toolroom-lathe.small-tool-cassette :kind part :envelope 120 mm 90 mm 160 mm
+
+\ ---- V&S 3.3: the independent rear tooling carriage (Z2) and one cassette
+\ rear-carriage 250 by 200 by 200, rear-cassette 80 by 100 by 120: CHOSEN (T7).
+define  toolroom-lathe.rear-carriage :kind part :envelope 250 mm 200 mm 200 mm
+define  toolroom-lathe.rear-cassette :kind part :envelope 80 mm 100 mm 120 mm
+
+\ ==== the connections, up the load path of V&S 7.1
+
+\ The headstock on the bed's ground top, at its headstock end ("bed and
+\ headstock continuity", V&S 7.2): flush with the bed's end, CHOSEN.
+connect toolroom-lathe.headstock :to toolroom-lathe.bed :as headstock-seat :on top :from bottom :at -450 mm 0 mm
+
+\ The plain bearings (V&S 3.1): the spindle turns in the headstock. It runs
+\ through the headstock, and a landing is face to face: not landed.
+connect toolroom-lathe.headstock.main-spindle :to toolroom-lathe.headstock :as spindle-bearings :allows turn :about x
+
+\ Workholding, the first interface family (V&S 4): the D1-3 Camlock nose.
+connect toolroom-lathe.workholding :to toolroom-lathe.headstock.main-spindle :as d1-3-nose :on right :from left
+
+\ Z1 (V&S 3.2): the saddle on the bed's top, sliding along it. Drawn at the
+\ middle of the bed: CHOSEN.
+connect toolroom-lathe.main-saddle :to toolroom-lathe.bed :as z1-axis :on top :from bottom :at 0 mm 0 mm :allows slide :about x
+
+\ The cross-slide on the saddle, sliding across the bed; the table on it,
+\ turning ("the 360-degree rotary cross-slide", V&S 5.8). Whether it turns
+\ freely or by quarters is not decided (V&S 3.2: "rotary or quartering").
+\ Both drawn central: CHOSEN.
+connect toolroom-lathe.rotary-cross-slide.slide :to toolroom-lathe.main-saddle :as cross-slide-ways :on top :from bottom :at 0 mm 0 mm :allows slide :about y
+connect toolroom-lathe.rotary-cross-slide.flush-table :to toolroom-lathe.rotary-cross-slide.slide :as table-bearing :on top :from bottom :at 0 mm 0 mm :allows turn :about z
+\ Not decided, so said considered (the owner's ruling of 2026-12-03: an
+\ undecided interface is a connection still considered), in the V&S's words.
+connect toolroom-lathe.table-bearing :considered "rotary or quartering"
+
+\ Turning tools, the second interface family (V&S 4): the Radford-style
+\ drop-in holder on the table's ground face, when turning. 100 forward of the
+\ table's centre, the tool facing the work from the front: CHOSEN.
+connect toolroom-lathe.turning-holder :to toolroom-lathe.rotary-cross-slide.flush-table :as radford-drop-in :on top :from bottom :at 0 mm -100 mm :when turning
+
+\ Powered tools, the third interface family (V&S 4, 5.1 to 5.6): the common
+\ modular drop-in holder standard, the articulated holder's base on the same
+\ ground face. At the table's front corner on the headstock side, the head
+\ then standing along the table: CHOSEN (one footprint or two on the table is
+\ not said). Off the table when turning: CHOSEN.
+connect toolroom-lathe.articulated-holder.base :to toolroom-lathe.rotary-cross-slide.flush-table :as common-drop-in :on top :from bottom :at -110 mm -100 mm
+connect toolroom-lathe.common-drop-in :released :when turning
+
+\ The swivel joints (V&S 5.8): clamped rigid when cutting, turned only when
+\ orienting. Every landing: CHOSEN.
+\ single-tilt: the swivel face on the base's side away from the headstock,
+\ the tilt about the bed's direction, so the tool's axis rises and falls
+\ towards the work. 20 up, the face's foot on the table: its axis then stands
+\ 80 above the table, 30 above the spindle axis.
+connect toolroom-lathe.articulated-holder.single-tilt.output-body :to toolroom-lathe.articulated-holder.base :as tilt-joint :on right :from left :at 0 mm 20 mm
+connect toolroom-lathe.tilt-joint :allows turn :about x :when orienting
+
+\ two-plane: the block on the same side of the base, the same 20 up, turning
+\ about the bed's direction; the output body on the block's face towards the
+\ work, turning about that face's own axis.
+connect toolroom-lathe.articulated-holder.two-plane.intermediate-body :to toolroom-lathe.articulated-holder.base :as first-swivel :on right :from left :at 0 mm 20 mm
+connect toolroom-lathe.first-swivel :allows turn :about x :when orienting
+connect toolroom-lathe.articulated-holder.two-plane.output-body :to toolroom-lathe.articulated-holder.two-plane.intermediate-body :as second-swivel :on back :from front :at 0 mm 0 mm
+connect toolroom-lathe.second-swivel :allows turn :about y :when orienting
+
+\ The powered carrier on the locked Huron output body (V&S 5.8, 5.9.4): one
+\ seat, made once, to the articulated holder (the owner's ruling of
+\ 2026-12-03: the connection is public, the rest of the assembly private);
+\ each alternative's output body carries it. 20 up, its foot level with the
+\ table's face: CHOSEN.
+connect toolroom-lathe.powered-carrier :to toolroom-lathe.articulated-holder :as carrier-seat
+connect toolroom-lathe.carrier-seat :carried-by toolroom-lathe.articulated-holder.single-tilt.output-body :on right :from left :at 0 mm 20 mm
+connect toolroom-lathe.carrier-seat :carried-by toolroom-lathe.articulated-holder.two-plane.output-body :on back :from front :at 0 mm 20 mm
+
+\ The motor "above and inward" (V&S 5.9.2): on the carrier's top, 50 towards
+\ the headstock, which is towards the Huron body when single-tilt: CHOSEN.
+connect toolroom-lathe.powered-carrier.motor :to toolroom-lathe.powered-carrier :as motor-mount :on top :from bottom :at -50 mm 0 mm
+
+\ The spindle receiver (V&S 5.9): one receiver, three cassettes, one fitted
+\ at a time. The cassette "should enter or embrace the receiver"; boxes meet
+\ face to face, so each stands on the carrier's face towards the work, its
+\ foot level with the carrier's, the spindle "low, on the working side" (V&S
+\ 5.9.2): CHOSEN.
+connect toolroom-lathe.qsm-cassette :to toolroom-lathe.powered-carrier :as qsm-in-receiver :on back :from front :at 0 mm 10 mm :when milling
+connect toolroom-lathe.large-wheel-cassette :to toolroom-lathe.powered-carrier :as large-wheel-in-receiver :on back :from front :at 0 mm -20 mm :when large-wheel-grinding
+connect toolroom-lathe.small-tool-cassette :to toolroom-lathe.powered-carrier :as small-tool-in-receiver :on back :from front :at 0 mm -20 mm :when small-tool-grinding
+
+\ Z2 (V&S 3.3): the rear carriage on the bed's top, sliding along it. Drawn
+\ at the bed's far end: CHOSEN.
+connect toolroom-lathe.rear-carriage :to toolroom-lathe.bed :as z2-axis :on top :from bottom :at 475 mm 0 mm :allows slide :about x
+
+\ The rear cassette on the carriage's face towards the work: "a vertical
+\ cassette or Radford-derived interface" (V&S 3.3), which of the two not
+\ decided. 50 above the face's centre, the cassette's centre on the spindle
+\ axis: CHOSEN.
+connect toolroom-lathe.rear-cassette :to toolroom-lathe.rear-carriage :as rear-cassette-interface :on left :from right :at 0 mm 50 mm
+connect toolroom-lathe.rear-cassette-interface :considered "a vertical cassette or Radford-derived interface"
+
+\ ==== the limits
+\ The machine envelope, 1200 along the bed by 1000 by 1000 (V&S 3.4).
+limit   toolroom-lathe.external-envelope.length :at-most 1200 mm
+limit   toolroom-lathe.external-envelope.width :at-most 1000 mm
+limit   toolroom-lathe.external-envelope.height :at-most 1000 mm

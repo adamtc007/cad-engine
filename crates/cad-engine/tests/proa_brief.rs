@@ -1,7 +1,8 @@
 //! The brief's verdicts on the proa (T8.10, cad-core-045; rulings on
 //! cad-core-044): the platform (`examples/proa/platform.cad`) brings in the
-//! conceptual brief itself, `briefs/proa.cad`, read upward from it within
-//! the project (cad-core-058; `examples/proa/proa-brief.cad` retired). The
+//! 8 m brief kept beside it as the engine's proof, `proa-brief.cad`
+//! (cad-core-061; from cad-core-058 it read the owner's brief, now the live
+//! one, which no test reads). The
 //! board gives each limit and measure a verdict in each state it holds in:
 //! met; not met, with the figure and by how much; or not yet testable, with
 //! the reason. A limit not met does not stop the build: the parts build, and
@@ -49,22 +50,21 @@ fn platform() -> &'static Outcome {
     })
 }
 
-/// The proa's files and its brief copied as the project lays them out
-/// (`examples/proa/`, `briefs/`), the brief's lines edited by `edit`, built.
+/// The proa's files and its brief copied (`examples/proa/`, the brief
+/// beside the platform), the brief's lines edited by `edit`, built.
 fn built_with(dir: &str, edit: impl Fn(String) -> String) -> Outcome {
     let d = PathBuf::from(format!("target/proa-brief/{dir}"));
     let _ = std::fs::remove_dir_all(&d);
     let proa = d.join("examples/proa");
     std::fs::create_dir_all(&proa).unwrap();
-    std::fs::create_dir_all(d.join("briefs")).unwrap();
     for e in std::fs::read_dir(examples().join("proa")).unwrap() {
         let p = e.unwrap().path();
         if p.extension().is_some_and(|x| x == "cad") {
             std::fs::copy(&p, proa.join(p.file_name().unwrap())).unwrap();
         }
     }
-    let brief = std::fs::read_to_string(root().join("briefs/proa.cad")).unwrap();
-    std::fs::write(d.join("briefs/proa.cad"), edit(brief)).unwrap();
+    let brief = std::fs::read_to_string(proa.join("proa-brief.cad")).unwrap();
+    std::fs::write(proa.join("proa-brief.cad"), edit(brief)).unwrap();
     build_file(&proa.join("platform.cad"), &d.join("out"))
 }
 

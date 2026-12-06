@@ -566,7 +566,7 @@ async fn check_of_a_brief_answers_with_the_report_the_command_prints() {
 #[tokio::test]
 async fn a_briefs_sheets_are_named_by_check_and_drawn_by_render() {
     let mut c = Client::start_in(repo()).await;
-    let proa = repo().join("briefs/proa.cad");
+    let proa = repo().join("examples/proa/proa-brief.cad");
     let path = proa.to_string_lossy().into_owned();
     let r = c
         .request(
