@@ -1846,3 +1846,65 @@ async fn check_of_a_drawn_design_says_what_is_drawn_under_a_section() {
         "{list}"
     );
 }
+
+/// Asked `against` another version of the V&S (cad-core-061), `check`
+/// answers with the delta alone, as `scripts/check-brief.sh --against`
+/// prints it: of a brief, the sections changed, gone, new and the same,
+/// with the statements on each; of a drawn design, what is drawn under each
+/// section that reads differently as well. One asking at a time.
+#[tokio::test]
+async fn check_against_another_version_answers_with_the_delta() {
+    let mut c = Client::start().await;
+    scratch("delta-vs.md", SOURCED_VS);
+    let brief = scratch(
+        "delta-brief.cad",
+        &SOURCED_BRIEF.replace("sourced-vs.md", "delta-vs.md"),
+    );
+    let next = scratch(
+        "delta-vs-next.md",
+        &SOURCED_VS.replace("### 2.1 Width\n", "### 2.1 Width\n\nAt most 1.2 m.\n"),
+    );
+    let r = c
+        .call("check", json!({ "path": brief, "against": next }))
+        .await;
+    assert_eq!(
+        r["list"],
+        format!(
+            "delta  delta-vs.md, the V&S the brief names, against {next}
+sections  1 reads differently, 0 gone, 0 new, 2 read the same
+reads differently
+  2.1  Width
+    resting on 2.1
+      line 2  define boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+    modules whose capability rests on 2.1
+      none
+reads the same
+  2 sections: what rests on them stands
+"
+        ),
+        "{r}"
+    );
+    // of a drawn design: as brief_delta gives it
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let platform = root.join("examples/proa/platform.cad");
+    let v21 = root.join("docs/eop/EOP-VS-PROA-001_v0.21.md");
+    let r = c
+        .call(
+            "check",
+            json!({ "path": platform.to_string_lossy(), "against": v21.to_string_lossy() }),
+        )
+        .await;
+    let want = cad_engine::api::build::brief_delta(&platform, &v21).unwrap();
+    assert_eq!(r["list"].as_str().unwrap(), want);
+    // one asking at a time
+    let r = c
+        .call_error(
+            "check",
+            json!({ "path": brief, "against": next, "rests_on": "2" }),
+        )
+        .await;
+    assert!(
+        r["error"].is_object() || r["result"]["isError"] == json!(true),
+        "{r}"
+    );
+}

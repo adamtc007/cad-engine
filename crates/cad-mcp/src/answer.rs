@@ -16,7 +16,7 @@ use cad_engine::api::outcome::{
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord, Verdict,
 };
 use cad_vocab::api::{
-    brief::{printed, sheets as drawn_sheets},
+    brief::{delta, printed, sheets as drawn_sheets},
     check::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Report},
     lexicon::Vocab,
     program::Item,
@@ -206,6 +206,26 @@ pub(crate) fn on_brief(mut answer: Value, report: &Report, vs: Option<&str>) -> 
         }
     }
     answer
+}
+
+/// The delta asked of a brief standing by itself (cad-core-061), as
+/// `scripts/check-brief.sh --against` prints it: `named` is the text of the
+/// V&S its product names where the server read it, `against` the text of
+/// the version given and `against_name` its path. A brief that names a V&S
+/// not read has no delta, and says so; a refused brief answers its refusal.
+pub(crate) fn brief_delta(
+    report: &Report,
+    named: Option<&str>,
+    against: &str,
+    against_name: &str,
+) -> String {
+    let names = report.concept().and_then(|c| c.vision_and_scope());
+    if let (Some(v), None, Ok(_)) = (names, named, printed(report, None)) {
+        return format!("no delta\n  `{v}`, the V&S the brief names, is not found beside it\n");
+    }
+    delta(report, named.unwrap_or(""), against, against_name)
+        .map(|d| d.printed(&|_| String::new()))
+        .unwrap_or_else(|refused| refused)
 }
 
 /// `render` on a brief (cad-core-052): the SVG of the sheet named, or why
