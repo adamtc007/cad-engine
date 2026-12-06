@@ -2,7 +2,7 @@
 
 use cad_board::api::core::{Handle, Moves, Ops, Oracle as _, Order};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use cad_board::api::{
     assembly::{BoundingBox, InstanceId, InterfaceId},
@@ -117,119 +117,211 @@ pub(crate) fn base_of(path: &Path) -> &Path {
 /// refusal where the design, in any state, does not check, or brings in no
 /// brief.
 pub fn brief_list(path: &Path, asking: &cad_vocab::api::brief::Asking) -> Result<String, String> {
-    use cad_vocab::api::brief::{Asking, drawn_under, listed, printed};
-    let source = std::fs::read_to_string(path)
-        .map_err(|e| format!("refused\n  {}: {e}\n", path.display()))?;
-    let base = base_of(path);
-    let lexicon = Lexicon::base().map_err(|e| format!("refused\n  the lexicon: {e:?}\n"))?;
-    let mut texts: Vec<(Option<String>, String)> = crate::variant::variants(&source)
-        .into_iter()
-        .map(|(n, t)| (Some(n), t))
-        .collect();
-    if texts.is_empty() {
-        texts.push((None, source));
-    }
-    let reports: Vec<(Option<String>, Report)> = texts
-        .into_iter()
-        .map(|(n, t)| {
-            let r = crate::assembly::check_design(&t, &lexicon, base);
-            (n, r)
-        })
-        .collect();
-    let name = path
-        .file_name()
-        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-    let Some((_, first)) = reports.first() else {
-        return Err("refused\n  nothing to check\n".to_owned());
-    };
-    if first.concept().is_none() {
-        return Err(format!(
-            "refused\n  {name} brings in no brief: rests_on and chosen are asked of a brief, or of a design that brings one in\n"
-        ));
-    }
-    for (state, r) in &reports {
-        if let Err(refused) = printed(r, None) {
-            return Err(match state {
-                Some(s) => format!("{s}: {refused}"),
-                None => refused,
-            });
-        }
-    }
-    let mut out = listed(first, asking)?;
+    use cad_vocab::api::brief::{Asking, listed};
+    let d = Designed::checked(path)?;
+    let mut out = listed(d.first()?, asking)?;
     let Asking::RestsOn(section) = asking else {
         return Ok(out);
     };
-    // each line drawn under the section, with the states it is drawn in
-    let mut drawn: Vec<(u32, String, Vec<String>, Vec<String>)> = Vec::new();
-    for (state, r) in &reports {
-        for (line, text, files) in drawn_under(r, section) {
-            match drawn.iter_mut().find(|(l, ..)| *l == line) {
-                Some((_, _, _, states)) => states.extend(state.clone()),
-                None => drawn.push((line, text, files, state.clone().into_iter().collect())),
-            }
-        }
-    }
-    drawn.sort_by_key(|(l, ..)| *l);
-    let every = reports.len();
-    out.push_str(&format!("drawn under it, in {name}\n"));
-    if drawn.is_empty() {
-        out.push_str("  none\n");
-    }
-    let mut files: Vec<String> = Vec::new();
-    for (line, text, made, states) in &drawn {
-        let only = if states.len() < every && !states.is_empty() {
-            format!(" ({} only)", states.join(", "))
-        } else {
-            String::new()
-        };
-        out.push_str(&format!("  line {line}  {text}{only}\n"));
-        files.extend(made.iter().cloned());
-    }
-    files.sort();
-    files.dedup();
-    out.push_str("part files\n");
-    if files.is_empty() {
-        out.push_str("  none\n");
-    }
-    for f in &files {
-        out.push_str(&format!("  {f}\n"));
-    }
-    // the designs to rebuild: this one, and each beside it that names one
-    // of those part files
-    let mut designs: Vec<String> = Vec::new();
-    if let Ok(dir) = std::fs::read_dir(base) {
-        for e in dir.flatten() {
-            let p = e.path();
-            let file = p
-                .file_name()
-                .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-            if p.extension().is_none_or(|x| x != "cad") || file == name {
-                continue;
-            }
-            let text = std::fs::read_to_string(&p).unwrap_or_default();
-            let names_one = text.lines().any(|l| {
-                let mut w = l.split_whitespace();
-                w.next() == Some("part")
-                    && w.next()
-                        .map(|q| q.trim_matches('"'))
-                        .is_some_and(|q| files.iter().any(|f| f == q))
-            });
-            if names_one {
-                designs.push(file);
-            }
-        }
-    }
-    designs.sort();
-    out.push_str("designs to rebuild\n");
-    if !drawn.is_empty() {
-        out.push_str(&format!("  {name}\n"));
-    } else if designs.is_empty() {
-        out.push_str("  none\n");
-    }
-    for d in designs {
-        out.push_str(&format!("  {d}\n"));
-    }
+    out.push_str(&d.drawn_under(section));
     Ok(out)
+}
+
+/// The delta between the V&S a drawn design's brief names and another
+/// version of it, `against` (cad-core-061), with no kernel: as
+/// `scripts/check-brief.sh` gives it of the brief, and under each section
+/// that reads differently what is drawn under it, the part files and the
+/// designs to rebuild, as `brief_list` gives them for that section. The
+/// brief is the one the design brings in (`brief "<file>"`), and its V&S is
+/// read from beside it. `Err` with the refusal where the design does not
+/// check or brings in no brief, or where either V&S is not read.
+pub fn brief_delta(path: &Path, against: &Path) -> Result<String, String> {
+    let d = Designed::checked(path)?;
+    let first = d.first()?;
+    let named = first
+        .concept()
+        .and_then(|c| c.vision_and_scope())
+        .map(str::to_owned);
+    let brief = d
+        .source
+        .lines()
+        .find_map(|l| {
+            l.trim_start()
+                .strip_prefix("brief \"")
+                .and_then(|r| r.split('"').next())
+        })
+        .map(|b| d.base.join(b));
+    let named_text = match (&named, &brief) {
+        (Some(v), Some(b)) => {
+            let at = base_of(b).join(v);
+            Some(std::fs::read_to_string(&at).map_err(|e| {
+                format!(
+                    "no delta\n  {}, the V&S the brief names, is not read: {e}\n",
+                    at.display()
+                )
+            })?)
+        }
+        _ => None,
+    };
+    let against_text = std::fs::read_to_string(against)
+        .map_err(|e| format!("no delta\n  {}: {e}\n", against.display()))?;
+    let delta = cad_vocab::api::brief::delta(
+        first,
+        named_text.as_deref().unwrap_or(""),
+        &against_text,
+        &against.display().to_string(),
+    )?;
+    Ok(delta.printed(&|section| d.drawn_under(section)))
+}
+
+/// A drawn design checked in each of its states, with no kernel, for what
+/// its brief rests on (cad-core-058, cad-core-061).
+struct Designed {
+    source: String,
+    base: PathBuf,
+    name: String,
+    reports: Vec<(Option<String>, Report)>,
+}
+
+impl Designed {
+    /// `Err` with the refusal where the design, in any state, does not
+    /// check, or brings in no brief.
+    fn checked(path: &Path) -> Result<Self, String> {
+        use cad_vocab::api::brief::printed;
+        let source = std::fs::read_to_string(path)
+            .map_err(|e| format!("refused\n  {}: {e}\n", path.display()))?;
+        let base = base_of(path).to_path_buf();
+        let lexicon = Lexicon::base().map_err(|e| format!("refused\n  the lexicon: {e:?}\n"))?;
+        let mut texts: Vec<(Option<String>, String)> = crate::variant::variants(&source)
+            .into_iter()
+            .map(|(n, t)| (Some(n), t))
+            .collect();
+        if texts.is_empty() {
+            texts.push((None, source.clone()));
+        }
+        let reports: Vec<(Option<String>, Report)> = texts
+            .into_iter()
+            .map(|(n, t)| {
+                let r = crate::assembly::check_design(&t, &lexicon, &base);
+                (n, r)
+            })
+            .collect();
+        let name = path
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let Some((_, first)) = reports.first() else {
+            return Err("refused\n  nothing to check\n".to_owned());
+        };
+        if first.concept().is_none() {
+            return Err(format!(
+                "refused\n  {name} brings in no brief: rests_on and chosen are asked of a brief, or of a design that brings one in\n"
+            ));
+        }
+        for (state, r) in &reports {
+            if let Err(refused) = printed(r, None) {
+                return Err(match state {
+                    Some(s) => format!("{s}: {refused}"),
+                    None => refused,
+                });
+            }
+        }
+        Ok(Self {
+            source,
+            base,
+            name,
+            reports,
+        })
+    }
+
+    /// The first state's report, which carries the brief.
+    fn first(&self) -> Result<&Report, String> {
+        self.reports
+            .first()
+            .map(|(_, r)| r)
+            .ok_or_else(|| "refused\n  nothing to check\n".to_owned())
+    }
+
+    /// What is drawn under a section (cad-core-058): each `realise` line
+    /// whose path rests on it, its own line or any line above it, with the
+    /// states it is drawn in; the part files those instances are made from;
+    /// and the designs to rebuild and prove: this one, and each design
+    /// beside it that brings one of those part files in.
+    fn drawn_under(&self, section: &str) -> String {
+        use cad_vocab::api::brief::drawn_under;
+        let (name, base) = (&self.name, &self.base);
+        let mut out = String::new();
+        // each line drawn under the section, with the states it is drawn in
+        let mut drawn: Vec<(u32, String, Vec<String>, Vec<String>)> = Vec::new();
+        for (state, r) in &self.reports {
+            for (line, text, files) in drawn_under(r, section) {
+                match drawn.iter_mut().find(|(l, ..)| *l == line) {
+                    Some((_, _, _, states)) => states.extend(state.clone()),
+                    None => drawn.push((line, text, files, state.clone().into_iter().collect())),
+                }
+            }
+        }
+        drawn.sort_by_key(|(l, ..)| *l);
+        let every = self.reports.len();
+        out.push_str(&format!("drawn under it, in {name}\n"));
+        if drawn.is_empty() {
+            out.push_str("  none\n");
+        }
+        let mut files: Vec<String> = Vec::new();
+        for (line, text, made, states) in &drawn {
+            let only = if states.len() < every && !states.is_empty() {
+                format!(" ({} only)", states.join(", "))
+            } else {
+                String::new()
+            };
+            out.push_str(&format!("  line {line}  {text}{only}\n"));
+            files.extend(made.iter().cloned());
+        }
+        files.sort();
+        files.dedup();
+        out.push_str("part files\n");
+        if files.is_empty() {
+            out.push_str("  none\n");
+        }
+        for f in &files {
+            out.push_str(&format!("  {f}\n"));
+        }
+        // the designs to rebuild: this one, and each beside it that names one
+        // of those part files
+        let mut designs: Vec<String> = Vec::new();
+        if let Ok(dir) = std::fs::read_dir(base) {
+            for e in dir.flatten() {
+                let p = e.path();
+                let file = p
+                    .file_name()
+                    .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+                if p.extension().is_none_or(|x| x != "cad") || &file == name {
+                    continue;
+                }
+                let text = std::fs::read_to_string(&p).unwrap_or_default();
+                let names_one = text.lines().any(|l| {
+                    let mut w = l.split_whitespace();
+                    w.next() == Some("part")
+                        && w.next()
+                            .map(|q| q.trim_matches('"'))
+                            .is_some_and(|q| files.iter().any(|f| f == q))
+                });
+                if names_one {
+                    designs.push(file);
+                }
+            }
+        }
+        designs.sort();
+        out.push_str("designs to rebuild\n");
+        if !drawn.is_empty() {
+            out.push_str(&format!("  {name}\n"));
+        } else if designs.is_empty() {
+            out.push_str("  none\n");
+        }
+        for d in designs {
+            out.push_str(&format!("  {d}\n"));
+        }
+        out
+    }
 }
 
 /// Build `source` as the design in `base`: what it names read from there.

@@ -5,10 +5,10 @@
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
 cad-board 362 # cad-core-036-R5: export :as native, the kernel's own document (ExportFormat::Native, Export::written, KernelProfile::native_extension, Board::kernel_profile)
-cad-engine 67 # cad-core-061-R1 slice 1: conformance::corpus_designs, a corpus's designs, a brief standing by itself left out (ruling 1 on cad-core-061)
+cad-engine 68 # cad-core-061-R1 slice 2: build::brief_delta, the delta asked of a drawn design, what is drawn under each changed section
 cad-freecad 20 # cad-core-034-R5 (i): Kernel moved to cad-lower: Headless and Persistent here, their two constructors
 cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's kernel
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 15 # cad-core-035-R1: stdio_transport, the reader that cannot lose a line (T5.4b ruling 2)
-cad-vocab 126 # cad-core-058 slice 4: brief::drawn_under, the realise lines resting on a section of the V&S, with their part files
+cad-vocab 128 # cad-core-061-R1 slice 2: brief::delta and Delta::printed, the delta between the V&S a brief names and another version of it

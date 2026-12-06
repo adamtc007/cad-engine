@@ -8,6 +8,15 @@
 #   scripts/check-brief.sh briefs/proa.cad --rests-on 4.1
 #   scripts/check-brief.sh briefs/proa.cad --rests-on nothing
 #   scripts/check-brief.sh briefs/proa.cad --chosen
+#   scripts/check-brief.sh briefs/proa.cad --against docs/eop/EOP-VS-PROA-001_v0.21.md
+#
+# The delta (cad-core-061): --against <another version of the V&S the brief names> compares the
+# two section by section (by number; a section's text is its heading and all under it down to the
+# next numbered heading) and lists the sections that read differently, each with the statements
+# resting on it as --rests-on gives them; the sections gone, with the statements left resting on
+# nothing that exists; the sections new, nothing resting on them yet; and how many read the same,
+# what rests on them standing. Asked of a drawn design that brings its brief in, each section that
+# reads differently also has what is drawn under it, the part files and the designs to rebuild.
 #
 # What the brief's statements rest on (cad-core-056), the list alone: --rests-on <section>, the
 # statements resting on that section of the V&S the product names (and on the sections under it)
@@ -34,8 +43,8 @@
 # Built in the gate's one profile (test-release), so a gate run leaves it warm.
 set -euo pipefail
 if [[ $# -ne 1 && ! ( $# -eq 3 && ( "$2" == "--sheets" || "$2" == "--rests-on" ) ) \
-      && ! ( $# -eq 2 && "$2" == "--chosen" ) ]]; then
-  echo "usage: scripts/check-brief.sh <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen]" >&2
+      && ! ( $# -eq 2 && "$2" == "--chosen" ) && ! ( $# -eq 3 && "$2" == "--against" ) ]]; then
+  echo "usage: scripts/check-brief.sh <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S>]" >&2
   exit 2
 fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

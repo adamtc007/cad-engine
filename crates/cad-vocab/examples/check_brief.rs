@@ -17,6 +17,12 @@
 //! and the modules whose capability does; the statements that say neither;
 //! each thing chosen, with its text.
 //!
+//! With `--against <V&S>` (cad-core-061), the delta between the V&S the
+//! brief names and the version given, section by section: the sections
+//! that read differently with the statements resting on each, those gone
+//! with the statements left resting on nothing, those new, and how many
+//! read the same. Exit 2 where either version is not read.
+//!
 //! With `--sheets <dir>` (cad-core-051), a brief that checks also has its
 //! boxes drawn: one SVG per state and alternative, written into the
 //! directory (made if it is not there), their paths printed after the
@@ -28,16 +34,20 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use cad_vocab::api::{
-    brief::{Asking, listed, printed, sheets},
+    brief::{Asking, delta, listed, printed, sheets},
     check::check,
     lexicon::Lexicon,
 };
 
-const USAGE: &str =
-    "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen]";
+const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S>]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [path, flag, other] = args.as_slice()
+        && flag == "--against"
+    {
+        return against(path, other);
+    }
     let (path, sheets_dir, asking) = match args.as_slice() {
         [path] => (path.clone(), None, None),
         [path, flag, dir] if flag == "--sheets" => (path.clone(), Some(dir.clone()), None),
@@ -124,6 +134,66 @@ fn main() -> ExitCode {
                 "check_brief: sheets drawn in {:.2} ms",
                 took_drawing.as_secs_f64() * 1000.0
             );
+            ExitCode::SUCCESS
+        }
+        Err(text) => {
+            print!("{text}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// The delta between the V&S the brief at `path` names, read from beside
+/// it, and the version at `other` (cad-core-061).
+fn against(path: &str, other: &str) -> ExitCode {
+    let read = |p: &std::path::Path| std::fs::read_to_string(p);
+    let source = match read(std::path::Path::new(path)) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("check_brief: {path}: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let given = match read(std::path::Path::new(other)) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("check_brief: {other}: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let lexicon = Lexicon::base().expect("the base lexicon");
+    let t = Instant::now();
+    let checked = check(&source, &lexicon);
+    let named = checked
+        .concept()
+        .and_then(|c| c.vision_and_scope())
+        .map(|v| {
+            std::path::Path::new(path)
+                .parent()
+                .unwrap_or_else(|| std::path::Path::new("."))
+                .join(v)
+        });
+    let named_text = match &named {
+        Some(at) => match read(at) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!(
+                    "check_brief: {}, the V&S the brief names: {e}",
+                    at.display()
+                );
+                return ExitCode::from(2);
+            }
+        },
+        None => String::new(),
+    };
+    let answer = delta(&checked, &named_text, &given, other).map(|d| d.printed(&|_| String::new()));
+    eprintln!(
+        "check_brief: {path} against {other} in {:.2} ms",
+        t.elapsed().as_secs_f64() * 1000.0
+    );
+    match answer {
+        Ok(text) => {
+            print!("{text}");
             ExitCode::SUCCESS
         }
         Err(text) => {

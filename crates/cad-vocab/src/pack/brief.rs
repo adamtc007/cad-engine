@@ -2462,15 +2462,190 @@ fn sections(what: &str) -> Option<Vec<String>> {
 /// is `4.1`; a heading not numbered is not one.
 fn headings(text: &str) -> Vec<String> {
     text.lines()
-        .filter_map(|l| {
-            let rest = l.trim_start().strip_prefix('#')?.trim_start_matches('#');
-            if !rest.starts_with(' ') {
-                return None;
-            }
-            let first = rest.split_whitespace().next()?;
-            sections(first).and_then(|s| s.into_iter().next())
-        })
+        .filter_map(|l| heading(l).map(|(n, _)| n))
         .collect()
+}
+
+/// A line that is a numbered heading: its number and its title.
+fn heading(line: &str) -> Option<(String, String)> {
+    let rest = line.trim_start().strip_prefix('#')?.trim_start_matches('#');
+    if !rest.starts_with(' ') {
+        return None;
+    }
+    let first = rest.split_whitespace().next()?;
+    let number = sections(first).and_then(|s| s.into_iter().next())?;
+    let title = rest.trim_start().strip_prefix(first).unwrap_or("").trim();
+    Some((number, title.to_owned()))
+}
+
+/// A V&S's numbered sections, in the order written (cad-core-061): each by
+/// number, its title, and its text — its heading and every line under it
+/// down to the next numbered heading, each line's trailing space and the
+/// blank lines at either end left out.
+fn sections_of(text: &str) -> Vec<Section> {
+    let mut out: Vec<Section> = Vec::new();
+    for l in text.lines() {
+        if let Some((number, title)) = heading(l) {
+            out.push(Section {
+                number,
+                title,
+                text: Vec::new(),
+            });
+        }
+        if let Some(s) = out.last_mut() {
+            s.text.push(l.trim_end().to_owned());
+        }
+    }
+    for s in &mut out {
+        while s.text.last().is_some_and(String::is_empty) {
+            s.text.pop();
+        }
+    }
+    out
+}
+
+/// A numbered section of a V&S (cad-core-061).
+#[derive(Clone, Debug, PartialEq)]
+struct Section {
+    number: String,
+    title: String,
+    text: Vec<String>,
+}
+
+/// The delta between the V&S a brief names and another version of it
+/// (cad-core-061; the owner's ruling of 2026-12-05): section by section, by
+/// number, the sections that read differently, those gone, those new, and
+/// how many read the same; with the brief's statements on each.
+pub struct Delta<'a> {
+    concept: &'a Concept,
+    named: String,
+    against: String,
+    /// By number and title (the version given's).
+    changed: Vec<(String, String)>,
+    /// By number and title (the named version's).
+    gone: Vec<(String, String)>,
+    new: Vec<(String, String)>,
+    same: usize,
+}
+
+impl Delta<'_> {
+    /// The delta as the check prints it: the counts, then each section
+    /// that reads differently with the statements resting on it (as
+    /// `--rests-on` lists them) and what `drawn` gives for it (a design's
+    /// drawn lines, part files and designs to rebuild; nothing for a brief
+    /// standing by itself); each section gone with the statements left
+    /// resting on nothing that exists; each section new; and the count of
+    /// those that read the same.
+    pub fn printed(&self, drawn: &dyn Fn(&str) -> String) -> String {
+        let indented = |text: &str, by: &str| -> String {
+            text.lines().map(|l| format!("{by}{l}\n")).collect()
+        };
+        let one =
+            |n: usize, one: &str, more: &str| format!("{n} {}", if n == 1 { one } else { more });
+        let mut out = format!(
+            "delta  {}, the V&S the brief names, against {}\n",
+            self.named, self.against
+        );
+        out.push_str(&format!(
+            "sections  {}, {} gone, {} new, {}\n",
+            one(self.changed.len(), "reads differently", "read differently"),
+            self.gone.len(),
+            self.new.len(),
+            one(self.same, "reads the same", "read the same"),
+        ));
+        if !self.changed.is_empty() {
+            out.push_str("reads differently\n");
+        }
+        for (n, title) in &self.changed {
+            out.push_str(&format!("  {n}  {title}\n"));
+            out.push_str(&indented(
+                &self.concept.listed(&Asking::RestsOn(n.clone())),
+                "    ",
+            ));
+            out.push_str(&indented(&drawn(n), "    "));
+        }
+        if !self.gone.is_empty() {
+            out.push_str("gone\n");
+        }
+        for (n, title) in &self.gone {
+            out.push_str(&format!("  {n}  {title}\n"));
+            out.push_str("    left resting on nothing that exists\n");
+            let left: Vec<&Source> = self
+                .concept
+                .sources
+                .iter()
+                .filter(|x| x.rests_on.iter().any(|s| s == n))
+                .collect();
+            if left.is_empty() {
+                out.push_str("      none\n");
+            }
+            for x in left {
+                out.push_str(&format!("      line {}  {}\n", x.line, x.said));
+            }
+        }
+        if !self.new.is_empty() {
+            out.push_str("new\n");
+        }
+        for (n, title) in &self.new {
+            out.push_str(&format!("  {n}  {title}: nothing rests on it yet\n"));
+        }
+        if self.same > 0 {
+            out.push_str("reads the same\n");
+            out.push_str(&format!(
+                "  {}: what rests on {} stands\n",
+                one(self.same, "section", "sections"),
+                if self.same == 1 { "it" } else { "them" }
+            ));
+        }
+        out
+    }
+}
+
+/// The delta between the V&S a brief names (`named`, its text) and another
+/// version of it (`against`, its text; `against_path` its name as the
+/// caller was given it), cad-core-061. `Err` with the refusal `printed`
+/// gives where the brief is refused or is no brief, or why there is no
+/// delta where it names no V&S. api::brief is given text, never a path to
+/// open.
+pub fn delta<'a>(
+    report: &'a Report,
+    named: &str,
+    against: &str,
+    against_path: &str,
+) -> Result<Delta<'a>, String> {
+    printed(report, None)?;
+    let concept = report
+        .concept()
+        .ok_or_else(|| "refused\n  not a brief\n".to_owned())?;
+    let Some(named_path) = concept.vision_and_scope() else {
+        return Err(format!(
+            "no delta\n  `{}` names no V&S (`:vision-and-scope`): there is nothing to compare\n",
+            concept.product
+        ));
+    };
+    let (was, is) = (sections_of(named), sections_of(against));
+    let mut d = Delta {
+        concept,
+        named: named_path.to_owned(),
+        against: against_path.to_owned(),
+        changed: Vec::new(),
+        gone: Vec::new(),
+        new: Vec::new(),
+        same: 0,
+    };
+    for w in &was {
+        match is.iter().find(|s| s.number == w.number) {
+            None => d.gone.push((w.number.clone(), w.title.clone())),
+            Some(s) if s.text == w.text => d.same = d.same.saturating_add(1),
+            Some(s) => d.changed.push((s.number.clone(), s.title.clone())),
+        }
+    }
+    for s in &is {
+        if !was.iter().any(|w| w.number == s.number) {
+            d.new.push((s.number.clone(), s.title.clone()));
+        }
+    }
+    Ok(d)
 }
 
 /// A token's text as written, for a number the reader found no unit after.
