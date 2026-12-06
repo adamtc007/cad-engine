@@ -637,3 +637,13 @@ The owner asked a new conversation to take him through the proa's delta, v0.19 t
 3. **Correction.** The sandbox first wrote here that the app was running the binary of 2026-12-03, on the strength of a tool description held in its own session since that day. That was wrong and is struck: the description was the sandbox's stale copy, not the server's. The fault that remains is narrower and still real: a server one build behind, and nothing to say so.
 4. **Wanted (candidate, small):** the server says which build it is (the commit it was built from), and the instructions tell the AI to check that against the repository before a first reading or a delta, and to say so when the server is older than the brief it is given.
 
+## Owner's rulings (2026-12-06) on the trial's three questions
+
+Owner: "1 where v&s disagrees with itself the v&s must be corrected before anything else 2 - go with 24 7inch 3 seat pod is a feature that is needed but undefined".
+
+1. **A V&S that disagrees with itself is corrected before anything else.** A rule of the method, not of the proa alone: no brief is moved against a V&S whose sections contradict each other. For the proa's v0.21 that is the five places the trial listed (the 36 ft figures left in sections 2 and 3, the reference to a width budget 4.1 withdrew, the ama board with no row in section 3, the mast step, the open questions not marked superseded). To be carried in the AI's standing instructions.
+2. **The proa's sailing width is 24 ft 7 in** (7.493 m), the beam study's figure. It goes into the V&S with its revision row, and the brief's limit follows.
+3. **The seat pod is needed and not yet defined.** It stays in the design; its size and what it carries are open. In the brief that is a part whose envelope is `?`.
+
+These are the proa's, so they are made in the proa's V&S by the trial's conversation with the owner, not by the sandbox or a build session.
+
