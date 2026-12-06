@@ -647,3 +647,9 @@ Owner: "1 where v&s disagrees with itself the v&s must be corrected before anyth
 
 These are the proa's, so they are made in the proa's V&S by the trial's conversation with the owner, not by the sandbox or a build session.
 
+## The proa's V&S corrected to v0.22 (2026-12-06), on the owner's say
+
+Owner: "so correct the v&s - then issue new prompt"; then, to the two things the sandbox could not settle: "1 - yes 2 the beam frames - that is an opeing spacing - when we work the stress then they will be changed".
+
+Done by the sandbox in `docs/eop/EOP-VS-PROA-001_v0.22.md`, on top of the trial's v0.22 in progress (`dbd1fe5` and the commit carrying this note): the sailing width 24 ft 7 in overall, the lee pod inside it; the seat pod needed and not yet defined, with its row; sections 2 and 3 brought to the 39 ft figures of section 9, by the V&S's own rule that those supersede; the ama board's row; the mast step shown open; the withdrawn width budget's reference removed; questions 6, 9, 10, 13 and 16 marked superseded; the beam frames' ±2.5 m recorded as an opening spacing, set when the stress is worked. cad-core-062 issued with the two additions of the day (the server names its build; a V&S that disagrees with itself is corrected first).
+
