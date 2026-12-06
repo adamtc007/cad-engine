@@ -605,3 +605,15 @@ Receipt read; the baseline on the tree as found green; check-item green on its o
 
 Next: cad-core-061, the delta between two versions of a V&S as the engine's answer, and the live briefs parted from the engine's proof.
 
+## Rulings on cad-core-061 (2026-12-06) — halted in slice 1, rightly: Fusion has updated itself
+
+Fusion's add-in now reports 2707.1.23; the Fusion record and `shared_facts.rs` are at 2706.1.17. The parting made `examples/proa/proa-brief.cad` a design of the proa corpus (the runner takes every `.cad` in the folder), which needs rows on both kernels; the session would not adopt a new kernel version unasked, nor hand-write facts, nor exempt the test. Right on all three. Slice 1 is kept as `receipts/inbox/cad-core-061-slice1.patch` (`10f8e13`); `main` is clean.
+
+1. **A brief standing by itself is not a design of a corpus.** It lowers nothing and no kernel sees it; rows of `kernel_budget`, `liveness` and `status built` for it say nothing. The conformance runner leaves out a file that is a brief standing by itself; it is an input of the designs that bring it in. The corpus stays at 120 designs, and the parting needs no kernel record. (The retired `proa-brief.cad` was counted as a design until cad-core-058; that was the same mistake, unnoticed.)
+2. **Fusion 2707.1.23 is its own item, and the owner's to order:** every corpus recorded on it and compared with 2706.1.17 first, the differences read before the baseline moves. Until then nothing can be re-recorded on Fusion, so any item that moves a recorded row waits on it.
+3. **Question 2: they stay.** The instructions' text, the command's usage lines and the example strings name `briefs/` as where a brief lives; none of them is the gate reading a live file.
+4. **The private note read against the prompt's own line:** owned up to, and confirmed from the code. The fifth time; AGENTS rule 18 to be widened if the owner says.
+5. **The stale-build trap** (a test run against a build older than the source): noted from the receipt.
+
+Re-issued as cad-core-061-R1: slice 1 from the patch with point 1, then slices 2 to 4 as written.
+
