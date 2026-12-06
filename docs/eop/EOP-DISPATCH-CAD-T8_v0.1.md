@@ -628,3 +628,12 @@ Receipt read; check-item green on its one run (128 s); no recorded fact differs 
 
 **The trial proper is open to the owner:** `briefs/proa.cad` is live, names v0.19, and is to be taken to v0.21 by the delta, in the app.
 
+## The trial's first turn (2026-12-06), read by the sandbox: good reading, but not through the engine
+
+The owner asked a new conversation to take him through the proa's delta, v0.19 to v0.21. Its answer: what changed in intent; what it does to the brief, statement group by statement group (the preference for twin-jointed inverts, the fold joints and the ama clamp go, the sockets stop turning, the limits move, the boards' one capability is now two, the spine and five more needs have no module); five places where v0.21 disagrees with itself; three rulings it needs before the brief can move (which set of figures, the sailing width, the seat pod).
+
+1. **It did the owner's method:** delta, impact, and what must be ruled before any change is made. It did not edit the brief. It found faults in the V&S itself, which no engine check would.
+2. **It did not ask the engine.** "I couldn't run `check-brief.sh --against` here (no cargo in this shell)"; its counts are lifted from the cad-core-061-R1 receipt and its mapping of statements to changes is its own reading. The cause, checked from the sandbox's own session: the `cad-mcp` the app has running is the binary of 2026-12-03 (its `check` still describes `brief_sketches` and takes neither `rests_on` nor `against`). The sandbox has rebuilt the binary after every item since; the app picks a new one up only when it is restarted, and it has not been.
+3. **So every trial turn since 2026-12-03 has run against an engine three days old,** one that does not know modules, `:rests-on`, `realise` or the delta, and would refuse today's briefs. Nothing told the AI or the owner.
+4. **Wanted (candidate, small):** the server says which build it is (the commit it was built from), and the instructions tell the AI to check that against the repository before a first reading or a delta, and to say so when the server is older than the brief it is given.
+
