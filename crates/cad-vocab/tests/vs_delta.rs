@@ -127,3 +127,104 @@ fn a_brief_naming_no_v_and_s_has_no_delta() {
         .unwrap();
     assert!(answer.starts_with("refused\n"), "{answer}");
 }
+
+// cad-core-062, items 1 and 2: a section's number may end in a letter, and
+// a section ends at the next heading at its own level or above, numbered
+// or not.
+
+const LETTERED_BRIEF: &str = "define  boat :kind product :vision-and-scope \"boat-vs-v1.md\"
+define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm :rests-on \"2\"
+define  boat.motor :kind part :envelope 300 mm 300 mm 300 mm :rests-on \"2.1a\"
+define  boat.mast :kind part :envelope 100 mm 100 mm 3000 mm :rests-on \"3\"
+";
+
+const L1: &str = "# Boat — Vision & Scope
+
+## 2. Limits
+
+At most 4 m long.
+
+### 2.1 Length
+
+Overall.
+
+### 2.1a Power
+
+An outboard.
+
+## 3. Rig
+
+A sail.
+
+## Revision record
+
+| 1 | first |
+";
+
+/// 2.1a and the revision record both change; 3 does not.
+const L2: &str = "# Boat — Vision & Scope
+
+## 2. Limits
+
+At most 4 m long.
+
+### 2.1 Length
+
+Overall.
+
+### 2.1a Power
+
+An electric motor.
+
+## 3. Rig
+
+A sail.
+
+## Revision record
+
+| 1 | first |
+| 2 | second |
+";
+
+#[test]
+fn a_section_number_may_end_in_a_letter_and_a_statement_may_rest_on_it() {
+    let r = check(LETTERED_BRIEF, &Lexicon::base().unwrap());
+    assert!(r.problems().is_empty(), "{:?}", r.problems());
+    let got = delta(&r, L1, L2, "boat-vs-v2.md")
+        .unwrap()
+        .printed(&|_| String::new());
+    assert!(
+        got.contains("sections  1 reads differently, 0 gone, 0 new, 3 read the same"),
+        "{got}"
+    );
+    assert!(got.contains("  2.1a  Power\n"), "{got}");
+    assert!(got.contains("line 3  define boat.motor"), "{got}");
+    // 2.1 is not changed by what 2.1a says under it
+    assert!(!got.contains("  2.1  Length"), "{got}");
+}
+
+#[test]
+fn a_rests_on_a_section_takes_in_its_lettered_sibling_as_it_takes_in_a_child() {
+    let r = check(LETTERED_BRIEF, &Lexicon::base().unwrap());
+    let got = cad_vocab::api::brief::listed(
+        &r,
+        &cad_vocab::api::brief::Asking::RestsOn("2.1".to_owned()),
+    )
+    .unwrap();
+    assert!(got.contains("define boat.motor"), "{got}");
+    // and a V&S with 2.1a has the section, so it is no open question
+    let with = cad_vocab::api::brief::printed(&r, Some(L1)).unwrap();
+    assert!(!with.contains("2.1a"), "{with}");
+}
+
+#[test]
+fn an_unnumbered_heading_ends_a_section_and_its_text_belongs_to_none() {
+    let r = check(LETTERED_BRIEF, &Lexicon::base().unwrap());
+    let got = delta(&r, L1, L2, "boat-vs-v2.md")
+        .unwrap()
+        .printed(&|_| String::new());
+    // the revision record is no section: a new row changes none
+    assert!(!got.contains("Revision"), "{got}");
+    assert!(!got.contains("  3  Rig\n    resting"), "{got}");
+    assert!(got.contains("3 read the same"), "{got}");
+}

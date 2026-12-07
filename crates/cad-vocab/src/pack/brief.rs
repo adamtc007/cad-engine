@@ -1284,10 +1284,13 @@ fn parent_of(path: &str) -> &str {
     path.rsplit_once('.').map_or("", |(above, _)| above)
 }
 
-/// Whether `path` lies under `above` in the tree.
+/// Whether `path` lies under `above` in the tree: below it (`4.2.1` under
+/// `4.2`) or its lettered section (`4.2a` under `4.2`, cad-core-062).
 fn under(path: &str, above: &str) -> bool {
-    path.strip_prefix(above)
-        .is_some_and(|rest| rest.starts_with('.'))
+    path.strip_prefix(above).is_some_and(|rest| {
+        rest.starts_with('.')
+            || (rest.len() == 1 && rest.starts_with(|c: char| c.is_ascii_lowercase()))
+    })
 }
 
 impl fmt::Display for Concept {
@@ -2443,8 +2446,9 @@ fn said(lines: &[&str], toks: &[&Token]) -> String {
     kept.join(" ")
 }
 
-/// Sections of a V&S by number (`"2, 4.1"`), each digits joined by dots;
-/// `None` where there is none or one is not a number.
+/// Sections of a V&S by number (`"2, 4.1, 4.2a"`), each digits joined by
+/// dots, the last of them possibly ending in one lowercase letter
+/// (cad-core-062); `None` where there is none or one is not a number.
 fn sections(what: &str) -> Option<Vec<String>> {
     let said: Vec<String> = what
         .split(|c: char| c == ',' || c.is_whitespace())
@@ -2452,8 +2456,15 @@ fn sections(what: &str) -> Option<Vec<String>> {
         .map(|s| s.trim_end_matches('.').to_owned())
         .collect();
     let numbered = |s: &String| {
-        s.split('.')
-            .all(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+        let parts: Vec<&str> = s.split('.').collect();
+        let last = parts.len().saturating_sub(1);
+        parts.iter().enumerate().all(|(at, n)| {
+            let digits = match n.strip_suffix(|c: char| c.is_ascii_lowercase()) {
+                Some(d) if at == last => d,
+                _ => n,
+            };
+            !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
+        })
     };
     (!said.is_empty() && said.iter().all(numbered)).then_some(said)
 }
@@ -2480,10 +2491,14 @@ fn heading(line: &str) -> Option<(String, String)> {
 
 /// A V&S's numbered sections, in the order written (cad-core-061): each by
 /// number, its title, and its text — its heading and every line under it
-/// down to the next numbered heading, each line's trailing space and the
-/// blank lines at either end left out.
+/// down to the next numbered heading, or the next heading, numbered or
+/// not, at its own level or above (cad-core-062); each line's trailing
+/// space and the blank lines at either end left out. The text under an
+/// unnumbered heading that ends a section belongs to none.
 fn sections_of(text: &str) -> Vec<Section> {
     let mut out: Vec<Section> = Vec::new();
+    let mut open = false;
+    let mut level = 0usize;
     for l in text.lines() {
         if let Some((number, title)) = heading(l) {
             out.push(Section {
@@ -2491,8 +2506,12 @@ fn sections_of(text: &str) -> Vec<Section> {
                 title,
                 text: Vec::new(),
             });
+            open = true;
+            level = hashes(l);
+        } else if open && hashes(l) > 0 && hashes(l) <= level {
+            open = false;
         }
-        if let Some(s) = out.last_mut() {
+        if open && let Some(s) = out.last_mut() {
             s.text.push(l.trim_end().to_owned());
         }
     }
@@ -2502,6 +2521,17 @@ fn sections_of(text: &str) -> Vec<Section> {
         }
     }
     out
+}
+
+/// The level of a heading line (`##` is 2); 0 for any other line.
+fn hashes(line: &str) -> usize {
+    let t = line.trim_start();
+    let n = t.chars().take_while(|c| *c == '#').count();
+    if n > 0 && t[n..].starts_with(' ') {
+        n
+    } else {
+        0
+    }
 }
 
 /// A numbered section of a V&S (cad-core-061).
