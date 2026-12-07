@@ -671,3 +671,13 @@ Receipt read; check-item green on its one run (138 s); no recorded fact or appen
 4. **Slice 2's tests written after its code:** said in the receipt; accepted this once for a summary of an answer already pinned.
 5. **Accepted:** the cad-mcp surface at 16 for `conduct`; the count of tool names in the conduct text. `docs/zed-context-server.md` saying "Ten tools" is corrected in cad-core-063.
 
+## Rulings on cad-core-063 (2026-12-07) — the server says itself whether it is behind: closed
+
+Receipt read; check-item green on its one run (99 s), 0 facts differ; no halt. `conduct` adds one line under the build line: current; behind its source (a commit under `crates/` not in the build); a newer build on disk; or cannot tell, with the reason. Each answer in 10 ms or less; the server reads the repository's history and writes nothing. A commit that touches nothing under `crates/` never makes it behind, so a receipt or a ruling no longer stops a conversation.
+
+1. **Deviations accepted:** the comparison's tests in `server.rs`, not `tests/stdio.rs`, to keep the public surface as it is (the owner's rule on `pub`); the wording test green from the start; the `stdio.rs` edits not seen red.
+2. **The instructions sent when a client connects carry the build line only;** how the server stands is said by `conduct`, when asked. Right: it changes while the server runs.
+3. **The sandbox no longer rebuilds after a ruling unless a session has left the binary behind its source;** `conduct` says which.
+
+The trial has, as of this ruling, the whole of the app as ordered since 2026-12-02: the picture, the engine reachable, the conduct reaching every conversation, modules and capabilities, public connections, sources, the delta, and a server that says when it is stale.
+
