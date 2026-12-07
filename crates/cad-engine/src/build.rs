@@ -135,7 +135,7 @@ pub fn brief_list(path: &Path, asking: &cad_vocab::api::brief::Asking) -> Result
 /// brief is the one the design brings in (`brief "<file>"`), and its V&S is
 /// read from beside it. `Err` with the refusal where the design does not
 /// check or brings in no brief, or where either V&S is not read.
-pub fn brief_delta(path: &Path, against: &Path) -> Result<String, String> {
+pub fn brief_delta(path: &Path, against: &Path, in_full: bool) -> Result<String, String> {
     let d = Designed::checked(path)?;
     let first = d.first()?;
     let named = first
@@ -171,7 +171,10 @@ pub fn brief_delta(path: &Path, against: &Path) -> Result<String, String> {
         &against_text,
         &against.display().to_string(),
     )?;
-    Ok(delta.printed(&|section| d.drawn_under(section)))
+    Ok(delta.printed(
+        Some(&|section| (d.lines_under(section).len(), d.drawn_under(section))),
+        in_full,
+    ))
 }
 
 /// A drawn design checked in each of its states, with no kernel, for what
@@ -241,16 +244,10 @@ impl Designed {
             .ok_or_else(|| "refused\n  nothing to check\n".to_owned())
     }
 
-    /// What is drawn under a section (cad-core-058): each `realise` line
-    /// whose path rests on it, its own line or any line above it, with the
-    /// states it is drawn in; the part files those instances are made from;
-    /// and the designs to rebuild and prove: this one, and each design
-    /// beside it that brings one of those part files in.
-    fn drawn_under(&self, section: &str) -> String {
+    /// Each line drawn under a section, in the order written: its number, its
+    /// text, the part files it is made from and the states it is drawn in.
+    fn lines_under(&self, section: &str) -> Vec<(u32, String, Vec<String>, Vec<String>)> {
         use cad_vocab::api::brief::drawn_under;
-        let (name, base) = (&self.name, &self.base);
-        let mut out = String::new();
-        // each line drawn under the section, with the states it is drawn in
         let mut drawn: Vec<(u32, String, Vec<String>, Vec<String>)> = Vec::new();
         for (state, r) in &self.reports {
             for (line, text, files) in drawn_under(r, section) {
@@ -261,6 +258,18 @@ impl Designed {
             }
         }
         drawn.sort_by_key(|(l, ..)| *l);
+        drawn
+    }
+
+    /// What is drawn under a section (cad-core-058): each `realise` line
+    /// whose path rests on it, its own line or any line above it, with the
+    /// states it is drawn in; the part files those instances are made from;
+    /// and the designs to rebuild and prove: this one, and each design
+    /// beside it that brings one of those part files in.
+    fn drawn_under(&self, section: &str) -> String {
+        let (name, base) = (&self.name, &self.base);
+        let mut out = String::new();
+        let drawn = self.lines_under(section);
         let every = self.reports.len();
         out.push_str(&format!("drawn under it, in {name}\n"));
         if drawn.is_empty() {

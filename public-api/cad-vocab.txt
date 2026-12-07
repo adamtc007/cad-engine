@@ -131,7 +131,7 @@ impl core::fmt::Debug for cad_vocab::api::brief::Connection
 pub fn cad_vocab::api::brief::Connection::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::brief::Delta<'a>
 impl cad_vocab::api::brief::Delta<'_>
-pub fn cad_vocab::api::brief::Delta<'_>::printed(&self, &dyn core::ops::function::Fn(&str) -> alloc::string::String) -> alloc::string::String
+pub fn cad_vocab::api::brief::Delta<'_>::printed(&self, core::option::Option<&'_ dyn core::ops::function::Fn(&str) -> (usize, alloc::string::String)>, bool) -> alloc::string::String
 pub struct cad_vocab::api::brief::Judged
 impl cad_vocab::api::brief::Judged
 pub fn cad_vocab::api::brief::Judged::draws(&self) -> &[alloc::string::String]

@@ -23,16 +23,17 @@ use std::time::Instant;
 use cad_engine::api::build::{brief_delta, brief_list};
 use cad_vocab::api::brief::Asking;
 
-const USAGE: &str =
-    "usage: brief_list <design.cad> --rests-on <section>|nothing | --chosen | --against <V&S>";
+const USAGE: &str = "usage: brief_list <design.cad> --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let [path, flag, other] = args.as_slice()
-        && flag == "--against"
+    let in_full = args.last().is_some_and(|a| a == "--in-full");
+    let against: Vec<&String> = args.iter().filter(|a| *a != "--in-full").collect();
+    if let [path, flag, other] = against.as_slice()
+        && *flag == "--against"
     {
         let t = Instant::now();
-        let answer = brief_delta(Path::new(path), Path::new(other));
+        let answer = brief_delta(Path::new(path), Path::new(other), in_full);
         eprintln!(
             "brief_list: {path} against {other} in {:.2} ms",
             t.elapsed().as_secs_f64() * 1000.0

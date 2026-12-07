@@ -18,10 +18,12 @@
 //! each thing chosen, with its text.
 //!
 //! With `--against <V&S>` (cad-core-061), the delta between the V&S the
-//! brief names and the version given, section by section: the sections
-//! that read differently with the statements resting on each, those gone
-//! with the statements left resting on nothing, those new, and how many
-//! read the same. Exit 2 where either version is not read.
+//! brief names and the version given, section by section: one line for
+//! each section, how it reads (differently, gone, new, the same) and how
+//! many statements rest on it (cad-core-062). With `--in-full`, the whole:
+//! the sections that read differently with the statements resting on each,
+//! those gone with the statements left resting on nothing, those new, and
+//! how many read the same. Exit 2 where either version is not read.
 //!
 //! With `--sheets <dir>` (cad-core-051), a brief that checks also has its
 //! boxes drawn: one SVG per state and alternative, written into the
@@ -39,14 +41,16 @@ use cad_vocab::api::{
     lexicon::Lexicon,
 };
 
-const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S>]";
+const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full]]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if let [path, flag, other] = args.as_slice()
-        && flag == "--against"
+    let in_full = args.last().is_some_and(|a| a == "--in-full");
+    let said: Vec<&String> = args.iter().filter(|a| *a != "--in-full").collect();
+    if let [path, flag, other] = said.as_slice()
+        && *flag == "--against"
     {
-        return against(path, other);
+        return against(path, other, in_full);
     }
     let (path, sheets_dir, asking) = match args.as_slice() {
         [path] => (path.clone(), None, None),
@@ -145,7 +149,7 @@ fn main() -> ExitCode {
 
 /// The delta between the V&S the brief at `path` names, read from beside
 /// it, and the version at `other` (cad-core-061).
-fn against(path: &str, other: &str) -> ExitCode {
+fn against(path: &str, other: &str, in_full: bool) -> ExitCode {
     let read = |p: &std::path::Path| std::fs::read_to_string(p);
     let source = match read(std::path::Path::new(path)) {
         Ok(s) => s,
@@ -186,7 +190,7 @@ fn against(path: &str, other: &str) -> ExitCode {
         },
         None => String::new(),
     };
-    let answer = delta(&checked, &named_text, &given, other).map(|d| d.printed(&|_| String::new()));
+    let answer = delta(&checked, &named_text, &given, other).map(|d| d.printed(None, in_full));
     eprintln!(
         "check_brief: {path} against {other} in {:.2} ms",
         t.elapsed().as_secs_f64() * 1000.0

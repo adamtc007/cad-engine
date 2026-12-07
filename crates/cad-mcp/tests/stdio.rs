@@ -1868,7 +1868,10 @@ async fn check_against_another_version_answers_with_the_delta() {
         &SOURCED_VS.replace("### 2.1 Width\n", "### 2.1 Width\n\nAt most 1.2 m.\n"),
     );
     let r = c
-        .call("check", json!({ "path": brief, "against": next }))
+        .call(
+            "check",
+            json!({ "path": brief, "against": next, "in_full": true }),
+        )
         .await;
     assert_eq!(
         r["list"],
@@ -1887,6 +1890,16 @@ reads the same
         ),
         "{r}"
     );
+    // not asked in full: one line for each section (cad-core-062)
+    let r = c
+        .call("check", json!({ "path": brief, "against": next }))
+        .await;
+    let first = r["list"].as_str().unwrap();
+    assert!(
+        first.contains("  2.1  Width: reads differently, 1 statement rests on it\n"),
+        "{first}"
+    );
+    assert!(!first.contains("resting on 2.1"), "{first}");
     // of a drawn design: as brief_delta gives it
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     let platform = root.join("examples/proa/platform.cad");
@@ -1897,8 +1910,19 @@ reads the same
             json!({ "path": platform.to_string_lossy(), "against": v21.to_string_lossy() }),
         )
         .await;
-    let want = cad_engine::api::build::brief_delta(&platform, &v21).unwrap();
+    let want = cad_engine::api::build::brief_delta(&platform, &v21, false).unwrap();
     assert_eq!(r["list"].as_str().unwrap(), want);
+    // the proa's, against v0.22: the first answer is under 4 KB (cad-core-062)
+    let v22 = root.join("docs/eop/EOP-VS-PROA-001_v0.22.md");
+    let r = c
+        .call(
+            "check",
+            json!({ "path": platform.to_string_lossy(), "against": v22.to_string_lossy() }),
+        )
+        .await;
+    let first = r["list"].as_str().unwrap();
+    assert!(first.len() < 4096, "{} bytes\n{first}", first.len());
+    assert!(first.contains(" drawn under it"), "{first}");
     // one asking at a time
     let r = c
         .call_error(

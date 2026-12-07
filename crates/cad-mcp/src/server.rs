@@ -61,12 +61,15 @@ pub(crate) struct CheckArgs {
     #[serde(default)]
     pub(crate) chosen: Option<bool>,
     /// On a brief, or a drawn design that brings one in: the path of another version of the
-    /// V&S its product names. Answered with the delta alone: the sections that read
-    /// differently, each with the statements resting on it (and, of a design, what is drawn
-    /// under it, the part files and the designs to rebuild); the sections gone, with the
-    /// statements left resting on nothing; the sections new; and how many read the same.
+    /// V&S its product names. Answered with the delta alone: one line for each section (its
+    /// number and heading, how it reads, how many statements rest on it and, of a design, how
+    /// many are drawn under it); the whole, with `in_full`.
     #[serde(default)]
     pub(crate) against: Option<String>,
+    /// With `against`: the whole delta (each section that reads differently with the
+    /// statements resting on it, those gone, those new) instead of one line for each section.
+    #[serde(default)]
+    pub(crate) in_full: Option<bool>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -383,7 +386,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it; so is a drawn design that brings its brief in (`brief \"…\"`, its paths realised by `realise`), and asked a section it adds what is drawn under it (each realise line whose path rests on it, its own line or one above it), the part files those instances are made from, and the designs to rebuild. Asked against (the path of another version of the V&S the brief names), a brief or a drawn design that brings one in is answered with the delta alone, as scripts/check-brief.sh --against prints it: the sections that read differently, each with the statements resting on it (and, of a design, what is drawn under it, the part files and the designs to rebuild), the sections gone with the statements left resting on nothing that exists, the sections new, and how many read the same. Runs no kernel."
+        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it; so is a drawn design that brings its brief in (`brief \"…\"`, its paths realised by `realise`), and asked a section it adds what is drawn under it (each realise line whose path rests on it, its own line or one above it), the part files those instances are made from, and the designs to rebuild. Asked against (the path of another version of the V&S the brief names), a brief or a drawn design that brings one in is answered with the delta alone, as scripts/check-brief.sh --against prints it: one line for each section (its number and heading, how it reads: differently, gone, new or the same, how many statements rest on it and, of a design, how many are drawn under it); a section's statements are asked for with rests_on. With in_full, the whole: the sections that read differently, each with the statements resting on it (and, of a design, what is drawn under it, the part files and the designs to rebuild), the sections gone with the statements left resting on nothing that exists, the sections new, and how many read the same. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<CheckArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -395,6 +398,7 @@ impl CadServer {
                     "one asking at a time: against, rests_on or chosen".to_owned(),
                 ));
             }
+            let in_full = args.in_full.unwrap_or(false);
             let other = self.paths.resolve(given)?;
             let against_text = read_source(&other)?;
             let brief = {
@@ -406,6 +410,7 @@ impl CadServer {
                         named.as_deref(),
                         &against_text,
                         &other.display().to_string(),
+                        in_full,
                     )
                 })
             };
@@ -419,7 +424,7 @@ impl CadServer {
                 )));
             }
             let at = path.clone();
-            let list = tokio::task::spawn_blocking(move || brief_delta(&at, &other))
+            let list = tokio::task::spawn_blocking(move || brief_delta(&at, &other, in_full))
                 .await
                 .map_err(|e| fault(format!("check task: {e}")))?
                 .unwrap_or_else(|refused| refused);

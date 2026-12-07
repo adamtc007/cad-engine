@@ -842,6 +842,14 @@ struct Source {
     chosen: Option<String>,
 }
 
+impl Concept {
+    /// How many statements (modules included) rest on the section
+    /// numbered, or on one under it (cad-core-062).
+    fn resting_on(&self, section: &str) -> usize {
+        self.sources.iter().filter(|x| x.rests_on(section)).count()
+    }
+}
+
 impl Source {
     /// Whether it rests on the section numbered, or on one under it.
     fn rests_on(&self, section: &str) -> bool {
@@ -2555,21 +2563,28 @@ pub struct Delta<'a> {
     /// By number and title (the named version's).
     gone: Vec<(String, String)>,
     new: Vec<(String, String)>,
-    same: usize,
+    /// By number and title (the version given's).
+    same: Vec<(String, String)>,
+    /// The version given's sections in the order written, and then the
+    /// named version's that are gone.
+    order: Vec<String>,
 }
 
+/// What is drawn under a section: how many lines, and their text.
+type Drawn<'a> = &'a dyn Fn(&str) -> (usize, String);
+
 impl Delta<'_> {
-    /// The delta as the check prints it: the counts, then each section
-    /// that reads differently with the statements resting on it (as
-    /// `--rests-on` lists them) and what `drawn` gives for it (a design's
-    /// drawn lines, part files and designs to rebuild; nothing for a brief
-    /// standing by itself); each section gone with the statements left
-    /// resting on nothing that exists; each section new; and the count of
-    /// those that read the same.
-    pub fn printed(&self, drawn: &dyn Fn(&str) -> String) -> String {
-        let indented = |text: &str, by: &str| -> String {
-            text.lines().map(|l| format!("{by}{l}\n")).collect()
-        };
+    /// The delta as the check prints it (cad-core-062): the counts, then
+    /// one line for each section, by number and heading: how it reads
+    /// (differently, gone, new, the same), how many statements rest on it
+    /// and, where `drawn` is given (a design's), how many are drawn under
+    /// it. `drawn` gives, for a section, how many lines are drawn under it
+    /// and what is drawn (the part files and designs to rebuild). `in_full`
+    /// prints, as before, each section that reads differently with the
+    /// statements resting on it and what is drawn under it, each section
+    /// gone with the statements left resting on nothing that exists, each
+    /// section new, and the count of those that read the same.
+    pub fn printed(&self, drawn: Option<Drawn<'_>>, in_full: bool) -> String {
         let one =
             |n: usize, one: &str, more: &str| format!("{n} {}", if n == 1 { one } else { more });
         let mut out = format!(
@@ -2581,8 +2596,16 @@ impl Delta<'_> {
             one(self.changed.len(), "reads differently", "read differently"),
             self.gone.len(),
             self.new.len(),
-            one(self.same, "reads the same", "read the same"),
+            one(self.same.len(), "reads the same", "read the same"),
         ));
+        if !in_full {
+            out.push_str(&self.summary(drawn));
+            return out;
+        }
+        let drawn_text = |n: &str| drawn.map_or_else(String::new, |f| f(n).1);
+        let indented = |text: &str, by: &str| -> String {
+            text.lines().map(|l| format!("{by}{l}\n")).collect()
+        };
         if !self.changed.is_empty() {
             out.push_str("reads differently\n");
         }
@@ -2592,7 +2615,7 @@ impl Delta<'_> {
                 &self.concept.listed(&Asking::RestsOn(n.clone())),
                 "    ",
             ));
-            out.push_str(&indented(&drawn(n), "    "));
+            out.push_str(&indented(&drawn_text(n), "    "));
         }
         if !self.gone.is_empty() {
             out.push_str("gone\n");
@@ -2619,14 +2642,54 @@ impl Delta<'_> {
         for (n, title) in &self.new {
             out.push_str(&format!("  {n}  {title}: nothing rests on it yet\n"));
         }
-        if self.same > 0 {
+        if !self.same.is_empty() {
             out.push_str("reads the same\n");
             out.push_str(&format!(
                 "  {}: what rests on {} stands\n",
-                one(self.same, "section", "sections"),
-                if self.same == 1 { "it" } else { "them" }
+                one(self.same.len(), "section", "sections"),
+                if self.same.len() == 1 { "it" } else { "them" }
             ));
         }
+        out
+    }
+
+    /// One line for each section (cad-core-062).
+    fn summary(&self, drawn: Option<Drawn<'_>>) -> String {
+        let reads = |n: &str| -> (&str, &str) {
+            let ways = [
+                (&self.changed, "reads differently"),
+                (&self.gone, "gone"),
+                (&self.new, "new"),
+                (&self.same, "the same"),
+            ];
+            ways.iter()
+                .find_map(|(v, how)| {
+                    v.iter()
+                        .find(|(m, _)| m == n)
+                        .map(|(_, t)| (t.as_str(), *how))
+                })
+                .unwrap_or(("", "the same"))
+        };
+        let mut out = String::new();
+        for n in &self.order {
+            let (title, how) = reads(n);
+            let resting = self.concept.resting_on(n);
+            out.push_str(&format!(
+                "  {n}  {title}: {how}, {resting} {} on it",
+                if resting == 1 {
+                    "statement rests"
+                } else {
+                    "statements rest"
+                },
+            ));
+            if let Some(f) = drawn {
+                out.push_str(&format!(", {} drawn under it", f(n).0));
+            }
+            out.push('\n');
+        }
+        out.push_str(
+            "a section's statements: ask for them by the section (rests_on, --rests-on); the whole delta: in_full, --in-full\n",
+        );
         out
     }
 }
@@ -2661,12 +2724,13 @@ pub fn delta<'a>(
         changed: Vec::new(),
         gone: Vec::new(),
         new: Vec::new(),
-        same: 0,
+        same: Vec::new(),
+        order: Vec::new(),
     };
     for w in &was {
         match is.iter().find(|s| s.number == w.number) {
             None => d.gone.push((w.number.clone(), w.title.clone())),
-            Some(s) if s.text == w.text => d.same = d.same.saturating_add(1),
+            Some(s) if s.text == w.text => d.same.push((s.number.clone(), s.title.clone())),
             Some(s) => d.changed.push((s.number.clone(), s.title.clone())),
         }
     }
@@ -2675,6 +2739,8 @@ pub fn delta<'a>(
             d.new.push((s.number.clone(), s.title.clone()));
         }
     }
+    d.order = is.iter().map(|s| s.number.clone()).collect();
+    d.order.extend(d.gone.iter().map(|(n, _)| n.clone()));
     Ok(d)
 }
 

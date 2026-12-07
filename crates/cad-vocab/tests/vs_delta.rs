@@ -55,7 +55,7 @@ fn the_delta_lists_each_section_changed_gone_new_and_the_same() {
     assert!(r.problems().is_empty(), "{:?}", r.problems());
     let got = delta(&r, V1, V2, "boat-vs-v2.md")
         .unwrap()
-        .printed(&|_| String::new());
+        .printed(None, true);
     assert_eq!(
         got,
         "delta  boat-vs-v1.md, the V&S the brief names, against boat-vs-v2.md
@@ -83,9 +83,15 @@ reads the same
 #[test]
 fn asked_of_a_design_each_changed_section_has_what_is_drawn_under_it() {
     let r = check(BRIEF, &Lexicon::base().unwrap());
-    let got = delta(&r, V1, V2, "boat-vs-v2.md")
-        .unwrap()
-        .printed(&|s| format!("drawn under {s}\n  line 9  realise boat.hull :by hull\n"));
+    let got = delta(&r, V1, V2, "boat-vs-v2.md").unwrap().printed(
+        Some(&|s| {
+            (
+                1,
+                format!("drawn under {s}\n  line 9  realise boat.hull :by hull\n"),
+            )
+        }),
+        true,
+    );
     assert!(
         got.contains(
             "      none\n    drawn under 2\n      line 9  realise boat.hull :by hull\ngone\n"
@@ -100,7 +106,7 @@ fn the_same_version_twice_leaves_everything_standing() {
     let r = check(BRIEF, &Lexicon::base().unwrap());
     let got = delta(&r, V1, V1, "boat-vs-v1.md")
         .unwrap()
-        .printed(&|_| String::new());
+        .printed(None, true);
     assert_eq!(
         got,
         "delta  boat-vs-v1.md, the V&S the brief names, against boat-vs-v1.md
@@ -192,7 +198,7 @@ fn a_section_number_may_end_in_a_letter_and_a_statement_may_rest_on_it() {
     assert!(r.problems().is_empty(), "{:?}", r.problems());
     let got = delta(&r, L1, L2, "boat-vs-v2.md")
         .unwrap()
-        .printed(&|_| String::new());
+        .printed(None, true);
     assert!(
         got.contains("sections  1 reads differently, 0 gone, 0 new, 3 read the same"),
         "{got}"
@@ -222,9 +228,47 @@ fn an_unnumbered_heading_ends_a_section_and_its_text_belongs_to_none() {
     let r = check(LETTERED_BRIEF, &Lexicon::base().unwrap());
     let got = delta(&r, L1, L2, "boat-vs-v2.md")
         .unwrap()
-        .printed(&|_| String::new());
+        .printed(None, true);
     // the revision record is no section: a new row changes none
     assert!(!got.contains("Revision"), "{got}");
     assert!(!got.contains("  3  Rig\n    resting"), "{got}");
     assert!(got.contains("3 read the same"), "{got}");
+}
+
+// cad-core-062, item 3: the delta answers first with one line for each
+// section; the whole is asked for.
+
+#[test]
+fn the_delta_answers_first_with_one_line_for_each_section() {
+    let r = check(BRIEF, &Lexicon::base().unwrap());
+    let got = delta(&r, V1, V2, "boat-vs-v2.md")
+        .unwrap()
+        .printed(None, false);
+    assert_eq!(
+        got,
+        "delta  boat-vs-v1.md, the V&S the brief names, against boat-vs-v2.md
+sections  1 reads differently, 1 gone, 1 new, 1 reads the same
+  1  Vision: the same, 1 statement rests on it
+  2  Limits: reads differently, 1 statement rests on it
+  4  Power: new, 0 statements rest on it
+  3  Rig: gone, 1 statement rests on it
+a section's statements: ask for them by the section (rests_on, --rests-on); the whole delta: in_full, --in-full
+"
+    );
+}
+
+#[test]
+fn asked_of_a_design_each_line_says_how_many_are_drawn_under_the_section() {
+    let r = check(BRIEF, &Lexicon::base().unwrap());
+    let got = delta(&r, V1, V2, "boat-vs-v2.md")
+        .unwrap()
+        .printed(Some(&|s| (usize::from(s == "2") * 3, String::new())), false);
+    assert!(
+        got.contains("  2  Limits: reads differently, 1 statement rests on it, 3 drawn under it\n"),
+        "{got}"
+    );
+    assert!(
+        got.contains("  1  Vision: the same, 1 statement rests on it, 0 drawn under it\n"),
+        "{got}"
+    );
 }

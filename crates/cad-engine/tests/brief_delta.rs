@@ -47,7 +47,14 @@ fn laid_out() -> PathBuf {
 #[test]
 fn asked_of_a_design_each_changed_section_says_what_is_drawn_under_it() {
     let d = laid_out();
-    let got = brief_delta(&d.join("boat.cad"), &d.join("vs-v2.md")).unwrap();
+    let got = brief_delta(&d.join("boat.cad"), &d.join("vs-v2.md"), true).unwrap();
+    let first = brief_delta(&d.join("boat.cad"), &d.join("vs-v2.md"), false).unwrap();
+    assert!(
+        first.contains(
+            "  2  Limits: reads differently, 1 statement rests on it, 1 drawn under it\n"
+        ),
+        "{first}"
+    );
     let against = d.join("vs-v2.md").display().to_string();
     assert_eq!(
         got,
@@ -83,13 +90,13 @@ reads the same
 #[test]
 fn a_version_not_read_or_a_design_with_no_brief_has_no_delta() {
     let d = laid_out();
-    let missing = brief_delta(&d.join("boat.cad"), &d.join("vs-v9.md")).unwrap_err();
+    let missing = brief_delta(&d.join("boat.cad"), &d.join("vs-v9.md"), true).unwrap_err();
     assert!(missing.starts_with("no delta\n"), "{missing}");
     std::fs::write(
         d.join("plain.cad"),
         "tbd part :as hull :envelope 10 mm 10 mm 10 mm\n",
     )
     .unwrap();
-    let plain = brief_delta(&d.join("plain.cad"), &d.join("vs-v2.md")).unwrap_err();
+    let plain = brief_delta(&d.join("plain.cad"), &d.join("vs-v2.md"), true).unwrap_err();
     assert!(plain.contains("brings in no brief"), "{plain}");
 }

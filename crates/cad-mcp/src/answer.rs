@@ -218,13 +218,14 @@ pub(crate) fn brief_delta(
     named: Option<&str>,
     against: &str,
     against_name: &str,
+    in_full: bool,
 ) -> String {
     let names = report.concept().and_then(|c| c.vision_and_scope());
     if let (Some(v), None, Ok(_)) = (names, named, printed(report, None)) {
         return format!("no delta\n  `{v}`, the V&S the brief names, is not found beside it\n");
     }
     delta(report, named.unwrap_or(""), against, against_name)
-        .map(|d| d.printed(&|_| String::new()))
+        .map(|d| d.printed(None, in_full))
         .unwrap_or_else(|refused| refused)
 }
 
