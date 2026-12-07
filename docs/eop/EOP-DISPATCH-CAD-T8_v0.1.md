@@ -653,3 +653,11 @@ Owner: "so correct the v&s - then issue new prompt"; then, to the two things the
 
 Done by the sandbox in `docs/eop/EOP-VS-PROA-001_v0.22.md`, on top of the trial's v0.22 in progress (`dbd1fe5` and the commit carrying this note): the sailing width 24 ft 7 in overall, the lee pod inside it; the seat pod needed and not yet defined, with its row; sections 2 and 3 brought to the 39 ft figures of section 9, by the V&S's own rule that those supersede; the ama board's row; the mast step shown open; the withdrawn width budget's reference removed; questions 6, 9, 10, 13 and 16 marked superseded; the beam frames' ±2.5 m recorded as an opening spacing, set when the stress is worked. cad-core-062 issued with the two additions of the day (the server names its build; a V&S that disagrees with itself is corrected first).
 
+## Finding (2026-12-06, the trial's new conversation): the engine's instructions do not reach every conversation
+
+A new conversation, reaching `cad-mcp` through the app's link to the owner's Mac, reported: "cad-mcp's instructions for conducting a design from a brief did not reach this session; I only have the tool descriptions." The sandbox's own session is linked the same way and has never been given them either. A server's instructions are delivered to a conversation in the app itself; over the link only the tools and their descriptions are.
+
+So the ruling that the engine carries the AI's conduct (cad-core-053) holds for one kind of conversation and silently not for the other. Wanted: the conduct reachable as a tool's answer, and the description of each tool that reads a brief saying to read it first. Tool descriptions reach every conversation.
+
+Also seen: the app had not been quit (its process dated from 19:42:45), so the server was still the build before the delta's. The stop clause in the trial's prompt caught it twice.
+
