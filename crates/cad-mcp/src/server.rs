@@ -355,6 +355,13 @@ fn lexicon() -> Result<Lexicon, McpError> {
 #[tool_router]
 impl CadServer {
     #[tool(
+        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head. Takes nothing."
+    )]
+    async fn conduct(&self) -> Result<String, McpError> {
+        Ok(instructions())
+    }
+
+    #[tool(
         description = "The words of the language, each with signature, gloss and example. Optional domain: one pack of sketch, feature, datum, reference, interface, assembly, drawing or library. Optional path: a .cad file whose own definitions are served as well, under the file's name as their pack, and the definitions of each library it brings in (`library \"shop.cad\"`) under the library's name."
     )]
     async fn vocabulary(
@@ -386,7 +393,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it; so is a drawn design that brings its brief in (`brief \"…\"`, its paths realised by `realise`), and asked a section it adds what is drawn under it (each realise line whose path rests on it, its own line or one above it), the part files those instances are made from, and the designs to rebuild. Asked against (the path of another version of the V&S the brief names), a brief or a drawn design that brings one in is answered with the delta alone, as scripts/check-brief.sh --against prints it: one line for each section (its number and heading, how it reads: differently, gone, new or the same, how many statements rest on it and, of a design, how many are drawn under it); a section's statements are asked for with rests_on. With in_full, the whole: the sections that read differently, each with the statements resting on it (and, of a design, what is drawn under it, the part files and the designs to rebuild), the sections gone with the statements left resting on nothing that exists, the sections new, and how many read the same. Runs no kernel."
+        description = "Before your first use of a brief in a conversation, call `conduct` and follow it. Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it; so is a drawn design that brings its brief in (`brief \"…\"`, its paths realised by `realise`), and asked a section it adds what is drawn under it (each realise line whose path rests on it, its own line or one above it), the part files those instances are made from, and the designs to rebuild. Asked against (the path of another version of the V&S the brief names), a brief or a drawn design that brings one in is answered with the delta alone, as scripts/check-brief.sh --against prints it: one line for each section (its number and heading, how it reads: differently, gone, new or the same, how many statements rest on it and, of a design, how many are drawn under it); a section's statements are asked for with rests_on. With in_full, the whole: the sections that read differently, each with the statements resting on it (and, of a design, what is drawn under it, the part files and the designs to rebuild), the sections gone with the statements left resting on nothing that exists, the sections new, and how many read the same. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<CheckArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -504,7 +511,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts (placed by hand, or by the mate solver from the grounded instance outward), and the assembly's instance count, volume, mates (each with its state and, for a journal in a bore, its ISO 286 fit), DoF ledger (mobility after every mate, each instance's freedoms left), interference (clear by bounds where the boxes are apart, else the kernel's common volume) and the bill of materials it records with `bom`; a part file that names parts is a sub-assembly, built as an assembly of its own and brought in as one unit. A design with choice points (`5 mm :or 3 mm`) is rehearsed: its answer carries the choices (each with its alternatives, the one chosen and what refuted the others), every fork played with its facts, and the rehearsal_budget as used/limit (CAD_REHEARSAL_BUDGET, default 50); on every build the kernel_budget as used/limit (default 200; a design of variants spends it per variant, kernel_calls_design its total) and the shared and repeated rounds answered from an earlier run of the same content. A design that brings its brief in carries `brief`, each statement's verdict and each realised instance's (inside its box at its place) in each state, met, not met by how much and where, or not yet testable and why, a verdict not met making the status breached; and `realised`, each state's frame (brief = drawn + frame), the alternatives drawn, the paths not drawn and the instances answering to no path."
+        description = "Before your first use of a brief in a conversation, call `conduct` and follow it. Build a .cad file in the headless kernel: per-feature facts, volume, bounding box, unpredicted count (features with neither a prediction nor a kernel fact) and the settled list (features the kernel settled), kernel version, and the words legal at the end. An assembly (a file that names parts made in files of their own, beside it, and places instances) builds each part as its own design first; its answer carries each instance with its link's facts (placed by hand, or by the mate solver from the grounded instance outward), and the assembly's instance count, volume, mates (each with its state and, for a journal in a bore, its ISO 286 fit), DoF ledger (mobility after every mate, each instance's freedoms left), interference (clear by bounds where the boxes are apart, else the kernel's common volume) and the bill of materials it records with `bom`; a part file that names parts is a sub-assembly, built as an assembly of its own and brought in as one unit. A design with choice points (`5 mm :or 3 mm`) is rehearsed: its answer carries the choices (each with its alternatives, the one chosen and what refuted the others), every fork played with its facts, and the rehearsal_budget as used/limit (CAD_REHEARSAL_BUDGET, default 50); on every build the kernel_budget as used/limit (default 200; a design of variants spends it per variant, kernel_calls_design its total) and the shared and repeated rounds answered from an earlier run of the same content. A design that brings its brief in carries `brief`, each statement's verdict and each realised instance's (inside its box at its place) in each state, met, not met by how much and where, or not yet testable and why, a verdict not met making the status breached; and `realised`, each state's frame (brief = drawn + frame), the alternatives drawn, the paths not drawn and the instances answering to no path."
     )]
     async fn build(&self, Parameters(args): Parameters<PathArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -626,7 +633,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Build a .cad file and draw a sheet or a view as a PNG: a sheet by the GUI's renderer, a view by its own projection (hidden lines removed), headless. Returns the picture, and its facts: which executor drew it and which tool rasterised it. On a brief standing by itself, nothing is built: name is one of `brief_sheets` and the answer is that sheet's SVG as text, one sheet at a time: the boxes in three views (from above, the side and the end) at one scale, every box outlined and named, the envelope with its three sizes, a connection that does not close marked with its gap, a limit not met marked on the size it limits. A name the brief does not have is refused with the names it has."
+        description = "Before your first use of a brief in a conversation, call `conduct` and follow it. Build a .cad file and draw a sheet or a view as a PNG: a sheet by the GUI's renderer, a view by its own projection (hidden lines removed), headless. Returns the picture, and its facts: which executor drew it and which tool rasterised it. On a brief standing by itself, nothing is built: name is one of `brief_sheets` and the answer is that sheet's SVG as text, one sheet at a time: the boxes in three views (from above, the side and the end) at one scale, every box outlined and named, the envelope with its three sizes, a connection that does not close marked with its gap, a limit not met marked on the size it limits. A name the brief does not have is refused with the names it has."
     )]
     async fn render(
         &self,
@@ -697,6 +704,37 @@ const TOOLS: &str = "Tools over .cad source files, which they never write. Call 
     export writes the design to the file named by to, and render draws a sheet or a \
     view as a PNG, or one of a brief's sheets as SVG.";
 
+/// Which build this server is (cad-core-062): the commit it was built from,
+/// and whether the tracked tree was clean (`build.rs`).
+const BUILD: &str = concat!(
+    "Build: commit ",
+    env!("CAD_MCP_COMMIT"),
+    ", tree ",
+    env!("CAD_MCP_TREE"),
+    "."
+);
+
+/// The server information's version: the crate's, then the commit and, where
+/// the tree was not clean, why not (`0.2.0+1de0d6c3a9f1`,
+/// `0.2.0+1de0d6c3a9f1.modified`).
+fn build_version() -> String {
+    let tree = match env!("CAD_MCP_TREE") {
+        "clean" => String::new(),
+        other => format!(".{other}"),
+    };
+    format!(
+        "{}+{}{tree}",
+        env!("CARGO_PKG_VERSION"),
+        env!("CAD_MCP_COMMIT")
+    )
+}
+
+/// What a client is sent on connecting, and what `conduct` answers: the
+/// build, the tools, and how to design from a brief (one text, one source).
+fn instructions() -> String {
+    format!("{BUILD}\n\n{TOOLS}\n\n{DESIGNING}")
+}
+
 /// And how to design from a brief (cad-core-053, the text as ruled; its
 /// first-reading paragraph as ruled on cad-core-056-R1, cad-core-056-R2;
 /// the paragraph on a V&S change after the numbered turns, ruling 2 on
@@ -734,6 +772,13 @@ through every statement it lists with the designer: change it, or say
 that it stands. Name the new version in the brief only when the list is
 done.
 
+Before a first reading or a delta, compare the build this server names
+with the repository's latest commit. If the server is behind, say so and
+stop: the designer quits and reopens the app to bring it up to date.
+
+Where a V&S disagrees with itself, say where, and have it corrected
+before any statement of the brief is moved.
+
 A limit not met is a finding, not an error: report it and by how much. Do
 not move a figure to make a limit met. Where the structure itself is
 undecided, keep the alternatives side by side; choose one only when the
@@ -761,7 +806,9 @@ impl CadServer {
 impl ServerHandler for CadServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("cad-mcp", env!("CARGO_PKG_VERSION")))
-            .with_instructions(format!("{TOOLS}\n\n{DESIGNING}"))
+            .with_server_info(
+                Implementation::new("cad-mcp", build_version()).with_description(BUILD),
+            )
+            .with_instructions(instructions())
     }
 }

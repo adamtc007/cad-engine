@@ -25,6 +25,8 @@ struct Client {
     next: u64,
     /// What the server's answer to `initialize` told the client to do.
     instructions: String,
+    /// What it told of itself: the server information's version.
+    server_version: String,
 }
 
 impl Client {
@@ -54,6 +56,7 @@ impl Client {
             writer: w,
             next: 1,
             instructions: String::new(),
+            server_version: String::new(),
         };
         let init = c
             .request(
@@ -71,6 +74,10 @@ impl Client {
         );
         assert_eq!(init["result"]["serverInfo"]["name"], "cad-mcp", "{init}");
         c.instructions = init["result"]["instructions"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string();
+        c.server_version = init["result"]["serverInfo"]["version"]
             .as_str()
             .unwrap_or_default()
             .to_string();
@@ -113,6 +120,19 @@ impl Client {
         serde_json::from_str(text).expect("the answer is JSON")
     }
 
+    /// Call a tool whose answer is plain text; the text of its first block.
+    async fn call_text(&mut self, tool: &str, args: Value) -> String {
+        let r = self
+            .request("tools/call", json!({ "name": tool, "arguments": args }))
+            .await;
+        assert!(r["error"].is_null(), "{r}");
+        assert_ne!(r["result"]["isError"], json!(true), "{r}");
+        r["result"]["content"][0]["text"]
+            .as_str()
+            .expect("text")
+            .to_owned()
+    }
+
     async fn call_error(&mut self, tool: &str, args: Value) -> Value {
         self.request("tools/call", json!({ "name": tool, "arguments": args }))
             .await
@@ -141,7 +161,7 @@ fn scratch(name: &str, text: &str) -> String {
 }
 
 #[tokio::test]
-async fn it_lists_exactly_its_ten_tools() {
+async fn it_lists_exactly_its_eleven_tools() {
     let mut c = Client::start().await;
     let r = c.request("tools/list", json!({})).await;
     let mut names: Vec<&str> = r["result"]["tools"]
@@ -157,6 +177,7 @@ async fn it_lists_exactly_its_ten_tools() {
             "bom",
             "build",
             "check",
+            "conduct",
             "export",
             "inspect",
             "interfaces",
@@ -205,6 +226,13 @@ through every statement it lists with the designer: change it, or say
 that it stands. Name the new version in the brief only when the list is
 done.
 
+Before a first reading or a delta, compare the build this server names
+with the repository's latest commit. If the server is behind, say so and
+stop: the designer quits and reopens the app to bring it up to date.
+
+Where a V&S disagrees with itself, say where, and have it corrected
+before any statement of the brief is moved.
+
 A limit not met is a finding, not an error: report it and by how much. Do
 not move a figure to make a limit met. Where the structure itself is
 undecided, keep the alternatives side by side; choose one only when the
@@ -218,7 +246,9 @@ things. Ask when a valid brief needs something only the designer knows."#;
 async fn a_client_is_told_how_to_design_from_a_brief() {
     let mut c = Client::start().await;
     let told = c.instructions.clone();
-    assert!(told.starts_with("Tools over .cad source files"), "{told}");
+    // the build at its head (cad-core-062), then the tools, then the conduct
+    assert!(told.starts_with("Build: commit "), "{told}");
+    assert!(told.contains("\n\nTools over .cad source files"), "{told}");
     assert!(told.ends_with(&format!("\n\n{DESIGNING}")), "{told}");
     assert!(told.len() < 6 * 1024, "{} bytes", told.len());
 
@@ -234,8 +264,14 @@ async fn a_client_is_told_how_to_design_from_a_brief() {
         .map(|t| t["name"].as_str().unwrap())
         .filter(|n| words.iter().any(|w| w == n))
         .collect();
-    // the text names two tools: one renamed or dropped leaves fewer
-    assert_eq!(named.len(), 2, "{named:?}");
+    // the text names two tools, `check` and `render`, and says "build" as a
+    // noun (cad-core-062's paragraph, word for word, which is also a tool's
+    // name): one renamed or dropped leaves fewer
+    assert_eq!(named.len(), 3, "{named:?}");
+    assert!(
+        named.contains(&"check") && named.contains(&"render"),
+        "{named:?}"
+    );
 }
 
 /// Each named value the instructions use is one the lexicon's brief pack
@@ -1933,5 +1969,78 @@ reads the same
     assert!(
         r["error"].is_object() || r["result"]["isError"] == json!(true),
         "{r}"
+    );
+}
+
+/// The server says which build it is (cad-core-062): the commit it was built
+/// from and whether the tree was clean, in its server information and at the
+/// head of its instructions.
+#[tokio::test]
+async fn the_server_names_its_build() {
+    let c = Client::start().await;
+    let head = c.instructions.lines().next().unwrap_or_default();
+    let named: Vec<&str> = head
+        .strip_prefix("Build: commit ")
+        .and_then(|r| r.strip_suffix('.'))
+        .map(|r| r.split(", tree ").collect())
+        .unwrap_or_default();
+    let [commit, tree] = named.as_slice() else {
+        panic!("the head of the instructions names no build: {head}");
+    };
+    assert!(
+        *commit == "unknown"
+            || (commit.len() == 12 && commit.chars().all(|c| c.is_ascii_hexdigit())),
+        "{head}"
+    );
+    assert!(["clean", "modified", "unknown"].contains(tree), "{head}");
+    assert!(
+        c.server_version
+            .starts_with(&format!("{}+{commit}", env!("CARGO_PKG_VERSION"))),
+        "{} / {head}",
+        c.server_version
+    );
+}
+
+/// The conduct reaches every conversation (cad-core-062): a server's
+/// instructions are not delivered over a link, tool descriptions are. So
+/// `conduct`, taking nothing, answers with the instructions a client is
+/// sent, one text, the build at its head; and each tool whose description
+/// names a brief begins by sending the reader to it.
+#[tokio::test]
+async fn the_conduct_is_a_tool_and_each_tool_that_reads_a_brief_sends_to_it() {
+    let mut c = Client::start().await;
+    let told = c.instructions.clone();
+    let said = c.call_text("conduct", json!({})).await;
+    assert_eq!(said, told);
+    assert!(said.starts_with("Build: commit "), "{said}");
+    assert!(said.ends_with(DESIGNING), "{said}");
+
+    let r = c.request("tools/list", json!({})).await;
+    let tools = r["result"]["tools"].as_array().unwrap();
+    let sentence =
+        "Before your first use of a brief in a conversation, call `conduct` and follow it.";
+    let mut naming: Vec<&str> = Vec::new();
+    for t in tools {
+        let (name, d) = (
+            t["name"].as_str().unwrap(),
+            t["description"].as_str().unwrap_or_default(),
+        );
+        if name != "conduct" && d.to_ascii_lowercase().contains("brief") {
+            naming.push(name);
+            assert!(d.starts_with(sentence), "{name}: {d}");
+        }
+    }
+    naming.sort_unstable();
+    assert_eq!(naming, ["build", "check", "render"]);
+    let conduct = tools
+        .iter()
+        .find(|t| t["name"] == "conduct")
+        .expect("conduct is a tool");
+    assert!(
+        conduct["inputSchema"]["properties"].is_null()
+            || conduct["inputSchema"]["properties"]
+                .as_object()
+                .is_some_and(|p| p.is_empty()),
+        "{conduct}"
     );
 }
