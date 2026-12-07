@@ -661,3 +661,13 @@ So the ruling that the engine carries the AI's conduct (cad-core-053) holds for 
 
 Also seen: the app had not been quit (its process dated from 19:42:45), so the server was still the build before the delta's. The stop clause in the trial's prompt caught it twice.
 
+## Rulings on cad-core-062 (2026-12-06) — the delta's sections; the server names its build; the conduct by a tool: closed
+
+Receipt read; check-item green on its one run (138 s); no recorded fact or appendix changed; no halt. `4.2a` is a section; a revision row no longer changes section 10; the delta answers one line a section (1,972 bytes for the platform against v0.22); the server names the commit it was built from; `conduct` answers with the whole of the instructions, and `check`, `build` and `render` begin by saying to call it.
+
+1. **Where a section ends: the session's reading stands.** A numbered child ends its parent's own text; a change in 4.1 is a change in 4.1, not in 4.
+2. **"Compare the build with the repository's latest commit" is wrong as the sandbox wrote it,** and the session said so without rewording it: any later commit, a receipt or a ruling among them, makes a current server read as behind, and the AI is told to stop. Corrected in cad-core-063: the server itself says whether it is behind its source (the latest commit under `crates/`), and the conduct tells the AI to read that, not to compare commits.
+3. **Until then the sandbox rebuilds the binary after this ruling is committed and commits nothing more before the owner restarts the app,** so that the build and the latest commit are the same.
+4. **Slice 2's tests written after its code:** said in the receipt; accepted this once for a summary of an answer already pinned.
+5. **Accepted:** the cad-mcp surface at 16 for `conduct`; the count of tool names in the conduct text. `docs/zed-context-server.md` saying "Ten tools" is corrected in cad-core-063.
+
