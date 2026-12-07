@@ -681,3 +681,7 @@ Receipt read; check-item green on its one run (99 s), 0 facts differ; no halt. `
 
 The trial has, as of this ruling, the whole of the app as ordered since 2026-12-02: the picture, the engine reachable, the conduct reaching every conversation, modules and capabilities, public connections, sources, the delta, and a server that says when it is stale.
 
+## Owner's ruling (2026-12-07): a session reads no store of its own
+
+Owner: "widen agents". AGENTS rule 18 now forbids reading a private store of notes as well as writing one. A session's knowledge of the work comes from its prompt, the files the prompt names, and the repository.
+
