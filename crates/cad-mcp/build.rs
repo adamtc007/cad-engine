@@ -1,6 +1,7 @@
 //! Names the build (cad-core-062): the commit the binary is built from and
 //! whether the tracked tree was clean, as `CAD_MCP_COMMIT` and
-//! `CAD_MCP_TREE` for `server.rs`. Read from `git` when the build runs;
+//! `CAD_MCP_TREE` for `server.rs`, and the repository it is built in as
+//! `CAD_MCP_REPO` (cad-core-063). Read from `git` when the build runs;
 //! `unknown` where there is no checkout or no `git`. Nothing here reaches a
 //! kernel, a run cache or a recorded fact: the cache's salt names the
 //! lowering and the emitter, and this crate is in neither.
@@ -26,8 +27,13 @@ fn main() {
         Some(_) => "modified",
         None => "unknown",
     };
+    // where the source is (cad-core-063): `conduct` reads its history there
+    // to say whether a later commit under `crates/` leaves the server behind;
+    // empty where the build ran outside a repository
+    let repo = git(&["rev-parse", "--show-toplevel"]).unwrap_or_default();
     println!("cargo:rustc-env=CAD_MCP_COMMIT={commit}");
     println!("cargo:rustc-env=CAD_MCP_TREE={tree}");
+    println!("cargo:rustc-env=CAD_MCP_REPO={repo}");
     // run again when the commit moves or a source of any crate changes; the
     // crates' own directories are watched, never `target/`
     let root = Path::new("../..");

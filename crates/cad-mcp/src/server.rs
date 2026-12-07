@@ -6,6 +6,7 @@ use cad_board::api::core::Order;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::SystemTime;
 
 use cad_board::api::core::Cursor;
 use cad_board::api::ledger::KernelProfile;
@@ -253,6 +254,8 @@ impl CadServer {
     /// call in a scratch directory, the disk cache as `CAD_RUN_CACHE` says
     /// (off unless it is on: the tests' server, cad-core-001 ruling 5).
     pub fn with_cwd(cwd: PathBuf) -> Self {
+        // the start a newer build on disk is measured from (cad-core-063)
+        STARTED.get_or_init(SystemTime::now);
         Self {
             tool_router: Self::tool_router(),
             paths: Arc::new(Paths {
@@ -355,10 +358,13 @@ fn lexicon() -> Result<Lexicon, McpError> {
 #[tool_router]
 impl CadServer {
     #[tool(
-        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head. Takes nothing."
+        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running and how it stands: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head and, on the line after it, whether the running server is current, a newer build is on disk, it is behind its source, or that it cannot tell and why. Takes nothing."
     )]
     async fn conduct(&self) -> Result<String, McpError> {
-        Ok(instructions())
+        let standing = tokio::task::spawn_blocking(standing_now)
+            .await
+            .map_err(|e| fault(format!("conduct task: {e}")))?;
+        Ok(conducted(&standing))
     }
 
     #[tool(
@@ -714,6 +720,100 @@ const BUILD: &str = concat!(
     "."
 );
 
+/// When this server started: a build written to its file after this is
+/// newer than the one running (cad-core-063).
+static STARTED: std::sync::OnceLock<SystemTime> = std::sync::OnceLock::new();
+
+/// How the running server stands against the file it was started from and
+/// the source it was built from (cad-core-063), as `conduct` says it.
+#[derive(Debug, PartialEq, Eq)]
+enum Standing {
+    /// The file it was started from has been written since it started.
+    NewerOnDisk,
+    /// A commit under `crates/` is later than the one it was built from and
+    /// not an ancestor of it.
+    Behind,
+    Current,
+    /// The repository or `git` is not to be found, or the build names no
+    /// commit: no fault, and it stops nothing.
+    CannotTell(String),
+}
+
+impl Standing {
+    fn said(&self) -> String {
+        match self {
+            Standing::NewerOnDisk => "a newer build is on disk: quit and reopen the app".to_owned(),
+            Standing::Behind => {
+                "behind its source: rebuild, then quit and reopen the app".to_owned()
+            }
+            Standing::Current => "current".to_owned(),
+            Standing::CannotTell(why) => format!("cannot tell: {why}"),
+        }
+    }
+}
+
+/// How the server stands, given its inputs: the file it was started from
+/// and when it started, the `git` to read history with, the repository and
+/// the commit it was built from. Reads; writes nothing.
+fn standing(exe: &Path, started: SystemTime, git: &str, repo: &Path, built: &str) -> Standing {
+    match std::fs::metadata(exe).and_then(|m| m.modified()) {
+        Ok(written) if written > started => return Standing::NewerOnDisk,
+        Ok(_) => {}
+        Err(e) => {
+            return Standing::CannotTell(format!(
+                "the server's own file {} is not read: {e}",
+                exe.display()
+            ));
+        }
+    }
+    if built == "unknown" {
+        return Standing::CannotTell("the build names no commit".to_owned());
+    }
+    if repo.as_os_str().is_empty() {
+        return Standing::CannotTell("the server was built outside a repository".to_owned());
+    }
+    if !repo.is_dir() {
+        return Standing::CannotTell(format!("no repository at {}", repo.display()));
+    }
+    // the commits under crates/ reachable from the repository's head and
+    // not from the build's commit: a read of the history, no lock taken
+    let out = std::process::Command::new(git)
+        .arg("-C")
+        .arg(repo)
+        .args(["rev-list", "-1", &format!("{built}..HEAD"), "--", "crates/"])
+        .env("GIT_OPTIONAL_LOCKS", "0")
+        .stdin(std::process::Stdio::null())
+        .output();
+    match out {
+        Err(e) => Standing::CannotTell(format!("{git} is not to be found: {e}")),
+        Ok(o) if !o.status.success() => {
+            let said = String::from_utf8_lossy(&o.stderr);
+            Standing::CannotTell(format!(
+                "git, in {}: {}",
+                repo.display(),
+                said.lines().next().unwrap_or("no answer").trim()
+            ))
+        }
+        Ok(o) if String::from_utf8_lossy(&o.stdout).trim().is_empty() => Standing::Current,
+        Ok(_) => Standing::Behind,
+    }
+}
+
+/// How this server stands now, as `conduct` says it.
+fn standing_now() -> Standing {
+    let started = *STARTED.get_or_init(SystemTime::now);
+    match std::env::current_exe() {
+        Ok(exe) => standing(
+            &exe,
+            started,
+            "git",
+            Path::new(env!("CAD_MCP_REPO")),
+            env!("CAD_MCP_COMMIT"),
+        ),
+        Err(e) => Standing::CannotTell(format!("the server's own file is not found: {e}")),
+    }
+}
+
 /// The server information's version: the crate's, then the commit and, where
 /// the tree was not clean, why not (`0.2.0+1de0d6c3a9f1`,
 /// `0.2.0+1de0d6c3a9f1.modified`).
@@ -733,6 +833,15 @@ fn build_version() -> String {
 /// build, the tools, and how to design from a brief (one text, one source).
 fn instructions() -> String {
     format!("{BUILD}\n\n{TOOLS}\n\n{DESIGNING}")
+}
+
+/// What `conduct` answers (cad-core-063): the instructions, with how the
+/// running server stands said on the line under the build.
+fn conducted(standing: &Standing) -> String {
+    format!(
+        "{BUILD}\nThe running server: {}.\n\n{TOOLS}\n\n{DESIGNING}",
+        standing.said()
+    )
 }
 
 /// And how to design from a brief (cad-core-053, the text as ruled; its
@@ -772,9 +881,10 @@ through every statement it lists with the designer: change it, or say
 that it stands. Name the new version in the brief only when the list is
 done.
 
-Before a first reading or a delta, compare the build this server names
-with the repository's latest commit. If the server is behind, say so and
-stop: the designer quits and reopens the app to bring it up to date.
+Before a first reading or a delta, call `conduct` and read what it says
+of the build. If it says a newer build is on disk, or that the server is
+behind its source, say so and stop until the designer has done what it
+says.
 
 Where a V&S disagrees with itself, say where, and have it corrected
 before any statement of the brief is moved.
@@ -810,5 +920,165 @@ impl ServerHandler for CadServer {
                 Implementation::new("cad-mcp", build_version()).with_description(BUILD),
             )
             .with_instructions(instructions())
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)] // AGENTS rule 7: test code
+mod tests {
+    //! How the running server stands (cad-core-063), each answer made to
+    //! happen with its inputs given: a scratch repository, never this one's
+    //! history; a file standing for the server's own.
+
+    use super::{Standing, conducted, standing};
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+    use std::time::{Duration, SystemTime};
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("cad-mcp-063-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn git(repo: &Path, args: &[&str]) -> String {
+        let out = Command::new("git")
+            .arg("-C")
+            .arg(repo)
+            .args([
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "git {args:?}: {out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    }
+
+    /// A commit writing `file`; its id, 12 characters as the build names it.
+    fn commit(repo: &Path, file: &str) -> String {
+        let at = repo.join(file);
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        let n = std::fs::read_dir(repo).map(Iterator::count).unwrap_or(0);
+        std::fs::write(&at, format!("{file} {n} {:?}\n", SystemTime::now())).unwrap();
+        git(repo, &["add", "--", file]);
+        git(repo, &["commit", "-q", "-m", file]);
+        git(repo, &["rev-parse", "--short=12", "HEAD"])
+    }
+
+    /// A file standing for the server's own, and a start before and after it was written.
+    fn exe(dir: &Path) -> (PathBuf, SystemTime, SystemTime) {
+        let exe = dir.join("cad-mcp");
+        std::fs::write(&exe, b"a build").unwrap();
+        let written = std::fs::metadata(&exe).unwrap().modified().unwrap();
+        let second = Duration::from_secs(1);
+        (exe, written - second, written + second)
+    }
+
+    #[test]
+    fn a_build_written_since_the_server_started_is_newer_on_disk() {
+        let dir = scratch("newer");
+        let (exe, before, after) = exe(&dir);
+        // the repository is not looked at once a newer build is on disk
+        assert_eq!(
+            standing(&exe, before, "git", &dir.join("none"), "0123456789ab"),
+            Standing::NewerOnDisk
+        );
+        assert_ne!(
+            standing(&exe, after, "git", &dir.join("none"), "0123456789ab"),
+            Standing::NewerOnDisk
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn only_a_later_commit_under_crates_leaves_it_behind() {
+        let dir = scratch("behind");
+        let repo = dir.join("repo");
+        std::fs::create_dir_all(&repo).unwrap();
+        git(&repo, &["init", "-q"]);
+        let (exe, _, after) = exe(&dir);
+        let built = commit(&repo, "crates/a/src/lib.rs");
+        assert_eq!(
+            standing(&exe, after, "git", &repo, &built),
+            Standing::Current
+        );
+        // a receipt, a ruling: no commit under crates/
+        commit(&repo, "receipts/inbox/r.md");
+        commit(&repo, "docs/eop/d.md");
+        assert_eq!(
+            standing(&exe, after, "git", &repo, &built),
+            Standing::Current
+        );
+        let later = commit(&repo, "crates/a/src/more.rs");
+        assert_eq!(
+            standing(&exe, after, "git", &repo, &built),
+            Standing::Behind
+        );
+        // built from that commit, or from a later one touching nothing under crates/
+        assert_eq!(
+            standing(&exe, after, "git", &repo, &later),
+            Standing::Current
+        );
+        let docs = commit(&repo, "docs/e.md");
+        assert_eq!(
+            standing(&exe, after, "git", &repo, &docs),
+            Standing::Current
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn with_no_repository_or_no_git_it_cannot_tell_and_says_why() {
+        let dir = scratch("cannot");
+        let (exe, _, after) = exe(&dir);
+        let plain = dir.join("plain");
+        std::fs::create_dir_all(&plain).unwrap();
+        for (git, repo, built) in [
+            ("git", dir.join("gone"), "0123456789ab"),
+            ("git", PathBuf::new(), "0123456789ab"),
+            ("git", plain.clone(), "0123456789ab"),
+            ("/nonexistent/git", plain.clone(), "0123456789ab"),
+            ("git", plain.clone(), "unknown"),
+        ] {
+            let s = standing(&exe, after, git, &repo, built);
+            let Standing::CannotTell(why) = &s else {
+                panic!("{git} {} {built}: {s:?}", repo.display());
+            };
+            assert!(!why.is_empty(), "{s:?}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The four lines as a client sees them, on the line under the build.
+    #[test]
+    fn conduct_says_how_it_stands_under_the_build() {
+        for (s, line) in [
+            (
+                Standing::NewerOnDisk,
+                "The running server: a newer build is on disk: quit and reopen the app.",
+            ),
+            (
+                Standing::Behind,
+                "The running server: behind its source: rebuild, then quit and reopen the app.",
+            ),
+            (Standing::Current, "The running server: current."),
+            (
+                Standing::CannotTell("no repository at /x".to_owned()),
+                "The running server: cannot tell: no repository at /x.",
+            ),
+        ] {
+            let said = conducted(&s);
+            let mut lines = said.lines();
+            assert!(lines.next().unwrap().starts_with("Build: commit "));
+            assert_eq!(lines.next(), Some(line));
+            assert_eq!(lines.next(), Some(""));
+        }
     }
 }

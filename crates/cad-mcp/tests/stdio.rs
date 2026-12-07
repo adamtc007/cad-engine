@@ -161,7 +161,7 @@ fn scratch(name: &str, text: &str) -> String {
 }
 
 #[tokio::test]
-async fn it_lists_exactly_its_eleven_tools() {
+async fn it_lists_exactly_its_twelve_tools() {
     let mut c = Client::start().await;
     let r = c.request("tools/list", json!({})).await;
     let mut names: Vec<&str> = r["result"]["tools"]
@@ -192,7 +192,8 @@ async fn it_lists_exactly_its_eleven_tools() {
 
 /// How an AI conducts a design from a brief (cad-core-053), as ruled; the
 /// paragraph on a V&S change after the numbered turns (ruling 2 on
-/// cad-core-056-R2; replaced, word for word, by cad-core-061's).
+/// cad-core-056-R2; replaced, word for word, by cad-core-061's); the
+/// paragraph on the build, replaced word for word by cad-core-063's.
 const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
@@ -226,9 +227,10 @@ through every statement it lists with the designer: change it, or say
 that it stands. Name the new version in the brief only when the list is
 done.
 
-Before a first reading or a delta, compare the build this server names
-with the repository's latest commit. If the server is behind, say so and
-stop: the designer quits and reopens the app to bring it up to date.
+Before a first reading or a delta, call `conduct` and read what it says
+of the build. If it says a newer build is on disk, or that the server is
+behind its source, say so and stop until the designer has done what it
+says.
 
 Where a V&S disagrees with itself, say where, and have it corrected
 before any statement of the brief is moved.
@@ -264,12 +266,12 @@ async fn a_client_is_told_how_to_design_from_a_brief() {
         .map(|t| t["name"].as_str().unwrap())
         .filter(|n| words.iter().any(|w| w == n))
         .collect();
-    // the text names two tools, `check` and `render`, and says "build" as a
-    // noun (cad-core-062's paragraph, word for word, which is also a tool's
-    // name): one renamed or dropped leaves fewer
-    assert_eq!(named.len(), 3, "{named:?}");
+    // the text names three tools, `check`, `render` and `conduct`, and says
+    // "build" as a noun (cad-core-063's paragraph, word for word, which is
+    // also a tool's name): one renamed or dropped leaves fewer
+    assert_eq!(named.len(), 4, "{named:?}");
     assert!(
-        named.contains(&"check") && named.contains(&"render"),
+        named.contains(&"check") && named.contains(&"render") && named.contains(&"conduct"),
         "{named:?}"
     );
 }
@@ -2004,16 +2006,39 @@ async fn the_server_names_its_build() {
 /// The conduct reaches every conversation (cad-core-062): a server's
 /// instructions are not delivered over a link, tool descriptions are. So
 /// `conduct`, taking nothing, answers with the instructions a client is
-/// sent, one text, the build at its head; and each tool whose description
+/// sent, one text, the build at its head and, on the line under it, how the
+/// running server stands (cad-core-063); and each tool whose description
 /// names a brief begins by sending the reader to it.
 #[tokio::test]
 async fn the_conduct_is_a_tool_and_each_tool_that_reads_a_brief_sends_to_it() {
     let mut c = Client::start().await;
     let told = c.instructions.clone();
     let said = c.call_text("conduct", json!({})).await;
-    assert_eq!(said, told);
+    let (build, rest) = told.split_once('\n').unwrap();
+    let (standing, after) = said
+        .strip_prefix(&format!("{build}\n"))
+        .and_then(|s| s.split_once('\n'))
+        .unwrap_or_else(|| panic!("{said}"));
+    assert_eq!(after, rest);
     assert!(said.starts_with("Build: commit "), "{said}");
     assert!(said.ends_with(DESIGNING), "{said}");
+    // one of the four, whichever this test's own build is
+    let how = standing
+        .strip_prefix("The running server: ")
+        .and_then(|s| s.strip_suffix('.'))
+        .unwrap_or_else(|| panic!("{standing}"));
+    assert!(
+        [
+            "current",
+            "a newer build is on disk: quit and reopen the app",
+            "behind its source: rebuild, then quit and reopen the app",
+        ]
+        .contains(&how)
+            || how
+                .strip_prefix("cannot tell: ")
+                .is_some_and(|why| !why.is_empty()),
+        "{standing}"
+    );
 
     let r = c.request("tools/list", json!({})).await;
     let tools = r["result"]["tools"].as_array().unwrap();
