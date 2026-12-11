@@ -685,3 +685,13 @@ The trial has, as of this ruling, the whole of the app as ordered since 2026-12-
 
 Owner: "widen agents". AGENTS rule 18 now forbids reading a private store of notes as well as writing one. A session's knowledge of the work comes from its prompt, the files the prompt names, and the repository.
 
+## The V&S reviewed and brought to v0.3 (2026-12-11), on the owner's say
+
+Owner: "the V&S has been updated recently - but review it and remove inconsistencies". Done by the sandbox in `EOP-VS-CAD-DSL-001`, prose only; every appendix `--check` passes after it.
+
+Read and corrected: the header, Intent, "Design intent: three levels, two translations" (whole), the lexicon table, the MCP tools table, Open decisions, the T8 row of the tranche table, and Status. What was wrong: the brief's words called proposed when seven exist; the lexicon counted 85 with `realise` missing; the worked example and the pointer to the proa's V&S speaking as if the 8 m boat were current; the tools table listing seven of twelve tools; Q13 not listed as ruled and Q3, Q4, Q5 shown open though settled by construction; the status saying no brief word exists and the app unbuilt; "node" in the brief's text. What was missing and is now said, each with the owner's words: public and private, modules and capabilities, what each statement rests on, a changed V&S, the app.
+
+Not read in this pass, so not vouched for: Vision, the laws and the layered architecture; the substrate findings, the state model, the board, selection, the periodic table, planning and the DAG requirements; Scope beyond the T8 row, Coverage and Testing; "How this is built" to "The journal as oracle".
+
+Left for the owner: Q6, Q7, Q10 and Q11 have no ruling recorded; the living copy (a claude.ai artifact) is at v0.2 and is now marked as behind the repository file.
+
