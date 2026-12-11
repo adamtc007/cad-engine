@@ -695,3 +695,9 @@ Not read in this pass, so not vouched for: Vision, the laws and the layered arch
 
 Left for the owner: Q6, Q7, Q10 and Q11 have no ruling recorded; the living copy (a claude.ai artifact) is at v0.2 and is now marked as behind the repository file.
 
+## Ordered (2026-12-11): Fusion 2707.1.23 adopted, or its differences read (cad-core-064)
+
+Owner, asked what remains for build sessions: "ok - so any work for zed?". Fusion updated itself from 2706.1.17 to 2707.1.23 (found by cad-core-061, 2026-12-06); the Fusion record and `shared_facts.rs` are at 2706.1.17, so nothing can be re-recorded on Fusion. Law 13's own test: every corpus is built on 2707.1.23 and compared with the 2706.1.17 record before any baseline moves. No difference: the new version is adopted. Any difference: nothing is adopted, and the differences are the receipt, for the owner to read.
+
+The order after it, each waiting on what is said beside it: the T8 exit (on this); `require`, entry first (nothing); the draughting pack, entry first (the owner naming one part of the 39 ft boat whose form and process are settled); arithmetic on named values and a statement that stands as of a version (nothing; small).
+
