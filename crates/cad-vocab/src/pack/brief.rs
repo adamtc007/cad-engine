@@ -3360,6 +3360,11 @@ fn read_statement(
             if !measured {
                 return Err(unknown(&named(p)));
             }
+            // a state declared above it, as `require`'s (rulings on
+            // cad-core-066, point 5)
+            if let Some(w) = &d.when {
+                state_declared(w, before)?;
+            }
         }
     }
     Ok(d)
@@ -3904,7 +3909,8 @@ fn landing_refusal(d: &Draft) -> Result<(), String> {
 /// A `require` against the tree above it (cad-core-066): its subject the
 /// product, or a node or connection defined above it, not a state; what it
 /// needs to be judged, `:needs loads` or `trials` with what is required in
-/// words (`:says`); `:when` a state declared above it.
+/// words (`:says`), or a condition, with or without `:says` beside it;
+/// `:when` a state declared above it.
 fn requirement(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
     let s = &d.subject;
     let connection = before.iter().any(|b| b.name.as_ref() == Some(s));
@@ -3941,10 +3947,9 @@ fn requirement(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
             "`:needs` is said of what cannot be judged yet, and a condition is judged: a requirement says one or the other"
                 .to_owned(),
         ),
-        ([_], None, Some(_)) => Err(
-            "`:says` goes with `:needs`: a condition says what is required by itself".to_owned(),
-        ),
-        ([(key, other)], None, None) => condition_refusal(s, key, other, before),
+        // `:says` beside a condition is the designer's own words, carried
+        // on the line and not read into (rulings on cad-core-066, point 1)
+        ([(key, other)], None, _) => condition_refusal(s, key, other, before),
         ([], Some(_), Some(_)) => Ok(()),
         ([], Some(_), None) => {
             Err("`:needs` goes with what is required, in words: `:says \"…\"`".to_owned())

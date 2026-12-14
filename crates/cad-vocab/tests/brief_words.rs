@@ -19,6 +19,8 @@ use cad_vocab::api::{
 };
 
 const PROA: &str = "define proa :kind product
+define proa.folded :kind state
+define proa.sailing :kind state
 limit proa.external-envelope.width :at-most 2550 mm :when folded
 limit proa.external-envelope.length :at-most 8000 mm
 define proa.sailing-beam :from hull-body.lee-side :to ama.outer-side
@@ -273,8 +275,9 @@ fn a_brief_checked_alone_checks_its_form() {
     assert_eq!(got, [(2, "C0097")]);
 }
 
-/// A brief not read, a second brief, and a `:when` naming any state: the
-/// state is the build's to hold against the design's variants.
+/// A brief not read, a second brief, and a `:when`: a state declared above
+/// it, as `require`'s (rulings on cad-core-066, point 5; it was any state
+/// until then), the build's to hold against the design's variants.
 #[test]
 fn brief_is_read_once_and_a_state_is_not_checked_here() {
     let r = check(DESIGN, &Lexicon::base().unwrap());
@@ -290,11 +293,20 @@ fn brief_is_read_once_and_a_state_is_not_checked_here() {
         refused(&r)
     );
     let r = with(
-        "define proa :kind product\nlimit proa.external-envelope.length :at-most 1 mm :when aground\n",
+        "define proa :kind product\ndefine proa.aground :kind state\nlimit proa.external-envelope.length :at-most 1 mm :when aground\n",
         DESIGN,
     );
     assert!(errors(&r).is_empty(), "{:?}", errors(&r));
     assert_eq!(r.brief()[0].when(), Some("aground"));
+    let r = with(
+        "define proa :kind product\nlimit proa.external-envelope.length :at-most 1 mm :when aground\n",
+        DESIGN,
+    );
+    assert!(
+        refused(&r)[0].contains("`:when aground` names no state declared above it"),
+        "{:?}",
+        refused(&r)
+    );
 }
 
 /// The brief pack lowers nothing (cad-core-048 slice 0): no word of it binds
@@ -333,8 +345,7 @@ fn the_brief_pack_lowers_nothing() {
         .collect();
 
     let brief = format!(
-        "{PROA}define proa.folded :kind state
-define proa.main-hull :kind part :envelope 8000 mm 900 mm ?
+        "{PROA}define proa.main-hull :kind part :envelope 8000 mm 900 mm ?
 define proa.ama :kind part :envelope ? 550 mm ?
 define proa.main-beam :kind assembly
 define proa.main-beam.twin :kind alternative

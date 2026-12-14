@@ -15,6 +15,12 @@
   the only files naming it, is listed by those tests (`dev_tests`): they run by name, not
   the dependent's whole suite (cad-core-035-R5: an edit of cad-fusion's emitter ran all
   of cad-engine, 692 s, for one test binary).
+* the recorded facts and the pinned substrate (`conformance/`, `substrate/`; cad-core-064
+  ruling 5): a kernel test file that names one of the two directories in a string literal
+  lists it among its files (it builds the file's name, so the directory, not the file); a
+  crate whose source compiles a pinned file in (`include_bytes!`) lists that file (`data`)
+  and runs whole, with its dependents, when it changes; a pure crate whose tests read the
+  directory lists it (`test_data`) and runs whole, alone.
 
 A test names an example by a string literal (`"bed.cad"`, `include_str!` of a path,
 a design's `part \\"spindle.cad\\"` written inline), or, in a file that builds
@@ -55,6 +61,10 @@ EVERYTHING = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain
 NAMED = re.compile(r'"([^"\\]*?[A-Za-z0-9_.-]+\.(?:cad|step))\\?"')
 STEM = re.compile(r'"([a-z0-9][a-z0-9-]*)"')
 BY_STEM = re.compile(r'\{[a-z_]*\}\.cad')
+# the recorded facts and the pinned substrate: a string literal naming the directory
+DATA = ("conformance", "substrate")
+READS = re.compile(r'"(?:[^"\n]*/)?(' + "|".join(DATA) + r')(?:/[^"\n]*)?"')
+INCLUDES = re.compile(r'include_(?:bytes|str)!\(\s*"(?:\.\./)*((?:' + "|".join(DATA) + r')/[^"]+)"')
 PULLS = re.compile(r'^\s*(?:part|library|import|brief)\s+"([^"]+)"', re.M)
 
 
@@ -90,8 +100,27 @@ def crates():
                 named += [f"{m}/{stem}" for stem in only]
             else:
                 whole.append(m)
-        out[n] = {"dir": dir_of[n], "pure": n not in kernel, "dependents": whole, "dev_tests": named}
+        out[n] = {"dir": dir_of[n], "pure": n not in kernel, "dependents": whole, "dev_tests": named,
+                  "data": compiled_in(dir_of[n]),
+                  "test_data": test_reads(dir_of[n]) if n not in kernel else []}
     return out
+
+
+def reads(src):
+    """The data directories (`conformance/`, `substrate/`) a source names in a string literal."""
+    return sorted({f"{d}/" for d in READS.findall(src)})
+
+
+def compiled_in(crate_dir):
+    """The files under `conformance/` or `substrate/` the crate's source compiles in."""
+    return sorted({i for f in sorted((ROOT / crate_dir / "src").rglob("*.rs"))
+                   for i in INCLUDES.findall(f.read_text())})
+
+
+def test_reads(crate_dir):
+    """The data directories the crate's integration tests read (a pure crate runs whole)."""
+    tdir = ROOT / crate_dir / "tests"
+    return sorted({d for f in sorted(tdir.glob("*.rs")) for d in reads(f.read_text())}) if tdir.is_dir() else []
 
 
 def pure_of(kernel, m):
@@ -173,6 +202,7 @@ def tests(crate_dir):
         for d in subdirs:
             if re.search(rf'\bmod {re.escape(d)};|"{re.escape(d)}"|[/"]{re.escape(d)}/', src):
                 files.append(f"{crate_dir}/tests/{d}/")
+        files += reads(src)
         out[f.stem] = {"examples": sorted(seen), "files": files}
     return out
 
@@ -192,6 +222,10 @@ def generate():
             "dependents = [" + ", ".join(f'"{d}"' for d in c["dependents"]) + "]",
             # dependents by a dev edge that only some of their test files name: those run by name
             "dev_tests = [" + ", ".join(f'"{d}"' for d in c["dev_tests"]) + "]",
+            # files under conformance/ or substrate/ that change the crate's own run: it runs whole
+            "data = [" + ", ".join(f'"{d}"' for d in c["data"]) + "]",
+            # data directories a pure crate's tests read: it runs whole, alone
+            "test_data = [" + ", ".join(f'"{d}"' for d in c["test_data"]) + "]",
             "",
         ]
     for n, c in cs.items():
@@ -243,6 +277,26 @@ def reach(paths, m):
                 if name in t["examples"]:
                     crate, stem = key.split("/", 1)
                     picked.setdefault(crate, set()).add(stem)
+            continue
+        if p.split("/", 1)[0] in DATA:
+            # the recorded facts or the pinned substrate: a crate that compiles it in runs
+            # whole with its dependents, a pure crate whose tests read it whole and alone,
+            # the kernel test files that read it by name
+            hit = False
+            for n, c in cs.items():
+                if p in c.get("data", []):
+                    crate_touched(n)
+                    hit = True
+                elif any(p.startswith(e) for e in c.get("test_data", [])):
+                    whole.add(n)
+                    hit = True
+            for key, t in ts.items():
+                if any(p.startswith(e) for e in t["files"] if e.split("/", 1)[0] in DATA):
+                    crate, stem = key.split("/", 1)
+                    picked.setdefault(crate, set()).add(stem)
+                    hit = True
+            if not hit:
+                unmapped.append(p)
             continue
         if p.startswith("scripts/"):
             selfs.add(SELF_TESTS.get(p, f"syntax {p}"))
@@ -420,6 +474,27 @@ def self_test():
            "toolroom" in r["tests"].get("cad-engine", set()))
     r = reach(["examples/bed.cad"], m)
     expect("bed.cad: the toolroom's test does not run", "toolroom" not in r["tests"].get("cad-engine", set()))
+
+    # The recorded facts and the pinned substrate (cad-core-064 ruling 5): a change under
+    # conformance/ or substrate/ reaches the tests that read it, by name, and a crate that
+    # compiles a pinned file in runs whole; neither is unmapped.
+    for path in ["conformance/1.1.4.facts", "conformance/fusion-2707.1.23.facts"]:
+        r = reach([path], m)
+        eng = r["tests"].get("cad-engine", set())
+        expect(f"{path}: shared_facts and fusion_loop run by name, cad-engine not whole, not unmapped",
+               {"shared_facts", "fusion_loop"} <= eng and "cad-engine" not in r["crates"]
+               and not r["unmapped"])
+        expect(f"{path}: a test that reads no recorded fact (bed) does not run", "bed" not in eng)
+    r = reach(["substrate/fusion-2707.1.23.profile"], m)
+    expect("substrate/…profile: fusion_loop by name, cad-fusion (its live test reads it) whole",
+           "fusion_loop" in r["tests"].get("cad-engine", set()) and "cad-fusion" in r["crates"]
+           and "cad-engine" not in r["crates"] and not r["unmapped"])
+    r = reach(["substrate/1.1.4.json"], m)
+    expect("substrate/1.1.4.json (compiled into cad-freecad): cad-freecad and its dependents whole",
+           {"cad-freecad", "cad-engine"} <= r["crates"] and not r["unmapped"])
+    expect("the map records what reads the facts",
+           "conformance/" in ts["cad-engine/shared_facts"]["files"]
+           and "substrate/1.1.4.json" in m["crates"]["cad-freecad"].get("data", []))
 
     print(f"impact --self-test: {'red, ' + str(len(fails)) + ' failed' if fails else 'green'}")
     return 1 if fails else 0

@@ -6,54 +6,72 @@ dir = "crates/board-core"
 pure = true
 dependents = ["cad-board"]
 dev_tests = []
+data = []
+test_data = []
 
 [crates."cad-board"]
 dir = "crates/cad-board"
 pure = true
 dependents = ["cad-engine", "cad-freecad", "cad-fusion", "cad-lower", "cad-mcp", "cad-vocab"]
 dev_tests = []
+data = []
+test_data = []
 
 [crates."cad-engine"]
 dir = "crates/cad-engine"
 pure = false
 dependents = ["cad-mcp"]
 dev_tests = ["cad-freecad/render"]
+data = []
+test_data = []
 
 [crates."cad-freecad"]
 dir = "crates/cad-freecad"
 pure = false
 dependents = ["cad-engine"]
 dev_tests = []
+data = ["substrate/1.1.4.json", "substrate/headless-system.cfg", "substrate/headless-user.cfg"]
+test_data = []
 
 [crates."cad-fusion"]
 dir = "crates/cad-fusion"
 pure = true
 dependents = ["cad-engine"]
 dev_tests = []
+data = []
+test_data = ["conformance/", "substrate/"]
 
 [crates."cad-inspect"]
 dir = "crates/cad-inspect"
 pure = true
 dependents = ["cad-engine", "cad-fusion", "cad-mcp"]
 dev_tests = []
+data = []
+test_data = []
 
 [crates."cad-lower"]
 dir = "crates/cad-lower"
 pure = true
 dependents = ["cad-engine", "cad-freecad", "cad-fusion"]
 dev_tests = []
+data = []
+test_data = []
 
 [crates."cad-mcp"]
 dir = "crates/cad-mcp"
 pure = false
 dependents = []
 dev_tests = []
+data = []
+test_data = []
 
 [crates."cad-vocab"]
 dir = "crates/cad-vocab"
 pure = true
 dependents = ["cad-engine", "cad-freecad", "cad-fusion", "cad-lower", "cad-mcp"]
 dev_tests = []
+data = []
+test_data = []
 
 [tests."cad-engine/across_wall"]
 examples = []
@@ -185,7 +203,7 @@ files = []
 
 [tests."cad-engine/fusion_loop"]
 examples = ["bearing-cap.cad", "bearing-shell.cad", "bed.cad", "bolted-base.cad", "bolted-cover.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "cube-drawing.cad", "datum-planes.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock-parts.cad", "headstock.cad", "lathe.cad", "lead-in.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-stator.cad", "motor.cad", "motor.step", "nose-cap.cad", "plate.cad", "shop.cad", "spigot-cap-import.cad", "spigot-cap.cad", "spigot-cap.step", "spindle-housing-choice.cad", "spindle-housing-drawing.cad", "spindle-housing-dressed.cad", "spindle-housing-interfaces.cad", "spindle-housing-plugged.cad", "spindle-housing.cad", "spindle-in-shell.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad", "taper-shaft.cad"]
-files = []
+files = ["conformance/", "substrate/"]
 
 [tests."cad-engine/gate"]
 examples = ["bearing-shell.cad", "spindle-in-shell.cad", "spindle.cad"]
@@ -345,7 +363,7 @@ files = []
 
 [tests."cad-engine/shared_facts"]
 examples = []
-files = []
+files = ["conformance/"]
 
 [tests."cad-engine/sub_assemblies"]
 examples = ["bearing-shell.cad", "bed.cad", "carriage-cross-slide.cad", "carriage-saddle.cad", "carriage-tool-post.cad", "carriage.cad", "drive-cap.cad", "drive-key.cad", "drive-mount.cad", "drive-pulley.cad", "drive.cad", "feed-bearing-block.cad", "feed-half-nut.cad", "feed-leadscrew.cad", "feed.cad", "headstock-housing.cad", "headstock.cad", "lathe.cad", "motor-pulley.cad", "motor-rotor.cad", "motor-stator.cad", "motor.cad", "motor.step", "nose-cap.cad", "shop.cad", "spindle.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
@@ -353,7 +371,7 @@ files = ["crates/cad-engine/tests/common/"]
 
 [tests."cad-engine/substrate"]
 examples = ["plate.cad"]
-files = []
+files = ["substrate/"]
 
 [tests."cad-engine/tailstock"]
 examples = ["shop.cad", "tailstock-base.cad", "tailstock-body.cad", "tailstock-clamp.cad", "tailstock-quill.cad", "tailstock.cad"]
@@ -413,7 +431,7 @@ files = []
 
 [tests."cad-freecad/roundtrip"]
 examples = []
-files = []
+files = ["substrate/"]
 
 [tests."cad-freecad/rule8"]
 examples = []

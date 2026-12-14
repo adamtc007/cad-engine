@@ -3033,10 +3033,6 @@ define  boat.hull.keel :kind part :envelope 1000 mm 100 mm 100 mm
             "`:needs` is said of what cannot be judged yet, and a condition is judged",
         ),
         (
-            "require boat.deck :bears-on boat.hull :says \"it sits\"",
-            "`:says` goes with `:needs`",
-        ),
-        (
             "require boat.deck :bears-on boat.hull :by 10 mm",
             "`:by` is the least gap `:clear-of` keeps",
         ),
@@ -3068,6 +3064,91 @@ define  boat.hull.keel :kind part :envelope 1000 mm 100 mm 100 mm
     ] {
         let r = checked(&format!("{base}{line}\n"));
         let got = problems(&r);
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        let at = base.lines().count() + 1;
+        assert!(
+            got[0].starts_with("C0097")
+                && got[0].contains(says)
+                && got[0].ends_with(&format!("(line {at})")),
+            "{line}: {got:?}"
+        );
+    }
+}
+
+/// `:says` beside a condition (rulings on cad-core-066, point 1): the
+/// designer's own words, carried on the line and not read into; the
+/// condition is judged as it is without them.
+#[test]
+fn says_may_stand_beside_a_condition_and_is_not_read_into() {
+    let bare = "require boat.hatch :bears-on boat.deck";
+    let said =
+        "require boat.hatch :bears-on boat.deck :says \"the hatch sits on the deck, not in it\"";
+    let verdict = |line: &str| {
+        let r = checked(&format!("{CONDITIONS}{line}\n"));
+        assert!(r.problems().is_empty(), "{line}: {:?}", problems(&r));
+        let c = concept(&r);
+        let got = arrangement(c, "").requirements();
+        let [(text, v)] = got.as_slice() else {
+            panic!("{line}: {got:?}");
+        };
+        assert_eq!(*text, line);
+        (v.clone(), c.to_string())
+    };
+    let (alone, _) = verdict(bare);
+    let (beside, printed) = verdict(said);
+    assert_eq!(beside, alone);
+    assert_eq!(
+        alone,
+        Required::NotMet("`boat.hatch` is into `boat.deck`, by 50 mm up z".to_owned())
+    );
+    assert!(
+        printed.contains(&format!("  not met           {said}: ")),
+        "{printed}"
+    );
+    // still one condition to a line, and `:says` is still in quotes
+    for (line, refused) in [
+        (
+            "require boat.hatch :bears-on boat.deck :clear-of boat.hull :says \"x\"",
+            "a requirement states one condition",
+        ),
+        (
+            "require boat.hatch :bears-on boat.deck :says \"\"",
+            "`:says` is what is required, in quotes",
+        ),
+    ] {
+        let got = problems(&checked(&format!("{CONDITIONS}{line}\n")));
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        assert!(
+            got[0].starts_with("C0097") && got[0].contains(refused),
+            "{line}: {got:?}"
+        );
+    }
+}
+
+/// `limit … :when` names a declared state, as `require` does (rulings on
+/// cad-core-066, point 5): an undeclared state, or an alternative, refused
+/// at its line.
+#[test]
+fn a_limit_s_when_names_a_declared_state() {
+    let base = "define proa :kind product
+define proa.folded :kind state
+define proa.main-beam :kind assembly
+define proa.main-beam.twin :kind alternative
+";
+    let fine = format!("{base}limit proa.external-envelope.width :at-most 2550 mm :when folded\n");
+    let r = checked(&fine);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    for (line, says) in [
+        (
+            "limit proa.external-envelope.width :at-most 2550 mm :when sailing",
+            "`:when sailing` names no state declared above it",
+        ),
+        (
+            "limit proa.external-envelope.width :at-most 2550 mm :when twin",
+            "`:when` takes a state, and `twin` is an alternative",
+        ),
+    ] {
+        let got = problems(&checked(&format!("{base}{line}\n")));
         assert_eq!(got.len(), 1, "{line}: {got:?}");
         let at = base.lines().count() + 1;
         assert!(
