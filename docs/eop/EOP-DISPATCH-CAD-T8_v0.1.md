@@ -745,3 +745,7 @@ The V&S brought up to both items of the day by the sandbox: the status (87 words
 
 Next: the T8 exit (cad-core-067).
 
+## Pushed (2026-12-14), on the owner's say
+
+Owner: "can you push?", then, shown that the repository is public and what 717 commits would publish (the engine, the V&S and dispatches with his words, the proa's and the lathe's V&Ss, every receipt), "push". The sandbox pushed `main` to `origin` at `606243a` (`30afbd6..606243a`). No tag: T8 is not exited, and the tag is the owner's at the exit. Sessions still never push (AGENTS); a push is the owner's, or the sandbox's on his word each time.
+
