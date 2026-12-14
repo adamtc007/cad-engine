@@ -1,5 +1,5 @@
 //! The two kernels' facts files, side by side (T5.5): `conformance/1.1.4*.facts`
-//! (FreeCAD, OCCT) and `conformance/fusion-2706.1.17.facts` (Fusion, ShapeManager),
+//! (FreeCAD, OCCT) and `conformance/fusion-2707.1.23.facts` (Fusion, ShapeManager),
 //! one design a row. What the two kernels are asked to agree on is equal between
 //! the files: the status, the body's solids, validity and volume (to a tolerance),
 //! the counts of every step under the profile each kernel reports, the interfaces
@@ -56,7 +56,7 @@ fn occt() -> Facts {
 }
 
 fn fusion() -> Facts {
-    load("fusion-2706.1.17.facts", "")
+    load("fusion-2707.1.23.facts", "")
 }
 
 fn designs(f: &Facts) -> BTreeSet<&str> {
@@ -145,7 +145,7 @@ fn counts(v: &str) -> Option<([i64; 6], i64, String)> {
 
 /// The predicted steps at which ShapeManager's profile also drops vertices, not only a
 /// seam's edge and loop: a pocket across a turned wall, the cut's ends on the cylinder
-/// being arcs of its own and not the wall's seam's (`substrate/fusion-2706.1.17.profile`,
+/// being arcs of its own and not the wall's seam's (`substrate/fusion-2707.1.23.profile`,
 /// the keyed, bolted and slotted rows). Exactly these; one more, or one fewer, is read.
 const VERTEX_TERMS: [(&str, &str); 5] = [
     ("drive-pulley", "feature.keyed"),
@@ -301,7 +301,7 @@ fn counts_differ_only_by_the_profiles_seam_term() {
         } else {
             // settled by the kernel (a pocket across a turned wall, a slot, a key): the
             // kernel's own count, its vertices and edges its own (the profile rows,
-            // substrate/fusion-2706.1.17.profile)
+            // substrate/fusion-2707.1.23.profile)
             settled += 1;
         }
         if !same {

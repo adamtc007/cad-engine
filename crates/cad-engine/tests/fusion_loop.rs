@@ -223,7 +223,7 @@ fn a_chamfer_on_its_own_design() {
 /// Each step's three readings, as the profile table holds them.
 fn on_the_table(o: &Outcome, design: &str, steps: &[(&str, &str, &str)], receipt: &str) {
     let dir = root().join("target/fusion-out/loop").join(design);
-    let table = std::fs::read_to_string(root().join("substrate/fusion-2706.1.17.profile")).unwrap();
+    let table = std::fs::read_to_string(root().join("substrate/fusion-2707.1.23.profile")).unwrap();
     let t = |v: [u32; 6]| format!("({},{},{},{},{},{})", v[0], v[1], v[2], v[3], v[4], v[5]);
     let mut off = Vec::new();
     for (label, word, shape) in steps {
@@ -1568,7 +1568,7 @@ fn the_headstock_housing() {
         // each step's three readings: as the profile table holds them
         let dir = root().join("target/fusion-out/loop/headstock-housing");
         let table =
-            std::fs::read_to_string(root().join("substrate/fusion-2706.1.17.profile")).unwrap();
+            std::fs::read_to_string(root().join("substrate/fusion-2707.1.23.profile")).unwrap();
         let mut off = Vec::new();
         for s in o.features().iter().filter(|s| s.label != "casting") {
             let text = std::fs::read_to_string(

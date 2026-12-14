@@ -1,4 +1,4 @@
-# conformance facts: every examples/*.cad and examples/toolroom-lathe/*.cad built on Fusion 2706.1.17
+# conformance facts: every examples/*.cad and examples/toolroom-lathe/*.cad built on Fusion 2707.1.23
 # example	key	value (scripts/conformance.sh --substrate fusion --record); `seconds` is informational, never compared
 bearing-cap	body.bbox	120.0000,80.0000,15.0000
 bearing-cap	body.solids	1
@@ -34,7 +34,7 @@ bearing-cap	interface.seat	resolved to Face11
 bearing-cap	interface.top	resolved to Face10
 bearing-cap	kernel_budget	2/200 shared 0 repeated 1
 bearing-cap	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-bearing-cap	seconds	0.9
+bearing-cap	seconds	1.1
 bearing-cap	status	built
 bearing-shell	body.bbox	80.0000,80.0000,40.0000
 bearing-shell	body.solids	1
@@ -66,7 +66,7 @@ bearing-shell	interface.end-face	resolved to Face11
 bearing-shell	interface.outside	resolved to Face10
 bearing-shell	kernel_budget	1/200 shared 0 repeated 1
 bearing-shell	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-bearing-shell	seconds	0.4
+bearing-shell	seconds	0.6
 bearing-shell	status	built
 bed	body.bbox	600.0000,240.0000,160.0000
 bed	body.solids	1
@@ -170,7 +170,7 @@ bed	needs-rehearsal.right-foot	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.right-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.seat-block	NeedsRehearsal(BooleanWithBase)
 bed	needs-rehearsal.tapped.hole	NeedsRehearsal(BooleanWithBase)
-bed	seconds	6.1
+bed	seconds	7.0
 bed	status	built
 bolted-base	body.bbox	160.0000,100.0000,30.0000
 bolted-base	body.solids	1
@@ -225,7 +225,7 @@ bolted-base	interface.ring-bolts.thread	M6x1
 bolted-base	interface.seat	resolved to Face21
 bolted-base	kernel_budget	3/200 shared 0 repeated 1
 bolted-base	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-bolted-base	seconds	1.3
+bolted-base	seconds	1.6
 bolted-base	status	built
 bolted-cover	body.bbox	160.0000,100.0000,12.0000
 bolted-cover	body.solids	1
@@ -272,7 +272,7 @@ bolted-cover	interface.ring-bolts	resolved to Face5 Face6 Face7 Face8
 bolted-cover	interface.seat	resolved to Face14
 bolted-cover	kernel_budget	3/200 shared 0 repeated 1
 bolted-cover	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-bolted-cover	seconds	1.2
+bolted-cover	seconds	1.7
 bolted-cover	status	built
 carriage	assembly	3 instances, volume 956273.0858, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 11, mobility: 1, pending: 0, after: [("on-the-floor", 9), ("on-the-flank", 7), ("post-seated", 4), ("post-bolted", 1)], each: [InstanceDofFacts { name: "saddle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "tool-post-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "cross-slide-1", against: None, freedoms: ["along y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 carriage	body.bbox	120.0000,210.0000,161.0000
@@ -406,7 +406,7 @@ carriage	needs-rehearsal.carriage-saddle.slide.slot	NeedsRehearsal(BooleanWithBa
 carriage	needs-rehearsal.carriage-saddle.tongue	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-tool-post.step	NeedsRehearsal(BooleanWithBase)
 carriage	needs-rehearsal.carriage-tool-post.strapped	NeedsRehearsal(BooleanWithBase)
-carriage	seconds	6.2
+carriage	seconds	6.9
 carriage	status	built
 carriage-cross-slide	body.bbox	60.0000,120.0000,28.0000
 carriage-cross-slide	body.solids	1
@@ -464,7 +464,7 @@ carriage-cross-slide	needs-rehearsal.t-nut	NeedsRehearsal(BooleanWithBase)
 carriage-cross-slide	needs-rehearsal.tapped	NeedsRehearsal(BooleanWithBase)
 carriage-cross-slide	needs-rehearsal.tongued	NeedsRehearsal(BooleanWithBase)
 carriage-cross-slide	needs-rehearsal.undercut	NeedsRehearsal(BooleanWithBase)
-carriage-cross-slide	seconds	1.1
+carriage-cross-slide	seconds	1.3
 carriage-cross-slide	status	built
 carriage-saddle	body.bbox	120.0000,210.0000,50.0000
 carriage-saddle	body.solids	1
@@ -525,7 +525,7 @@ carriage-saddle	needs-rehearsal.bridge	NeedsRehearsal(BooleanWithBase)
 carriage-saddle	needs-rehearsal.nut-tapped.hole	NeedsRehearsal(BooleanWithBase)
 carriage-saddle	needs-rehearsal.slide.slot	NeedsRehearsal(BooleanWithBase)
 carriage-saddle	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
-carriage-saddle	seconds	1.8
+carriage-saddle	seconds	2.7
 carriage-saddle	status	built
 carriage-tool-post	body.bbox	40.0000,60.0000,90.0000
 carriage-tool-post	body.solids	1
@@ -568,7 +568,7 @@ carriage-tool-post	kernel_budget	1/200 shared 0 repeated 1
 carriage-tool-post	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
 carriage-tool-post	needs-rehearsal.step	NeedsRehearsal(BooleanWithBase)
 carriage-tool-post	needs-rehearsal.strapped	NeedsRehearsal(BooleanWithBase)
-carriage-tool-post	seconds	0.5
+carriage-tool-post	seconds	0.7
 carriage-tool-post	status	built
 cube-drawing	body.bbox	50.0000,50.0000,50.0000
 cube-drawing	body.solids	1
@@ -590,7 +590,7 @@ cube-drawing	inspect.step.cube.volume	125000.0000
 cube-drawing	inspect.volume	125000.0000
 cube-drawing	kernel_budget	1/200 shared 0 repeated 1
 cube-drawing	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-cube-drawing	seconds	0.3
+cube-drawing	seconds	0.5
 cube-drawing	status	built
 datum-planes	body.bbox	120.0000,80.0000,60.0000
 datum-planes	body.solids	1
@@ -622,7 +622,7 @@ datum-planes	inspect.step.drilled.volume	574303.5400
 datum-planes	inspect.volume	564878.7620
 datum-planes	kernel_budget	4/200 shared 0 repeated 0
 datum-planes	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-datum-planes	seconds	1.8
+datum-planes	seconds	2.7
 datum-planes	status	built
 drive	assembly	3 instances, volume 1321247.0089, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 12, mobility: 0, pending: 0, after: [("motor-seated", 9), ("motor-bolted", 6), ("pulley-on", 0), ("pulley-keyed", 0)], each: [InstanceDofFacts { name: "mount-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "motor-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "motor-1's rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 drive	body.bbox	204.0000,160.0000,166.0000
@@ -721,7 +721,7 @@ drive	needs-rehearsal.mount.foot-bolted	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.mount.motor-bolted	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.mount.plate	NeedsRehearsal(BooleanWithBase)
 drive	needs-rehearsal.mount.shaft-clear	NeedsRehearsal(BooleanWithBase)
-drive	seconds	6.9
+drive	seconds	7.7
 drive	status	built
 drive-cap	body.bbox	120.0000,120.0000,10.0000
 drive-cap	body.solids	1
@@ -749,7 +749,7 @@ drive-cap	interface.bolts	resolved to Face1 Face2 Face3 Face4
 drive-cap	interface.seat	resolved to Face8
 drive-cap	kernel_budget	1/200 shared 0 repeated 1
 drive-cap	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-drive-cap	seconds	0.3
+drive-cap	seconds	0.5
 drive-cap	status	built
 drive-key	body.bbox	20.0000,8.0000,7.0000
 drive-key	body.solids	1
@@ -773,7 +773,7 @@ drive-key	interface.seat	resolved to Face6
 drive-key	interface.side	resolved to Face3
 drive-key	kernel_budget	1/200 shared 0 repeated 1
 drive-key	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-drive-key	seconds	0.3
+drive-key	seconds	0.4
 drive-key	status	built
 drive-mount	body.bbox	72.0000,160.0000,166.0000
 drive-mount	body.solids	1
@@ -832,7 +832,7 @@ drive-mount	needs-rehearsal.foot-bolted	NeedsRehearsal(BooleanWithBase)
 drive-mount	needs-rehearsal.motor-bolted	NeedsRehearsal(BooleanWithBase)
 drive-mount	needs-rehearsal.plate	NeedsRehearsal(BooleanWithBase)
 drive-mount	needs-rehearsal.shaft-clear	NeedsRehearsal(BooleanWithBase)
-drive-mount	seconds	2.4
+drive-mount	seconds	3.4
 drive-mount	status	built
 drive-pulley	body.bbox	30.0000,136.0000,136.0000
 drive-pulley	body.solids	1
@@ -883,7 +883,7 @@ drive-pulley	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 drive-pulley	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 drive-pulley	needs-rehearsal.grooved	NeedsRehearsal(BooleanWithBase)
 drive-pulley	needs-rehearsal.recessed	NeedsRehearsal(BooleanWithBase)
-drive-pulley	seconds	1.3
+drive-pulley	seconds	1.6
 drive-pulley	status	built
 feed	assembly	4 instances, volume 254080.7624, dof AssemblyDofFacts { instances: 4, grounded: 2, removed: 10, mobility: 2, pending: 0, after: [("running-left", 8), ("held", 7), ("running-right", 7), ("on-the-screw", 2)], each: [InstanceDofFacts { name: "left-block-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "nut-1", dof: 1, freedoms: ["along x by 4 mm per turn about x"], pending: false }, InstanceDofFacts { name: "right-block-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "screw-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "nut-1", against: Some("screw-1"), freedoms: ["along x by 4 mm per turn about x"], dof: 1, lead: Some(4.0), driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 feed	body.bbox	610.0000,60.0000,30.0000
@@ -974,7 +974,7 @@ feed	interference.screw-1.nut-1.distance	0.0000 touching true
 feed	kernel_budget	4/200 shared 0 repeated 4
 feed	liveness	resolved 31 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 feed	needs-rehearsal.feed-leadscrew.flatted	NeedsRehearsal(BooleanWithBase)
-feed	seconds	3.0
+feed	seconds	3.8
 feed	status	built
 feed-bearing-block	body.bbox	40.0000,60.0000,28.0000
 feed-bearing-block	body.solids	1
@@ -1010,7 +1010,7 @@ feed-bearing-block	interface.foot	resolved to Face11
 feed-bearing-block	interface.thrust-face	resolved to Face7
 feed-bearing-block	kernel_budget	1/200 shared 0 repeated 1
 feed-bearing-block	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-feed-bearing-block	seconds	0.5
+feed-bearing-block	seconds	0.6
 feed-bearing-block	status	built
 feed-half-nut	body.bbox	40.0000,40.0000,28.0000
 feed-half-nut	body.solids	1
@@ -1046,7 +1046,7 @@ feed-half-nut	interface.nut.thread	Tr16x4
 feed-half-nut	interface.seat	resolved to Face10
 feed-half-nut	kernel_budget	1/200 shared 0 repeated 1
 feed-half-nut	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-feed-half-nut	seconds	0.5
+feed-half-nut	seconds	0.6
 feed-half-nut	status	built
 feed-leadscrew	body.bbox	610.0000,16.0000,16.0000
 feed-leadscrew	body.solids	1
@@ -1079,7 +1079,7 @@ feed-leadscrew	interface.thread-start	resolved to Face5
 feed-leadscrew	kernel_budget	1/200 shared 0 repeated 1
 feed-leadscrew	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 feed-leadscrew	needs-rehearsal.flatted	NeedsRehearsal(BooleanWithBase)
-feed-leadscrew	seconds	0.4
+feed-leadscrew	seconds	1.1
 feed-leadscrew	status	built
 fixture-plate	body.bbox	160.0000,100.0000,20.0000
 fixture-plate	body.solids	1
@@ -1168,7 +1168,7 @@ fixture-plate	liveness	resolved 7 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 fixture-plate	needs-rehearsal.slide.slot	NeedsRehearsal(BooleanWithBase)
 fixture-plate	needs-rehearsal.slot.foot.cut-in	NeedsRehearsal(BooleanWithBase)
 fixture-plate	needs-rehearsal.slot.neck.cut-in	NeedsRehearsal(BooleanWithBase)
-fixture-plate	seconds	5.9
+fixture-plate	seconds	7.5
 fixture-plate	status	built
 headstock	assembly	6 instances, volume 7195612.1817, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 0, after: [("shell-1-seated", 27), ("shell-1-bolted", 24), ("shell-2-seated", 21), ("shell-2-bolted", 18), ("running", 14), ("located", 13), ("running-2", 13), ("cap-1-seated", 10), ("cap-1-bolted", 7), ("cap-2-seated", 4), ("cap-2-bolted", 1)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "shell-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cap-2", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock	body.bbox	308.0000,160.0000,200.0000
@@ -1363,7 +1363,7 @@ headstock	needs-rehearsal.housing.drive-tapped	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.flange-room.hole	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.housing.nose-tapped	NeedsRehearsal(BooleanWithBase)
 headstock	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
-headstock	seconds	15.4
+headstock	seconds	19.7
 headstock	status	built
 headstock-housing	body.bbox	220.0000,160.0000,200.0000
 headstock-housing	body.solids	1
@@ -1451,7 +1451,7 @@ headstock-housing	needs-rehearsal.bore.hole	NeedsRehearsal(BooleanWithBase)
 headstock-housing	needs-rehearsal.drive-tapped	NeedsRehearsal(BooleanWithBase)
 headstock-housing	needs-rehearsal.flange-room.hole	NeedsRehearsal(BooleanWithBase)
 headstock-housing	needs-rehearsal.nose-tapped	NeedsRehearsal(BooleanWithBase)
-headstock-housing	seconds	5.4
+headstock-housing	seconds	7.2
 headstock-housing	status	built
 headstock-parts	assembly	4 instances, volume 731455.6007, dof AssemblyDofFacts { instances: 4, grounded: 0, removed: 0, mobility: 24, pending: 0, after: [], each: [InstanceDofFacts { name: "housing-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "cap-2", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "housing-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }, FreedomFacts { body: "cap-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }, FreedomFacts { body: "cap-2", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 headstock-parts	body.bbox	520.0000,225.0000,300.0000
@@ -1523,7 +1523,7 @@ headstock-parts	interference.housing-1.cap-2	clear by bounds
 headstock-parts	interference.housing-1.spindle-1	clear by bounds
 headstock-parts	kernel_budget	7/200 shared 0 repeated 2
 headstock-parts	liveness	resolved 24 ambiguous 0 lost 0 pending 2 needs-rehearsal 0
-headstock-parts	seconds	3.2
+headstock-parts	seconds	5.0
 headstock-parts	status	partial
 lathe	assembly	8 instances, volume 29151365.4671, dof AssemblyDofFacts { instances: 8, grounded: 1, removed: 40, mobility: 2, pending: 0, after: [("on-the-seat", 39), ("bolted-down", 36), ("tailstock-on-the-way", 33), ("tailstock-on-the-rail", 31), ("on-centre", 31), ("carriage-on-the-way", 28), ("carriage-on-the-rail", 26), ("feed-in-the-track", 23), ("feed-bolted-down", 20), ("feed-bolted-right", 20), ("nut-on-the-carriage", 20), ("nut-bolted", 20), ("drive-on-the-end", 17), ("drive-bolted", 14), ("driven", 8), ("pulley-home", 8), ("belted", 8), ("key-seated", 5), ("key-sided", 3), ("key-home", 2), ("keyed", 2)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tailstock-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "carriage-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "feed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "drive-pulley-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "key-1", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "headstock-1's spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "drive-1's motor-1's rotor-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "tailstock-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "tailstock-1's quill-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "tailstock-1's screw-1", against: None, freedoms: ["about y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "carriage-1", against: None, freedoms: ["along x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "4 mm", driver: "feed-1's screw-1", about: Some("about x"), belt: false }) }, FreedomFacts { body: "carriage-1's cross-slide-1", against: None, freedoms: ["along y"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "feed-1's screw-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "drive-1's motor-1's rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 lathe	body.bbox	824.0000,250.0000,360.0000
@@ -1733,7 +1733,7 @@ lathe	needs-rehearsal.lathe-bed.right-foot	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.right-track-tapped.hole	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.seat-block	NeedsRehearsal(BooleanWithBase)
 lathe	needs-rehearsal.lathe-bed.tapped.hole	NeedsRehearsal(BooleanWithBase)
-lathe	seconds	49.8
+lathe	seconds	61.2
 lathe	status	built
 lead-in	body.bbox	120.0000,80.0000,60.0000
 lead-in	body.solids	1
@@ -1771,7 +1771,7 @@ lead-in	inspect.step.lead-in.volume	499748.5639
 lead-in	inspect.volume	499748.5639
 lead-in	kernel_budget	4/200 shared 0 repeated 0
 lead-in	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-lead-in	seconds	1.4
+lead-in	seconds	2.6
 lead-in	status	built
 motor	assembly	2 instances, volume 741340.2938, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("runs-in", 2), ("rotor-seated", 1)], each: [InstanceDofFacts { name: "stator-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "rotor-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "rotor-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 motor	body.bbox	162.0000,120.0000,120.0000
@@ -1812,7 +1812,7 @@ motor	kernel_budget	3/200 shared 0 repeated 3
 motor	liveness	resolved 28 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
 motor	needs-rehearsal.motor-rotor.rotor	Imported
 motor	needs-rehearsal.motor-stator.stator	Imported
-motor	seconds	1.4
+motor	seconds	1.7
 motor	status	built
 motor-pulley	body.bbox	14.0000,76.0000,76.0000
 motor-pulley	body.solids	1
@@ -1862,7 +1862,7 @@ motor-pulley	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 motor-pulley	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 motor-pulley	needs-rehearsal.grooved	NeedsRehearsal(BooleanWithBase)
 motor-pulley	needs-rehearsal.recessed	NeedsRehearsal(BooleanWithBase)
-motor-pulley	seconds	0.6
+motor-pulley	seconds	0.8
 motor-pulley	status	built
 motor-rotor	body.bbox	42.0000,20.0000,20.0000
 motor-rotor	body.solids	1
@@ -1887,7 +1887,7 @@ motor-rotor	interface.shaft	resolved to Face6
 motor-rotor	kernel_budget	1/200 shared 0 repeated 1
 motor-rotor	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 motor-rotor	needs-rehearsal.rotor	Imported
-motor-rotor	seconds	0.4
+motor-rotor	seconds	1.0
 motor-rotor	status	built
 motor-stator	body.bbox	132.0000,120.0000,120.0000
 motor-stator	body.solids	1
@@ -1911,7 +1911,7 @@ motor-stator	interface.flange-bolts	resolved to Face5 Face6 Face7 Face8
 motor-stator	kernel_budget	1/200 shared 0 repeated 1
 motor-stator	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 motor-stator	needs-rehearsal.stator	Imported
-motor-stator	seconds	0.3
+motor-stator	seconds	0.5
 motor-stator	status	built
 nose-cap	body.bbox	150.0000,150.0000,10.0000
 nose-cap	body.solids	1
@@ -1939,7 +1939,7 @@ nose-cap	interface.bolts	resolved to Face1 Face2 Face3 Face4
 nose-cap	interface.seat	resolved to Face8
 nose-cap	kernel_budget	1/200 shared 0 repeated 1
 nose-cap	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-nose-cap	seconds	0.4
+nose-cap	seconds	0.5
 nose-cap	status	built
 plate	body.bbox	40.0000,20.0000,10.0000
 plate	body.solids	1
@@ -1965,7 +1965,7 @@ plate	inspect.step.pad.volume	8000.0000
 plate	inspect.volume	7214.6018
 plate	kernel_budget	1/200 shared 0 repeated 0
 plate	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-plate	seconds	0.3
+plate	seconds	0.5
 plate	status	built
 proa/draw-bolt	body.bbox	24.0000,24.0000,131.0000
 proa/draw-bolt	body.mass	0.230819 kg at -0.0000,0.0000,-27.2300
@@ -1997,7 +1997,7 @@ proa/draw-bolt	interface.thread.thread	M16x2
 proa/draw-bolt	kernel_budget	1/200 shared 0 repeated 1
 proa/draw-bolt	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 proa/draw-bolt	needs-rehearsal.head.boss	NeedsRehearsal(BooleanWithBase)
-proa/draw-bolt	seconds	0.6
+proa/draw-bolt	seconds	0.5
 proa/draw-bolt	status	built
 proa/fittings	kernel_budget	0/200 shared 0 repeated 0
 proa/fittings	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -2062,7 +2062,7 @@ proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-1.plate	NeedsRehearsal(Boolean
 proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	needs-rehearsal.knuckle-hull.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
 proa/fold-joint	needs-rehearsal.knuckle-hull.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
-proa/fold-joint	seconds	7.6
+proa/fold-joint	seconds	8.9
 proa/fold-joint	status	partial
 proa/fold-joint	variant.folding.assembly	5 instances, volume 2004015.3693, dof AssemblyDofFacts { instances: 5, grounded: 1, removed: 22, mobility: 2, pending: 6, after: [("hull-half-on-end", 21), ("hull-half-under", 19), ("hull-half-sided", 18), ("hinge", 14), ("leaf-on-leaf", 13), ("ama-half-on-end", 10), ("ama-half-under", 8), ("ama-half-sided", 7), ("hinge-pin-in", 3), ("hinge-pin-head", 2), ("ama-on-hinge-pin", 2)], each: [InstanceDofFacts { name: "hull-knuckle-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "hull-half-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "ama-knuckle-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "ama-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "ama-knuckle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/fold-joint	variant.folding.bill	1 knuckle-hull, 1 hull-half, 1 knuckle-ama, 1 ama-half, 1 hinge-pin
@@ -2448,7 +2448,7 @@ proa/hinge-pin	interface.shank	resolved to Face3
 proa/hinge-pin	kernel_budget	1/200 shared 0 repeated 1
 proa/hinge-pin	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 proa/hinge-pin	needs-rehearsal.clip-bored.bored	NeedsRehearsal(BooleanWithBase)
-proa/hinge-pin	seconds	0.4
+proa/hinge-pin	seconds	0.5
 proa/hinge-pin	status	built
 proa/knuckle-ama	body.bbox	77.0000,205.0000,200.0000
 proa/knuckle-ama	body.mass	6.816000 kg at 24.8521,8.5170,100.0000
@@ -2519,7 +2519,7 @@ proa/knuckle-ama	needs-rehearsal.hinge-bored.bored	NeedsRehearsal(BooleanWithBas
 proa/knuckle-ama	needs-rehearsal.leaf-2.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-ama	needs-rehearsal.leaf-4.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-ama	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
-proa/knuckle-ama	seconds	0.8
+proa/knuckle-ama	seconds	0.9
 proa/knuckle-ama	status	built
 proa/knuckle-hull	body.bbox	77.0000,205.0000,200.0000
 proa/knuckle-hull	body.mass	8.688000 kg at -21.1133,10.0228,100.0000
@@ -2605,7 +2605,7 @@ proa/knuckle-hull	needs-rehearsal.leaf-1.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.leaf-3.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.leaf-5.plate	NeedsRehearsal(BooleanWithBase)
 proa/knuckle-hull	needs-rehearsal.lock-bored.bored	NeedsRehearsal(BooleanWithBase)
-proa/knuckle-hull	seconds	1.0
+proa/knuckle-hull	seconds	1.2
 proa/knuckle-hull	status	built
 proa/liner	body.bbox	80.0000,120.0000,120.0000
 proa/liner	body.mass	0.180763 kg at 41.8829,-0.0000,0.0000
@@ -2629,7 +2629,7 @@ proa/liner	interface.foot	resolved to Face2
 proa/liner	interface.seat-cone	resolved to Face3
 proa/liner	kernel_budget	1/200 shared 0 repeated 1
 proa/liner	liveness	resolved 9 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-proa/liner	seconds	0.4
+proa/liner	seconds	0.5
 proa/liner	status	built
 proa/lock-pin	body.bbox	108.0000,40.0000,40.0000
 proa/lock-pin	body.mass	0.473124 kg at 59.1793,-0.0000,0.0000
@@ -2652,7 +2652,7 @@ proa/lock-pin	interface.head-under	resolved to Face3
 proa/lock-pin	interface.shank	resolved to Face2
 proa/lock-pin	kernel_budget	1/200 shared 0 repeated 1
 proa/lock-pin	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-proa/lock-pin	seconds	0.4
+proa/lock-pin	seconds	0.5
 proa/lock-pin	status	built
 proa/platform	assembly	40 instances, volume 31776560.3056, dof AssemblyDofFacts { instances: 40, grounded: 13, removed: 132, mobility: 30, pending: 32, after: [("lee-pod-on-hull", 159), ("ama-pod-on-hull", 156), ("pad-a-under-pod", 153), ("pad-b-under-pod", 150), ("inboard-seat-a-on-pod", 150), ("inboard-seat-a-bolted", 150), ("inboard-seat-b-on-pod", 150), ("inboard-seat-b-bolted", 150), ("outboard-seat-a-on-ama", 147), ("outboard-seat-a-bolted", 144), ("outboard-seat-b-on-ama", 144), ("outboard-seat-b-bolted", 144), ("inboard-liner-a-in-seat", 139), ("inboard-liner-a-on-floor", 138), ("outboard-liner-a-in-seat", 133), ("outboard-liner-a-on-floor", 132), ("inboard-liner-b-in-seat", 127), ("inboard-liner-b-on-floor", 126), ("outboard-liner-b-in-seat", 121), ("outboard-liner-b-on-floor", 120), ("inboard-half-a-on-plug", 117), ("inboard-half-a-bolted", 114), ("inboard-half-a-on-end", 111), ("inboard-half-a-under", 109), ("inboard-half-a-sided", 108), ("outboard-half-a-on-plug", 105), ("outboard-half-a-bolted", 102), ("outboard-half-a-on-end", 99), ("outboard-half-a-under", 97), ("outboard-half-a-sided", 96), ("inboard-half-b-on-plug", 93), ("inboard-half-b-bolted", 90), ("inboard-half-b-on-end", 87), ("inboard-half-b-under", 85), ("inboard-half-b-sided", 84), ("outboard-half-b-on-plug", 81), ("outboard-half-b-bolted", 78), ("outboard-half-b-on-end", 75), ("outboard-half-b-under", 73), ("outboard-half-b-sided", 72), ("hinge-a", 74), ("leaf-on-leaf-a", 73), ("hinge-b", 75), ("leaf-on-leaf-b", 74), ("hinge-pin-a-in", 70), ("hinge-pin-a-head", 69), ("outboard-on-hinge-pin-a", 69), ("hinge-pin-b-in", 65), ("hinge-pin-b-head", 64), ("inboard-on-hinge-pin-b", 64), ("inboard-plug-a-seated", 65), ("inboard-bolt-a-run-down", 60), ("inboard-bolt-a-on-plug", 60), ("outboard-plug-a-seated", 61), ("outboard-bolt-a-run-down", 56), ("outboard-bolt-a-on-plug", 56), ("inboard-plug-b-seated", 57), ("inboard-bolt-b-run-down", 52), ("inboard-bolt-b-on-plug", 52), ("outboard-plug-b-seated", 53), ("outboard-bolt-b-run-down", 48), ("outboard-bolt-b-on-plug", 48), ("pins-in-a", 47), ("lock-pin-a-in", 43), ("lock-pin-a-head", 42), ("lock-pin-a-through", 42), ("pins-in-b", 41), ("lock-pin-b-in", 37), ("lock-pin-b-head", 36), ("lock-pin-b-through", 36), ("stay-1-on-hull-lug", 33), ("stay-1-on-ama-lug", 33), ("stay-2-on-hull-lug", 30), ("stay-2-on-ama-lug", 30)], each: [InstanceDofFacts { name: "hull-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lee-pod-1", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "ama-pod-1", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "pad-a", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "pad-b", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "inboard-seat-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-liner-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-bolt-a", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "inboard-plug-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-seat-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-liner-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-bolt-b", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "inboard-plug-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-lug-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "stay-1", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: false }, InstanceDofFacts { name: "inboard-lug-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "stay-2", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: false }, InstanceDofFacts { name: "outboard-seat-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "ama-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "outboard-liner-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-bolt-a", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "outboard-plug-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-seat-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-liner-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-bolt-b", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "outboard-plug-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-lug-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-lug-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-half-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-knuckle-a", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "outboard-knuckle-a", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "lock-pin-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-half-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-half-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-knuckle-b", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "inboard-knuckle-b", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "hinge-pin-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "lock-pin-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-half-b", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "lee-pod-1", against: None, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "ama-pod-1", against: None, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "pad-a", against: Some("ama-pod-1"), freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "pad-b", against: Some("ama-pod-1"), freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "inboard-bolt-a", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "inboard-plug-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "inboard-bolt-b", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "inboard-plug-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "stay-1", against: None, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "stay-2", against: None, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "outboard-bolt-a", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "outboard-plug-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "outboard-bolt-b", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "outboard-plug-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "outboard-knuckle-a", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "lock-pin-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "inboard-knuckle-b", against: None, freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "lock-pin-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/platform	body.bbox	8000.0000,5774.0000,1700.0000
@@ -3696,7 +3696,7 @@ proa/platform	realise.frame @ sailing	brief = drawn + (4000.000, 450.000, 500.00
 proa/platform	realise.not-drawn @ folded	proa.beams.main-beam.one-piece, proa.beams.main-beam.one-piece.beam, proa.rig, proa.boards
 proa/platform	realise.not-drawn @ folding	proa.beams.main-beam.one-piece, proa.beams.main-beam.one-piece.beam, proa.rig, proa.boards
 proa/platform	realise.not-drawn @ sailing	proa.beams.main-beam.one-piece, proa.beams.main-beam.one-piece.beam, proa.rig, proa.boards
-proa/platform	seconds	22.8
+proa/platform	seconds	25.5
 proa/platform	status	breached
 proa/platform	variant.folded.assembly	36 instances, volume 30680037.7838, dof AssemblyDofFacts { instances: 36, grounded: 13, removed: 111, mobility: 27, pending: 34, after: [("lee-pod-on-hull", 135), ("ama-pod-on-hull", 132), ("pad-a-under-pod", 129), ("pad-b-under-pod", 126), ("inboard-seat-a-on-pod", 126), ("inboard-seat-a-bolted", 126), ("inboard-seat-b-on-pod", 126), ("inboard-seat-b-bolted", 126), ("outboard-seat-a-on-ama", 123), ("outboard-seat-a-bolted", 120), ("outboard-seat-b-on-ama", 120), ("outboard-seat-b-bolted", 120), ("inboard-liner-a-in-seat", 115), ("inboard-liner-a-on-floor", 114), ("outboard-liner-a-in-seat", 109), ("outboard-liner-a-on-floor", 108), ("inboard-liner-b-in-seat", 103), ("inboard-liner-b-on-floor", 102), ("outboard-liner-b-in-seat", 97), ("outboard-liner-b-on-floor", 96), ("inboard-half-a-on-plug", 93), ("inboard-half-a-bolted", 90), ("inboard-half-a-on-end", 87), ("inboard-half-a-under", 85), ("inboard-half-a-sided", 84), ("outboard-half-a-on-plug", 81), ("outboard-half-a-bolted", 78), ("outboard-half-a-on-end", 75), ("outboard-half-a-under", 73), ("outboard-half-a-sided", 72), ("inboard-half-b-on-plug", 69), ("inboard-half-b-bolted", 66), ("inboard-half-b-on-end", 63), ("inboard-half-b-under", 61), ("inboard-half-b-sided", 60), ("outboard-half-b-on-plug", 57), ("outboard-half-b-bolted", 54), ("outboard-half-b-on-end", 51), ("outboard-half-b-under", 49), ("outboard-half-b-sided", 48), ("hinge-a", 50), ("leaf-on-leaf-a", 49), ("hinge-b", 51), ("leaf-on-leaf-b", 50), ("hinge-pin-a-in", 46), ("hinge-pin-a-head", 45), ("outboard-on-hinge-pin-a", 45), ("hinge-pin-b-in", 41), ("hinge-pin-b-head", 40), ("inboard-on-hinge-pin-b", 40), ("inboard-plug-a-seated", 41), ("inboard-bolt-a-run-down", 36), ("inboard-bolt-a-on-plug", 36), ("outboard-plug-a-seated", 37), ("outboard-bolt-a-run-down", 32), ("outboard-bolt-a-on-plug", 32), ("inboard-plug-b-seated", 33), ("inboard-bolt-b-run-down", 28), ("inboard-bolt-b-on-plug", 28), ("outboard-plug-b-seated", 29), ("outboard-bolt-b-run-down", 24), ("outboard-bolt-b-on-plug", 24), ("ama-on-pad-a", 27), ("ama-on-pad-b", 27)], each: [InstanceDofFacts { name: "hull-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lee-pod-1", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "ama-pod-1", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "pad-a", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "pad-b", dof: 3, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], pending: true }, InstanceDofFacts { name: "ama-1", dof: 3, freedoms: ["along x", "along y", "about z"], pending: true }, InstanceDofFacts { name: "inboard-seat-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-liner-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-bolt-a", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "inboard-plug-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-seat-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-liner-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-bolt-b", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "inboard-plug-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-lug-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-lug-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-seat-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-liner-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-bolt-a", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "outboard-plug-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-seat-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-liner-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-bolt-b", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "outboard-plug-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-lug-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-lug-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-half-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "inboard-knuckle-a", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "outboard-knuckle-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-a", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "outboard-half-a", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-half-b", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "outboard-knuckle-b", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "inboard-knuckle-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "hinge-pin-b", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "inboard-half-b", dof: 0, freedoms: [], pending: false }], nested: [FreedomFacts { body: "lee-pod-1", against: None, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "ama-pod-1", against: None, freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "pad-a", against: Some("ama-pod-1"), freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "pad-b", against: Some("ama-pod-1"), freedoms: ["along the face", "along the face, square to that", "about the face's normal"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "ama-1", against: Some("pad-a"), freedoms: ["along x", "along y", "about z"], dof: 3, lead: None, driven: None }, FreedomFacts { body: "inboard-bolt-a", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "inboard-plug-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "inboard-bolt-b", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "inboard-plug-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "outboard-bolt-a", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "outboard-plug-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "outboard-bolt-b", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "outboard-plug-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "outboard-knuckle-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-a", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "inboard-knuckle-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "hinge-pin-b", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/platform	variant.folded.bill	1 hull-body, 1 lee-pod, 1 ama-pod, 2 saddle-pad, 4 taper-seat, 4 stay-lug, 2 knuckle-hull, 2 knuckle-ama, 1 ama, 2 inboard-half, 2 outboard-half, 4 seat-liner, 4 beam-plug, 4 draw-bolt, 2 hinge-pin
@@ -7060,7 +7060,7 @@ proa/plug	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 proa/plug	needs-rehearsal.beam-bolted.drilled	NeedsRehearsal(Transform)
 proa/plug	needs-rehearsal.beam-bolted.pocket	NeedsRehearsal(BooleanWithBase)
 proa/plug	needs-rehearsal.bored.cut	NeedsRehearsal(BooleanWithBase)
-proa/plug	seconds	1.0
+proa/plug	seconds	1.4
 proa/plug	status	built
 proa/saddle-pad	body.bbox	300.0000,200.0000,150.0000
 proa/saddle-pad	body.solids	1
@@ -7082,7 +7082,7 @@ proa/saddle-pad	interface.top	resolved to Face5
 proa/saddle-pad	interface.underside	resolved to Face6
 proa/saddle-pad	kernel_budget	1/200 shared 0 repeated 1
 proa/saddle-pad	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-proa/saddle-pad	seconds	0.3
+proa/saddle-pad	seconds	0.5
 proa/saddle-pad	status	built
 proa/seat	body.bbox	100.0000,200.0000,200.0000
 proa/seat	body.mass	7.864243 kg at 33.2483,0.0000,0.0000
@@ -7130,7 +7130,7 @@ proa/seat	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 3
 proa/seat	needs-rehearsal.pod-bolted.drilled	NeedsRehearsal(Transform)
 proa/seat	needs-rehearsal.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
 proa/seat	needs-rehearsal.socket.bored	NeedsRehearsal(BooleanWithBase)
-proa/seat	seconds	1.1
+proa/seat	seconds	1.4
 proa/seat	status	built
 proa/socket	assembly	6 instances, volume 2120001.7613, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 29, mobility: 1, pending: 4, after: [("seat-on-pod", 27), ("seat-bolted", 24), ("liner-in-seat", 19), ("liner-on-floor", 18), ("beam-on-plug", 15), ("beam-bolted", 12), ("plug-seated", 7), ("bolt-tight", 1), ("bolt-on-plug", 1)], each: [InstanceDofFacts { name: "seat-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pod-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "liner-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "draw-bolt-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "plug-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "beam-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "plug-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/socket	body.bbox	1860.0000,400.0000,635.0000
@@ -7184,7 +7184,7 @@ proa/socket	needs-rehearsal.draw-bolt.head.boss	NeedsRehearsal(BooleanWithBase)
 proa/socket	needs-rehearsal.taper-seat.pod-bolted.drilled	NeedsRehearsal(Transform)
 proa/socket	needs-rehearsal.taper-seat.pod-bolted.pocket	NeedsRehearsal(BooleanWithBase)
 proa/socket	needs-rehearsal.taper-seat.socket.bored	NeedsRehearsal(BooleanWithBase)
-proa/socket	seconds	6.0
+proa/socket	seconds	7.8
 proa/socket	status	partial
 proa/socket	variant.lifted.assembly	6 instances, volume 2120001.7613, dof AssemblyDofFacts { instances: 6, grounded: 1, removed: 28, mobility: 2, pending: 4, after: [("seat-on-pod", 27), ("seat-bolted", 24), ("liner-in-seat", 19), ("liner-on-floor", 18), ("beam-on-plug", 15), ("beam-bolted", 12), ("bolt-eased", 7), ("plug-on-bolt", 4), ("plug-about-bolt", 2)], each: [InstanceDofFacts { name: "seat-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "pod-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "liner-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "draw-bolt-1", dof: 1, freedoms: ["along z by 2 mm per turn about z"], pending: false }, InstanceDofFacts { name: "plug-1", dof: 1, freedoms: ["about z"], pending: false }, InstanceDofFacts { name: "beam-half-1", dof: 0, freedoms: [], pending: true }], nested: [FreedomFacts { body: "draw-bolt-1", against: None, freedoms: ["along z by 2 mm per turn about z"], dof: 1, lead: Some(2.0), driven: None }, FreedomFacts { body: "plug-1", against: Some("draw-bolt-1"), freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 proa/socket	variant.lifted.bill	1 taper-seat, 1 pod, 1 seat-liner, 1 beam-plug, 1 draw-bolt, 1 beam-half
@@ -7484,7 +7484,7 @@ proa/stay	interface.hull-end	resolved to Face3
 proa/stay	kernel_budget	2/200 shared 0 repeated 1
 proa/stay	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 proa/stay	needs-rehearsal.wire	NeedsRehearsal(BooleanWithBase)
-proa/stay	seconds	0.8
+proa/stay	seconds	1.1
 proa/stay	status	built
 proa/stay-lug	body.bbox	20.0000,30.0000,80.0000
 proa/stay-lug	body.mass	0.384000 kg at 10.0000,0.0000,40.0000
@@ -7507,7 +7507,7 @@ proa/stay-lug	interface.face	resolved to Face2
 proa/stay-lug	interface.foot	resolved to Face6
 proa/stay-lug	kernel_budget	1/200 shared 0 repeated 1
 proa/stay-lug	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-proa/stay-lug	seconds	0.3
+proa/stay-lug	seconds	0.5
 proa/stay-lug	status	built
 shop	kernel_budget	0/200 shared 0 repeated 0
 shop	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -7531,7 +7531,7 @@ spigot-cap	inspect.step.cap.volume	30630.5284
 spigot-cap	inspect.volume	30630.5284
 spigot-cap	kernel_budget	1/200 shared 0 repeated 0
 spigot-cap	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spigot-cap	seconds	0.2
+spigot-cap	seconds	0.5
 spigot-cap	status	built
 spigot-cap-import	body.bbox	16.0000,70.0000,70.0000
 spigot-cap-import	body.solids	1
@@ -7561,7 +7561,7 @@ spigot-cap-import	interface.od	resolved to Face4
 spigot-cap-import	kernel_budget	2/200 shared 0 repeated 1
 spigot-cap-import	liveness	resolved 12 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spigot-cap-import	needs-rehearsal.cap	Imported
-spigot-cap-import	seconds	0.8
+spigot-cap-import	seconds	1.5
 spigot-cap-import	status	built
 spindle	body.bbox	308.0000,110.0000,110.0000
 spindle	body.solids	1
@@ -7636,7 +7636,7 @@ spindle	interface.thread-step	resolved to Face138
 spindle	kernel_budget	4/200 shared 0 repeated 0
 spindle	liveness	resolved 48 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle	needs-rehearsal.drive-slots	NeedsRehearsal(Transform)
-spindle	seconds	4.0
+spindle	seconds	4.7
 spindle	status	built
 spindle-housing	body.bbox	120.0000,80.0000,60.0000
 spindle-housing	body.solids	1
@@ -7686,7 +7686,7 @@ spindle-housing	inspect.step.pad.volume	576000.0000
 spindle-housing	inspect.volume	488538.0605
 spindle-housing	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spindle-housing	seconds	0.9
+spindle-housing	seconds	0.8
 spindle-housing	status	built
 spindle-housing-blind	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-blind	body.solids	1
@@ -7718,7 +7718,7 @@ spindle-housing-blind	inspect.step.housing.volume	576000.0000
 spindle-housing-blind	inspect.volume	513670.8018
 spindle-housing-blind	kernel_budget	2/200 shared 0 repeated 0
 spindle-housing-blind	liveness	resolved 1 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spindle-housing-blind	seconds	0.8
+spindle-housing-blind	seconds	1.0
 spindle-housing-blind	status	built
 spindle-housing-choice	body.bbox	160.0000,100.0000,60.0000
 spindle-housing-choice	body.solids	1
@@ -7761,7 +7761,7 @@ spindle-housing-choice	kernel_budget	2/50 shared 0 repeated 1
 spindle-housing-choice	liveness	resolved 3 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-housing-choice	needs-rehearsal.bore	NeedsRehearsal(BooleanWithBase)
 spindle-housing-choice	rehearsal_budget	2/50
-spindle-housing-choice	seconds	0.8
+spindle-housing-choice	seconds	1.1
 spindle-housing-choice	status	built
 spindle-housing-drawing	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-drawing	body.solids	1
@@ -7814,7 +7814,7 @@ spindle-housing-drawing	interface.feet	resolved to Face10 Face11 Face12 Face13
 spindle-housing-drawing	interface.top	resolved to Face2
 spindle-housing-drawing	kernel_budget	5/200 shared 0 repeated 0
 spindle-housing-drawing	liveness	resolved 20 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spindle-housing-drawing	seconds	2.1
+spindle-housing-drawing	seconds	3.7
 spindle-housing-drawing	status	built
 spindle-housing-dressed	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-dressed	body.solids	1
@@ -7876,7 +7876,7 @@ spindle-housing-dressed	inspect.step.lead-in.volume	487186.5705
 spindle-housing-dressed	inspect.volume	487186.5705
 spindle-housing-dressed	kernel_budget	4/200 shared 0 repeated 0
 spindle-housing-dressed	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spindle-housing-dressed	seconds	2.3
+spindle-housing-dressed	seconds	3.1
 spindle-housing-dressed	status	built
 spindle-housing-interfaces	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-interfaces	body.solids	1
@@ -7924,7 +7924,7 @@ spindle-housing-interfaces	interface.feet	resolved to Face10 Face11 Face12 Face1
 spindle-housing-interfaces	interface.top	resolved to Face2
 spindle-housing-interfaces	kernel_budget	4/200 shared 0 repeated 1
 spindle-housing-interfaces	liveness	resolved 14 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spindle-housing-interfaces	seconds	1.7
+spindle-housing-interfaces	seconds	2.5
 spindle-housing-interfaces	status	built
 spindle-housing-joined	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-joined	body.solids	1
@@ -7950,7 +7950,7 @@ spindle-housing-joined	inspect.step.pad.volume	576000.0000
 spindle-housing-joined	inspect.volume	488538.0605
 spindle-housing-joined	kernel_budget	1/200 shared 0 repeated 0
 spindle-housing-joined	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spindle-housing-joined	seconds	0.4
+spindle-housing-joined	seconds	0.5
 spindle-housing-joined	status	built
 spindle-housing-patterned	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-patterned	body.solids	1
@@ -7994,7 +7994,7 @@ spindle-housing-patterned	inspect.step.row.volume	494569.9184
 spindle-housing-patterned	inspect.volume	488538.0605
 spindle-housing-patterned	kernel_budget	3/200 shared 0 repeated 0
 spindle-housing-patterned	liveness	resolved 2 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spindle-housing-patterned	seconds	1.1
+spindle-housing-patterned	seconds	1.6
 spindle-housing-patterned	status	built
 spindle-housing-plugged	failure.0	Check([Problem { kind: ReferenceRefused { word: "chamfer", reference: "bored around", why: ReferenceLost(RefId(5), NoMatch), detail: "lost: nothing in the shape matches (made from `bored`)" }, loc: Loc { line: 26, col: 19, end_line: 26, end_col: 26 } }, Problem { kind: ReferenceRefused { word: "expose", reference: "bored walls-of", why: ReferenceLost(RefId(6), NoMatch), detail: "lost: nothing in the shape matches (made from `bored`)" }, loc: Loc { line: 27, col: 16, end_line: 27, end_col: 22 } }])
 spindle-housing-plugged	inspect.agrees	yes
@@ -8009,7 +8009,7 @@ spindle-housing-plugged	interface.top	resolved to Face3
 spindle-housing-plugged	kernel_budget	3/200 shared 0 repeated 0
 spindle-housing-plugged	liveness	resolved 11 ambiguous 0 lost 2 pending 0 needs-rehearsal 1
 spindle-housing-plugged	needs-rehearsal.plug	NeedsRehearsal(BooleanWithBase)
-spindle-housing-plugged	seconds	1.1
+spindle-housing-plugged	seconds	1.8
 spindle-housing-plugged	status	failed
 spindle-housing-shop	body.bbox	120.0000,80.0000,60.0000
 spindle-housing-shop	body.solids	1
@@ -8059,7 +8059,7 @@ spindle-housing-shop	inspect.step.seat.seat.volume	551710.7764
 spindle-housing-shop	inspect.volume	546814.6671
 spindle-housing-shop	kernel_budget	6/200 shared 0 repeated 0
 spindle-housing-shop	liveness	resolved 5 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-spindle-housing-shop	seconds	2.4
+spindle-housing-shop	seconds	4.2
 spindle-housing-shop	status	built
 spindle-in-shell	assembly	2 instances, volume 781793.8001, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 5, mobility: 1, pending: 0, after: [("running", 2), ("seated", 1)], each: [InstanceDofFacts { name: "shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about z"], pending: false }], nested: [FreedomFacts { body: "spindle-1", against: None, freedoms: ["about z"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 spindle-in-shell	body.bbox	110.0000,110.0000,308.0000
@@ -8125,7 +8125,7 @@ spindle-in-shell	interference.shell-1.spindle-1.distance	0.0000 touching true
 spindle-in-shell	kernel_budget	6/200 shared 0 repeated 2
 spindle-in-shell	liveness	resolved 58 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 spindle-in-shell	needs-rehearsal.lathe-spindle.drive-slots	NeedsRehearsal(Transform)
-spindle-in-shell	seconds	6.1
+spindle-in-shell	seconds	7.6
 spindle-in-shell	status	built
 tailstock	assembly	4 instances, volume 3133003.8135, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 16, mobility: 2, pending: 0, after: [("body-seated", 15), ("body-bolted", 12), ("quill-in-bore", 8), ("quill-keyed", 7), ("screw-in-hole", 3), ("screw-seated", 2)], each: [InstanceDofFacts { name: "base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "quill-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "screw-1", dof: 1, freedoms: ["about y"], pending: false }], nested: [FreedomFacts { body: "quill-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "screw-1", against: None, freedoms: ["about y"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 tailstock	body.bbox	160.0000,182.0000,210.0000
@@ -8280,7 +8280,7 @@ tailstock	needs-rehearsal.tailstock-body.key	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-body.split	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-quill.bored	NeedsRehearsal(BooleanWithBase)
 tailstock	needs-rehearsal.tailstock-quill.keyed	NeedsRehearsal(BooleanWithBase)
-tailstock	seconds	6.3
+tailstock	seconds	7.8
 tailstock	status	built
 tailstock-base	body.bbox	160.0000,180.0000,70.0000
 tailstock-base	body.solids	1
@@ -8340,7 +8340,7 @@ tailstock-base	needs-rehearsal.clamped	NeedsRehearsal(BooleanWithBase)
 tailstock-base	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
 tailstock-base	needs-rehearsal.tapped	NeedsRehearsal(BooleanWithBase)
 tailstock-base	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
-tailstock-base	seconds	0.7
+tailstock-base	seconds	0.9
 tailstock-base	status	built
 tailstock-body	body.bbox	160.0000,120.0000,146.0000
 tailstock-body	body.solids	1
@@ -8414,7 +8414,7 @@ tailstock-body	needs-rehearsal.dog	NeedsRehearsal(BooleanWithBase)
 tailstock-body	needs-rehearsal.flange	NeedsRehearsal(BooleanWithBase)
 tailstock-body	needs-rehearsal.key	NeedsRehearsal(BooleanWithBase)
 tailstock-body	needs-rehearsal.split	NeedsRehearsal(BooleanWithBase)
-tailstock-body	seconds	1.7
+tailstock-body	seconds	2.3
 tailstock-body	status	built
 tailstock-clamp	body.bbox	112.0000,20.0000,20.0000
 tailstock-clamp	body.solids	1
@@ -8436,7 +8436,7 @@ tailstock-clamp	interface.seat	resolved to Face3
 tailstock-clamp	interface.shank	resolved to Face4
 tailstock-clamp	kernel_budget	1/200 shared 0 repeated 1
 tailstock-clamp	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-tailstock-clamp	seconds	0.2
+tailstock-clamp	seconds	0.5
 tailstock-clamp	status	built
 tailstock-quill	body.bbox	160.0000,40.0000,40.0000
 tailstock-quill	body.solids	1
@@ -8473,7 +8473,7 @@ tailstock-quill	kernel_budget	1/200 shared 0 repeated 1
 tailstock-quill	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
 tailstock-quill	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 tailstock-quill	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
-tailstock-quill	seconds	0.4
+tailstock-quill	seconds	0.7
 tailstock-quill	status	built
 taper-shaft	body.bbox	75.0000,50.0000,50.0000
 taper-shaft	body.solids	1
@@ -8493,7 +8493,7 @@ taper-shaft	inspect.step.shaft.volume	101709.0622
 taper-shaft	inspect.volume	101709.0622
 taper-shaft	kernel_budget	1/200 shared 0 repeated 0
 taper-shaft	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-taper-shaft	seconds	0.3
+taper-shaft	seconds	0.5
 taper-shaft	status	built
 toolroom-lathe/babbitt-shell	body.bbox	48.0000,96.0000,96.0000
 toolroom-lathe/babbitt-shell	body.mass	0.808450 kg at 19.8293,0.0000,0.0000
@@ -8524,7 +8524,7 @@ toolroom-lathe/babbitt-shell	interface.end-face	resolved to Face2
 toolroom-lathe/babbitt-shell	interface.seat	resolved to Face4
 toolroom-lathe/babbitt-shell	kernel_budget	2/200 shared 0 repeated 1
 toolroom-lathe/babbitt-shell	liveness	resolved 12 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/babbitt-shell	seconds	0.6
+toolroom-lathe/babbitt-shell	seconds	1.0
 toolroom-lathe/babbitt-shell	status	built
 toolroom-lathe/bed	assembly	4 instances, volume 18500979.4642, dof AssemblyDofFacts { instances: 4, grounded: 1, removed: 18, mobility: 0, pending: 0, after: [("front-wall-seated", 15), ("front-wall-located", 13), ("front-wall-oriented", 12), ("front-wall-tied", 12), ("rear-wall-seated", 9), ("rear-wall-located", 7), ("rear-wall-oriented", 6), ("rear-wall-tied", 6), ("top-on-front", 3), ("top-located", 1), ("top-oriented", 0), ("top-tied-front", 0), ("top-on-rear", 0), ("top-located-rear", 0), ("top-oriented-rear", 0), ("top-tied-rear", 0)], each: [InstanceDofFacts { name: "bottom-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "front-wall-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "rear-wall-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "top-1", dof: 0, freedoms: [], pending: false }], nested: [], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe/bed	body.bbox	1200.0000,200.0000,210.0000
@@ -8725,7 +8725,7 @@ toolroom-lathe/bed	needs-rehearsal.top-plate.rear-relieved-bored.hole	NeedsRehea
 toolroom-lathe/bed	needs-rehearsal.top-plate.rear-round-bored.hole	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/bed	needs-rehearsal.top-plate.rear-tapped.hole	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/bed	needs-rehearsal.top-plate.rear-way-strip	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/bed	seconds	13.0
+toolroom-lathe/bed	seconds	16.7
 toolroom-lathe/bed	status	built
 toolroom-lathe/bed-bottom	body.bbox	1200.0000,200.0000,180.0000
 toolroom-lathe/bed-bottom	body.mass	41.283296 kg at 543.3066,100.0000,18.6651
@@ -8812,7 +8812,7 @@ toolroom-lathe/bed-bottom	needs-rehearsal.front-tied	NeedsRehearsal(BooleanWithB
 toolroom-lathe/bed-bottom	needs-rehearsal.rear-relieved-pin	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/bed-bottom	needs-rehearsal.rear-round-pin	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/bed-bottom	needs-rehearsal.rear-tied	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/bed-bottom	seconds	2.0
+toolroom-lathe/bed-bottom	seconds	2.3
 toolroom-lathe/bed-bottom	status	built
 toolroom-lathe/bed-top	body.bbox	1200.0000,200.0000,30.0000
 toolroom-lathe/bed-top	body.mass	44.318610 kg at 624.1481,100.0000,12.3796
@@ -8910,7 +8910,7 @@ toolroom-lathe/bed-top	needs-rehearsal.rear-relieved-bored.hole	NeedsRehearsal(B
 toolroom-lathe/bed-top	needs-rehearsal.rear-round-bored.hole	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/bed-top	needs-rehearsal.rear-tapped.hole	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/bed-top	needs-rehearsal.rear-way-strip	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/bed-top	seconds	5.3
+toolroom-lathe/bed-top	seconds	7.1
 toolroom-lathe/bed-top	status	built
 toolroom-lathe/bed-wall	body.bbox	1200.0000,20.0000,170.0000
 toolroom-lathe/bed-wall	body.mass	29.352867 kg at 600.0000,10.0000,80.0809
@@ -8972,7 +8972,7 @@ toolroom-lathe/bed-wall	needs-rehearsal.relieved-bored.hole	NeedsRehearsal(Boole
 toolroom-lathe/bed-wall	needs-rehearsal.relieved-pin	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/bed-wall	needs-rehearsal.round-bored.hole	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/bed-wall	needs-rehearsal.tied	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/bed-wall	seconds	1.6
+toolroom-lathe/bed-wall	seconds	2.2
 toolroom-lathe/bed-wall	status	built
 toolroom-lathe/brief	kernel_budget	0/200 shared 0 repeated 0
 toolroom-lathe/brief	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -9046,7 +9046,7 @@ toolroom-lathe/carrier-body	needs-rehearsal.motor-tapped	NeedsRehearsal(BooleanW
 toolroom-lathe/carrier-body	needs-rehearsal.orient-bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/carrier-body	needs-rehearsal.receiver	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/carrier-body	needs-rehearsal.retention-tapped	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/carrier-body	seconds	1.1
+toolroom-lathe/carrier-body	seconds	1.7
 toolroom-lathe/carrier-body	status	built
 toolroom-lathe/carrier-motor	body.bbox	132.0000,120.0000,120.0000
 toolroom-lathe/carrier-motor	body.mass	5.731609 kg at -132.1768,-0.0000,-0.0000
@@ -9070,7 +9070,7 @@ toolroom-lathe/carrier-motor	interface.flange-bolts	resolved to Face5 Face6 Face
 toolroom-lathe/carrier-motor	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/carrier-motor	liveness	resolved 7 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 toolroom-lathe/carrier-motor	needs-rehearsal.stator	Imported
-toolroom-lathe/carrier-motor	seconds	0.3
+toolroom-lathe/carrier-motor	seconds	0.5
 toolroom-lathe/carrier-motor	status	built
 toolroom-lathe/common-holder	body.bbox	160.0000,160.0000,60.0000
 toolroom-lathe/common-holder	body.mass	6.162355 kg at 40.0000,45.0000,37.3051
@@ -9132,7 +9132,7 @@ toolroom-lathe/common-holder	needs-rehearsal.clamped	NeedsRehearsal(BooleanWithB
 toolroom-lathe/common-holder	needs-rehearsal.disc	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/common-holder	needs-rehearsal.relieved-bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/common-holder	needs-rehearsal.round-bored	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/common-holder	seconds	1.9
+toolroom-lathe/common-holder	seconds	2.6
 toolroom-lathe/common-holder	status	built
 toolroom-lathe/cross-slide	body.bbox	300.0000,300.0000,50.0000
 toolroom-lathe/cross-slide	body.mass	31.929239 kg at 10.9931,0.0000,24.8548
@@ -9171,7 +9171,7 @@ toolroom-lathe/cross-slide	interface.quarter-index	resolved to Face1 Face3 Face5
 toolroom-lathe/cross-slide	kernel_budget	2/200 shared 0 repeated 1
 toolroom-lathe/cross-slide	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 toolroom-lathe/cross-slide	needs-rehearsal.socket	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/cross-slide	seconds	0.7
+toolroom-lathe/cross-slide	seconds	1.6
 toolroom-lathe/cross-slide	status	built
 toolroom-lathe/dowel	body.bbox	10.0000,10.0000,25.0000
 toolroom-lathe/dowel	body.mass	0.015315 kg at -0.0000,0.0000,12.5000
@@ -9194,7 +9194,7 @@ toolroom-lathe/dowel	interface.pin-end	resolved to Face3
 toolroom-lathe/dowel	interface.pin-journal	resolved to Face1
 toolroom-lathe/dowel	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/dowel	liveness	resolved 4 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/dowel	seconds	0.2
+toolroom-lathe/dowel	seconds	0.5
 toolroom-lathe/dowel	status	built
 toolroom-lathe/flush-table	body.bbox	320.0000,320.0000,40.0000
 toolroom-lathe/flush-table	body.mass	23.796195 kg at -0.0000,0.0000,15.0057
@@ -9271,7 +9271,7 @@ toolroom-lathe/flush-table	liveness	resolved 20 ambiguous 0 lost 0 pending 0 nee
 toolroom-lathe/flush-table	needs-rehearsal.fp1-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/flush-table	needs-rehearsal.fp2-relieved	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/flush-table	needs-rehearsal.fp2-round	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/flush-table	seconds	1.0
+toolroom-lathe/flush-table	seconds	1.6
 toolroom-lathe/flush-table	status	built
 toolroom-lathe/headstock	body.bbox	300.0000,200.0000,300.0000
 toolroom-lathe/headstock	body.mass	55.118424 kg at 150.0000,100.0000,124.7904
@@ -9339,7 +9339,7 @@ toolroom-lathe/headstock	needs-rehearsal.line-bored	NeedsRehearsal(BooleanWithBa
 toolroom-lathe/headstock	needs-rehearsal.nose-cheek	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/headstock	needs-rehearsal.rear-wall	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/headstock	needs-rehearsal.tail-cheek	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/headstock	seconds	2.0
+toolroom-lathe/headstock	seconds	2.7
 toolroom-lathe/headstock	status	built
 toolroom-lathe/huron-base	body.bbox	160.0000,90.0000,190.0000
 toolroom-lathe/huron-base	body.mass	7.299670 kg at 40.0000,45.1963,89.4892
@@ -9419,7 +9419,7 @@ toolroom-lathe/huron-base	needs-rehearsal.pivot-bored	NeedsRehearsal(BooleanWith
 toolroom-lathe/huron-base	needs-rehearsal.relieved-bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/huron-base	needs-rehearsal.round-bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/huron-base	needs-rehearsal.tilt-tapped	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/huron-base	seconds	3.7
+toolroom-lathe/huron-base	seconds	5.7
 toolroom-lathe/huron-base	status	built
 toolroom-lathe/huron-output	body.bbox	160.0000,160.0000,80.0000
 toolroom-lathe/huron-output	body.mass	9.249792 kg at 0.0000,0.0000,29.0768
@@ -9474,7 +9474,7 @@ toolroom-lathe/huron-output	needs-rehearsal.cardinal-bored	NeedsRehearsal(Boolea
 toolroom-lathe/huron-output	needs-rehearsal.carrier-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/huron-output	needs-rehearsal.disc	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/huron-output	needs-rehearsal.tilt-cleared	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/huron-output	seconds	1.9
+toolroom-lathe/huron-output	seconds	3.4
 toolroom-lathe/huron-output	status	built
 toolroom-lathe/huron-swivel	body.bbox	160.0000,160.0000,180.0000
 toolroom-lathe/huron-swivel	body.mass	31.780577 kg at -0.5936,0.0000,79.6593
@@ -9546,7 +9546,7 @@ toolroom-lathe/huron-swivel	needs-rehearsal.second-cardinal-bored	NeedsRehearsal
 toolroom-lathe/huron-swivel	needs-rehearsal.second-pivot-bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/huron-swivel	needs-rehearsal.second-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/huron-swivel	needs-rehearsal.tilt-cleared	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/huron-swivel	seconds	3.2
+toolroom-lathe/huron-swivel	seconds	5.2
 toolroom-lathe/huron-swivel	status	built
 toolroom-lathe/lacking	kernel_budget	0/200 shared 0 repeated 0
 toolroom-lathe/lacking	liveness	resolved 0 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
@@ -9625,7 +9625,7 @@ toolroom-lathe/large-wheel-cassette	interference.input-1.spindle-1.distance	0.00
 toolroom-lathe/large-wheel-cassette	kernel_budget	7/200 shared 0 repeated 4
 toolroom-lathe/large-wheel-cassette	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 toolroom-lathe/large-wheel-cassette	mass	12.277368 kg at 74.2798,0.7534,0.0000
-toolroom-lathe/large-wheel-cassette	seconds	4.0
+toolroom-lathe/large-wheel-cassette	seconds	6.1
 toolroom-lathe/large-wheel-cassette	status	built
 toolroom-lathe/lw-housing	body.bbox	155.0000,140.0000,140.0000
 toolroom-lathe/lw-housing	body.mass	9.860840 kg at 51.9668,-0.1644,-0.0000
@@ -9670,7 +9670,7 @@ toolroom-lathe/lw-housing	interface.spindle-seat	resolved to Face7
 toolroom-lathe/lw-housing	interface.top-face	resolved to Face14
 toolroom-lathe/lw-housing	kernel_budget	4/200 shared 0 repeated 1
 toolroom-lathe/lw-housing	liveness	resolved 15 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/lw-housing	seconds	1.9
+toolroom-lathe/lw-housing	seconds	2.4
 toolroom-lathe/lw-housing	status	built
 toolroom-lathe/lw-input	body.bbox	57.0000,50.0000,50.0000
 toolroom-lathe/lw-input	body.mass	0.241565 kg at 44.3226,-0.0000,0.0000
@@ -9694,7 +9694,7 @@ toolroom-lathe/lw-input	interface.foot	resolved to Face2
 toolroom-lathe/lw-input	interface.pulley-groove	resolved to Face7
 toolroom-lathe/lw-input	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/lw-input	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/lw-input	seconds	0.4
+toolroom-lathe/lw-input	seconds	0.6
 toolroom-lathe/lw-input	status	built
 toolroom-lathe/lw-spindle	body.bbox	170.0000,96.0000,96.0000
 toolroom-lathe/lw-spindle	body.mass	2.174964 kg at 118.2182,-0.0000,0.0000
@@ -9719,7 +9719,7 @@ toolroom-lathe/lw-spindle	interface.thrust-face	resolved to Face3
 toolroom-lathe/lw-spindle	interface.working-face	resolved to Face13
 toolroom-lathe/lw-spindle	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/lw-spindle	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/lw-spindle	seconds	0.5
+toolroom-lathe/lw-spindle	seconds	0.6
 toolroom-lathe/lw-spindle	status	built
 toolroom-lathe/powered-carrier	assembly	2 instances, volume 2090856.1208, dof AssemblyDofFacts { instances: 2, grounded: 1, removed: 6, mobility: 0, pending: 0, after: [("motor-on-boss", 3), ("motor-bolted", 0)], each: [InstanceDofFacts { name: "body-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "motor-1", dof: 0, freedoms: [], pending: false }], nested: [], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe/powered-carrier	body.bbox	295.0000,160.0000,172.0000
@@ -9798,7 +9798,7 @@ toolroom-lathe/powered-carrier	needs-rehearsal.carrier-body.orient-bored	NeedsRe
 toolroom-lathe/powered-carrier	needs-rehearsal.carrier-body.receiver	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/powered-carrier	needs-rehearsal.carrier-body.retention-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/powered-carrier	needs-rehearsal.carrier-motor.stator	Imported
-toolroom-lathe/powered-carrier	seconds	3.1
+toolroom-lathe/powered-carrier	seconds	3.7
 toolroom-lathe/powered-carrier	status	built
 toolroom-lathe/qsm-back	body.bbox	89.0000,54.4000,54.4000
 toolroom-lathe/qsm-back	body.mass	0.268827 kg at 57.2870,-0.0000,0.0000
@@ -9824,7 +9824,7 @@ toolroom-lathe/qsm-back	interface.pinion-42	resolved to Face12
 toolroom-lathe/qsm-back	interface.wheel	resolved to Face8
 toolroom-lathe/qsm-back	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/qsm-back	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/qsm-back	seconds	0.6
+toolroom-lathe/qsm-back	seconds	0.8
 toolroom-lathe/qsm-back	status	built
 toolroom-lathe/qsm-cassette	assembly	15 instances, volume 1341651.4179, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 71, mobility: 13, pending: 0, after: [("lid-on-rim", 81), ("lid-bolted", 78), ("input-in-seat", 74), ("input-on-floor", 73), ("counter-in-bore", 69), ("counter-on-floor", 68), ("spindle-in-bore", 64), ("spindle-on-lid", 63), ("back-in-seat", 59), ("back-on-floor", 58), ("fine-1-runs", 54), ("fine-1-seated", 53), ("fine-2-runs", 49), ("fine-2-seated", 48), ("fine-3-runs", 44), ("fine-3-seated", 43), ("back-stage-runs", 39), ("back-stage-seated", 38), ("compound-runs", 34), ("compound-seated", 33), ("fine-selector-runs", 29), ("fine-selector-keyed", 28), ("coarse-selector-runs", 24), ("coarse-selector-keyed", 23), ("fine-fork-on-rails", 18), ("coarse-fork-on-rails", 13), ("fine-1-mesh", 13), ("fine-2-mesh", 13), ("fine-3-mesh", 13), ("coarse-in-mesh", 13), ("back-stage-mesh", 13), ("compound-mesh", 13), ("fine-selected", 13), ("coarse-selected", 13)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lid-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "input-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "counter-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "back-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-fork", dof: 1, freedoms: ["along the holes"], pending: false }, InstanceDofFacts { name: "coarse-fork", dof: 1, freedoms: ["along the holes"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-1-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-2-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-3-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-selector", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "back-stage-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "compound-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "coarse-selector", dof: 1, freedoms: ["along x"], pending: false }], nested: [FreedomFacts { body: "input-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "fine-2-wheel", about: Some("about x"), belt: true }) }, FreedomFacts { body: "back-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.25", driver: "counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-fork", against: None, freedoms: ["along the holes"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "coarse-fork", against: None, freedoms: ["along the holes"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "back-stage-wheel", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-1-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-2-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.6216216216216216", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-3-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.3953488372093023", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-selector", against: Some("counter-1"), freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "back-stage-wheel", against: Some("spindle-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.9767441860465116", driver: "back-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "compound-wheel", against: Some("spindle-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.25", driver: "back-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "coarse-selector", against: Some("spindle-1"), freedoms: ["along x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe/qsm-cassette	body.bbox	215.0000,140.0000,140.0000
@@ -10276,7 +10276,7 @@ toolroom-lathe/qsm-cassette	needs-rehearsal.qsm-wheel-30.bored	NeedsRehearsal(Bo
 toolroom-lathe/qsm-cassette	needs-rehearsal.qsm-wheel-37.bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-cassette	needs-rehearsal.qsm-wheel-43.bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-cassette	needs-rehearsal.qsm-wheel-68.bored	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-cassette	seconds	25.1
+toolroom-lathe/qsm-cassette	seconds	30.9
 toolroom-lathe/qsm-cassette	status	built
 toolroom-lathe/qsm-cassette	travel.coarse-fork.130	not swept: its freedom's line is not known until its parts are made
 toolroom-lathe/qsm-cassette	travel.coarse-fork.145	not swept: its freedom's line is not known until its parts are made
@@ -10335,7 +10335,7 @@ toolroom-lathe/qsm-counter	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/qsm-counter	liveness	resolved 24 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
 toolroom-lathe/qsm-counter	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-counter	needs-rehearsal.key-pad	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-counter	seconds	1.3
+toolroom-lathe/qsm-counter	seconds	0.8
 toolroom-lathe/qsm-counter	status	built
 toolroom-lathe/qsm-fork	body.bbox	4.0000,100.0000,100.0000
 toolroom-lathe/qsm-fork	body.mass	0.070377 kg at 2.0000,0.0000,-1.1281
@@ -10371,7 +10371,7 @@ toolroom-lathe/qsm-fork	kernel_budget	2/200 shared 0 repeated 1
 toolroom-lathe/qsm-fork	liveness	resolved 3 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
 toolroom-lathe/qsm-fork	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-fork	needs-rehearsal.railed	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-fork	seconds	0.7
+toolroom-lathe/qsm-fork	seconds	1.1
 toolroom-lathe/qsm-fork	status	built
 toolroom-lathe/qsm-gearbox	assembly	15 instances, volume 1341651.4179, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 71, mobility: 13, pending: 0, after: [("lid-on-rim", 81), ("lid-bolted", 78), ("input-in-seat", 74), ("input-on-floor", 73), ("counter-in-bore", 69), ("counter-on-floor", 68), ("spindle-in-bore", 64), ("spindle-on-lid", 63), ("back-in-seat", 59), ("back-on-floor", 58), ("fine-1-runs", 54), ("fine-1-seated", 53), ("fine-2-runs", 49), ("fine-2-seated", 48), ("fine-3-runs", 44), ("fine-3-seated", 43), ("back-stage-runs", 39), ("back-stage-seated", 38), ("compound-runs", 34), ("compound-seated", 33), ("fine-selector-runs", 29), ("fine-selector-keyed", 28), ("coarse-selector-runs", 24), ("coarse-selector-keyed", 23), ("fine-fork-on-rails", 18), ("coarse-fork-on-rails", 13), ("fine-1-mesh", 13), ("fine-2-mesh", 13), ("fine-3-mesh", 13), ("coarse-in-mesh", 13), ("back-stage-mesh", 13), ("compound-mesh", 13), ("fine-selected", 13), ("coarse-selected", 13)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lid-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "input-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "counter-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "back-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-fork", dof: 1, freedoms: ["along the holes"], pending: false }, InstanceDofFacts { name: "coarse-fork", dof: 1, freedoms: ["along the holes"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-1-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-2-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-3-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-selector", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "back-stage-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "compound-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "coarse-selector", dof: 1, freedoms: ["along x"], pending: false }], nested: [FreedomFacts { body: "input-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "fine-1-wheel", about: Some("about x"), belt: true }) }, FreedomFacts { body: "back-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.25", driver: "counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-fork", against: None, freedoms: ["along the holes"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "coarse-fork", against: None, freedoms: ["along the holes"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-1-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-2-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.6216216216216216", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-3-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.3953488372093023", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-selector", against: Some("counter-1"), freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "back-stage-wheel", against: Some("spindle-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.9767441860465116", driver: "back-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "compound-wheel", against: Some("spindle-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.25", driver: "back-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "coarse-selector", against: Some("spindle-1"), freedoms: ["along x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe/qsm-gearbox	body.bbox	215.0000,140.0000,140.0000
@@ -10583,7 +10583,7 @@ toolroom-lathe/qsm-gearbox	needs-rehearsal.qsm-wheel-30.bored	NeedsRehearsal(Boo
 toolroom-lathe/qsm-gearbox	needs-rehearsal.qsm-wheel-37.bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-gearbox	needs-rehearsal.qsm-wheel-43.bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-gearbox	needs-rehearsal.qsm-wheel-68.bored	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-gearbox	seconds	25.1
+toolroom-lathe/qsm-gearbox	seconds	28.1
 toolroom-lathe/qsm-gearbox	status	built
 toolroom-lathe/qsm-gearbox	variant.selection-1.assembly	15 instances, volume 1341651.4179, dof AssemblyDofFacts { instances: 15, grounded: 1, removed: 71, mobility: 13, pending: 0, after: [("lid-on-rim", 81), ("lid-bolted", 78), ("input-in-seat", 74), ("input-on-floor", 73), ("counter-in-bore", 69), ("counter-on-floor", 68), ("spindle-in-bore", 64), ("spindle-on-lid", 63), ("back-in-seat", 59), ("back-on-floor", 58), ("fine-1-runs", 54), ("fine-1-seated", 53), ("fine-2-runs", 49), ("fine-2-seated", 48), ("fine-3-runs", 44), ("fine-3-seated", 43), ("back-stage-runs", 39), ("back-stage-seated", 38), ("compound-runs", 34), ("compound-seated", 33), ("fine-selector-runs", 29), ("fine-selector-keyed", 28), ("coarse-selector-runs", 24), ("coarse-selector-keyed", 23), ("fine-fork-on-rails", 18), ("coarse-fork-on-rails", 13), ("fine-1-mesh", 13), ("fine-2-mesh", 13), ("fine-3-mesh", 13), ("coarse-in-mesh", 13), ("back-stage-mesh", 13), ("compound-mesh", 13), ("fine-selected", 13), ("coarse-selected", 13)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "lid-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "input-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "counter-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "back-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-fork", dof: 1, freedoms: ["along the holes"], pending: false }, InstanceDofFacts { name: "coarse-fork", dof: 1, freedoms: ["along the holes"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-1-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-2-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-3-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "fine-selector", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "back-stage-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "compound-wheel", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "coarse-selector", dof: 1, freedoms: ["along x"], pending: false }], nested: [FreedomFacts { body: "input-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "counter-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "fine-1-wheel", about: Some("about x"), belt: true }) }, FreedomFacts { body: "back-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.25", driver: "counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-fork", against: None, freedoms: ["along the holes"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "coarse-fork", against: None, freedoms: ["along the holes"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "counter-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-1-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-1", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-2-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.6216216216216216", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-3-wheel", against: Some("counter-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.3953488372093023", driver: "input-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "fine-selector", against: Some("counter-1"), freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "back-stage-wheel", against: Some("spindle-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.9767441860465116", driver: "back-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "compound-wheel", against: Some("spindle-1"), freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "-0.25", driver: "back-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "coarse-selector", against: Some("spindle-1"), freedoms: ["along x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe/qsm-gearbox	variant.selection-1.bill	1 qsm-housing, 1 qsm-lid, 1 qsm-input, 1 qsm-counter, 1 qsm-spindle, 1 qsm-back, 1 qsm-wheel-30, 1 qsm-wheel-37, 2 qsm-wheel-43, 1 qsm-wheel-68, 2 qsm-selector, 2 qsm-fork
@@ -12020,7 +12020,7 @@ toolroom-lathe/qsm-housing	needs-rehearsal.input-seated	NeedsRehearsal(BooleanWi
 toolroom-lathe/qsm-housing	needs-rehearsal.lid-tapped	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-housing	needs-rehearsal.railed	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-housing	needs-rehearsal.retained	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-housing	seconds	4.6
+toolroom-lathe/qsm-housing	seconds	5.9
 toolroom-lathe/qsm-housing	status	built
 toolroom-lathe/qsm-input	body.bbox	54.0000,24.0000,24.0000
 toolroom-lathe/qsm-input	body.mass	0.077481 kg at 26.8046,-0.0000,-0.0000
@@ -12046,7 +12046,7 @@ toolroom-lathe/qsm-input	interface.pinion-2	resolved to Face10
 toolroom-lathe/qsm-input	interface.pinion-3	resolved to Face14
 toolroom-lathe/qsm-input	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/qsm-input	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/qsm-input	seconds	0.5
+toolroom-lathe/qsm-input	seconds	0.8
 toolroom-lathe/qsm-input	status	built
 toolroom-lathe/qsm-lid	body.bbox	15.0000,140.0000,140.0000
 toolroom-lathe/qsm-lid	body.mass	1.683684 kg at 7.5000,0.0000,0.0000
@@ -12082,7 +12082,7 @@ toolroom-lathe/qsm-lid	interface.bolts	resolved to Face1 Face2 Face3 Face4 Face5
 toolroom-lathe/qsm-lid	interface.under	resolved to Face8
 toolroom-lathe/qsm-lid	kernel_budget	3/200 shared 0 repeated 1
 toolroom-lathe/qsm-lid	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/qsm-lid	seconds	1.1
+toolroom-lathe/qsm-lid	seconds	1.6
 toolroom-lathe/qsm-lid	status	built
 toolroom-lathe/qsm-selector	body.bbox	6.0000,10.0000,9.1652
 toolroom-lathe/qsm-selector	body.mass	0.002978 kg at 3.0000,0.0000,-0.0000
@@ -12120,7 +12120,7 @@ toolroom-lathe/qsm-selector	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/qsm-selector	liveness	resolved 7 ambiguous 0 lost 0 pending 0 needs-rehearsal 2
 toolroom-lathe/qsm-selector	needs-rehearsal.keyed	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-selector	needs-rehearsal.keyed-2	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-selector	seconds	0.4
+toolroom-lathe/qsm-selector	seconds	0.6
 toolroom-lathe/qsm-selector	status	built
 toolroom-lathe/qsm-spindle	body.bbox	80.0000,44.0000,44.0000
 toolroom-lathe/qsm-spindle	body.mass	0.349445 kg at 48.7342,-0.0000,0.0151
@@ -12171,7 +12171,7 @@ toolroom-lathe/qsm-spindle	liveness	resolved 18 ambiguous 0 lost 0 pending 0 nee
 toolroom-lathe/qsm-spindle	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-spindle	needs-rehearsal.collet-seat	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/qsm-spindle	needs-rehearsal.key-pad	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-spindle	seconds	0.8
+toolroom-lathe/qsm-spindle	seconds	1.4
 toolroom-lathe/qsm-spindle	status	built
 toolroom-lathe/qsm-wheel-30	body.bbox	8.0000,24.0000,24.0000
 toolroom-lathe/qsm-wheel-30	body.mass	0.015683 kg at 4.0000,0.0000,0.0000
@@ -12203,7 +12203,7 @@ toolroom-lathe/qsm-wheel-30	interface.teeth	resolved to Face3
 toolroom-lathe/qsm-wheel-30	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/qsm-wheel-30	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 toolroom-lathe/qsm-wheel-30	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-wheel-30	seconds	0.3
+toolroom-lathe/qsm-wheel-30	seconds	0.5
 toolroom-lathe/qsm-wheel-30	status	built
 toolroom-lathe/qsm-wheel-37	body.bbox	8.0000,29.6000,29.6000
 toolroom-lathe/qsm-wheel-37	body.mass	0.030393 kg at 4.0000,0.0000,0.0000
@@ -12235,7 +12235,7 @@ toolroom-lathe/qsm-wheel-37	interface.teeth	resolved to Face3
 toolroom-lathe/qsm-wheel-37	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/qsm-wheel-37	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 toolroom-lathe/qsm-wheel-37	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-wheel-37	seconds	0.4
+toolroom-lathe/qsm-wheel-37	seconds	0.5
 toolroom-lathe/qsm-wheel-37	status	built
 toolroom-lathe/qsm-wheel-43	body.bbox	8.0000,34.4000,34.4000
 toolroom-lathe/qsm-wheel-43	body.mass	0.045449 kg at 4.0000,0.0000,0.0000
@@ -12267,7 +12267,7 @@ toolroom-lathe/qsm-wheel-43	interface.teeth	resolved to Face3
 toolroom-lathe/qsm-wheel-43	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/qsm-wheel-43	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 toolroom-lathe/qsm-wheel-43	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-wheel-43	seconds	0.4
+toolroom-lathe/qsm-wheel-43	seconds	0.5
 toolroom-lathe/qsm-wheel-43	status	built
 toolroom-lathe/qsm-wheel-68	body.bbox	8.0000,54.4000,54.4000
 toolroom-lathe/qsm-wheel-68	body.mass	0.132489 kg at 4.0000,0.0000,0.0000
@@ -12299,7 +12299,7 @@ toolroom-lathe/qsm-wheel-68	interface.teeth	resolved to Face3
 toolroom-lathe/qsm-wheel-68	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/qsm-wheel-68	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 toolroom-lathe/qsm-wheel-68	needs-rehearsal.bored	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/qsm-wheel-68	seconds	0.3
+toolroom-lathe/qsm-wheel-68	seconds	0.5
 toolroom-lathe/qsm-wheel-68	status	built
 toolroom-lathe/radford-holder	body.bbox	80.0000,90.0000,70.0000
 toolroom-lathe/radford-holder	body.mass	3.705269 kg at 40.0000,45.0000,35.1364
@@ -12342,7 +12342,7 @@ toolroom-lathe/radford-holder	interface.dowel-round	resolved to Face7
 toolroom-lathe/radford-holder	interface.seat	resolved to Face14
 toolroom-lathe/radford-holder	kernel_budget	4/200 shared 0 repeated 0
 toolroom-lathe/radford-holder	liveness	resolved 13 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/radford-holder	seconds	1.5
+toolroom-lathe/radford-holder	seconds	2.3
 toolroom-lathe/radford-holder	status	built
 toolroom-lathe/rear-carriage	body.bbox	250.0000,65.0000,210.0000
 toolroom-lathe/rear-carriage	body.mass	16.832091 kg at 125.0000,177.4868,92.9411
@@ -12388,7 +12388,7 @@ toolroom-lathe/rear-carriage	liveness	resolved 11 ambiguous 0 lost 0 pending 0 n
 toolroom-lathe/rear-carriage	needs-rehearsal.cassette-tapped.hole	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/rear-carriage	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/rear-carriage	needs-rehearsal.upright	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/rear-carriage	seconds	0.9
+toolroom-lathe/rear-carriage	seconds	1.8
 toolroom-lathe/rear-carriage	status	built
 toolroom-lathe/rear-centre	body.bbox	120.0000,120.0000,170.0000
 toolroom-lathe/rear-centre	body.mass	18.587894 kg at 60.7119,60.0000,85.4572
@@ -12425,7 +12425,7 @@ toolroom-lathe/rear-centre	interface.tool-body	resolved to Face1
 toolroom-lathe/rear-centre	interface.tool-face	resolved to Face10
 toolroom-lathe/rear-centre	kernel_budget	3/200 shared 0 repeated 1
 toolroom-lathe/rear-centre	liveness	resolved 10 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/rear-centre	seconds	1.0
+toolroom-lathe/rear-centre	seconds	2.1
 toolroom-lathe/rear-centre	status	built
 toolroom-lathe/rear-die-head	body.bbox	120.0000,120.0000,170.0000
 toolroom-lathe/rear-die-head	body.mass	18.243300 kg at 61.7189,60.0000,85.4658
@@ -12469,7 +12469,7 @@ toolroom-lathe/rear-die-head	interface.tool-face	resolved to Face12
 toolroom-lathe/rear-die-head	kernel_budget	4/200 shared 0 repeated 1
 toolroom-lathe/rear-die-head	liveness	resolved 11 ambiguous 0 lost 0 pending 0 needs-rehearsal 1
 toolroom-lathe/rear-die-head	needs-rehearsal.die-seated	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/rear-die-head	seconds	1.4
+toolroom-lathe/rear-die-head	seconds	2.3
 toolroom-lathe/rear-die-head	status	built
 toolroom-lathe/rotary-table	body.bbox	60.0000,300.0000,300.0000
 toolroom-lathe/rotary-table	body.mass	23.065290 kg at 38.3628,-0.0000,0.0000
@@ -12514,7 +12514,7 @@ toolroom-lathe/rotary-table	interface.table-seat	resolved to Face41
 toolroom-lathe/rotary-table	interface.table-studs	resolved to Face1 Face11 Face13 Face15 Face3 Face5 Face7 Face9
 toolroom-lathe/rotary-table	kernel_budget	4/200 shared 0 repeated 1
 toolroom-lathe/rotary-table	liveness	resolved 15 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/rotary-table	seconds	1.8
+toolroom-lathe/rotary-table	seconds	2.6
 toolroom-lathe/rotary-table	status	built
 toolroom-lathe/saddle	body.bbox	300.0000,140.0000,75.0000
 toolroom-lathe/saddle	body.mass	13.384800 kg at 148.2255,61.1495,28.5446
@@ -12560,7 +12560,7 @@ toolroom-lathe/saddle	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-reh
 toolroom-lathe/saddle	needs-rehearsal.bridge	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/saddle	needs-rehearsal.rail	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/saddle	needs-rehearsal.tongue	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/saddle	seconds	0.5
+toolroom-lathe/saddle	seconds	0.6
 toolroom-lathe/saddle	status	built
 toolroom-lathe/small-tool-cassette	assembly	3 instances, volume 1229777.6223, dof AssemblyDofFacts { instances: 3, grounded: 1, removed: 10, mobility: 2, pending: 0, after: [("input-in-seat", 8), ("input-on-top", 7), ("spindle-in-bore", 3), ("spindle-on-top", 2), ("belt", 2)], each: [InstanceDofFacts { name: "housing-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "input-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }], nested: [FreedomFacts { body: "input-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.3333333333333333", driver: "spindle-1", about: Some("about x"), belt: true }) }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 1, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe/small-tool-cassette	body.bbox	250.0000,145.0000,140.0000
@@ -12635,7 +12635,7 @@ toolroom-lathe/small-tool-cassette	interference.input-1.spindle-1.distance	5.000
 toolroom-lathe/small-tool-cassette	kernel_budget	7/200 shared 0 repeated 4
 toolroom-lathe/small-tool-cassette	liveness	resolved 34 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
 toolroom-lathe/small-tool-cassette	mass	9.592265 kg at 48.7359,1.3436,0.0000
-toolroom-lathe/small-tool-cassette	seconds	3.7
+toolroom-lathe/small-tool-cassette	seconds	5.6
 toolroom-lathe/small-tool-cassette	status	built
 toolroom-lathe/spindle	body.bbox	386.0000,104.8000,104.8000
 toolroom-lathe/spindle	body.mass	7.240940 kg at 219.7130,-0.0000,-0.0000
@@ -12677,7 +12677,7 @@ toolroom-lathe/spindle	interface.through-bore	resolved to Face7
 toolroom-lathe/spindle	interface.thrust-collar	resolved to Face12
 toolroom-lathe/spindle	kernel_budget	3/200 shared 0 repeated 1
 toolroom-lathe/spindle	liveness	resolved 22 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/spindle	seconds	1.4
+toolroom-lathe/spindle	seconds	2.1
 toolroom-lathe/spindle	status	built
 toolroom-lathe/st-housing	body.bbox	135.0000,140.0000,140.0000
 toolroom-lathe/st-housing	body.mass	8.519958 kg at 42.1312,-0.1903,0.0000
@@ -12722,7 +12722,7 @@ toolroom-lathe/st-housing	interface.spindle-seat	resolved to Face7
 toolroom-lathe/st-housing	interface.top-face	resolved to Face14
 toolroom-lathe/st-housing	kernel_budget	4/200 shared 0 repeated 1
 toolroom-lathe/st-housing	liveness	resolved 15 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/st-housing	seconds	1.7
+toolroom-lathe/st-housing	seconds	2.5
 toolroom-lathe/st-housing	status	built
 toolroom-lathe/st-input	body.bbox	57.0000,60.0000,60.0000
 toolroom-lathe/st-input	body.mass	0.322429 kg at 45.9973,-0.0000,0.0000
@@ -12746,7 +12746,7 @@ toolroom-lathe/st-input	interface.foot	resolved to Face2
 toolroom-lathe/st-input	interface.pulley-groove	resolved to Face7
 toolroom-lathe/st-input	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/st-input	liveness	resolved 6 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/st-input	seconds	0.3
+toolroom-lathe/st-input	seconds	0.5
 toolroom-lathe/st-input	status	built
 toolroom-lathe/st-spindle	body.bbox	190.0000,38.0000,38.0000
 toolroom-lathe/st-spindle	body.mass	0.749878 kg at 62.7071,-0.0000,0.0000
@@ -12771,7 +12771,7 @@ toolroom-lathe/st-spindle	interface.thrust-face	resolved to Face3
 toolroom-lathe/st-spindle	interface.working-face	resolved to Face13
 toolroom-lathe/st-spindle	kernel_budget	1/200 shared 0 repeated 1
 toolroom-lathe/st-spindle	liveness	resolved 8 ambiguous 0 lost 0 pending 0 needs-rehearsal 0
-toolroom-lathe/st-spindle	seconds	0.4
+toolroom-lathe/st-spindle	seconds	0.7
 toolroom-lathe/st-spindle	status	built
 toolroom-lathe/toolroom-lathe	assembly	20 instances, volume 40642165.2933, dof AssemblyDofFacts { instances: 20, grounded: 1, removed: 104, mobility: 10, pending: 19, after: [("headstock-on-seat", 111), ("headstock-bolted", 108), ("nose-shell-pressed", 102), ("nose-shell-seated", 102), ("tail-shell-pressed", 96), ("tail-shell-seated", 96), ("spindle-in-bearing", 92), ("spindle-thrust", 91), ("spindle-rear-bearing", 91), ("drive-on-end", 88), ("drive-bolted", 85), ("pulley-on-spindle", 79), ("spindle-belt", 79), ("saddle-on-way", 76), ("saddle-on-rail", 74), ("slide-on-saddle", 71), ("slide-gibbed", 69), ("table-on-nose", 64), ("table-locked", 63), ("flush-seated", 60), ("flush-bolted", 57), ("radford-seated", 54), ("radford-located", 52), ("radford-oriented", 51), ("radford-clamped", 51), ("huron-seated", 48), ("huron-located", 46), ("huron-oriented", 45), ("huron-clamped", 45), ("tilt-pivot", 41), ("tilt-faces", 40), ("tilt-cardinal", 39), ("tilt-locked", 39), ("carrier-on-huron", 36), ("carrier-bolted", 33), ("qsm-registered", 28), ("qsm-seated", 27), ("qsm-belt", 27), ("lw-registered", 22), ("lw-seated", 21), ("z2-on-way", 18), ("z2-on-rail", 16), ("rear-cassette-seated", 13), ("rear-cassette-clamped", 10)], each: [InstanceDofFacts { name: "bed-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "headstock-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "main-drive-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "saddle-1", dof: 1, freedoms: ["along x"], pending: false }, InstanceDofFacts { name: "rear-carriage-1", dof: 1, freedoms: ["along x"], pending: true }, InstanceDofFacts { name: "nose-shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "tail-shell-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "cross-slide-1", dof: 1, freedoms: ["along y"], pending: false }, InstanceDofFacts { name: "rear-cassette-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "spindle-1", dof: 1, freedoms: ["about x"], pending: false }, InstanceDofFacts { name: "table-1", dof: 0, freedoms: ["about z, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "pulley-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "flush-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "radford-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "huron-base-1", dof: 0, freedoms: [], pending: false }, InstanceDofFacts { name: "huron-output-1", dof: 0, freedoms: ["about y, locked at 0 deg"], pending: false }, InstanceDofFacts { name: "carrier-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "qsm-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "large-wheel-1", dof: 0, freedoms: [], pending: true }, InstanceDofFacts { name: "small-tool-1", dof: 6, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], pending: false }], nested: [FreedomFacts { body: "saddle-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "rear-carriage-1", against: None, freedoms: ["along x"], dof: 1, lead: None, driven: None }, FreedomFacts { body: "cross-slide-1", against: Some("saddle-1"), freedoms: ["along y"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "0.5", driver: "cross-slide-1", about: Some("along y"), belt: true }) }, FreedomFacts { body: "spindle-1", against: None, freedoms: ["about x"], dof: 0, lead: None, driven: Some(DrivenFacts { by: "1", driver: "main-drive-1", about: None, belt: true }) }, FreedomFacts { body: "table-1", against: Some("cross-slide-1"), freedoms: ["about z, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "huron-output-1", against: Some("cross-slide-1"), freedoms: ["about y, locked at 0 deg"], dof: 0, lead: None, driven: None }, FreedomFacts { body: "small-tool-1", against: None, freedoms: ["along x", "along y", "along z", "about x", "about y", "about z"], dof: 6, lead: None, driven: None }], note: "Grübler–Kutzbach is necessary, not sufficient: the ledger says the counts are right, not that the mates can all be met (the solver says that)" }
 toolroom-lathe/toolroom-lathe	body.bbox	1450.0000,1110.0000,720.0000
@@ -13096,7 +13096,7 @@ toolroom-lathe/toolroom-lathe	needs-rehearsal.huron-swivel.tilt-cleared	NeedsReh
 toolroom-lathe/toolroom-lathe	needs-rehearsal.saddle.bridge	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/toolroom-lathe	needs-rehearsal.saddle.rail	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/toolroom-lathe	needs-rehearsal.saddle.tongue	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/toolroom-lathe	seconds	57.1
+toolroom-lathe/toolroom-lathe	seconds	68.5
 toolroom-lathe/toolroom-lathe	status	partial
 toolroom-lathe/toolroom-lathe	travel.saddle-1.300	interferes [headstock-1/flush-1 nose-shell-1/table-1 nose-shell-1/flush-1 spindle-1/pulley-1 spindle-1/cross-slide-1 spindle-1/table-1 spindle-1/flush-1 flush-1/radford-1 radford-1/huron-base-1 radford-1/huron-output-1 huron-base-1/carrier-1 huron-output-1/carrier-1 qsm-1/large-wheel-1]
 toolroom-lathe/toolroom-lathe	travel.saddle-1.300.cog	108.724986 kg at 460.6206,135.3252,335.7748 margin 55.6656 mm inside left out []
@@ -15394,7 +15394,7 @@ toolroom-lathe/toolroom-lathe-made	needs-rehearsal.rear-die-head.die-seated	Need
 toolroom-lathe/toolroom-lathe-made	needs-rehearsal.saddle.bridge	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/toolroom-lathe-made	needs-rehearsal.saddle.rail	NeedsRehearsal(BooleanWithBase)
 toolroom-lathe/toolroom-lathe-made	needs-rehearsal.saddle.tongue	NeedsRehearsal(BooleanWithBase)
-toolroom-lathe/toolroom-lathe-made	seconds	236.2
+toolroom-lathe/toolroom-lathe-made	seconds	259.8
 toolroom-lathe/toolroom-lathe-made	status	partial
 toolroom-lathe/toolroom-lathe-made	travel.huron-output-1.0	interferes [cross-slide-1/rear-carriage-1 flush-1/rear-carriage-1 radford-1/huron-base-1 radford-1/huron-output-1 carrier-1/rear-cassette-1]
 toolroom-lathe/toolroom-lathe-made	travel.huron-output-1.0.cog	36.023350 kg at 838.5551,3.7816,489.9806 margin -71.2184 mm outside left out []

@@ -27,7 +27,7 @@ use cad_lower::api::lower::lower;
 use cad_vocab::api::{check::check, lexicon::Lexicon, program::Item};
 use std::path::Path;
 
-const FUSION: &str = "2706.1.17";
+const FUSION: &str = "2707.1.23";
 
 fn reachable() -> bool {
     if std::env::var("CAD_FUSION").as_deref() != Ok("1") {

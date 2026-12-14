@@ -168,9 +168,9 @@ absorbed. The schema FreeCAD exposes is pinned in `substrate/1.1.4.json` and che
 
 **A second substrate.** The Intent — "cad-engine can be used to draught this machine tool" — makes the kernel a
 commodity, so the words must not know which one runs them. Both corpora (the T6 designs and the toolroom lathe's, 102
-designs) are built from the same unchanged `.cad` source on Autodesk Fusion 2706.1.17 (ShapeManager) as well as on FreeCAD
+designs) are built from the same unchanged `.cad` source on Autodesk Fusion 2707.1.23 (ShapeManager) as well as on FreeCAD
 (OCCT), with the same status on each (98 built, 3 partial, 1 refused by the board), recorded in
-[`conformance/fusion-2706.1.17.facts`](conformance/fusion-2706.1.17.facts): 522 s for the 102 designs on Fusion,
+[`conformance/fusion-2707.1.23.facts`](conformance/fusion-2707.1.23.facts): 522 s for the 102 designs on Fusion,
 456 s on FreeCAD headless cold. Where ShapeManager's topology differs from OCCT's (it keeps no seam edges on periodic faces)
 the board holds a kernel profile, a table of 111 rows catalogued from builds and never inferred, so the Euler ledger
 balances on either; the probed Fusion API and the profile rows are Appendix A2 of the
@@ -189,7 +189,7 @@ must fail with its references `Lost`, and
 - A redundant mate that closes a loop (the spindle's second bearing) is verified against where the tree placed its
   instances, Consistent or Inconsistent. It never places anything: the solver places by the tree alone.
 - A dimension on a planar cut in a section (a wall's thickness) is refused.
-- Tested on macOS (arm64) with FreeCAD 1.1.4 and Fusion 2706.1.17 only. The GUI renderer (SVG, PDF, PNG) is
+- Tested on macOS (arm64) with FreeCAD 1.1.4 and Fusion 2707.1.23 only. The GUI renderer (SVG, PDF, PNG) is
   macOS-tested only. FreeCAD 26.3 conformance waits for a binary.
 
 ## Licence
