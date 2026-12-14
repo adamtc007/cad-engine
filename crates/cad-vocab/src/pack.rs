@@ -28,7 +28,7 @@ mod sketch;
 
 pub use brief::{
     Arrangement, Asking, Bound, Closure, Concept, Connection, Delta, FromBoxes, Holding, Judged,
-    Realised, Standing, Statement, delta, drawn_under, judged, listed, printed, sheets,
+    Realised, Required, Standing, Statement, delta, drawn_under, judged, listed, printed, sheets,
 };
 pub(crate) use brief::{Brought, Written, as_brief, copies_read};
 pub(crate) use library::with_lets;
@@ -147,8 +147,8 @@ mod tests {
         assert_eq!(all, base);
         // 80, `let` (cad-core-024) and `variant` (T7.3, cad-core-026 OQ5) and `frame-at` and `density` (T7.3);
         // `finish`, `datum-mark` and `note` (T7.5); less nine of the eleven zero-use words removed at T8.0 (cad-core-032; `smallest` and `from` kept, OQ1)
-        // `brief`, `define` and `limit` (T8.10, cad-core-045); `realise` (cad-core-058)
-        assert_eq!(base.len(), 86);
+        // `brief`, `define` and `limit` (T8.10, cad-core-045); `realise` (cad-core-058); `require` (cad-core-066)
+        assert_eq!(base.len(), 87);
     }
 
     /// `vocabulary` serves one pack, or all of them.
@@ -178,6 +178,6 @@ mod tests {
             ]
         );
         assert!(lexicon.vocabulary(Some("nonesuch")).is_empty());
-        assert_eq!(lexicon.vocabulary(None).len(), 86);
+        assert_eq!(lexicon.vocabulary(None).len(), 87);
     }
 }

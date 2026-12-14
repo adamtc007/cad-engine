@@ -81,6 +81,9 @@ pub(crate) enum Op {
     Define,
     /// `limit`: a brief's bound on a measure, in a state (T8.10).
     Limit,
+    /// `require`: what a brief requires of a node, judged where the engine
+    /// can and recorded where it cannot (cad-core-066).
+    Require,
     /// `connect`: a brief's connection of one node to another (T8.8).
     Connect,
     /// `prefer`: a brief's working assumption among alternatives (T8.8).
@@ -254,6 +257,7 @@ impl Op {
             "brief" => Some(Op::Brief),
             "define" => Some(Op::Define),
             "limit" => Some(Op::Limit),
+            "require" => Some(Op::Require),
             "connect" => Some(Op::Connect),
             "prefer" => Some(Op::Prefer),
             "choose" => Some(Op::Choose),
@@ -757,7 +761,7 @@ mod tests {
         BASE.to_vec()
     }
 
-    const BASE: [&str; 86] = [
+    const BASE: [&str; 87] = [
         "sketch",
         "end-sketch",
         "rect",
@@ -840,6 +844,7 @@ mod tests {
         "brief",
         "define",
         "limit",
+        "require",
         "connect",
         "prefer",
         "choose",
@@ -1023,6 +1028,9 @@ mod tests {
             "brief",
             "define",
             "limit",
+            // what a brief requires (cad-core-066): judged from boxes or
+            // recorded, nothing on the board to rule
+            "require",
             // the brief's conceptual level (T8.8): a tree and its
             // connections, reported, nothing on the board to rule
             "connect",

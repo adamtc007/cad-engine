@@ -81,6 +81,17 @@ pub enum FromBoxes {
     SetAside,
 }
 
+/// A `require`'s verdict from the boxes alone (cad-core-066), a limit's
+/// three: met, with what was found; not met, with what was found and by how
+/// much; not yet testable, with why. A requirement that needs loads or a
+/// trial is never met.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Required {
+    Met(String),
+    NotMet(String),
+    NotYetTestable(String),
+}
+
 /// One state of the product with one combination of its alternatives, in
 /// boxes: where each is placed, what each connection does, what overlaps,
 /// the external envelope and each limit's verdict from it.
@@ -97,6 +108,9 @@ pub struct Arrangement {
     /// Each limit as written, its verdict, and the size it limits (0 along,
     /// 1 across, 2 up), where it limits one of the envelope's.
     verdicts: Vec<(String, FromBoxes, Option<usize>)>,
+    /// Each requirement that holds in this state, as written, with its
+    /// verdict (cad-core-066).
+    requirements: Vec<(String, Required)>,
     /// Each connection that does not close, by name: where the part it
     /// comes from should stand on the part it goes to (the middle of the
     /// landing's face), and where that point of it stands, in mm
@@ -191,6 +205,15 @@ impl Arrangement {
         self.verdicts
             .iter()
             .map(|(t, v, _)| (t.as_str(), v.clone()))
+            .collect()
+    }
+
+    /// Each requirement that holds in this state, as written, with its
+    /// verdict from the boxes (cad-core-066).
+    pub fn requirements(&self) -> Vec<(&str, Required)> {
+        self.requirements
+            .iter()
+            .map(|(t, v)| (t.as_str(), v.clone()))
             .collect()
     }
 
@@ -1081,6 +1104,12 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         let verdict = judge(extent_of(&d.subject), so_far, d.bound, &not_yet_in);
         verdicts.push((d.text.clone(), verdict, extent_of(&d.subject)));
     }
+    let requirements = drafts
+        .iter()
+        .filter(|d| d.verb == "require" && holds_in(d, when))
+        .filter(|d| included(c, &d.subject, &taking))
+        .map(|d| (d.text.clone(), required(d)))
+        .collect();
 
     Arrangement {
         state: state.to_owned(),
@@ -1093,6 +1122,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         clearances,
         envelope,
         verdicts,
+        requirements,
         gaps,
         free,
         joints,
@@ -1154,6 +1184,25 @@ fn judge(
             clean(over),
             named()
         )),
+    }
+}
+
+/// Whether a statement holds in the state named (`None`: the brief
+/// declares none): in every state, or in the one its `:when` names.
+fn holds_in(d: &Draft, when: Option<&str>) -> bool {
+    match (&d.when, when) {
+        (None, _) => true,
+        (Some(w), Some(s)) => w == s,
+        (Some(_), None) => false,
+    }
+}
+
+/// A requirement judged from the boxes (cad-core-066): one that needs loads
+/// or a trial is not yet testable, in every state, and never met.
+pub(super) fn required(d: &Draft) -> Required {
+    match d.needs {
+        Some(referee) => Required::NotYetTestable(format!("needs {referee}")),
+        None => Required::NotYetTestable("it says nothing the boxes can judge".to_owned()),
     }
 }
 
@@ -1374,6 +1423,25 @@ impl fmt::Display for Arrangement {
                 }
             }
         }
+        for (t, v) in &self.requirements {
+            writeln!(f, "{}", RequiredLine(t, v))?;
+        }
         Ok(())
+    }
+}
+
+/// A requirement's line in the report, as a limit's: its verdict, the
+/// statement as written, and what was found or why.
+pub(super) struct RequiredLine<'a>(pub(super) &'a str, pub(super) &'a Required);
+
+impl fmt::Display for RequiredLine<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let RequiredLine(t, v) = self;
+        let (verdict, said) = match v {
+            Required::Met(x) => ("met", x),
+            Required::NotMet(x) => ("not met", x),
+            Required::NotYetTestable(x) => ("not yet testable", x),
+        };
+        write!(f, "  {verdict:16}  {t}: {said}")
     }
 }

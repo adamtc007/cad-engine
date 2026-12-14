@@ -342,6 +342,7 @@ define proa.main-beam.single :kind alternative
 connect proa.ama :to proa.main-hull :as ama-clamp :on bottom :from top :when folded
 prefer proa.main-beam.twin
 choose proa.main-beam.single :because \"one beam\"
+require proa.main-hull :needs loads :says \"the bottom takes the ground\"
 "
     );
     // the drawn design's own brief word (cad-core-058): what it realises

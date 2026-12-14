@@ -11,4 +11,4 @@ cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's k
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 16 # cad-core-062 slice 3: the conduct tool, the instructions reachable as a tool answer
-cad-vocab 128 # cad-core-061-R1 slice 2: brief::delta and Delta::printed, the delta between the V&S a brief names and another version of it
+cad-vocab 129 # cad-core-066 slice 1: Arrangement::requirements, what a brief requires in each state with its verdict from the boxes

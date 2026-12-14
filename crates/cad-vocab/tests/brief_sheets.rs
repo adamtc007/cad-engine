@@ -283,3 +283,20 @@ limit   boat.external-envelope.height :at-most 700 mm
         "{svg}"
     );
 }
+
+/// A sheet's notes carry what the brief requires in that state, each with
+/// its verdict, as they carry the limits (cad-core-066): one that needs
+/// loads reads not yet testable, never met.
+#[test]
+fn a_sheet_s_notes_carry_the_requirements() {
+    let got = drawn(&format!(
+        "{THREE}require boat.hull :needs loads :says \"the bottom takes the ground\"\n"
+    ));
+    let svg = &got[0].1;
+    assert!(
+        svg.contains(
+            ">require boat.hull :needs loads :says &quot;the bottom takes the ground&quot;: not yet testable: needs loads</text>"
+        ),
+        "{svg}"
+    );
+}

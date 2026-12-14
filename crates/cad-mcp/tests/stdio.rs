@@ -289,7 +289,10 @@ fn each_named_value_the_instructions_use_is_the_lexicons() {
         // the two a drawn design takes, not a brief's statements (cad-core-058)
         .filter(|n| n != "brief" && n != "realise")
         .collect();
-    assert_eq!(verbs, ["define", "limit", "connect", "prefer", "choose"]);
+    assert_eq!(
+        verbs,
+        ["define", "limit", "require", "connect", "prefer", "choose"]
+    );
     // what each verb takes, as its signature in the lexicon says
     let mut taken: Vec<String> = Vec::new();
     for verb in &verbs {
@@ -408,7 +411,7 @@ async fn vocabulary_serves_every_word_with_signature_gloss_and_example() {
     let mut c = Client::start().await;
     let all = c.call("vocabulary", json!({})).await;
     let words = all["words"].as_array().unwrap();
-    assert_eq!(words.len(), 86);
+    assert_eq!(words.len(), 87);
     for w in words {
         for key in ["word", "domain", "signature", "gloss", "example"] {
             assert!(w[key].as_str().is_some_and(|s| !s.is_empty()), "{w}");
@@ -491,7 +494,7 @@ async fn vocabulary_serves_a_files_definitions_under_its_name() {
     assert_eq!(words[0]["gloss"], "the profile padded 10 thick");
     assert_eq!(words[0]["example"], "outline slab :as left");
     let all = c.call("vocabulary", json!({ "path": path })).await;
-    assert_eq!(all["words"].as_array().unwrap().len(), 87, "{all}");
+    assert_eq!(all["words"].as_array().unwrap().len(), 88, "{all}");
 }
 
 /// T5.4a box (v): a check speaks the kernel it is asked for. The plate under

@@ -2705,3 +2705,206 @@ connect boat.plinth :allows turn :about z :when afloat :envelope 400 mm 200 mm 1
         "{p:?}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// `require` (cad-core-066; rulings on cad-core-065, option A): what a brief
+// requires of a thing, one statement to one verdict, judged from the boxes
+// where the engine can and recorded where it cannot. One that cannot be
+// judged is never met.
+// ---------------------------------------------------------------------------
+
+use cad_vocab::api::brief::{Asking, Required, listed, printed};
+
+/// A small brief: a hull in two states, one requirement that needs loads,
+/// one that needs a trial.
+const REQUIRED: &str = "define  boat :kind product :vision-and-scope \"vs.md\"
+define  boat.afloat  :kind state
+define  boat.aground :kind state
+define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm :rests-on \"6\"
+require boat.hull :needs loads :says \"the bottom takes the ground\" :rests-on \"6\"
+require boat :needs trials :says \"crosses the Atlantic\" :when afloat
+";
+
+const NEEDS_LOADS: &str = "require boat.hull :needs loads :says \"the bottom takes the ground\"";
+const NEEDS_TRIALS: &str = "require boat :needs trials :says \"crosses the Atlantic\" :when afloat";
+
+/// Recorded, not judged: in every state it holds in, "not yet testable:
+/// needs loads" (or trials), never met; each in the state `:when` names, else
+/// in every state.
+#[test]
+fn a_requirement_that_needs_loads_or_trials_is_recorded_and_never_met() {
+    let r = checked(REQUIRED);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    let afloat = arrangement(c, "afloat");
+    assert_eq!(
+        afloat.requirements(),
+        [
+            (
+                NEEDS_LOADS,
+                Required::NotYetTestable("needs loads".to_owned())
+            ),
+            (
+                NEEDS_TRIALS,
+                Required::NotYetTestable("needs trials".to_owned())
+            ),
+        ]
+    );
+    assert_eq!(
+        arrangement(c, "aground").requirements(),
+        [(
+            NEEDS_LOADS,
+            Required::NotYetTestable("needs loads".to_owned())
+        )]
+    );
+    for a in c.arrangements() {
+        assert!(
+            a.requirements()
+                .iter()
+                .all(|(_, v)| !matches!(v, Required::Met(_))),
+            "never met"
+        );
+    }
+    // the report lists them with the limits, each state's
+    let printed = c.to_string();
+    assert!(
+        printed.contains(&format!(
+            "boxes, afloat\n  boat.hull  x 0..4000  y 0..1000  z 0..500\n  envelope          4000 mm 1000 mm 500 mm\n  not yet testable  {NEEDS_LOADS}: needs loads\n  not yet testable  {NEEDS_TRIALS}: needs trials\n"
+        )),
+        "{printed}"
+    );
+    // counted in the sources line
+    assert!(
+        printed.contains(
+            "sources  of 5 statements, 2 rest on the V&S, 0 hold something chosen, 3 say neither\n"
+        ),
+        "{printed}"
+    );
+}
+
+/// A requirement rests on a section as any statement does: listed under it,
+/// and by the delta when the section reads differently.
+#[test]
+fn a_requirement_is_listed_by_what_it_rests_on_and_by_the_delta() {
+    let r = checked(REQUIRED);
+    let said = listed(&r, &Asking::RestsOn("6".to_owned())).unwrap();
+    assert!(
+        said.contains(&format!("  line 5  {NEEDS_LOADS}\n")),
+        "{said}"
+    );
+    let d = cad_vocab::api::brief::delta(
+        &r,
+        "## 6. Uses\nit dries out\n",
+        "## 6. Uses\nit dries out and is beached\n",
+        "vs-next.md",
+    )
+    .unwrap();
+    let full = d.printed(None, true);
+    assert!(
+        full.contains(&format!("      line 5  {NEEDS_LOADS}\n")),
+        "{full}"
+    );
+}
+
+/// A brief with no box to arrange still lists what it requires.
+#[test]
+fn a_brief_with_no_box_lists_its_requirements() {
+    let r = checked(
+        "define  boat :kind product\nrequire boat :needs trials :says \"crosses the Atlantic\"\n",
+    );
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let out = printed(&r, None).unwrap();
+    assert!(
+        out.contains(
+            "requirements\n  not yet testable  require boat :needs trials :says \"crosses the Atlantic\": needs trials\n"
+        ),
+        "{out}"
+    );
+}
+
+/// `require`'s refusals, each a C0097 at its own line.
+#[test]
+fn require_s_refusals_are_each_given_at_their_line() {
+    let base = "define  boat :kind product
+define  boat.afloat :kind state
+define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+";
+    for (line, says) in [
+        (
+            "require boat.hull :needs loads",
+            "`:needs` goes with what is required, in words: `:says \"…\"`",
+        ),
+        (
+            "require boat.hull :says \"it floats\"",
+            "a requirement says what it needs to be judged",
+        ),
+        (
+            "require boat.hull :needs wind :says \"it floats\"",
+            "`:needs` names a referee: loads, trials",
+        ),
+        (
+            "require boat.hull :needs loads :says \"\"",
+            "`:says` is what is required, in quotes",
+        ),
+        (
+            "require boat.deck :needs loads :says \"it floats\"",
+            "`boat.deck` is not defined above it",
+        ),
+        (
+            "require boat.afloat :needs loads :says \"it floats\"",
+            "`boat.afloat` is a state: a state is said with `:when`",
+        ),
+        (
+            "require boat.hull :needs loads :says \"it floats\" :when sailing",
+            "`:when sailing` names no state declared above it",
+        ),
+        (
+            "require boat.hull :needs loads :says \"it floats\" :needs trials",
+            "`:needs` is given twice",
+        ),
+    ] {
+        let r = checked(&format!("{base}{line}\n"));
+        let got = problems(&r);
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        let at = base.lines().count() + 1;
+        assert!(
+            got[0].starts_with("C0097")
+                && got[0].contains(says)
+                && got[0].ends_with(&format!("(line {at})")),
+            "{line}: {got:?}"
+        );
+    }
+}
+
+/// A brief that states no requirement reads as it did: nothing of
+/// `require` in its report.
+#[test]
+fn a_brief_with_no_requirement_reads_as_before() {
+    let r = checked(BOXES);
+    let printed = concept(&r).to_string();
+    assert!(!printed.contains("require"), "{printed}");
+    assert!(!printed.contains("requirements"), "{printed}");
+    for a in concept(&r).arrangements() {
+        assert!(a.requirements().is_empty());
+    }
+}
+
+/// Where alternatives are weighed, each requirement stands side by side
+/// with the limits, one verdict for each alternative taken.
+#[test]
+fn a_requirement_stands_side_by_side_where_alternatives_are_weighed() {
+    let line = "require proa.ama :needs loads :says \"the ama takes a wave\"";
+    let r = checked(&format!("{PROA}{line}\n"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let printed = concept(&r).to_string();
+    let block = printed
+        .split("side by side, sailing\n")
+        .nth(1)
+        .expect("weighed in sailing");
+    let rows = format!(
+        "  {line}\n    {:40}  not yet testable: needs loads\n    {:40}  not yet testable: needs loads\n",
+        "proa.main-beam.twin", "proa.main-beam.single"
+    );
+    assert!(block.contains(&rows), "{printed}");
+}

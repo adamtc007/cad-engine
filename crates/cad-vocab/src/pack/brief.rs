@@ -78,13 +78,13 @@ use std::fmt;
 mod boxes;
 mod realise;
 mod sheet;
-pub use boxes::{Arrangement, Closure, FromBoxes};
+pub use boxes::{Arrangement, Closure, FromBoxes, Required};
 pub use realise::{Judged, Realised, drawn_under, judged};
 pub(crate) use realise::{Written, copies_read};
 pub use sheet::sheets;
 
 /// The brief's verbs, each a statement's first word.
-const VERBS: [&str; 5] = ["define", "limit", "connect", "prefer", "choose"];
+const VERBS: [&str; 6] = ["define", "limit", "require", "connect", "prefer", "choose"];
 
 /// The most combinations of alternatives not chosen a brief weighs at once
 /// (ruling 4 on cad-core-046).
@@ -169,6 +169,11 @@ pub(crate) struct Draft {
     /// The product's V&S, its path from the brief's file
     /// (`:vision-and-scope`, cad-core-056).
     vision: Option<String>,
+    /// What a requirement needs before the engine can judge it, `loads` or
+    /// `trials` (`:needs`, cad-core-066).
+    needs: Option<&'static str>,
+    /// What is required, in words (`:says`, cad-core-066).
+    says: Option<String>,
 }
 
 impl Draft {
@@ -886,6 +891,8 @@ pub struct Concept {
     /// The product's name, and its V&S's path from the brief's file.
     product: String,
     vision: Option<String>,
+    /// Each requirement, as read, in the order written (cad-core-066).
+    required: Vec<Draft>,
 }
 
 impl Concept {
@@ -1581,6 +1588,44 @@ impl fmt::Display for Shown<'_> {
                     writeln!(f, "    {:40}  {said}", named(t))?;
                 }
             }
+            // each requirement, as the limits (cad-core-066)
+            let mut asked: Vec<&str> = Vec::new();
+            let same: Vec<&Arrangement> = this
+                .arrangements
+                .iter()
+                .filter(|b| b.state() == a.state())
+                .collect();
+            for b in &same {
+                for (t, _) in b.requirements() {
+                    if !asked.contains(&t) {
+                        asked.push(t);
+                    }
+                }
+            }
+            for t in asked {
+                writeln!(f, "  {t}")?;
+                for b in &same {
+                    for (_, v) in b.requirements().into_iter().filter(|(u, _)| *u == t) {
+                        let said = match v {
+                            Required::Met(x) => format!("met, {x}"),
+                            Required::NotMet(x) => format!("not met, {x}"),
+                            Required::NotYetTestable(why) => format!("not yet testable: {why}"),
+                        };
+                        writeln!(f, "    {:40}  {said}", named(b.taking()))?;
+                    }
+                }
+            }
+        }
+        // what is required, where there is no box to judge it on
+        // (cad-core-066): recorded all the same
+        if this.arrangements.is_empty() {
+            let required: Vec<&Draft> = this.required.iter().collect();
+            if !required.is_empty() {
+                writeln!(f, "requirements")?;
+            }
+            for d in required {
+                writeln!(f, "{}", boxes::RequiredLine(&d.text, &boxes::required(d)))?;
+            }
         }
         writeln!(f, "open questions")?;
         if this.questions.is_empty() && more.is_empty() {
@@ -1735,6 +1780,11 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             .collect(),
         product: product.subject.clone(),
         vision: product.vision.clone(),
+        required: drafts
+            .iter()
+            .filter(|d| d.verb == "require")
+            .cloned()
+            .collect(),
     };
     for d in drafts.iter().filter(|d| d.verb == "connect") {
         let said = Said {
@@ -2760,7 +2810,7 @@ fn read_statement(
     before: &[Draft],
     bare: &mut Vec<Loc>,
 ) -> Result<Draft, String> {
-    let shape = "a brief holds statements, one to a line, each a verb (`define`, `limit`, `connect`, `prefer`, `choose`), its subject and its named values; and comments";
+    let shape = "a brief holds statements, one to a line, each a verb (`define`, `limit`, `require`, `connect`, `prefer`, `choose`), its subject and its named values; and comments";
     let Some(TokenKind::Word(verb)) = toks.first().map(|t| &t.kind) else {
         return Err(shape.to_owned());
     };
@@ -2807,6 +2857,8 @@ fn read_statement(
         rests_on: Vec::new(),
         chosen: None,
         vision: None,
+        needs: None,
+        says: None,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -3031,6 +3083,24 @@ fn read_statement(
                     "`:{key}` is what was chosen and why, in quotes: `:{key} \"1100 across, from the width budget\"`"
                 ));
             }
+            (Ty::Text, Some(TokenKind::Text(what))) if key == "says" && !what.trim().is_empty() => {
+                d.says = Some(what.clone());
+            }
+            (Ty::Text, _) if key == "says" => {
+                return Err(format!(
+                    "`:{key}` is what is required, in quotes: `:{key} \"the bottom takes the ground\"`"
+                ));
+            }
+            (Ty::Referee, Some(TokenKind::Word(n))) => {
+                let Some(referee) = param
+                    .ty
+                    .names()
+                    .and_then(|ns| ns.iter().copied().find(|r| r == n))
+                else {
+                    return Err(format!("`:{key}` names a referee: loads, trials"));
+                };
+                d.needs = Some(referee);
+            }
             (Ty::Text, Some(TokenKind::Text(why))) if !why.trim().is_empty() => {
                 d.because = Some(why.clone());
             }
@@ -3220,6 +3290,10 @@ fn read_statement(
         "prefer" | "choose" => {
             product.ok_or_else(|| first.to_owned())?;
             choice(&d, before)?;
+        }
+        "require" => {
+            let p = product.ok_or_else(|| first.to_owned())?;
+            requirement(&d, p, before)?;
         }
         _ => {
             let Some(p) = product else {
@@ -3777,6 +3851,43 @@ fn landing_refusal(d: &Draft) -> Result<(), String> {
             "`:at` is a place on the face `:on` names: write `:on` (or `:from`) with it".to_owned(),
         ),
         (_, _) => Ok(()),
+    }
+}
+
+/// A `require` against the tree above it (cad-core-066): its subject the
+/// product, or a node or connection defined above it, not a state; what it
+/// needs to be judged, `:needs loads` or `trials` with what is required in
+/// words (`:says`); `:when` a state declared above it.
+fn requirement(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
+    let s = &d.subject;
+    let connection = before.iter().any(|b| b.name.as_ref() == Some(s));
+    match kind_at(s, before) {
+        Some(Some(Kind::State)) => {
+            return Err(format!(
+                "`{s}` is a state: a state is said with `:when` (`require {p} … :when {}`)",
+                s.rsplit('.').next().unwrap_or_default()
+            ));
+        }
+        Some(_) => {}
+        None if connection => {}
+        None => {
+            return Err(format!(
+                "`{s}` is not defined above it: a requirement is on the product or a node or connection of it"
+            ));
+        }
+    }
+    if let Some(w) = &d.when {
+        state_declared(w, before)?;
+    }
+    match (d.needs, &d.says) {
+        (Some(_), Some(_)) => Ok(()),
+        (Some(_), None) => {
+            Err("`:needs` goes with what is required, in words: `:says \"…\"`".to_owned())
+        }
+        (None, _) => Err(
+            "a requirement says what it needs to be judged: `:needs loads` or `:needs trials`, with `:says \"…\"`"
+                .to_owned(),
+        ),
     }
 }
 

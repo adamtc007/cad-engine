@@ -173,10 +173,14 @@ pub enum Ty {
     /// (`realise … :by hull-1`, cad-core-058): as many names as follow on
     /// the line; only as a named value.
     Names,
+    /// What a brief's requirement needs before the engine can judge it
+    /// (`require … :needs loads`, `trials`; cad-core-066, rulings on
+    /// cad-core-065): only as a named value.
+    Referee,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 53] = [
+    pub(crate) const ALL: [Ty; 54] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -230,6 +234,7 @@ impl Ty {
         Ty::Flag,
         Ty::Extent,
         Ty::Names,
+        Ty::Referee,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -287,6 +292,7 @@ impl Ty {
             Ty::Flag => "flag",
             Ty::Extent => "extent",
             Ty::Names => "names",
+            Ty::Referee => "referee",
         }
     }
 
@@ -347,6 +353,7 @@ impl Ty {
             Ty::Movement => Some(&["turn", "slide", "turn-and-slide"]),
             Ty::Face => Some(&["top", "bottom", "front", "back", "left", "right"]),
             Ty::Extent => Some(&["length", "width", "height"]),
+            Ty::Referee => Some(&["loads", "trials"]),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter

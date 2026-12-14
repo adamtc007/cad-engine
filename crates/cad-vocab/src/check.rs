@@ -2724,7 +2724,13 @@ impl<'a> Machine<'a> {
         let statement = entry.is_some_and(|e| {
             matches!(
                 e.op,
-                Op::Define | Op::Limit | Op::Connect | Op::Prefer | Op::Choose | Op::Realise
+                Op::Define
+                    | Op::Limit
+                    | Op::Require
+                    | Op::Connect
+                    | Op::Prefer
+                    | Op::Choose
+                    | Op::Realise
             )
         });
         for (n, at) in given.filter(|_| !statement) {
@@ -3029,7 +3035,8 @@ impl<'a> Machine<'a> {
                         | Ty::Item
                         | Ty::NounKind
                         | Ty::Movement
-                        | Ty::Face),
+                        | Ty::Face
+                        | Ty::Referee),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
                             self.problem(
@@ -3254,6 +3261,7 @@ impl<'a> Machine<'a> {
                 | Op::Brief
                 | Op::Define
                 | Op::Limit
+                | Op::Require
                 | Op::Connect
                 | Op::Prefer
                 | Op::Choose
@@ -3531,7 +3539,7 @@ impl<'a> Machine<'a> {
                 Some(Vec::new())
             }
             // a brief's statement is a line of a brief file: in a design it is refused
-            Op::Define | Op::Limit | Op::Connect | Op::Prefer | Op::Choose => {
+            Op::Define | Op::Limit | Op::Require | Op::Connect | Op::Prefer | Op::Choose => {
                 self.problem(
                     ProblemKind::Brief {
                         file: String::new(),

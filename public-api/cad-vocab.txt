@@ -69,6 +69,16 @@ pub fn cad_vocab::api::brief::Holding::partial_cmp(&self, &Self) -> core::option
 impl core::fmt::Debug for cad_vocab::api::brief::Holding
 pub fn cad_vocab::api::brief::Holding::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_vocab::api::brief::Holding
+pub enum cad_vocab::api::brief::Required
+pub cad_vocab::api::brief::Required::Met(alloc::string::String)
+pub cad_vocab::api::brief::Required::NotMet(alloc::string::String)
+pub cad_vocab::api::brief::Required::NotYetTestable(alloc::string::String)
+impl core::clone::Clone for cad_vocab::api::brief::Required
+pub fn cad_vocab::api::brief::Required::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_vocab::api::brief::Required
+pub fn cad_vocab::api::brief::Required::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_vocab::api::brief::Required
+pub fn cad_vocab::api::brief::Required::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_vocab::api::brief::Standing
 pub cad_vocab::api::brief::Standing::Conceptual
 pub cad_vocab::api::brief::Standing::Outline
@@ -87,6 +97,7 @@ pub fn cad_vocab::api::brief::Arrangement::clearances(&self) -> alloc::vec::Vec<
 pub fn cad_vocab::api::brief::Arrangement::closures(&self) -> alloc::vec::Vec<(&str, cad_vocab::api::brief::Closure)>
 pub fn cad_vocab::api::brief::Arrangement::envelope(&self) -> core::option::Option<[f64; 3]>
 pub fn cad_vocab::api::brief::Arrangement::overlaps(&self) -> alloc::vec::Vec<(&str, &str)>
+pub fn cad_vocab::api::brief::Arrangement::requirements(&self) -> alloc::vec::Vec<(&str, cad_vocab::api::brief::Required)>
 pub fn cad_vocab::api::brief::Arrangement::state(&self) -> &str
 pub fn cad_vocab::api::brief::Arrangement::taking(&self) -> &[alloc::string::String]
 pub fn cad_vocab::api::brief::Arrangement::verdicts(&self) -> alloc::vec::Vec<(&str, cad_vocab::api::brief::FromBoxes)>
@@ -835,6 +846,7 @@ pub cad_vocab::api::read::Ty::Points
 pub cad_vocab::api::read::Ty::Position
 pub cad_vocab::api::read::Ty::Projection
 pub cad_vocab::api::read::Ty::Projections
+pub cad_vocab::api::read::Ty::Referee
 pub cad_vocab::api::read::Ty::Rotation
 pub cad_vocab::api::read::Ty::Scale
 pub cad_vocab::api::read::Ty::SectionSide

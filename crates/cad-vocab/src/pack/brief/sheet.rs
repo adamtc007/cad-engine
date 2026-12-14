@@ -25,7 +25,7 @@
 //! to the thousandth of a mm and the order is the report's, so the same
 //! brief gives the same bytes.
 
-use super::{Arrangement, Closure, Concept, FromBoxes};
+use super::{Arrangement, Closure, Concept, FromBoxes, Required};
 use std::fmt::Write as _;
 
 /// The sheet's width, A3 landscape, in mm; its height is A3's unless the
@@ -626,6 +626,15 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
             FromBoxes::MetSoFar { figure, .. } => {
                 (format!("met so far, {} mm", num(figure)), "black")
             }
+        };
+        notes.push((format!("{t}: {said}"), colour));
+    }
+    // what the brief requires in this state, as the limits (cad-core-066)
+    for (t, v) in a.requirements() {
+        let (said, colour) = match v {
+            Required::Met(x) => (format!("met, {x}"), "black"),
+            Required::NotMet(x) => (format!("not met, {x}"), RED),
+            Required::NotYetTestable(why) => (format!("not yet testable: {why}"), "black"),
         };
         notes.push((format!("{t}: {said}"), colour));
     }

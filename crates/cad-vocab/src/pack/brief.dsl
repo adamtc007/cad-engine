@@ -48,6 +48,17 @@
   :gloss "in a brief, bound a measure of the product at most or at least a length, in the state :when names or else in every state the design draws: the box round every instance (external-envelope.length along x, .width across y, .height up z), or a measure the brief defines"
   :example "limit proa.external-envelope.width :at-most 2550 mm :when folded")
 
+(word require
+  :inputs []
+  :outputs []
+  :names true
+  :optional [(needs referee) (says text) (when state) (rests-on text) (chosen text)]
+  :op require
+  ; what a brief requires of a thing (cad-core-066; rulings on cad-core-065, option A): one statement to one verdict, in the state :when names, declared above it, else in every state; recorded whether or not the engine can judge it
+  ; what only loads or a trial can judge (Q15; ruling 1 on cad-core-065): `:needs loads` or `:needs trials` with `:says "<what is required>"`; it reads "not yet testable: needs loads" (or trials) in every state, is never met, and is refused beside a condition
+  :gloss "in a brief, state what is required of the product or a node of it, in the state :when names or else in every state: where only loads or a trial can judge it, what it needs (:needs loads or trials) and what is required, in words (:says); recorded, and reported not yet testable, never met"
+  :example "require proa.daggerboard :needs loads :says \"on a strike the board fails before the cassette\"")
+
 (word connect
   :inputs []
   :outputs []

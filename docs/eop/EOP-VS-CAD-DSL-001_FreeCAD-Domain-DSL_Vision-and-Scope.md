@@ -255,7 +255,7 @@ Everything above the Python transport is Rust and testable without FreeCAD; ever
 
 The lexicon is a set of typed words. Each word has a signature (inputs, outputs, units), a check rule, and a lowering to kernel operations. **Base words are the instruction set** (level 3 of "Design intent"): each lowers through `cad-lower`. **Derived words** are defined in the DSL from other words and carry no lowering of their own; the draughting set (level 2) is made of them. Appendix F is the generated list; this table is its packs.
 
-| Pack | Words (86, Appendix F) | Notes |
+| Pack | Words (87, Appendix F) | Notes |
 | --- | --- | --- |
 | sketch (13) | `xy`, `sketch`, `end-sketch`, `rect`, `circle`, `line`, `arc`, `origin`, `at`; turned profiles: `shoulder`, `journal`, `taper`, `relief` | Degrees of freedom accounted in Rust |
 | feature (12) | `pad`, `pocket`, `revolve`, `groove`, `through`, `to-depth`, `linear`, `polar`, `fillet`, `chamfer`, `import`, `density` | Ordered feature history per part |
@@ -265,7 +265,7 @@ The lexicon is a set of typed words. Each word has a signature (inputs, outputs,
 | assembly (12) | `tbd`, `part`, `instance`, `place`, `variant`, `frame-at`, `interface`, `mate`, `pressed`, `ground`, `bom`, `assembly` | Mating solved by the runtime (Law 7) |
 | drawing (11) | `sheet`, `views`, `section-view`, `dimension`, `balloon`, `bom-table`, `finish`, `datum-mark`, `note`, `options-table`, `export` | References the model by name |
 | library (2) | `library`, `let` | Definitions and named values shared across files |
-| brief (7) | `brief`, `define`, `limit`, `connect`, `prefer`, `choose`, `realise` | The design brief (level 1): verb, subject, named values. A limit has a verdict; the tree, its modules, connections and alternatives are checked and drawn with no kernel, and the check says where the design stands, what each statement rests on, and the delta against another version of the product's V&S. `brief` and `realise` are written in a drawn design: the first brings a brief in, the second says which path an instance realises. `require` is ruled and not yet built |
+| brief (8) | `brief`, `define`, `limit`, `require`, `connect`, `prefer`, `choose`, `realise` | The design brief (level 1): verb, subject, named values. A limit has a verdict, and so has a requirement: one that needs loads or a trial (`:needs`, with what is required in `:says`) is recorded and reads not yet testable, never met; the tree, its modules, connections and alternatives are checked and drawn with no kernel, and the check says where the design stands, what each statement rests on, and the delta against another version of the product's V&S. `brief` and `realise` are written in a drawn design: the first brings a brief in, the second says which path an instance realises. |
 
 Not said, and named as such in the Coverage table: splines, sweep, loft, shell, draft, mirror; combining solids (`fuse`, `cut`, `common` were removed at T8.0 because no part of either corpus used them, and return with the first part that does). Machining, FEM, BIM and mesh work are out of scope (Scope).
 
@@ -1292,11 +1292,12 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 | `realise` | brief | `( -- )` | in a drawn design, say which path of its brief the instances named realise, or for a connection its instances or mates: one of several off by :copy; each is held inside its box at its place on every build | `realise proa.hulls.main-hull :by hull-1` |
 | `define` | brief | `( -- )` | in a brief, name the product, once (:kind product); or a module of it, one name under it, and the capability it provides (:kind module, :provides); or a node of it by its full path, an assembly or a part, how many off and the box it takes (:envelope, ? where not yet known), several off spaced along a side, an alternative of an assembly, or a state of the product; or a measure of it, square from a side of one part to a side of another (:from part.side :to part.side), for a limit to bound | `define proa.main-hull :kind part :envelope 8000 mm 4100 mm ?` |
 | `limit` | brief | `( -- )` | in a brief, bound a measure of the product at most or at least a length, in the state :when names or else in every state the design draws: the box round every instance (external-envelope.length along x, .width across y, .height up z), or a measure the brief defines | `limit proa.external-envelope.width :at-most 2550 mm :when folded` |
+| `require` | brief | `( -- )` | in a brief, state what is required of the product or a node of it, in the state :when names or else in every state: where only loads or a trial can judge it, what it needs (:needs loads or trials) and what is required, in words (:says); recorded, and reported not yet testable, never met | `require proa.daggerboard :needs loads :says "on a strike the board fails before the cassette"` |
 | `connect` | brief | `( -- )` | in a brief, join one assembly or part to another :as a named connection, directly: rigid unless it allows a turn, a slide or both (:allows, :about the axis), or standing turned by quarter-turns (:turned, :about the axis); where it lands, :on a face of the part it goes to, :from the facing face of the part it comes from, :at a place on that face from its centre; in every state, or with :when only in the state named; a line on the connection's own path says how it holds in another state, or that it is let go in it (:released); a connection to an assembly, a line on its path says which part of an alternative carries it (:carried-by), and where it lands and how it stands, privately; or that it is still considered, and what is undecided (:considered); on the line that makes it, its own box where its size matters (:envelope, ? where not yet known), what comes standing off by it | `connect proa.ama :to proa.main-hull :as ama-clamp :on bottom :from top :at 0 mm 425 mm :when folded` |
 | `prefer` | brief | `( -- )` | in a brief, mark an alternative of an assembly as the working assumption, until one is chosen | `prefer proa.main-beam.twin` |
 | `choose` | brief | `( -- )` | in a brief, settle which alternative of an assembly the design takes, and say why: the others stay in the record, set aside | `choose proa.main-beam.twin :because "two thin beams fold under the deck"` |
 
-86 words.
+87 words.
 
 <!-- END GENERATED by scripts/lexicon-appendix.py -->
 
@@ -1304,7 +1305,7 @@ Printed by `crates/cad-vocab/examples/lexicon_appendix.rs` from the base lexicon
 
 <!-- BEGIN GENERATED by scripts/coverage-appendix.py: do not edit by hand -->
 
-Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/examples/coverage.rs` prints: a use is a base word read in a corpus file (T6: `examples/*.cad`; the toolroom: `examples/toolroom-lathe/*.cad`), not standing as a named value; its kinds are its `:kind` values, its slots the named values written after it; the optional slots are its pack's `:optional` list. The pairs are the joint reader's, each mate's kinds as the check of its design reads them (a variant's mates with the rest). 86 words, 4855 uses, 252 mates.
+Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/examples/coverage.rs` prints: a use is a base word read in a corpus file (T6: `examples/*.cad`; the toolroom: `examples/toolroom-lathe/*.cad`), not standing as a named value; its kinds are its `:kind` values, its slots the named values written after it; the optional slots are its pack's `:optional` list. The pairs are the joint reader's, each mate's kinds as the check of its design reads them (a variant's mates with the rest). 87 words, 4855 uses, 252 mates.
 
 ## G.1 Words
 
@@ -1393,6 +1394,7 @@ Counted by `scripts/coverage-appendix.py` from the records `crates/cad-engine/ex
 | `realise` | brief | 0 | 0 | — | — | `:copy` |
 | `define` | brief | 0 | 0 | — | — | `:kind`, `:off`, `:envelope`, `:spaced`, `:along`, `:from`, `:to`, `:provides`, `:rests-on`, `:chosen`, `:vision-and-scope` |
 | `limit` | brief | 0 | 0 | — | — | `:at-most`, `:at-least`, `:when`, `:rests-on`, `:chosen` |
+| `require` | brief | 0 | 0 | — | — | `:needs`, `:says`, `:when`, `:rests-on`, `:chosen` |
 | `connect` | brief | 0 | 0 | — | — | `:to`, `:as`, `:on`, `:from`, `:at`, `:allows`, `:turned`, `:about`, `:released`, `:when`, `:carried-by`, `:considered`, `:envelope`, `:rests-on`, `:chosen` |
 | `prefer` | brief | 0 | 0 | — | — | `:rests-on`, `:chosen` |
 | `choose` | brief | 0 | 0 | — | — | `:rests-on` |
@@ -1442,6 +1444,12 @@ A word under 3 uses, an optional slot never used, a pair with no mate: by defini
 - `limit :when`: never used
 - `limit :rests-on`: never used
 - `limit :chosen`: never used
+- `require`: 0 uses (under 3)
+- `require :needs`: never used
+- `require :says`: never used
+- `require :when`: never used
+- `require :rests-on`: never used
+- `require :chosen`: never used
 - `connect`: 0 uses (under 3)
 - `connect :to`: never used
 - `connect :as`: never used
