@@ -705,3 +705,16 @@ The order after it, each waiting on what is said beside it: the T8 exit (on this
 
 Owner: "ok lets pick up the work in zed". cad-core-064 (Fusion 2707.1.23) stands as issued on 2026-12-11 and has not yet run. Beside it, and touching nothing it touches: the entry for `require`, the brief's verb ruled on 2026-12-02 and not built. It measures and proposes, and builds nothing: every requirement the two products' V&Ss state, sorted by whether the engine can test it today, could with a condition it lacks, or cannot without loads (Q15); then the form of the statement and of its conditions.
 
+## Rulings on cad-core-065 (2026-12-14) — entry: `require`: closed, option A
+
+Receipt read (`receipts/inbox/cad-core-065.md`); nothing built, no gate, as ordered. The sort accepted: of 66 requirement rows in the two products' V&Ss, about 26 are testable by what the engine measures today, 7 want a condition it lacks, 25 need loads or a trial, and 16 are not requirements on the thing.
+
+**Option A is taken:** the condition is a named value on `require`, one statement to one verdict: `require proa.ama :locked-to proa.main-hull :when sailing`. The names are put to the owner: `:locked-to`, `:clear-of` (with `:by` for a least gap), `:bears-on`, `:needs`, `:says`.
+
+1. **OQ1, trials: yes.** A requirement whose referee is a sea trial or a prototype test is `:needs trials`, beside `:needs loads`; each reads "not yet testable: needs ...", is refused beside a condition, and is never met. The brief records what is required whether or not the engine can judge it; that is the point of the verb.
+2. **OQ2: the first build item lands** the verb, `:needs` and `:says`, and three conditions judged from boxes with no kernel: `:locked-to`, `:clear-of`, `:bears-on`. A loop reads "not yet testable", never met. `:nothing-below` lands with the first design that has a state aground. Judging on a build, in place of T8.7's hand-written tests, adds rows to the platform's recorded facts on both kernels, so it is its own item after cad-core-064.
+3. **OQ3: mass and volume are `limit` with a unit,** their own item after this.
+4. **OQ4: through a motion is judged at the states drawn;** the engine stepping a state is a later item.
+5. **OQ5 (a measure's end at a centre or an axis) and OQ6 (a waterline, a keep-clear zone, an occupant, a capacity): each lands with the design that first needs it.**
+6. **The condition is not `:rests-on`,** which says what a statement rests on; `:bears-on` is right.
+
