@@ -718,3 +718,16 @@ Receipt read (`receipts/inbox/cad-core-065.md`); nothing built, no gate, as orde
 5. **OQ5 (a measure's end at a centre or an axis) and OQ6 (a waterline, a keep-clear zone, an occupant, a capacity): each lands with the design that first needs it.**
 6. **The condition is not `:rests-on`,** which says what a statement rests on; `:bears-on` is right.
 
+## Rulings on cad-core-064 (2026-12-14) — Fusion 2707.1.23 adopted: closed
+
+Receipt read. The add-in reported 2707.1.23; all 120 designs of the three corpora were built on it from the source as it stands (750 s) into a record of its own; 20,082 facts compared with the 2706.1.17 record, 0 differing, byte for byte, the run cache off. The profile probed again live: `fusion_loop` 36 of 36, cad-fusion 5 of 5, the census over its 60 designs; the API probe the same 47 types, 9 members added, none named by the source. Adopted in `11975a0`; FreeCAD's record unchanged. **Law 13 tested a second time, by the kernel moving itself: nothing the corpus can see changed.**
+
+1. **OQ1: "measured on 2706.1.17, held on 2707.1.23".** The V&S's findings prose keeps where a thing was measured and gains where it has since held; the v0.3 status line is corrected. By the sandbox, once cad-core-066 has left that file.
+2. **OQ2: yes,** the README's second-substrate paragraph is restated from the record, at the T8 exit.
+3. **OQ3: they stay.** A comment that says where a fact was measured is a record, not a pin.
+4. **OQ4 (Fusion 21% slower, the machine not quiet): noted, not chased.**
+5. **check-step left every touched path unmapped** and ran none of the tests the change bore on; the session ran them by name. The impact map does not know `conformance/` or `substrate/`: mended at the T8 exit.
+6. **check-item run on a clean worktree** because another session's uncommitted work was in the main tree: right, and the red in the main tree was that session's, not this item's. The commit made from the index because git will not commit an already deleted path by name: accepted.
+
+Next: when cad-core-066 has landed, the T8 exit.
+
