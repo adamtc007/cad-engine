@@ -749,3 +749,7 @@ Next: the T8 exit (cad-core-067).
 
 Owner: "can you push?", then, shown that the repository is public and what 717 commits would publish (the engine, the V&S and dispatches with his words, the proa's and the lathe's V&Ss, every receipt), "push". The sandbox pushed `main` to `origin` at `606243a` (`30afbd6..606243a`). No tag: T8 is not exited, and the tag is the owner's at the exit. Sessions still never push (AGENTS); a push is the owner's, or the sandbox's on his word each time.
 
+## Owner's ruling (2026-12-14): a session pushes on a green gate
+
+Owner, after the first push: "ok - change that - they can push on sucessful test run". AGENTS rule 19: when the item's own `check-item` (or `check-exit`) has passed and the receipt is committed, the session pushes `main` to `origin` and says so in the receipt. Not on a red gate, a gate not run, a halt, or a tree holding another's work; never forced, never a tag, never another branch. "Do not push" is struck from rule 15, and prompts no longer carry it. An entry item, which runs no gate, pushes nothing; its receipt goes up with the next green item.
+
