@@ -731,3 +731,17 @@ Receipt read. The add-in reported 2707.1.23; all 120 designs of the three corpor
 
 Next: when cad-core-066 has landed, the T8 exit.
 
+## Rulings on cad-core-066 (2026-12-14) — `require`, from boxes: closed
+
+Receipt read; check-item green on its one run (132 s; 1,218 tests), 0 facts differ over 120 designs; no halt. `require` is the brief pack's eighth word and the lexicon's 87th: `:needs loads` or `:needs trials` with `:says`, recorded and never met; `:locked-to`, `:clear-of` (with `:by`) and `:bears-on`, judged from boxes with a limit's three verdicts; shown beside the limits, side by side across alternatives, in a sheet's notes, in the sources line and the delta.
+
+1. **OQ1: yes.** `:says` may stand beside a condition: the designer's own words for what is required, carried and not read into. Carried by the next item that touches the word.
+2. **OQ2: not met, as built.** Locked means no freedom between the two; a slideway is a freedom in every state. This is the other side of the ruling of 2026-12-05: what a slideway carries is judged where it stands, and it is not locked.
+3. **OQ3: later,** with the design that needs a part bearing on a side face.
+4. **Deviations accepted:** the lexicon's and checker's tables, the new type for `:needs`, and `brief_words.rs`, none of them on the prompt's list and all of them needed; one test written after its code and said so.
+5. **`require ... :when` must name a declared state and `limit ... :when` need not:** the stricter is right, and `limit` is brought to it by the next item that touches the word, if no brief in the repository breaks.
+
+The V&S brought up to both items of the day by the sandbox: the status (87 words; Fusion at 2707.1.23, measured on 2706.1.17 and held), `require` as built, the T8 row.
+
+Next: the T8 exit (cad-core-067).
+
