@@ -64,7 +64,7 @@ pub mod api {
             InstanceDofFacts, InstanceFacts, InterfaceFacts, InterferenceFacts, KernelFacts,
             LivenessFacts, MateFacts, Move, Outcome, RealisedFacts, RehearsalFacts, RenderFacts,
             SketchDof, Source, Status, StepRecord, SubstrateFacts, TableFacts, TravelFacts,
-            Verdict, VerdictFacts, dimensions, interfaces,
+            Verdict, VerdictFacts,
         };
     }
 

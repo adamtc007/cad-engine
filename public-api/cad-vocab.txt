@@ -160,7 +160,6 @@ pub fn cad_vocab::api::brief::Judged::fmt(&self, &mut core::fmt::Formatter<'_>) 
 pub struct cad_vocab::api::brief::Realised
 impl cad_vocab::api::brief::Realised
 pub fn cad_vocab::api::brief::Realised::instances(&self) -> &[(alloc::string::String, alloc::string::String)]
-pub fn cad_vocab::api::brief::Realised::path(&self) -> &str
 pub fn cad_vocab::api::brief::Realised::text(&self) -> &str
 impl core::clone::Clone for cad_vocab::api::brief::Realised
 pub fn cad_vocab::api::brief::Realised::clone(&self) -> Self

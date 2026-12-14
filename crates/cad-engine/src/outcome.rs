@@ -1043,7 +1043,7 @@ impl Outcome {
 }
 
 /// The dimensions on a board, with what became of each.
-pub fn dimensions(board: &Board) -> Vec<DimensionFacts> {
+pub(crate) fn dimensions(board: &Board) -> Vec<DimensionFacts> {
     board
         .iter::<DimensionId>()
         .into_iter()
@@ -1094,7 +1094,7 @@ pub fn dimensions(board: &Board) -> Vec<DimensionFacts> {
 }
 
 /// The interfaces on a board, with what became of each.
-pub fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
+pub(crate) fn interfaces(board: &Board) -> Vec<InterfaceFacts> {
     board
         .iter::<InterfaceId>()
         .into_iter()

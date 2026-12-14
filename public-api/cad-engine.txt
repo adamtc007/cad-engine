@@ -597,5 +597,3 @@ impl core::cmp::PartialEq for cad_engine::api::outcome::VerdictFacts
 pub fn cad_engine::api::outcome::VerdictFacts::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_engine::api::outcome::VerdictFacts
 pub fn cad_engine::api::outcome::VerdictFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub fn cad_engine::api::outcome::dimensions(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::outcome::DimensionFacts>
-pub fn cad_engine::api::outcome::interfaces(&cad_board::board::Board) -> alloc::vec::Vec<cad_engine::api::outcome::InterfaceFacts>

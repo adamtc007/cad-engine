@@ -72,11 +72,6 @@ impl Realised {
         &self.text
     }
 
-    /// The brief's path it realises.
-    pub fn path(&self) -> &str {
-        &self.path
-    }
-
     /// Each instance it names, with the label of the brief's box it stands
     /// in.
     pub fn instances(&self) -> &[(String, String)] {
