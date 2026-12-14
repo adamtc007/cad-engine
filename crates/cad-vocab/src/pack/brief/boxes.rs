@@ -1117,6 +1117,10 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 of: &of,
                 joints: &joints,
                 unplaced: &unplaced,
+                concept: c,
+                held: &held,
+                when,
+                taking: &taking,
             };
             (d.text.clone(), required(d, Some(&laid)))
         })
@@ -1216,6 +1220,12 @@ pub(super) struct Placed<'a> {
     of: &'a [&'a str],
     joints: &'a [String],
     unplaced: &'a [(String, String)],
+    /// The tree, and each connection holding in this state with why
+    /// nothing carries it here, where nothing does: what `:locked-to` reads.
+    concept: &'a Concept,
+    held: &'a [(Connection, Option<String>)],
+    when: Option<&'a str>,
+    taking: &'a [String],
 }
 
 /// A box, by label, and its corners.
@@ -1286,6 +1296,9 @@ pub(super) fn required(d: &Draft, placed: Option<&Placed<'_>>) -> Required {
         return Required::NotYetTestable("no box is placed".to_owned());
     };
     let s = d.subject.as_str();
+    if let Some(o) = &d.locked_to {
+        return locked_to(placed, s, o);
+    }
     if let Some(o) = &d.clear_of {
         return clear_of(placed, s, o, d.by);
     }
@@ -1656,4 +1669,218 @@ impl fmt::Display for RequiredLine<'_> {
         };
         write!(f, "  {verdict:16}  {t}: {said}")
     }
+}
+
+/// How a connection holds between two boxes in one state, for `:locked-to`.
+#[derive(Clone, Copy, PartialEq)]
+enum Hold {
+    Rigid,
+    Moves,
+    Released,
+    /// Still considered: how it holds is not decided.
+    Undecided,
+}
+
+/// `:locked-to` (cad-core-066): nothing between the two is free to move in
+/// this state. Read from the connections holding in it, box to box, a row
+/// copy by copy: met where one rigid way joins every box of the two; not met
+/// where a connection allowing a movement, or one let go, stands on every
+/// way between them; else a loop is what would lock them, and the boxes do
+/// not count freedoms: not yet testable, never met.
+fn locked_to(placed: &Placed<'_>, s: &str, o: &str) -> Required {
+    let c = placed.concept;
+    let when = placed.when;
+    // the boxes, a row copy by copy, whatever their envelopes say
+    let mut vertices: Vec<(String, String)> = Vec::new();
+    let mut counts: Vec<(&str, u32, bool)> = Vec::new();
+    for n in c
+        .nodes
+        .iter()
+        .filter(|n| matches!(n.kind, "part" | "assembly") && included(c, &n.path, placed.taking))
+    {
+        let (count, row) = match n.row {
+            None => (1, false),
+            Some(super::Row {
+                count: Some(count), ..
+            }) => (count, true),
+            Some(super::Row { count: None, .. }) => {
+                if [s, o].iter().any(|e| n.path == *e || under(&n.path, e)) {
+                    return Required::NotYetTestable(format!("`{}`: how many off is `?`", n.path));
+                }
+                (1, false)
+            }
+        };
+        for i in 0..count {
+            let label = if row {
+                format!("{}[{}]", n.path, i.saturating_add(1))
+            } else {
+                n.path.clone()
+            };
+            vertices.push((n.path.clone(), label));
+        }
+        counts.push((n.path.as_str(), count, row));
+    }
+    let at = |path: &str, copy: u32| {
+        vertices
+            .iter()
+            .filter(|(p, _)| p == path)
+            .nth(usize::try_from(copy).unwrap_or(usize::MAX))
+            .and_then(|v| vertices.iter().position(|w| w == v))
+    };
+    let count_of = |path: &str| counts.iter().find(|(p, ..)| *p == path).copied();
+    // each connection's edges, box to box, and how it holds here
+    let mut edges: Vec<(usize, usize, usize, Hold)> = Vec::new();
+    let mut uncarried: Vec<String> = Vec::new();
+    for (ki, (k, why)) in placed.held.iter().enumerate() {
+        if let Some(why) = why {
+            uncarried.push(format!("`{}`: {why}", k.name));
+            continue;
+        }
+        let hold = if k.released_in(when) {
+            Hold::Released
+        } else if k.holding == Holding::Considered {
+            Hold::Undecided
+        } else if k.moves_in(when).is_some() {
+            Hold::Moves
+        } else {
+            Hold::Rigid
+        };
+        let (Some((a, ca, ra)), Some((b, cb, rb))) = (count_of(&k.ends.0), count_of(&k.ends.1))
+        else {
+            continue;
+        };
+        let pairs: Vec<(u32, u32)> = match (ra, rb) {
+            (true, true) => (0..ca.min(cb)).map(|i| (i, i)).collect(),
+            (true, false) => (0..ca).map(|i| (i, 0)).collect(),
+            (false, true) => (0..cb).map(|j| (0, j)).collect(),
+            (false, false) => vec![(0, 0)],
+        };
+        for (i, j) in pairs {
+            if let (Some(u), Some(v)) = (at(a, i), at(b, j)) {
+                edges.push((u, v, ki, hold));
+            }
+        }
+    }
+    let ends = |e: &str| -> Vec<usize> {
+        vertices
+            .iter()
+            .enumerate()
+            .filter(|(i, (p, _))| {
+                (p == e || under(p, e))
+                    && (c.nodes.iter().any(|n| n.path == *p && n.kind == "part")
+                        || edges.iter().any(|(u, v, ..)| u == i || v == i))
+            })
+            .map(|(i, _)| i)
+            .collect()
+    };
+    let (mine, theirs) = (ends(s), ends(o));
+    let joined = |from: usize, to: usize, through: &dyn Fn(Hold, usize) -> bool| {
+        let mut seen = vec![false; vertices.len()];
+        let mut stack = vec![from];
+        while let Some(x) = stack.pop() {
+            if x == to {
+                return true;
+            }
+            if seen.get(x).copied().unwrap_or(true) {
+                continue;
+            }
+            if let Some(slot) = seen.get_mut(x) {
+                *slot = true;
+            }
+            for (u, v, ki, h) in &edges {
+                if through(*h, *ki) {
+                    if *u == x {
+                        stack.push(*v);
+                    } else if *v == x {
+                        stack.push(*u);
+                    }
+                }
+            }
+        }
+        false
+    };
+    let name = |i: usize| vertices.get(i).map_or("", |(_, l)| l.as_str());
+    let connection = |ki: usize| placed.held.get(ki).map_or("", |(k, _)| k.name.as_str());
+    let Some(&u) = mine.first() else {
+        return Required::NotYetTestable(format!("`{s}` has no box in this state"));
+    };
+    let rigid = |h: Hold, _: usize| h == Hold::Rigid;
+    let Some(&v) = mine.iter().chain(&theirs).find(|&&x| !joined(u, x, &rigid)) else {
+        if theirs.is_empty() {
+            return Required::NotYetTestable(format!("`{o}` has no box in this state"));
+        }
+        return Required::Met("nothing between them is free to move in this state".to_owned());
+    };
+    let (from, to) = (name(u), name(v));
+    let held = |h: Hold, _: usize| h != Hold::Released;
+    if !joined(u, v, &held) {
+        if !uncarried.is_empty() {
+            return Required::NotYetTestable(uncarried.join("; "));
+        }
+        if joined(u, v, &|_, _| true) {
+            let mut let_go: Vec<String> = Vec::new();
+            for (.., ki, h) in &edges {
+                let k = format!("`{}`", connection(*ki));
+                if *h == Hold::Released && !let_go.contains(&k) {
+                    let_go.push(k);
+                }
+            }
+            return Required::NotMet(format!(
+                "let go in this state: {} {}",
+                let_go.join(", "),
+                if let_go.len() == 1 {
+                    "is released"
+                } else {
+                    "are released"
+                }
+            ));
+        }
+        return Required::NotYetTestable(format!(
+            "nothing joins `{from}` to `{to}` in this state: how it is held is not said yet"
+        ));
+    }
+    // a movement on every way between them frees them, whatever else holds
+    if uncarried.is_empty() {
+        for (.., ki, h) in &edges {
+            if *h != Hold::Moves {
+                continue;
+            }
+            let without = |how: Hold, k: usize| how != Hold::Released && k != *ki;
+            if !joined(u, v, &without) {
+                let k = placed.held.get(*ki).map(|(k, _)| k);
+                return Required::NotMet(format!(
+                    "free to move in this state: across `{}`, which allows {}",
+                    connection(*ki),
+                    k.and_then(|k| k.moves_in(when)).unwrap_or_default()
+                ));
+            }
+        }
+    } else {
+        return Required::NotYetTestable(uncarried.join("; "));
+    }
+    let mut named: Vec<String> = Vec::new();
+    for (.., ki, h) in &edges {
+        let k = format!("`{}`", connection(*ki));
+        if *h == Hold::Undecided && !named.contains(&k) {
+            named.push(k);
+        }
+    }
+    if !named.is_empty() {
+        return Required::NotYetTestable(format!(
+            "how {} {} is not decided (considered)",
+            named.join(", "),
+            if named.len() == 1 { "holds" } else { "hold" }
+        ));
+    }
+    // the movements on the way, those reached from the one
+    for (a, _, ki, h) in &edges {
+        let k = format!("`{}`", connection(*ki));
+        if *h == Hold::Moves && joined(u, *a, &held) && !named.contains(&k) {
+            named.push(k);
+        }
+    }
+    Required::NotYetTestable(format!(
+        "a loop of connections is what would lock it ({}): the boxes do not count freedoms",
+        named.join(", ")
+    ))
 }

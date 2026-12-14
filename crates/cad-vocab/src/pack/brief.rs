@@ -180,16 +180,22 @@ pub(crate) struct Draft {
     clear_of: Option<String>,
     by: Option<Option<f64>>,
     bears_on: Option<String>,
+    /// The node nothing between it and the subject is free to move from.
+    locked_to: Option<String>,
 }
 
 impl Draft {
     /// A requirement's conditions as written, each by its key and the node
     /// it names (cad-core-066).
     fn conditions(&self) -> Vec<(&'static str, &str)> {
-        [("clear-of", &self.clear_of), ("bears-on", &self.bears_on)]
-            .into_iter()
-            .filter_map(|(k, n)| n.as_deref().map(|n| (k, n)))
-            .collect()
+        [
+            ("locked-to", &self.locked_to),
+            ("clear-of", &self.clear_of),
+            ("bears-on", &self.bears_on),
+        ]
+        .into_iter()
+        .filter_map(|(k, n)| n.as_deref().map(|n| (k, n)))
+        .collect()
     }
 
     /// Whether the line says anything of a row (`:spaced`, `:along`).
@@ -2881,6 +2887,7 @@ fn read_statement(
         clear_of: None,
         by: None,
         bears_on: None,
+        locked_to: None,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -3012,6 +3019,9 @@ fn read_statement(
             }
             (Ty::Node, Some(TokenKind::Word(n))) if key == "clear-of" => {
                 d.clear_of = Some(n.clone());
+            }
+            (Ty::Node, Some(TokenKind::Word(n))) if key == "locked-to" => {
+                d.locked_to = Some(n.clone());
             }
             (Ty::Node, Some(TokenKind::Word(n))) if key == "bears-on" => {
                 d.bears_on = Some(n.clone());
@@ -3940,7 +3950,7 @@ fn requirement(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
             Err("`:needs` goes with what is required, in words: `:says \"…\"`".to_owned())
         }
         ([], None, _) => Err(
-            "a requirement says what is required: a condition judged from the boxes (`:clear-of`, `:bears-on`), or what it needs to be judged (`:needs loads` or `:needs trials`, with `:says \"…\"`)"
+            "a requirement says what is required: a condition judged from the boxes (`:locked-to`, `:clear-of`, `:bears-on`), or what it needs to be judged (`:needs loads` or `:needs trials`, with `:says \"…\"`)"
                 .to_owned(),
         ),
     }

@@ -3078,3 +3078,131 @@ define  boat.hull.keel :kind part :envelope 1000 mm 100 mm 100 mm
         );
     }
 }
+
+/// A beam socketed to a hull, an ama on the beam: rigid sailing, the socket
+/// turning while folding, the ama let go when trailering; a stay with no
+/// connection yet.
+const LOCKED: &str = "define  rig :kind product
+define  rig.sailing :kind state
+define  rig.folding :kind state
+define  rig.trailering :kind state
+define  rig.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+define  rig.beam :kind part :envelope 200 mm 2000 mm 200 mm
+define  rig.ama  :kind part :envelope 3000 mm 400 mm 400 mm
+define  rig.stay :kind part :envelope 100 mm 100 mm 100 mm
+connect rig.beam :to rig.hull :as socket :on back :from front
+connect rig.socket :allows turn :about z :when folding
+connect rig.ama :to rig.beam :as ama-socket :on back :from front
+connect rig.ama-socket :released :when trailering
+require rig.ama :locked-to rig.hull
+require rig.stay :locked-to rig.hull :when sailing
+";
+
+/// `:locked-to`, from the connections in the state: locked where every
+/// connection between the two is rigid; not met where one allows a
+/// movement, or is let go; not yet testable where nothing joins them yet.
+#[test]
+fn locked_to_is_judged_from_the_connections_in_each_state() {
+    let r = checked(LOCKED);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    let ama = "require rig.ama :locked-to rig.hull";
+    let stay = "require rig.stay :locked-to rig.hull :when sailing";
+    assert_eq!(
+        arrangement(c, "sailing").requirements(),
+        [
+            (
+                ama,
+                Required::Met("nothing between them is free to move in this state".to_owned())
+            ),
+            (
+                stay,
+                Required::NotYetTestable(
+                    "nothing joins `rig.stay` to `rig.hull` in this state: how it is held is not said yet"
+                        .to_owned()
+                )
+            ),
+        ]
+    );
+    assert_eq!(
+        arrangement(c, "folding").requirements(),
+        [(
+            ama,
+            Required::NotMet(
+                "free to move in this state: across `rig.socket`, which allows turn about z"
+                    .to_owned()
+            )
+        )]
+    );
+    assert_eq!(
+        arrangement(c, "trailering").requirements(),
+        [(
+            ama,
+            Required::NotMet("let go in this state: `rig.ama-socket` is released".to_owned())
+        )]
+    );
+}
+
+/// Where a loop of connections is what would lock the two (a stay from the
+/// ama to the hull, each end turning, beside the turning socket), the boxes
+/// do not count freedoms: not yet testable, never met.
+#[test]
+fn locked_to_through_a_loop_is_not_yet_testable() {
+    let looped = format!(
+        "{LOCKED}connect rig.stay :to rig.hull :as stay-foot
+connect rig.stay-foot :allows turn :about z :when folding
+connect rig.ama :to rig.stay :as stay-head
+connect rig.stay-head :allows turn :about z :when folding
+"
+    );
+    let r = checked(&looped);
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let c = concept(&r);
+    assert_eq!(
+        arrangement(c, "folding").requirements(),
+        [(
+            "require rig.ama :locked-to rig.hull",
+            Required::NotYetTestable(
+                "a loop of connections is what would lock it (`rig.socket`, `rig.stay-foot`, `rig.stay-head`): the boxes do not count freedoms"
+                    .to_owned()
+            )
+        )]
+    );
+    // rigid in sailing, through either way round the loop
+    assert!(matches!(
+        &arrangement(c, "sailing").requirements()[0].1,
+        Required::Met(_)
+    ));
+}
+
+/// `:locked-to` is a condition as the others are: one to a line, between
+/// two parts or assemblies.
+#[test]
+fn locked_to_is_refused_as_the_other_conditions_are() {
+    for (line, says) in [
+        (
+            "require rig.ama :locked-to rig.hull :clear-of rig.hull",
+            "a requirement states one condition",
+        ),
+        (
+            "require rig.ama :locked-to rig.sailing",
+            "`:locked-to` is between two parts or assemblies, and `rig.sailing` is a state",
+        ),
+        (
+            "require rig.ama :locked-to rig.hull :needs trials :says \"x\"",
+            "`:needs` is said of what cannot be judged yet",
+        ),
+    ] {
+        let got = problems(&checked(&format!("{LOCKED}{line}\n")));
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        assert!(
+            got[0].starts_with("C0097") && got[0].contains(says),
+            "{line}: {got:?}"
+        );
+    }
+}
