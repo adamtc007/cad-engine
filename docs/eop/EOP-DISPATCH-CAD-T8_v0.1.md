@@ -701,3 +701,7 @@ Owner, asked what remains for build sessions: "ok - so any work for zed?". Fusio
 
 The order after it, each waiting on what is said beside it: the T8 exit (on this); `require`, entry first (nothing); the draughting pack, entry first (the owner naming one part of the 39 ft boat whose form and process are settled); arithmetic on named values and a statement that stands as of a version (nothing; small).
 
+## Ordered (2026-12-14): `require`, entry first (cad-core-065)
+
+Owner: "ok lets pick up the work in zed". cad-core-064 (Fusion 2707.1.23) stands as issued on 2026-12-11 and has not yet run. Beside it, and touching nothing it touches: the entry for `require`, the brief's verb ruled on 2026-12-02 and not built. It measures and proposes, and builds nothing: every requirement the two products' V&Ss state, sorted by whether the engine can test it today, could with a condition it lacks, or cannot without loads (Q15); then the form of the statement and of its conditions.
+
