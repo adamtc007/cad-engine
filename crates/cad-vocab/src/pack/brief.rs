@@ -174,9 +174,24 @@ pub(crate) struct Draft {
     needs: Option<&'static str>,
     /// What is required, in words (`:says`, cad-core-066).
     says: Option<String>,
+    /// A requirement's condition, judged from the boxes (cad-core-066): the
+    /// node the subject keeps clear of, `:by` at least a gap (`Some(None)`
+    /// where written `?`); the node it bears on.
+    clear_of: Option<String>,
+    by: Option<Option<f64>>,
+    bears_on: Option<String>,
 }
 
 impl Draft {
+    /// A requirement's conditions as written, each by its key and the node
+    /// it names (cad-core-066).
+    fn conditions(&self) -> Vec<(&'static str, &str)> {
+        [("clear-of", &self.clear_of), ("bears-on", &self.bears_on)]
+            .into_iter()
+            .filter_map(|(k, n)| n.as_deref().map(|n| (k, n)))
+            .collect()
+    }
+
     /// Whether the line says anything of a row (`:spaced`, `:along`).
     fn row_said(&self) -> bool {
         self.spaced.is_some() || self.along.is_some()
@@ -1624,7 +1639,11 @@ impl fmt::Display for Shown<'_> {
                 writeln!(f, "requirements")?;
             }
             for d in required {
-                writeln!(f, "{}", boxes::RequiredLine(&d.text, &boxes::required(d)))?;
+                writeln!(
+                    f,
+                    "{}",
+                    boxes::RequiredLine(&d.text, &boxes::required(d, None))
+                )?;
             }
         }
         writeln!(f, "open questions")?;
@@ -2859,6 +2878,9 @@ fn read_statement(
         vision: None,
         needs: None,
         says: None,
+        clear_of: None,
+        by: None,
+        bears_on: None,
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -2913,6 +2935,7 @@ fn read_statement(
                 match (param.ty, key.as_str()) {
                     (Ty::Angle, _) => d.turned = Some(None),
                     (_, "spaced") => d.spaced = Some(None),
+                    (_, "by") => d.by = Some(None),
                     (_, _) => bound(&mut d, key)?,
                 }
             }
@@ -2952,6 +2975,14 @@ fn read_statement(
                 };
                 d.along = Some(axis);
             }
+            (Ty::Length, Some(TokenKind::Literal(l))) if key == "by" && l.ty() == Ty::Length => {
+                if l.value.is_some_and(|b| b < 0.0) {
+                    return Err(format!(
+                        "`:{key}` is the least gap, a figure in mm of at least 0 (`50 mm`)"
+                    ));
+                }
+                d.by = Some(l.value);
+            }
             (Ty::Length, Some(TokenKind::Literal(l))) if l.ty() == Ty::Length => {
                 bound(&mut d, key)?;
                 if let Some((b, _)) = d.bound {
@@ -2978,6 +3009,12 @@ fn read_statement(
             (Ty::State, Some(TokenKind::Word(n))) => d.when = Some(n.clone()),
             (Ty::Node, Some(TokenKind::Word(n))) if key == "carried-by" => {
                 d.carried_by = Some(n.clone());
+            }
+            (Ty::Node, Some(TokenKind::Word(n))) if key == "clear-of" => {
+                d.clear_of = Some(n.clone());
+            }
+            (Ty::Node, Some(TokenKind::Word(n))) if key == "bears-on" => {
+                d.bears_on = Some(n.clone());
             }
             (Ty::Node, Some(TokenKind::Word(n))) => d.target = Some(n.clone()),
             (Ty::Face, Some(TokenKind::Word(n))) if Face::parse(n).is_some() => {
@@ -3879,16 +3916,69 @@ fn requirement(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
     if let Some(w) = &d.when {
         state_declared(w, before)?;
     }
-    match (d.needs, &d.says) {
-        (Some(_), Some(_)) => Ok(()),
-        (Some(_), None) => {
+    let conditions = d.conditions();
+    if d.by.is_some() && d.clear_of.is_none() {
+        return Err(
+            "`:by` is the least gap `:clear-of` keeps: `:clear-of <path> :by 50 mm`".to_owned(),
+        );
+    }
+    match (conditions.as_slice(), d.needs, &d.says) {
+        ([_, _, ..], _, _) => Err(
+            "a requirement states one condition, `:locked-to`, `:clear-of` or `:bears-on`: two are two requirements, a line each"
+                .to_owned(),
+        ),
+        ([_], Some(_), _) => Err(
+            "`:needs` is said of what cannot be judged yet, and a condition is judged: a requirement says one or the other"
+                .to_owned(),
+        ),
+        ([_], None, Some(_)) => Err(
+            "`:says` goes with `:needs`: a condition says what is required by itself".to_owned(),
+        ),
+        ([(key, other)], None, None) => condition_refusal(s, key, other, before),
+        ([], Some(_), Some(_)) => Ok(()),
+        ([], Some(_), None) => {
             Err("`:needs` goes with what is required, in words: `:says \"…\"`".to_owned())
         }
-        (None, _) => Err(
-            "a requirement says what it needs to be judged: `:needs loads` or `:needs trials`, with `:says \"…\"`"
+        ([], None, _) => Err(
+            "a requirement says what is required: a condition judged from the boxes (`:clear-of`, `:bears-on`), or what it needs to be judged (`:needs loads` or `:needs trials`, with `:says \"…\"`)"
                 .to_owned(),
         ),
     }
+}
+
+/// A condition's two ends (cad-core-066): each a part or assembly (or an
+/// alternative, what lies under it) defined above, not the same, neither
+/// under the other.
+fn condition_refusal(s: &str, key: &str, other: &str, before: &[Draft]) -> Result<(), String> {
+    for end in [s, other] {
+        match kind_at(end, before) {
+            None => {
+                return Err(format!(
+                    "`{end}` is not defined above it: `:{key}` is between two parts or assemblies of the brief"
+                ));
+            }
+            Some(Some(Kind::Part | Kind::Assembly | Kind::Alternative)) => {}
+            Some(k) => {
+                return Err(format!(
+                    "`:{key}` is between two parts or assemblies, and `{end}` is {}",
+                    kind_name(k)
+                ));
+            }
+        }
+    }
+    if s == other {
+        return Err(format!(
+            "`{s}` is required of itself: `:{key}` names another node"
+        ));
+    }
+    for (a, b) in [(s, other), (other, s)] {
+        if under(a, b) {
+            return Err(format!(
+                "`{a}` lies under `{b}`: `:{key}` judges one box against another, not against what holds it"
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// A `prefer` or `choose` against the tree above it: an alternative defined

@@ -1107,8 +1107,19 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     let requirements = drafts
         .iter()
         .filter(|d| d.verb == "require" && holds_in(d, when))
-        .filter(|d| included(c, &d.subject, &taking))
-        .map(|d| (d.text.clone(), required(d)))
+        .filter(|d| {
+            included(c, &d.subject, &taking)
+                && d.conditions().iter().all(|(_, o)| included(c, o, &taking))
+        })
+        .map(|d| {
+            let laid = Placed {
+                boxes: &boxes,
+                of: &of,
+                joints: &joints,
+                unplaced: &unplaced,
+            };
+            (d.text.clone(), required(d, Some(&laid)))
+        })
         .collect();
 
     Arrangement {
@@ -1197,12 +1208,213 @@ fn holds_in(d: &Draft, when: Option<&str>) -> bool {
     }
 }
 
+/// The boxes of one arrangement as a requirement reads them: each placed,
+/// by label, with the path it is a box of; which are connections' own; and
+/// what is not placed, and why.
+pub(super) struct Placed<'a> {
+    boxes: &'a [(String, [f64; 3], [f64; 3])],
+    of: &'a [&'a str],
+    joints: &'a [String],
+    unplaced: &'a [(String, String)],
+}
+
+/// A box, by label, and its corners.
+type Span<'a> = (&'a str, [f64; 3], [f64; 3]);
+
+impl Placed<'_> {
+    /// The boxes of `path` and what lies under it, a connection's own aside.
+    fn of_node(&self, path: &str) -> Vec<Span<'_>> {
+        self.boxes
+            .iter()
+            .zip(self.of)
+            .filter(|((l, ..), base)| {
+                !self.joints.contains(l) && (**base == path || under(base, path))
+            })
+            .map(|((l, lo, hi), _)| (l.as_str(), *lo, *hi))
+            .collect()
+    }
+
+    /// Why a box of `path`, or of what lies under it, is not placed.
+    fn waiting(&self, path: &str) -> Option<&str> {
+        self.unplaced
+            .iter()
+            .find(|(l, _)| {
+                let base = l.split('[').next().unwrap_or(l);
+                base == path || under(base, path)
+            })
+            .map(|(_, why)| why.as_str())
+    }
+}
+
+/// The axes, as the brief's frame names them.
+const AXES: [&str; 3] = ["along x", "across y", "up z"];
+
+/// How far two boxes overlap along each axis (less than 0 where they stand
+/// apart along it).
+fn overlap(a: Span<'_>, b: Span<'_>) -> [f64; 3] {
+    let ((_, la, ha), (_, lb, hb)) = (a, b);
+    [0, 1, 2].map(|i| pick(ha, i).min(pick(hb, i)) - pick(la, i).max(pick(lb, i)))
+}
+
+/// Into each other: the least depth and its axis, where they overlap.
+fn into(a: Span<'_>, b: Span<'_>) -> Option<(f64, usize)> {
+    let o = overlap(a, b);
+    if o.iter().all(|x| *x > TOLERANCE) {
+        let axis = (0..3)
+            .min_by(|i, j| pick(o, *i).total_cmp(&pick(o, *j)))
+            .unwrap_or(0);
+        Some((clean(pick(o, axis)), axis))
+    } else {
+        None
+    }
+}
+
+/// The clear distance between two boxes that do not overlap, in mm.
+fn apart(a: Span<'_>, b: Span<'_>) -> f64 {
+    let o = overlap(a, b);
+    clean(length(o.map(|x| (-x).max(0.0))))
+}
+
 /// A requirement judged from the boxes (cad-core-066): one that needs loads
-/// or a trial is not yet testable, in every state, and never met.
-pub(super) fn required(d: &Draft) -> Required {
-    match d.needs {
-        Some(referee) => Required::NotYetTestable(format!("needs {referee}")),
-        None => Required::NotYetTestable("it says nothing the boxes can judge".to_owned()),
+/// or a trial is not yet testable, in every state, and never met; a
+/// condition is judged on the boxes placed, `None` where there are none.
+pub(super) fn required(d: &Draft, placed: Option<&Placed<'_>>) -> Required {
+    if let Some(referee) = d.needs {
+        return Required::NotYetTestable(format!("needs {referee}"));
+    }
+    let Some(placed) = placed else {
+        return Required::NotYetTestable("no box is placed".to_owned());
+    };
+    let s = d.subject.as_str();
+    if let Some(o) = &d.clear_of {
+        return clear_of(placed, s, o, d.by);
+    }
+    if let Some(o) = &d.bears_on {
+        return bears_on(placed, s, o);
+    }
+    Required::NotYetTestable("it states no condition the boxes can judge".to_owned())
+}
+
+/// What keeps a requirement from its verdict: a box not placed, or a node
+/// with no box here.
+fn not_yet(placed: &Placed<'_>, ends: [&str; 2]) -> Option<Required> {
+    for end in ends {
+        if let Some(why) = placed.waiting(end) {
+            return Some(Required::NotYetTestable(format!("not placed: {why}")));
+        }
+    }
+    for end in ends {
+        if placed.of_node(end).is_empty() {
+            return Some(Required::NotYetTestable(format!(
+                "`{end}` has no box in this state"
+            )));
+        }
+    }
+    None
+}
+
+/// `:clear-of`: no box of the one overlaps a box of the other, and with
+/// `:by` the least clear distance between them is at least that. What is
+/// placed already overlapping, or already too near, is not met whatever is
+/// still to be placed.
+fn clear_of(placed: &Placed<'_>, s: &str, o: &str, by: Option<Option<f64>>) -> Required {
+    let (mine, theirs) = (placed.of_node(s), placed.of_node(o));
+    let mut least: Option<f64> = None;
+    for a in &mine {
+        for b in &theirs {
+            if let Some((depth, axis)) = into(*a, *b) {
+                return Required::NotMet(format!(
+                    "`{}` and `{}` overlap, by {depth} mm {}",
+                    a.0,
+                    b.0,
+                    AXES.get(axis).unwrap_or(&"")
+                ));
+            }
+            let d = apart(*a, *b);
+            least = Some(least.map_or(d, |l: f64| l.min(d)));
+        }
+    }
+    if let (Some(d), Some(Some(gap))) = (least, by)
+        && gap - d > TOLERANCE
+    {
+        return Required::NotMet(format!(
+            "{d} mm apart, {} mm short of {gap} mm",
+            clean(gap - d)
+        ));
+    }
+    if let Some(waits) = not_yet(placed, [s, o]) {
+        return waits;
+    }
+    let d = least.unwrap_or_default();
+    match by {
+        None => Required::Met(format!("{d} mm apart")),
+        Some(Some(gap)) => Required::Met(format!("{d} mm apart, at least {gap} mm")),
+        Some(None) => {
+            Required::NotYetTestable(format!("{d} mm apart, and the least gap is `? mm`"))
+        }
+    }
+}
+
+/// `:bears-on`: a box of the one has its bottom on a box of the other's top,
+/// their footprints overlapping, and none of it is into the other.
+fn bears_on(placed: &Placed<'_>, s: &str, o: &str) -> Required {
+    let (mine, theirs) = (placed.of_node(s), placed.of_node(o));
+    for a in &mine {
+        for b in &theirs {
+            if let Some((depth, axis)) = into(*a, *b) {
+                return Required::NotMet(format!(
+                    "`{}` is into `{}`, by {depth} mm {}",
+                    a.0,
+                    b.0,
+                    AXES.get(axis).unwrap_or(&"")
+                ));
+            }
+        }
+    }
+    if let Some(waits) = not_yet(placed, [s, o]) {
+        return waits;
+    }
+    let mut on: Option<String> = None;
+    let mut above: Option<f64> = None;
+    let mut beside: Option<f64> = None;
+    let mut below = false;
+    for a in &mine {
+        for b in &theirs {
+            let ov = overlap(*a, *b);
+            let (ox, oy) = (pick(ov, 0), pick(ov, 1));
+            if ox <= TOLERANCE || oy <= TOLERANCE {
+                let d = clean(length([(-ox).max(0.0), (-oy).max(0.0), 0.0]));
+                beside = Some(beside.map_or(d, |x: f64| x.min(d)));
+                continue;
+            }
+            let gap = pick(a.1, 2) - pick(b.2, 2);
+            if gap.abs() <= TOLERANCE {
+                on = on.or_else(|| {
+                    Some(format!(
+                        "its bottom on `{}`'s top at z {} mm, over {} mm by {} mm",
+                        b.0,
+                        clean(pick(b.2, 2)),
+                        clean(ox),
+                        clean(oy)
+                    ))
+                });
+            } else if gap > 0.0 {
+                above = Some(above.map_or(clean(gap), |x: f64| x.min(clean(gap))));
+            } else {
+                below = true;
+            }
+        }
+    }
+    match (on, above, below, beside) {
+        (Some(found), ..) => Required::Met(found),
+        (None, Some(gap), _, _) => {
+            Required::NotMet(format!("`{s}`'s bottom stands {gap} mm above `{o}`'s top"))
+        }
+        (None, None, true, _) => Required::NotMet(format!("`{s}` stands under `{o}`, not on it")),
+        (None, None, false, d) => Required::NotMet(format!(
+            "`{s}` does not stand over `{o}`: their footprints are {} mm apart",
+            d.unwrap_or_default()
+        )),
     }
 }
 

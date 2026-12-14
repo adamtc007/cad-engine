@@ -2837,7 +2837,7 @@ define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
         ),
         (
             "require boat.hull :says \"it floats\"",
-            "a requirement says what it needs to be judged",
+            "a requirement says what is required",
         ),
         (
             "require boat.hull :needs wind :says \"it floats\"",
@@ -2907,4 +2907,174 @@ fn a_requirement_stands_side_by_side_where_alternatives_are_weighed() {
         "proa.main-beam.twin", "proa.main-beam.single"
     );
     assert!(block.contains(&rows), "{printed}");
+}
+
+/// A small brief for the conditions judged from boxes: a hull, a float
+/// clamped beside it (touching at y 1000), a deck on the hull's top, a hatch
+/// landed where the deck is (so into it by 50 up), and a mast whose height
+/// is `?`, so not placed. Boxes: hull x 0..4000 y 0..1000 z 0..500; float
+/// x 500..3500 y 1000..1400 z 50..450; deck x 1500..2500 y 200..800
+/// z 500..600; hatch x 1900..2100 y 400..600 z 500..550.
+const CONDITIONS: &str = "define  boat :kind product
+define  boat.hull  :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.float :kind part :envelope 3000 mm 400 mm 400 mm
+define  boat.deck  :kind part :envelope 1000 mm 600 mm 100 mm
+define  boat.hatch :kind part :envelope 200 mm 200 mm 50 mm
+define  boat.mast  :kind part :envelope 100 mm 100 mm ?
+connect boat.float :to boat.hull :as clamp :on back :from front
+connect boat.deck  :to boat.hull :as step :on top :from bottom
+connect boat.hatch :to boat.hull :as hatch-step :on top :from bottom
+connect boat.mast  :to boat.deck :as mast-step :on top :from bottom
+";
+
+/// `:clear-of` and `:bears-on`, from the boxes with no kernel: met with what
+/// was found; not met with the figure and by how much; not yet testable
+/// where a box is not placed.
+#[test]
+fn clear_of_and_bears_on_are_judged_from_the_boxes() {
+    let lines = [
+        (
+            "require boat.deck :bears-on boat.hull",
+            Required::Met(
+                "its bottom on `boat.hull`'s top at z 500 mm, over 1000 mm by 600 mm".to_owned(),
+            ),
+        ),
+        (
+            "require boat.float :clear-of boat.hull",
+            Required::Met("0 mm apart".to_owned()),
+        ),
+        (
+            "require boat.float :clear-of boat.hull :by 50 mm",
+            Required::NotMet("0 mm apart, 50 mm short of 50 mm".to_owned()),
+        ),
+        (
+            "require boat.deck :clear-of boat.float :by 100 mm",
+            Required::Met("206.155 mm apart, at least 100 mm".to_owned()),
+        ),
+        (
+            "require boat.float :bears-on boat.hull",
+            Required::NotMet(
+                "`boat.float` does not stand over `boat.hull`: their footprints are 0 mm apart"
+                    .to_owned(),
+            ),
+        ),
+        (
+            "require boat.hatch :clear-of boat.deck",
+            Required::NotMet("`boat.hatch` and `boat.deck` overlap, by 50 mm up z".to_owned()),
+        ),
+        (
+            "require boat.hatch :bears-on boat.deck",
+            Required::NotMet("`boat.hatch` is into `boat.deck`, by 50 mm up z".to_owned()),
+        ),
+        (
+            "require boat.deck :bears-on boat.float",
+            Required::NotMet(
+                "`boat.deck` does not stand over `boat.float`: their footprints are 200 mm apart"
+                    .to_owned(),
+            ),
+        ),
+        (
+            "require boat.mast :clear-of boat.hull",
+            Required::NotYetTestable(
+                "not placed: `boat.mast` has a `?` in its envelope".to_owned(),
+            ),
+        ),
+        (
+            "require boat.mast :bears-on boat.deck",
+            Required::NotYetTestable(
+                "not placed: `boat.mast` has a `?` in its envelope".to_owned(),
+            ),
+        ),
+        (
+            "require boat.float :clear-of boat.deck :by ? mm",
+            Required::NotYetTestable("206.155 mm apart, and the least gap is `? mm`".to_owned()),
+        ),
+    ];
+    let brief: String = std::iter::once(CONDITIONS.to_owned())
+        .chain(lines.iter().map(|(l, _)| format!("{l}\n")))
+        .collect();
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    let a = arrangement(c, "");
+    let got = a.requirements();
+    for ((line, want), (said, verdict)) in lines.iter().zip(&got) {
+        assert_eq!((said, verdict), (line, want));
+    }
+    assert_eq!(got.len(), lines.len());
+    // the report's lines, as a limit's
+    let printed = c.to_string();
+    for want in [
+        "  met               require boat.float :clear-of boat.hull: 0 mm apart\n",
+        "  not met           require boat.float :clear-of boat.hull :by 50 mm: 0 mm apart, 50 mm short of 50 mm\n",
+        "  not yet testable  require boat.mast :clear-of boat.hull: not placed: `boat.mast` has a `?` in its envelope\n",
+    ] {
+        assert!(printed.contains(want), "{want}\n{printed}");
+    }
+}
+
+/// A condition's refusals, each a C0097 at its own line.
+#[test]
+fn a_condition_s_refusals_are_each_given_at_their_line() {
+    let base = "define  boat :kind product
+define  boat.afloat :kind state
+define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.deck :kind part :envelope 1000 mm 600 mm 100 mm
+define  boat.hull.keel :kind part :envelope 1000 mm 100 mm 100 mm
+";
+    for (line, says) in [
+        (
+            "require boat.deck :clear-of boat.hull :bears-on boat.hull",
+            "a requirement states one condition",
+        ),
+        (
+            "require boat.deck :clear-of boat.hull :needs loads :says \"x\"",
+            "`:needs` is said of what cannot be judged yet, and a condition is judged",
+        ),
+        (
+            "require boat.deck :bears-on boat.hull :says \"it sits\"",
+            "`:says` goes with `:needs`",
+        ),
+        (
+            "require boat.deck :bears-on boat.hull :by 10 mm",
+            "`:by` is the least gap `:clear-of` keeps",
+        ),
+        (
+            "require boat.deck :clear-of boat.hull :by -10 mm",
+            "`:by` is the least gap, a figure in mm of at least 0",
+        ),
+        (
+            "require boat.deck :clear-of boat.mast",
+            "`boat.mast` is not defined above it",
+        ),
+        (
+            "require boat.deck :clear-of boat.afloat",
+            "`:clear-of` is between two parts or assemblies, and `boat.afloat` is a state",
+        ),
+        (
+            "require boat :bears-on boat.hull",
+            "`:bears-on` is between two parts or assemblies, and `boat` is the product",
+        ),
+        (
+            "require boat.deck :clear-of boat.deck",
+            "`boat.deck` is required of itself",
+        ),
+        (
+            "require boat.hull.keel :clear-of boat.hull",
+            "`boat.hull.keel` lies under `boat.hull`",
+        ),
+        ("require boat.hull", "a requirement says what is required"),
+    ] {
+        let r = checked(&format!("{base}{line}\n"));
+        let got = problems(&r);
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        let at = base.lines().count() + 1;
+        assert!(
+            got[0].starts_with("C0097")
+                && got[0].contains(says)
+                && got[0].ends_with(&format!("(line {at})")),
+            "{line}: {got:?}"
+        );
+    }
 }

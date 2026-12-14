@@ -52,11 +52,12 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(needs referee) (says text) (when state) (rests-on text) (chosen text)]
+  :optional [(clear-of node) (by length) (bears-on node) (needs referee) (says text) (when state) (rests-on text) (chosen text)]
   :op require
   ; what a brief requires of a thing (cad-core-066; rulings on cad-core-065, option A): one statement to one verdict, in the state :when names, declared above it, else in every state; recorded whether or not the engine can judge it
+  ; judged from the boxes, with no kernel, one condition to a line: `:clear-of <path>`, the two boxes do not overlap, and with `:by <length>` stand at least that far apart (`? mm` not yet testable); `:bears-on <path>`, the subject's bottom stands on the other's top, their footprints overlapping, not into it; each end a part or assembly defined above, neither under the other; not met says what was found and by how much; a box not placed is not yet testable, unless what is placed already fails
   ; what only loads or a trial can judge (Q15; ruling 1 on cad-core-065): `:needs loads` or `:needs trials` with `:says "<what is required>"`; it reads "not yet testable: needs loads" (or trials) in every state, is never met, and is refused beside a condition
-  :gloss "in a brief, state what is required of the product or a node of it, in the state :when names or else in every state: where only loads or a trial can judge it, what it needs (:needs loads or trials) and what is required, in words (:says); recorded, and reported not yet testable, never met"
+  :gloss "in a brief, state what is required of the product or a node of it, in the state :when names or else in every state: a condition judged from the boxes, clear of another node (:clear-of, :by at least a gap) or bearing on it (:bears-on); or, where only loads or a trial can judge it, what it needs (:needs loads or trials) and what is required, in words (:says); recorded, and reported not yet testable, never met"
   :example "require proa.daggerboard :needs loads :says \"on a strike the board fails before the cassette\"")
 
 (word connect
