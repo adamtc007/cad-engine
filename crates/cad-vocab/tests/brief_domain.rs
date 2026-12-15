@@ -84,6 +84,9 @@ tree
       beam  part, envelope ? ? ?
         socket  interface, offers face, on its bottom, crosses load
       float  part, envelope ? ? ?
+measures and limits
+  kit.external-envelope.width  the box round every instance, across y
+    at most ? mm when folded: each design gives it
 connections
   fixed       kit.seat, kit.beams.beam.socket to kit.hulls.hull.seat: rigid in every state
               matched so far: face on face, 1 to 1, rigid, load crosses; open: the size of `kit.beams.beam.socket` is not said
@@ -256,6 +259,8 @@ fn a_design_that_leaves_a_module_out_and_adds_its_own_is_reported_so() {
         "domain  kit (../domains/kit_v1.cad): 6 of its 12 kinds here, 6 left out, 3 this design's own, 0 depart
   left out   boat.beams, boat.beams.beam, boat.beams.beam.socket, boat.beams.float, boat.seat, boat.float-mount: the domain's; this design has none
   its own    boat.rig, boat.rig.mast, boat.mast-step
+  limits and requirements: 1 of its 2 here, 1 left out, 0 this design's own
+  left out   require boat.beams.float: the domain's; this design has none
 ",
         "{report}"
     );
@@ -274,6 +279,7 @@ fn a_design_that_departs_on_a_movement_is_reported_with_both_values() {
     assert_eq!(
         section(&report),
         "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
+  limits and requirements: 2 of its 2 here, 0 left out, 0 this design's own
   departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
 ",
         "{report}"
@@ -521,6 +527,7 @@ fn a_design_using_a_crossing_its_domain_does_not_departs() {
     assert_eq!(
         section(&report),
         "domain  induction-heater (../domains/induction-heater_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 2 depart
+  limits and requirements: 2 of its 2 here, 0 left out, 0 this design's own
   departs    heater-1.power.inverter.tank-busbar: the domain's crosses power; here, power and signal
   departs    heater-1.tank.capacitor-bank.tank-busbar: the domain's crosses power; here, power and signal
 ",
@@ -529,5 +536,225 @@ fn a_design_using_a_crossing_its_domain_does_not_departs() {
     assert!(
         matched_line(&report, "heater-1.tank-busbar").contains("power and signal cross"),
         "{report}"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-080, slice 1 (rulings on cad-core-079, open questions 1 to 4): a
+// domain lists its measures and limits; the comparison takes in limits and
+// requirements, as kinds are, departures counted by path; a requirement's
+// `:by ?`; a drawn design bringing a domain in is refused.
+// ---------------------------------------------------------------------------
+
+/// The report's `measures and limits` section, whole.
+fn measures(report: &str) -> String {
+    let start = report.find("\nmeasures and limits\n").expect("the section") + 1;
+    let mut lines = report[start..].lines();
+    let mut out = format!("{}\n", lines.next().unwrap());
+    for l in lines.take_while(|l| l.starts_with("  ")) {
+        out.push_str(l);
+        out.push('\n');
+    }
+    out
+}
+
+/// Item 1: each measure the domain defines or limits, each limit under it
+/// with its bound or "each design gives it"; a measure with no limit says so.
+#[test]
+fn a_domain_lists_its_measures_and_limits() {
+    let src = format!(
+        "{KIT}define kit.float-span :from hull.lee-side :to float.outer-side
+define kit.beam-depth :from beam.top-side :to beam.under-side
+limit kit.float-span :at-least 1800 mm :when sailing
+limit kit.float-span :at-most ? mm
+"
+    );
+    let r = checked(&src);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed(&r, None).unwrap();
+    assert_eq!(
+        measures(&report),
+        "measures and limits
+  kit.external-envelope.width  the box round every instance, across y
+    at most ? mm when folded: each design gives it
+  kit.float-span  from hull.lee-side to float.outer-side
+    at least 1800 mm when sailing
+    at most ? mm: each design gives it
+  kit.beam-depth  from beam.top-side to beam.under-side
+    no limit
+",
+        "{report}"
+    );
+    // a design's report has no such section: it is a domain's nouns
+    let design = checked(&src.replacen(":kind domain", ":kind product", 1));
+    assert!(
+        !printed(&design, None)
+            .unwrap()
+            .contains("measures and limits")
+    );
+}
+
+/// The kit with its limit's bound given, the domain a design departs from.
+fn kit_bounded() -> String {
+    KIT.replacen("width :at-most ? mm", "width :at-most 2500 mm", 1)
+}
+
+/// Item 2: a design that departs on a requirement and a limit, adds a limit
+/// and a requirement of its own, and departs twice at one path: each line
+/// shown, the count by path.
+#[test]
+fn limits_and_requirements_are_compared_as_kinds_are() {
+    let design =
+        RAFT.replacen(
+            "require raft.beams.float :locked-to raft.hulls.hull :when sailing",
+            "require raft.beams.float :locked-to raft.hulls.hull :when folded",
+            1,
+        )
+        .replacen(
+            "width :at-most 2400 mm :when folded",
+            "width :at-most 2600 mm :when folded",
+            1,
+        )
+        .replacen(
+            "socket :kind interface :offers face :on bottom :crosses load",
+            "socket :kind interface :offers bore :on top :crosses load",
+            1,
+        ) + "limit raft.external-envelope.length :at-most 5000 mm
+require raft.hulls.hull :needs trials :says \"it floats level with two aboard\"
+";
+    let r = checked(&design);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed_beside(&r, None, Some(&checked(&kit_bounded()))).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 4 depart
+  limits and requirements: 2 of its 2 here, 0 left out, 2 this design's own
+  its own    limit raft.external-envelope.length, require raft.hulls.hull
+  departs    raft.beams.beam.socket: the domain's offers face; here, bore
+  departs    raft.beams.beam.socket: the domain's sits on its part's bottom; here, its top
+  departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
+  departs    raft.external-envelope.width: the domain's is at most 2500 mm when folded; here, at most 2600 mm when folded
+  departs    raft.beams.float: the domain's requires locked to kit.hulls.hull when sailing; here, locked to raft.hulls.hull when folded
+",
+        "{report}"
+    );
+}
+
+/// Item 2: the domain's `?` is the design's to give, in a limit's bound and
+/// a requirement's gap alike: any figure there is not a departure; and two
+/// requirements at one path are held each to its like.
+#[test]
+fn a_question_mark_in_a_domains_limit_or_requirement_is_the_designs_to_give() {
+    let domain =
+        format!("{KIT}require kit.beams.float :clear-of kit.hulls.hull :by ? mm :when folded\n");
+    let design = format!(
+        "{RAFT}require raft.beams.float :clear-of raft.hulls.hull :by 150 mm :when folded\n"
+    );
+    let r = checked(&design);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed_beside(&r, None, Some(&checked(&domain))).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
+  limits and requirements: 2 of its 2 here, 0 left out, 0 this design's own
+  departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
+",
+        "{report}"
+    );
+    // a design that keeps one of the two and not the other departs at the path
+    let one = RAFT.to_owned();
+    let report = printed_beside(&checked(&one), None, Some(&checked(&domain))).unwrap();
+    assert!(
+        section(&report).contains(
+            "  departs    raft.beams.float: the domain's requires clear of kit.hulls.hull by ? mm when folded; here, none like it\n"
+        ),
+        "{report}"
+    );
+}
+
+/// A design that is its domain's copy, limits and requirements included:
+/// nothing departs.
+#[test]
+fn a_copy_with_its_limits_and_requirements_departs_in_nothing() {
+    let domain = kit_bounded();
+    let copy = domain.replace("kit", "copy").replacen(
+        ":kind domain",
+        ":kind product :domain \"kit_v1.cad\"",
+        1,
+    );
+    let report = printed_beside(&checked(&copy), None, Some(&checked(&domain))).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (kit_v1.cad): every kind here; nothing departs\n"
+    );
+}
+
+/// Item 3: a requirement's `:by ?` is an open question in a design, by its
+/// subject, what it keeps clear of and its state; "each design gives it" in
+/// a domain.
+#[test]
+fn a_requirements_gap_written_question_mark_is_an_open_question_of_a_design() {
+    let line = "require kit.beams.float :clear-of kit.hulls.hull :by ? mm :when folded\n";
+    let q = "`kit.beams.float`: the gap it keeps clear of `kit.hulls.hull` by is `?` when folded (`:by`)";
+    let domain = checked(&format!("{KIT}{line}"));
+    assert!(domain.problems().is_empty(), "{:?}", problems(&domain));
+    assert!(concept(&domain).questions().is_empty());
+    let report = printed(&domain, None).unwrap();
+    assert!(
+        report.contains("each design gives it\n") && report.contains(&format!("  {q}\n")),
+        "{report}"
+    );
+    let design = checked(&format!("{KIT}{line}").replacen(":kind domain", ":kind product", 1));
+    assert!(
+        concept(&design).questions().contains(&q.to_owned()),
+        "{:?}",
+        concept(&design).questions()
+    );
+    // a gap with a figure is no question
+    let given = checked(
+        &format!("{KIT}{}", line.replace("? mm", "150 mm")).replacen(
+            ":kind domain",
+            ":kind product",
+            1,
+        ),
+    );
+    assert!(
+        !concept(&given)
+            .questions()
+            .iter()
+            .any(|q| q.contains("(`:by`)")),
+        "{:?}",
+        concept(&given).questions()
+    );
+}
+
+/// Item 4: a drawn design realises a design, not a domain: one that brings a
+/// domain in with `brief` is refused at the line.
+#[test]
+fn a_drawn_design_that_brings_a_domain_in_is_refused() {
+    let mut lex = Lexicon::base().expect("lexicon");
+    lex.add_library("kit.cad", KIT);
+    let r = check(
+        "brief \"kit.cad\"\ntbd part :as body :envelope 10 mm 10 mm 10 mm\n",
+        &lex,
+    );
+    let all = problems(&r).join("\n");
+    assert!(
+        all.contains(
+            "C0097 brief \"kit.cad\": `kit` is a domain: a drawn design realises a design made from it, not the domain (`define <name> :kind product :domain \"…\"`) (line 1)"
+        ),
+        "{all}"
+    );
+    // a design made from the domain is brought in as any brief is
+    let mut lex = Lexicon::base().expect("lexicon");
+    lex.add_library("raft.cad", RAFT);
+    let r = check(
+        "brief \"raft.cad\"\ntbd part :as body :envelope 10 mm 10 mm 10 mm\n",
+        &lex,
+    );
+    assert!(
+        !problems(&r).join("\n").contains("is a domain"),
+        "{:?}",
+        problems(&r)
     );
 }

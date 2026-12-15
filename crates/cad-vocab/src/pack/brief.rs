@@ -1037,6 +1037,9 @@ pub struct Concept {
     /// Each limit, as read, in the order written: compared with its
     /// domain's (cad-core-079).
     limits: Vec<Draft>,
+    /// Each measure `define` names, as read, in the order written: a
+    /// domain lists them with its limits (cad-core-080).
+    measures: Vec<Draft>,
     vision: Option<String>,
     /// Each requirement, as read, in the order written (cad-core-066).
     required: Vec<Draft>,
@@ -1198,6 +1201,65 @@ impl Concept {
             }
             Some(_) | None => x.said.clone(),
         }
+    }
+
+    /// A domain's measures, each it limits or defines, in the order first
+    /// written, with each limit on it: its bound, or "each design gives it"
+    /// where the bound is `?` (rulings on cad-core-079, open question 1).
+    fn measures_and_limits(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut named: Vec<&str> = Vec::new();
+        for d in self.measures.iter().chain(&self.limits) {
+            if !named.contains(&d.subject.as_str()) {
+                named.push(&d.subject);
+            }
+        }
+        if named.is_empty() {
+            return Ok(());
+        }
+        // in the order written: a measure's line or its first limit's
+        let first = |m: &str| {
+            self.measures
+                .iter()
+                .chain(&self.limits)
+                .filter(|d| d.subject == m)
+                .map(|d| d.line)
+                .min()
+                .unwrap_or(0)
+        };
+        named.sort_by_key(|m| first(m));
+        writeln!(f, "measures and limits")?;
+        for m in named {
+            let what = match (extent_of(m), self.measures.iter().find(|d| d.subject == m)) {
+                (_, Some(d)) => format!(
+                    "from {} to {}",
+                    d.from.as_deref().unwrap_or("?"),
+                    d.to.as_deref().unwrap_or("?")
+                ),
+                (Some(axis), None) => format!(
+                    "the box round every instance, {}",
+                    ["along x", "across y", "up z"]
+                        .get(axis)
+                        .copied()
+                        .unwrap_or_default()
+                ),
+                (None, None) => String::new(),
+            };
+            writeln!(f, "  {m}  {what}")?;
+            let limits: Vec<&Draft> = self.limits.iter().filter(|d| d.subject == m).collect();
+            if limits.is_empty() {
+                writeln!(f, "    no limit")?;
+            }
+            for d in limits {
+                let open = matches!(d.bound, Some((_, None)));
+                writeln!(
+                    f,
+                    "    {}{}",
+                    limit_said(d),
+                    if open { ": each design gives it" } else { "" }
+                )?;
+            }
+        }
+        Ok(())
     }
 
     /// The report's line of what the statements rest on (cad-core-056).
@@ -1455,6 +1517,23 @@ impl Concept {
     }
 }
 
+/// A limit as the report says it: its bound, its figure and its state
+/// (`at most 2500 mm when folded`, `at least ? mm`).
+fn limit_said(d: &Draft) -> String {
+    let (how, figure) = match d.bound {
+        Some((Bound::AtMost, v)) => ("at most", v),
+        Some((Bound::AtLeast, v)) => ("at least", v),
+        None => ("bounded", None),
+    };
+    let figure = figure.map_or_else(|| "?".to_owned(), |x| x.to_string());
+    let when = d
+        .when
+        .as_ref()
+        .map(|w| format!(" when {w}"))
+        .unwrap_or_default();
+    format!("{how} {figure} mm{when}")
+}
+
 /// The path a node's path lies under; the product's is empty.
 /// The sides of an envelope written `?`, named, with the verb that follows
 /// them (`height is`, `length and height are`); `None` where every side is
@@ -1631,6 +1710,10 @@ impl fmt::Display for Shown<'_> {
                 write!(f, ", crosses {}", x.crosses.join(" and "))?;
             }
             writeln!(f)?;
+        }
+        // a domain's measures and their limits (cad-core-080): its nouns
+        if this.domain {
+            this.measures_and_limits(f)?;
         }
         writeln!(f, "connections")?;
         if this.connections.is_empty() {
@@ -2159,6 +2242,11 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             .filter(|d| d.verb == "limit")
             .cloned()
             .collect(),
+        measures: drafts
+            .iter()
+            .filter(|d| d.verb == "define" && !d.product && d.node.is_none())
+            .cloned()
+            .collect(),
         vision: product.vision.clone(),
         required: drafts
             .iter()
@@ -2450,6 +2538,22 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             ));
         }
     }
+    // a requirement's gap written `?` (rulings on cad-core-079, open
+    // question 3): by its subject, what it keeps clear of and its state
+    for d in drafts.iter().filter(|d| d.verb == "require") {
+        if let (Some(other), Some(None)) = (&d.clear_of, d.by) {
+            let when = d
+                .when
+                .as_ref()
+                .map(|w| format!(" when {w}"))
+                .unwrap_or_default();
+            figured.push(questions.len());
+            questions.push(format!(
+                "`{}`: the gap it keeps clear of `{other}` by is `?`{when} (`:by`)",
+                d.subject
+            ));
+        }
+    }
     // a private choice not made: one line for each assembly
     let mut weighed: Vec<&str> = Vec::new();
     for a in c.unchosen() {
@@ -2619,7 +2723,18 @@ impl Machine<'_> {
         for (line, why) in refusals {
             refuse(self, &file, format!("line {line}: {why}"), at);
         }
-        self.concept = concept(&drafts);
+        let stated = concept(&drafts);
+        // a drawn design realises a design, not a domain (rulings on
+        // cad-core-079, open question 4)
+        if let Some(c) = stated.as_ref().filter(|c| c.domain) {
+            let why = format!(
+                "`{}` is a domain: a drawn design realises a design made from it, not the domain (`define <name> :kind product :domain \"…\"`)",
+                c.product
+            );
+            refuse(self, &file, why, at);
+            return;
+        }
+        self.concept = stated;
         self.brief = Some(Brought { file, at, drafts });
     }
 

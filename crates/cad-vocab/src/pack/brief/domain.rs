@@ -13,8 +13,17 @@
 //! answer 9): a design naming one its domain's interface does not departs.
 //! Prose (`:provides`, `:says`, `:chosen`, `:rests-on`) is carried, not read,
 //! and is not compared.
+//!
+//! A domain's limits and requirements hold for every design of its kind
+//! (rulings on cad-core-079, open question 2; cad-core-080): they are
+//! compared as kinds are, by verb and path under the root (a limit's
+//! measure, a requirement's subject), each left out, the design's own, or
+//! departing where a statement of the domain at that path has no like in
+//! the design's, or one of the design's none in the domain's. A `?` in the
+//! domain's bound or gap is the design's to give. Departures are counted by
+//! path, not by line (open question 5).
 
-use super::{Bound, Concept, Connection, Draft, Landing, Node, Said, Spacing};
+use super::{Concept, Connection, Draft, Landing, Node, Said, Spacing, limit_said};
 use std::fmt;
 
 /// The report's domain section: the domain by its name and its file as the
@@ -31,8 +40,15 @@ pub(super) struct Section {
     left_out: Vec<String>,
     /// The design's kinds the domain has none of, by path.
     own: Vec<String>,
-    /// Each departure, its path and both values.
-    departs: Vec<String>,
+    /// The domain's limits and requirements, by verb and path, how many,
+    /// how many the design has, those left out and the design's own, each
+    /// by its verb and the design's path (cad-core-080).
+    statements: usize,
+    statements_here: usize,
+    statements_left_out: Vec<String>,
+    statements_own: Vec<String>,
+    /// Each departure, by the design's path, and both values.
+    departs: Vec<(String, String)>,
 }
 
 /// A path under its root (`proa.skins.main-hull` → `skins.main-hull`);
@@ -76,6 +92,10 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
         here: 0,
         left_out: Vec::new(),
         own: Vec::new(),
+        statements: 0,
+        statements_here: 0,
+        statements_left_out: Vec::new(),
+        statements_own: Vec::new(),
         departs: Vec::new(),
     };
     for (p, d) in &theirs {
@@ -94,15 +114,14 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
                 vec![format!("the domain's is a connection; here, {}", a(x.kind))]
             }
         };
-        s.departs
-            .extend(said.into_iter().map(|w| format!("{}: {w}", at(p))));
+        s.departs.extend(said.into_iter().map(|w| (at(p), w)));
     }
     for (p, _) in &mine {
         if !theirs.iter().any(|(q, _)| q == p) {
             s.own.push(at(p));
         }
     }
-    s.departs.extend(limits_depart(design, domain));
+    statements_compared(design, domain, &mut s);
     s
 }
 
@@ -337,59 +356,174 @@ fn lands_apart(d: Landing, x: Landing) -> bool {
         || figures_depart(&d.at.unwrap_or(centre), &x.at.unwrap_or(centre))
 }
 
-/// Each limit both have, by its measure under the root, its state and its
-/// bound, whose bound the domain states and the design states otherwise.
-fn limits_depart(design: &Concept, domain: &Concept) -> Vec<String> {
-    let (droot, xroot) = (domain.product.as_str(), design.product.as_str());
-    let key = |l: &Draft, root: &str| {
-        (
-            under_root(&l.subject, root).map(str::to_owned),
-            l.when.clone(),
-            l.bound.map(|(b, _)| b),
-        )
-    };
-    let mut out = Vec::new();
-    for d in &domain.limits {
-        let Some((b, Some(theirs))) = d.bound else {
-            continue;
-        };
-        let Some(x) = design
-            .limits
-            .iter()
-            .find(|x| key(x, xroot) == key(d, droot))
-        else {
-            continue;
-        };
-        let here = x.bound.and_then(|(_, v)| v);
-        if here.is_some_and(|h| (h - theirs).abs() < f64::EPSILON) {
-            continue;
+/// A limit or a requirement by its verb and path under the root, in the
+/// order written: the limits, then the requirements.
+fn statements(c: &Concept) -> Vec<(&'static str, &str, &Draft)> {
+    let root = c.product.as_str();
+    c.limits
+        .iter()
+        .chain(&c.required)
+        .filter_map(|d| under_root(&d.subject, root).map(|p| (d.verb, p, d)))
+        .collect()
+}
+
+/// Each verb and path once, in the order first written.
+fn grouped<'a>(all: &[(&'static str, &'a str, &Draft)]) -> Vec<(&'static str, &'a str)> {
+    let mut out: Vec<(&'static str, &'a str)> = Vec::new();
+    for (v, p, _) in all {
+        if !out.contains(&(*v, *p)) {
+            out.push((*v, *p));
         }
-        let how = match b {
-            Bound::AtMost => "at most",
-            Bound::AtLeast => "at least",
-        };
-        let when = d
-            .when
-            .as_ref()
-            .map(|w| format!(" when {w}"))
-            .unwrap_or_default();
-        out.push(format!(
-            "{}: the domain's is {how} {theirs} mm{when}; here, {how} {}{when}",
-            x.subject,
-            figure(here)
-        ));
     }
     out
+}
+
+/// A requirement as the comparison says it: its conditions, what it needs
+/// and its state; its prose (`:says`) is not compared.
+fn required_said(d: &Draft) -> String {
+    let mut said: Vec<String> = Vec::new();
+    for (key, node) in d.conditions() {
+        let mut one = format!("{} {node}", key.replace('-', " "));
+        if key == "clear-of"
+            && let Some(by) = d.by
+        {
+            let by = by.map_or_else(|| "?".to_owned(), |v| v.to_string());
+            one.push_str(&format!(" by {by} mm"));
+        }
+        said.push(one);
+    }
+    if let Some(n) = d.needs {
+        said.push(format!("needs {n}"));
+    }
+    if said.is_empty() {
+        said.push("as said".to_owned());
+    }
+    let when = d
+        .when
+        .as_ref()
+        .map(|w| format!(" when {w}"))
+        .unwrap_or_default();
+    format!("{}{when}", said.join(", "))
+}
+
+/// Whether the design's statement is like the domain's at the same verb and
+/// path: the same in all the domain states, a `?` there the design's to give.
+fn alike(d: &Draft, x: &Draft, droot: &str, xroot: &str) -> bool {
+    let node = |n: &str, root: &str| under_root(n, root).unwrap_or(n).to_owned();
+    let conditions = |k: &Draft, root: &str| -> Vec<(&'static str, String)> {
+        k.conditions()
+            .into_iter()
+            .map(|(key, n)| (key, node(n, root)))
+            .collect()
+    };
+    let given = |a: Option<f64>, b: Option<f64>| {
+        a.is_none_or(|v| b.is_some_and(|w| (v - w).abs() < f64::EPSILON))
+    };
+    d.when == x.when
+        && match (d.bound, x.bound) {
+            (Some((b, v)), Some((c, w))) => b == c && given(v, w),
+            (None, None) => true,
+            (Some(_), None) | (None, Some(_)) => false,
+        }
+        && d.needs == x.needs
+        && conditions(d, droot) == conditions(x, xroot)
+        && match d.by {
+            Some(Some(v)) => given(Some(v), x.by.flatten()),
+            Some(None) | None => true,
+        }
+}
+
+/// The design's limits and requirements beside the domain's, by verb and
+/// path: those left out, its own, and where they depart.
+fn statements_compared(design: &Concept, domain: &Concept, s: &mut Section) {
+    let (droot, xroot) = (domain.product.as_str(), design.product.as_str());
+    let (theirs, mine) = (statements(domain), statements(design));
+    let (their_groups, my_groups) = (grouped(&theirs), grouped(&mine));
+    let at = |v: &str, p: &str| format!("{v} {xroot}.{p}");
+    s.statements = their_groups.len();
+    let said = |d: &Draft| {
+        if d.verb == "limit" {
+            limit_said(d)
+        } else {
+            required_said(d)
+        }
+    };
+    for (v, p) in &their_groups {
+        if !my_groups.contains(&(*v, *p)) {
+            s.statements_left_out.push(at(v, p));
+            continue;
+        }
+        s.statements_here = s.statements_here.saturating_add(1);
+        let of = |all: &[(&'static str, &str, &Draft)]| -> Vec<Draft> {
+            all.iter()
+                .filter(|(w, q, _)| w == v && q == p)
+                .map(|(.., d)| (*d).clone())
+                .collect()
+        };
+        let (ds, xs) = (of(&theirs), of(&mine));
+        let unlike_d: Vec<String> = ds
+            .iter()
+            .filter(|d| !xs.iter().any(|x| alike(d, x, droot, xroot)))
+            .map(said)
+            .collect();
+        let unlike_x: Vec<String> = xs
+            .iter()
+            .filter(|x| !ds.iter().any(|d| alike(d, x, droot, xroot)))
+            .map(said)
+            .collect();
+        let verb = if *v == "limit" { "is" } else { "requires" };
+        let what = match (unlike_d.is_empty(), unlike_x.is_empty()) {
+            (true, true) => continue,
+            (false, false) => format!(
+                "the domain's {verb} {}; here, {}",
+                unlike_d.join(" and "),
+                unlike_x.join(" and ")
+            ),
+            (false, true) => format!(
+                "the domain's {verb} {}; here, none like it",
+                unlike_d.join(" and ")
+            ),
+            (true, false) => format!(
+                "here, also {}; the domain's has none like it",
+                unlike_x.join(" and ")
+            ),
+        };
+        s.departs.push((format!("{xroot}.{p}"), what));
+    }
+    for (v, p) in &my_groups {
+        if !their_groups.contains(&(*v, *p)) {
+            s.statements_own.push(at(v, p));
+        }
+    }
+}
+
+impl Section {
+    /// How many paths depart: a path departing on several lines counts once
+    /// (rulings on cad-core-079, open question 5).
+    fn departing(&self) -> usize {
+        let mut paths: Vec<&str> = Vec::new();
+        for (p, _) in &self.departs {
+            if !paths.contains(&p.as_str()) {
+                paths.push(p);
+            }
+        }
+        paths.len()
+    }
 }
 
 impl fmt::Display for Section {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "domain  {} ({}): ", self.name, self.file)?;
-        if self.left_out.is_empty() && self.own.is_empty() && self.departs.is_empty() {
+        if self.left_out.is_empty()
+            && self.own.is_empty()
+            && self.departs.is_empty()
+            && self.statements_left_out.is_empty()
+            && self.statements_own.is_empty()
+        {
             return writeln!(f, "every kind here; nothing departs");
         }
         let (n, kinds) = (
-            self.departs.len(),
+            self.departing(),
             if self.total == 1 { "kind" } else { "kinds" },
         );
         writeln!(
@@ -411,8 +545,28 @@ impl fmt::Display for Section {
         if !self.own.is_empty() {
             writeln!(f, "  its own    {}", self.own.join(", "))?;
         }
-        for d in &self.departs {
-            writeln!(f, "  departs    {d}")?;
+        if self.statements > 0 || !self.statements_own.is_empty() {
+            writeln!(
+                f,
+                "  limits and requirements: {} of its {} here, {} left out, {} this design's own",
+                self.statements_here,
+                self.statements,
+                self.statements_left_out.len(),
+                self.statements_own.len()
+            )?;
+        }
+        if !self.statements_left_out.is_empty() {
+            writeln!(
+                f,
+                "  left out   {}: the domain's; this design has none",
+                self.statements_left_out.join(", ")
+            )?;
+        }
+        if !self.statements_own.is_empty() {
+            writeln!(f, "  its own    {}", self.statements_own.join(", "))?;
+        }
+        for (p, d) in &self.departs {
+            writeln!(f, "  departs    {p}: {d}")?;
         }
         Ok(())
     }
