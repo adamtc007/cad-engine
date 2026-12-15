@@ -2593,12 +2593,14 @@ fn a_connection_s_envelope_stands_off_what_comes_and_is_a_box_of_its_own() {
     );
 }
 
-/// A quarter-turn landing turns what comes, not the connection: its box
-/// stands as the part it lands on stands, and what comes stands turned on
-/// its far face. A connection landing on a part that is itself turned
-/// stands turned with it.
+/// An interface's box stands with the part that brings it (cad-core-068,
+/// item 3; reversing rulings on cad-core-060, point 2, first half): a
+/// quarter-turn landing turns what comes and its connection's box with it,
+/// the plinth's 400 along now lying across y. A connection landing on a part
+/// that is itself turned, brought by a part standing as that one stands,
+/// stands as they do.
 #[test]
-fn a_connection_s_box_stands_as_the_part_it_lands_on() {
+fn a_connection_s_box_stands_with_the_part_that_brings_it() {
     let about_z = PLINTH.replace(":at 500 mm 0 mm", ":at 500 mm 0 mm :turned 90 deg :about z");
     let r = checked(&about_z);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
@@ -2610,13 +2612,13 @@ fn a_connection_s_box_stands_as_the_part_it_lands_on() {
             ("boat.deck", [2200.0, 0.0, 650.0], [2800.0, 1000.0, 750.0]),
             (
                 "boat.plinth",
-                [2300.0, 400.0, 500.0],
-                [2700.0, 600.0, 650.0]
+                [2400.0, 300.0, 500.0],
+                [2600.0, 700.0, 650.0]
             ),
         ]
     );
-    // a step on the turned deck stands as the deck stands: its 300 along
-    // lies across y, and it is 20 high
+    // a step on the turned deck, brought by a cabin standing as the deck
+    // stands: its 300 along lies across y, and it is 20 high
     let stepped = format!(
         "{about_z}define  boat.cabin :kind part :envelope 200 mm 200 mm 100 mm
 connect boat.cabin :to boat.deck :as step :on top :from bottom :envelope 300 mm 100 mm 20 mm
@@ -2631,11 +2633,64 @@ connect boat.cabin :to boat.deck :as step :on top :from bottom :envelope 300 mm 
             ("boat.cabin", [2400.0, 400.0, 770.0], [2600.0, 600.0, 870.0]),
             (
                 "boat.plinth",
-                [2300.0, 400.0, 500.0],
-                [2700.0, 600.0, 650.0]
+                [2400.0, 300.0, 500.0],
+                [2600.0, 700.0, 650.0]
             ),
             ("boat.step", [2450.0, 350.0, 750.0], [2550.0, 650.0, 770.0]),
         ]
+    );
+}
+
+/// Turned about an axis along the face it lands on, what comes stands off
+/// by its connection's size as it stands with it: the plinth's 200 across
+/// stands up, so the deck stands 200 off the hull and not 150.
+#[test]
+fn turned_about_x_what_comes_stands_off_by_the_connection_as_it_stands() {
+    let about_x = PLINTH.replace(":at 500 mm 0 mm", ":at 500 mm 0 mm :turned 90 deg :about x");
+    let r = checked(&about_x);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let a = arrangement(concept(&r), "");
+    assert_eq!(
+        a.boxes(),
+        [
+            ("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 500.0]),
+            ("boat.deck", [2000.0, 450.0, 700.0], [3000.0, 550.0, 1300.0]),
+            (
+                "boat.plinth",
+                [2300.0, 425.0, 500.0],
+                [2700.0, 575.0, 700.0]
+            ),
+        ]
+    );
+    assert_eq!(
+        a.closures(),
+        [("boat.plinth", Closure::Places("boat.deck".to_owned()))]
+    );
+}
+
+/// A part not yet designed, landing turned: its interface's box is placed on
+/// the host turned with it, though the part itself is not placed.
+#[test]
+fn an_interface_on_its_host_is_turned_with_the_part_not_yet_designed() {
+    let turned = FLANGE.replace(
+        ":at 1000 mm 0 mm :envelope 300 mm 300 mm 50 mm",
+        ":at 1000 mm 0 mm :turned 90 deg :about z :envelope 400 mm 200 mm 50 mm",
+    );
+    let r = checked(&turned);
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let a = arrangement(concept(&r), "");
+    assert_eq!(
+        a.boxes()[2],
+        ("boat.flange", [2900.0, 300.0, -50.0], [3100.0, 700.0, 0.0])
+    );
+    assert!(
+        a.to_string()
+            .contains("  not placed        boat.drive: `boat.drive` has a `?` in its envelope\n"),
+        "{a}"
     );
 }
 

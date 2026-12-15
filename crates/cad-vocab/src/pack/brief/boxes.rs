@@ -25,10 +25,11 @@
 //!
 //! A connection is a part with a foot in both camps (the owner's ruling of
 //! 2026-12-02; cad-core-060): one that says its envelope has a box of its
-//! own, standing on the face it lands on as the part it goes to stands, at
-//! the landing's place, one box to each pair of boxes it joins; the part it
+//! own, standing on the face it lands on, at the landing's place, one box to each pair of boxes it joins; the part it
 //! comes from lands on its far face, so stands off by its size along that
-//! direction. Its box is drawn and counted in the external envelope; a `?`
+//! direction. Its box stands with the part that brings it, turned with it
+//! where it lands turned (cad-core-068, reversing rulings on cad-core-060,
+//! point 2, first half). Its box is drawn and counted in the external envelope; a `?`
 //! in it places nothing across it. A stated interface is placed on its host
 //! whatever is behind it (cad-core-068; V&S Q16, ruled 2026-12-15): where the
 //! part it comes from has no box, its own box is drawn on its host all the
@@ -753,12 +754,12 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         let (on, _from, at) = k.landing_in(when).and_then(|l| l.faces())?;
         let ea = standing_extent(axes_a, extent(e.a));
         let eb = standing_extent(axes_b, extent(e.b));
-        // the connection's own size, standing as the part it lands on
-        // stands (cad-core-060)
+        // the connection's own size, standing as the part that brings it
+        // stands (cad-core-068, reversing rulings on cad-core-060, point 2)
         let between = k
             .envelope()
             .flatten()
-            .map_or(0.0, |size| along(normal(on), standing_extent(axes_b, size)));
+            .map_or(0.0, |size| along(normal(on), standing_extent(axes_a, size)));
         Some(e.expected(offset(on, at, ea, eb, between)))
     };
 
@@ -1002,8 +1003,9 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         }
     }
     // each connection's own box, where it says its size (cad-core-060): on
-    // the face it lands on, as the part it goes to stands, one to each pair
-    // of boxes it joins; with what that part carries, free to move with it
+    // the face it lands on, as the part that brings it stands (cad-core-068),
+    // one to each pair of boxes it joins; free to move where the part it
+    // lands on is
     let mut joints: Vec<String> = Vec::new();
     let mut undrawn: Vec<String> = Vec::new();
     for (ki, k) in active.iter().enumerate() {
@@ -1050,7 +1052,9 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             let n = normal(on);
             let (u, v) = plane(on);
             let eb = standing_extent(sb.axes, extent(eb_i));
-            let ec = standing_extent(sb.axes, joint);
+            // standing with the part that brings it, turned with it
+            // (cad-core-068): as its host stands, then by the turn
+            let ec = standing_extent(compose(sb.axes, turn(k)), joint);
             let centre = add(
                 add(sb.centre, foot),
                 add(

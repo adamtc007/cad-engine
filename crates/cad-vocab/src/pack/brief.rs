@@ -752,8 +752,8 @@ impl Connection {
             .map(|_| "how far it is turned is `?`".to_owned())
     }
 
-    /// Its own box, along, across and up as the part it lands on stands, in
-    /// mm (cad-core-060): `None` where it has no size; `Some(None)` where a
+    /// Its own box, along, across and up as the part that brings it stands,
+    /// in mm (cad-core-060; cad-core-068): `None` where it has no size; `Some(None)` where a
     /// side is `?`.
     pub(crate) fn envelope(&self) -> Option<Option<[f64; 3]>> {
         self.envelope.map(|e| match e {
