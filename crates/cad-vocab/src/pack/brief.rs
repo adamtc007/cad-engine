@@ -339,10 +339,15 @@ impl Landing {
 
 impl fmt::Display for Landing {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let figure = |v: Option<f64>| v.map_or_else(|| "?".to_owned(), |x| format!("{x} mm"));
         let Some((on, from)) = self.sides() else {
+            // a click's position: the host side's place on its part
+            // (cad-core-070)
+            if let Some([u, v]) = self.at {
+                write!(f, "at {} {}", figure(u), figure(v))?;
+            }
             return Ok(());
         };
-        let figure = |v: Option<f64>| v.map_or_else(|| "?".to_owned(), |x| format!("{x} mm"));
         let [u, v] = self.at.unwrap_or([Some(0.0), Some(0.0)]);
         write!(
             f,
@@ -647,6 +652,10 @@ pub struct Connection {
     /// the line that makes it (cad-core-068): its position, apart from its
     /// specification.
     position: Option<Said>,
+    /// A click's two sides, the interface it comes from and the one it
+    /// goes to, by path (cad-core-070); its ends are their parts. `None`
+    /// for a connection between two parts or assemblies.
+    sides: Option<(String, String)>,
 }
 
 /// The part of an alternative that carries a connection made to its
@@ -793,16 +802,19 @@ impl Connection {
 
     /// Whether any line says where it lands, its carriers' included.
     fn lands(&self) -> bool {
-        self.every
-            .iter()
-            .chain(self.exceptions.iter().map(|(_, s)| s))
-            .chain(self.position.iter())
-            .chain(
-                self.carriers
-                    .iter()
-                    .flat_map(|c| c.every.iter().chain(c.exceptions.iter().map(|(_, s)| s))),
-            )
-            .any(|s| s.landing.is_some())
+        // a click lands where its sides say (cad-core-070)
+        self.sides.is_some()
+            || self
+                .every
+                .iter()
+                .chain(self.exceptions.iter().map(|(_, s)| s))
+                .chain(self.position.iter())
+                .chain(
+                    self.carriers
+                        .iter()
+                        .flat_map(|c| c.every.iter().chain(c.exceptions.iter().map(|(_, s)| s))),
+                )
+                .any(|s| s.landing.is_some())
     }
 
     /// In an arrangement taking the alternatives `taking`, by path: the
@@ -1600,13 +1612,12 @@ impl fmt::Display for Shown<'_> {
                     .collect();
                 format!(", envelope {}", sides.join(" "))
             });
+            let (from, to) = c.sides.as_ref().unwrap_or(&c.ends);
             writeln!(
                 f,
-                "  {:10}  {}, {} to {}: {}{size}",
+                "  {:10}  {}, {from} to {to}: {}{size}",
                 c.holding.name(),
                 c.name,
-                c.ends.0,
-                c.ends.1,
                 said.join("; ")
             )?;
             // its position, said on lines of its own (cad-core-068)
@@ -1976,11 +1987,14 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 allows: a.clone(),
                 about: d.about.clone(),
             }),
-            landing: (d.on.is_some() || d.from_face.is_some()).then_some(Landing {
-                on: d.on,
-                from: d.from_face,
-                at: d.at,
-            }),
+            // a click's `:at` alone is the host side's place (cad-core-070)
+            landing: (d.on.is_some() || d.from_face.is_some() || d.at.is_some()).then_some(
+                Landing {
+                    on: d.on,
+                    from: d.from_face,
+                    at: d.at,
+                },
+            ),
             turn: d
                 .turned
                 .zip(d.about.clone())
@@ -1992,9 +2006,16 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         let at = match (&d.target, &d.name) {
             (Some(to), Some(name)) => {
                 let holding = c.holding(&d.subject).max(c.holding(to));
+                // a click's ends are its sides' parts (cad-core-070)
+                let side = |p: &str| c.nodes.iter().any(|n| n.path == p && n.kind == "interface");
+                let sides = (side(&d.subject) && side(to)).then(|| (d.subject.clone(), to.clone()));
+                let ends = match &sides {
+                    Some((a, b)) => (parent_of(a).to_owned(), parent_of(b).to_owned()),
+                    None => (d.subject.clone(), to.clone()),
+                };
                 c.connections.push(Connection {
                     name: name.clone(),
-                    ends: (d.subject.clone(), to.clone()),
+                    ends,
                     holding,
                     every: None,
                     exceptions: Vec::new(),
@@ -2003,6 +2024,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                     considered: None,
                     envelope: d.envelope,
                     position: None,
+                    sides,
                 });
                 c.connections.len().checked_sub(1)
             }
@@ -2168,6 +2190,40 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             let when = when.map(|w| format!(" when {w}")).unwrap_or_default();
             if let Some(why) = said.landing.and_then(Landing::open) {
                 questions.push(format!("`{}`: {why}{when} (`:at`)", k.name));
+            }
+            // a click's: where its host side sits on its part (cad-core-070)
+            if let (
+                Some((_, host)),
+                Some(Landing {
+                    on: None,
+                    from: None,
+                    at: Some(at),
+                }),
+            ) = (&k.sides, said.landing)
+            {
+                let face = c
+                    .nodes
+                    .iter()
+                    .find(|n| n.path == *host)
+                    .and_then(|n| n.interface.as_ref())
+                    .and_then(|x| x.on);
+                if let Some(on) = face {
+                    let open: Vec<&str> = on
+                        .axes()
+                        .iter()
+                        .zip(at)
+                        .filter(|(_, v)| v.is_none())
+                        .map(|(a, _)| *a)
+                        .collect();
+                    if !open.is_empty() {
+                        questions.push(format!(
+                            "`{}`: where `{host}` sits on its part's {} is `?` along {}{when} (`:at`)",
+                            k.name,
+                            on.name(),
+                            open.join(" and ")
+                        ));
+                    }
+                }
             }
             if said.turn.as_ref().is_some_and(Turn::open) {
                 questions.push(format!(
@@ -3861,9 +3917,30 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
                 .to_owned(),
         );
     }
-    landing_refusal(d)?;
+    let making = before
+        .iter()
+        .find(|b| b.verb == "connect" && b.name.as_ref() == Some(s) && b.target.is_some());
+    let click = is_interface(s, before)
+        || d.target.as_deref().is_some_and(|t| is_interface(t, before))
+        || making.is_some_and(|b| is_interface(&b.subject, before));
+    if click && (d.on.is_some() || d.from_face.is_some()) {
+        return Err(
+            "each side says its own face: no `:on` or `:from` on a click (`define <part>.<side> :kind interface :on <face>`)"
+                .to_owned(),
+        );
+    }
+    if !click {
+        landing_refusal(d)?;
+    }
     if let Some(w) = &d.when {
         state_declared(w, before)?;
+    }
+    // a click has no box of its own (answer 2 of cad-core-069)
+    if click && d.envelope.is_some() {
+        return Err(
+            "a click has no box of its own: each side has its box (`:envelope` on its `define … :kind interface`)"
+                .to_owned(),
+        );
     }
     // a connection's envelope is public, said once, on the line that makes
     // it (cad-core-060)
@@ -3916,11 +3993,14 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
             }
             // its position, apart from its specification (cad-core-068):
             // said once in every state
+            if click && d.at.is_some() {
+                host_places_itself(making, before)?;
+            }
             let made_lands = before.iter().any(|b| {
                 b.verb == "connect"
                     && b.name.as_ref() == Some(s)
                     && b.when.is_none()
-                    && (b.on.is_some() || b.from_face.is_some())
+                    && (b.on.is_some() || b.from_face.is_some() || (click && b.at.is_some()))
             });
             if made_lands {
                 return Err(format!(
@@ -3934,6 +4014,9 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
             }
             return Ok(());
         };
+        if click && d.at.is_some() {
+            host_places_itself(making, before)?;
+        }
         let twice = before.iter().any(|b| {
             b.verb == "connect"
                 && b.when.as_ref() == Some(w)
@@ -3960,6 +4043,9 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
             ),
         });
     };
+    if click {
+        return clicked(d, s, to, before);
+    }
     for end in [s, to] {
         match kind_at(end, before) {
             None => {
@@ -4015,6 +4101,122 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the brief defines `path` above as an interface (cad-core-070).
+fn is_interface(path: &str, before: &[Draft]) -> bool {
+    kind_at(path, before) == Some(Some(Kind::Interface))
+}
+
+/// The line defining the interface at `path`, above.
+fn interface_at<'a>(path: &str, before: &'a [Draft]) -> Option<&'a Draft> {
+    before
+        .iter()
+        .find(|b| b.subject == path && b.node == Some(Kind::Interface))
+}
+
+/// A click's `:at`, on its line or its position line, where the host's
+/// side fixes its own place on its part: said twice (answer 2 of
+/// cad-core-069).
+fn host_places_itself(made: Option<&Draft>, before: &[Draft]) -> Result<(), String> {
+    let host = made.and_then(|b| b.target.as_deref()).unwrap_or_default();
+    if interface_at(host, before).is_some_and(|x| x.at.is_some()) {
+        return Err(format!(
+            "`{host}` fixes its own place on its part (`:at`): the click says none"
+        ));
+    }
+    Ok(())
+}
+
+/// The line that makes a click, `connect <interface> :to <interface> :as
+/// <name>` (cad-core-070; answer 2 of cad-core-069): two interfaces defined
+/// above, on two parts; named once; where the host's side fixes no place
+/// of its own, the click's `:at` may say it; each side takes one other side
+/// in any one state and arrangement, a second only in another state or
+/// brought by another alternative of one assembly.
+fn clicked(d: &Draft, s: &str, to: &str, before: &[Draft]) -> Result<(), String> {
+    for end in [s, to] {
+        match kind_at(end, before) {
+            None => {
+                return Err(format!(
+                    "`{end}` is not defined above it: `connect` joins two nodes the brief defines"
+                ));
+            }
+            Some(Some(Kind::Interface)) => {}
+            Some(other) => {
+                return Err(format!(
+                    "`connect` joins a part to a part, or an interface to its other side: `{end}` is {} and the other an interface",
+                    kind_name(other)
+                ));
+            }
+        }
+    }
+    let part = parent_of(s);
+    if part == parent_of(to) {
+        return Err(format!("`{part}` is not connected to itself"));
+    }
+    let Some(name) = &d.name else {
+        return Err(format!(
+            "`connect` names the connection it makes, `:as <name>` (the named connection is the interface): `connect {s} :to {to} :as <name>`"
+        ));
+    };
+    if before
+        .iter()
+        .any(|b| b.subject == *name || b.name.as_ref() == Some(name))
+    {
+        return Err(format!(
+            "`{name}` is named twice: a name is used once in a brief"
+        ));
+    }
+    if d.at.is_some() {
+        host_places_itself(Some(d), before)?;
+    }
+    // one other side in any one state and arrangement
+    for b in before
+        .iter()
+        .filter(|b| b.verb == "connect" && b.name.is_some() && is_interface(&b.subject, before))
+    {
+        let Some(bt) = b.target.as_deref() else {
+            continue;
+        };
+        for (side, other) in [(s, to), (to, s)] {
+            let theirs = if b.subject == side {
+                bt
+            } else if bt == side {
+                b.subject.as_str()
+            } else {
+                continue;
+            };
+            let states_apart = matches!((&b.when, &d.when), (Some(x), Some(y)) if x != y);
+            if states_apart || in_two_alternatives(theirs, other, before) {
+                continue;
+            }
+            let when = b
+                .when
+                .as_ref()
+                .map_or_else(|| "in every state".to_owned(), |w| format!("when {w}"));
+            return Err(format!(
+                "`{side}` takes one other side in a state and arrangement: `{theirs}` joins it {when} (`{}`); a second is said in another state (`:when`) or brought by another alternative",
+                b.name.as_deref().unwrap_or_default()
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Whether `a` and `b` lie under two different alternatives of one
+/// assembly: never in one arrangement together.
+fn in_two_alternatives(a: &str, b: &str, before: &[Draft]) -> bool {
+    let alternatives = |p: &str| -> Vec<&str> {
+        before
+            .iter()
+            .filter(|x| x.node == Some(Kind::Alternative) && under(p, &x.subject))
+            .map(|x| x.subject.as_str())
+            .collect()
+    };
+    let (xs, ys) = (alternatives(a), alternatives(b));
+    xs.iter()
+        .any(|x| ys.iter().any(|y| x != y && parent_of(x) == parent_of(y)))
+}
+
 /// Whether a line on a connection's own path says where it lands and
 /// nothing else: its position (cad-core-068). The line that makes it, a
 /// carrier's line and a considered line are none.
@@ -4023,7 +4225,7 @@ fn position_only(d: &Draft) -> bool {
         && d.name.is_none()
         && d.carried_by.is_none()
         && d.considered.is_none()
-        && (d.on.is_some() || d.from_face.is_some())
+        && (d.on.is_some() || d.from_face.is_some() || d.at.is_some())
         && d.allows.is_none()
         && d.about.is_none()
         && d.turned.is_none()

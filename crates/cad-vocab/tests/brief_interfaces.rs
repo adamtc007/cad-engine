@@ -211,3 +211,200 @@ define kit.hull.seat :kind interface :offers face :on top
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// The click (slice 2): `connect <interface> :to <interface> :as <name>`; the
+// click is the position, and where the host's side fixes no place of its
+// own, a line of the click's own gives it, `connect <name> :at u v`.
+// ---------------------------------------------------------------------------
+
+/// The kit, its beams' sockets clicked to the hull's seats.
+fn kit() -> String {
+    format!("{KIT_PARTS}connect kit.beam.socket :to kit.hull.seat :as beam-seats\n")
+}
+
+/// The drive's flange of answer 2: a drive not yet designed, its flange
+/// clicked to the hull's mount, the mount's place on the hull said by the
+/// click's position line.
+const DRIVE: &str = "define boat :kind product
+define boat.hull :kind part :envelope 4000 mm 1000 mm 600 mm
+define boat.hull.drive-mount :kind interface :offers bolt-circle :on bottom :envelope 300 mm 300 mm 20 mm :allows turn :about z :crosses load power
+define boat.drive :kind part :envelope ? ? ?
+define boat.drive.flange :kind interface :offers bolt-circle :on top :envelope 300 mm 300 mm 50 mm :allows turn :about z :crosses load power
+connect boat.drive.flange :to boat.hull.drive-mount :as drive-mount :allows turn :about z
+connect boat.drive-mount :at 1000 mm 0 mm
+";
+
+/// The connections' section of a report.
+fn connections(c: &Concept) -> String {
+    let all = c.to_string();
+    let start = all.find("connections\n").expect("connections");
+    let end = all.find("design  ").expect("where the design stands");
+    all[start..end].to_owned()
+}
+
+/// A click joins two sides; the connection names them, its ends are their
+/// parts; it lands where its sides say, so it is no open question.
+#[test]
+fn a_click_joins_one_interface_to_its_other_side() {
+    let r = checked(&kit());
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    assert_eq!(
+        connections(c),
+        "connections
+  fixed       kit.beam-seats, kit.beam.socket to kit.hull.seat: rigid in every state
+"
+    );
+    let k = &c.connections()[0];
+    assert_eq!(k.ends(), ("kit.beam", "kit.hull"));
+    assert!(c.to_string().contains("open questions\n  none\n"), "{c}");
+}
+
+/// The click's position line says where the host's side goes on its part;
+/// the drive's lines are the drive's.
+#[test]
+fn a_click_s_position_line_places_the_host_side_on_its_part() {
+    let r = checked(DRIVE);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    assert_eq!(
+        connections(c),
+        "connections
+  fixed       boat.drive-mount, boat.drive.flange to boat.hull.drive-mount: turn about z in every state
+              position in every state, at 1000 mm 0 mm
+"
+    );
+    let open = c.to_string();
+    assert!(open.contains("  `boat.drive`: its envelope's"), "{open}");
+    // a figure not known on the position line is an open question by name
+    let r = checked(&DRIVE.replace(":at 1000 mm 0 mm", ":at 1000 mm ?"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let text = concept(&r).to_string();
+    assert!(
+        text.contains("  `boat.drive-mount`: where `boat.hull.drive-mount` sits on its part's bottom is `?` along y (`:at`)\n"),
+        "{text}"
+    );
+}
+
+/// Two clicks on one side: in two states, allowed; in one, refused.
+#[test]
+fn a_side_takes_one_other_side_in_a_state() {
+    let base = "define m :kind product
+define m.milling :kind state
+define m.grinding :kind state
+define m.carrier :kind part :envelope 400 mm 400 mm 200 mm
+define m.carrier.receiver :kind interface :offers dog :on top :envelope 100 mm 100 mm 10 mm
+define m.head :kind part :envelope 100 mm 100 mm 200 mm
+define m.head.shank :kind interface :offers dog :on bottom :envelope 100 mm 100 mm 10 mm
+define m.wheel :kind part :envelope 100 mm 100 mm 100 mm
+define m.wheel.shank :kind interface :offers dog :on bottom :envelope 100 mm 100 mm 10 mm
+connect m.head.shank :to m.carrier.receiver :as head-in :when milling
+";
+    let ok =
+        format!("{base}connect m.wheel.shank :to m.carrier.receiver :as wheel-in :when grinding\n");
+    let r = checked(&ok);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let twice =
+        format!("{base}connect m.wheel.shank :to m.carrier.receiver :as wheel-in :when milling\n");
+    let got = problems(&checked(&twice));
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].contains("`m.carrier.receiver` takes one other side in a state and arrangement: `m.head.shank` joins it when milling (`m.head-in`)"),
+        "{got:?}"
+    );
+    // two alternatives of one assembly may each bring a side to it
+    let alts = "define m :kind product
+define m.hull :kind part :envelope 4000 mm 1000 mm 600 mm
+define m.hull.socket :kind interface :offers bore :on bottom :envelope 200 mm 200 mm 20 mm
+define m.leg :kind assembly
+define m.leg.foil :kind alternative
+define m.leg.foil.strut :kind part :envelope 200 mm 200 mm 900 mm
+define m.leg.foil.strut.top :kind interface :offers journal :on top :envelope 200 mm 200 mm 20 mm
+define m.leg.drive :kind alternative
+define m.leg.drive.pod :kind part :envelope 200 mm 200 mm 500 mm
+define m.leg.drive.pod.top :kind interface :offers journal :on top :envelope 200 mm 200 mm 20 mm
+connect m.leg.foil.strut.top :to m.hull.socket :as foil-in
+connect m.leg.drive.pod.top :to m.hull.socket :as drive-in
+";
+    let r = checked(alts);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+}
+
+/// The click's refusals (answer 2), each at its line; the existing form
+/// between two parts reads as it did.
+#[test]
+fn the_click_s_refusals_are_given_at_their_line() {
+    let base = format!(
+        "{KIT_PARTS}define kit.hull.pad :kind interface :on top :at 0 mm 0 mm :envelope 100 mm 100 mm 10 mm
+define kit.hull.spare :kind interface :on top :envelope 100 mm 100 mm 10 mm
+define kit.mast :kind part :envelope 100 mm 100 mm 3000 mm
+define kit.mast.heel :kind interface :on bottom :envelope 100 mm 100 mm 10 mm
+define kit.mast.cap :kind interface :on top :envelope 100 mm 100 mm 10 mm
+"
+    );
+    let joins = "`connect` joins a part to a part, or an interface to its other side";
+    for (line, says) in [
+        ("connect kit.beam.socket :to kit.hull :as x", joins),
+        ("connect kit.beam :to kit.hull.seat :as x", joins),
+        (
+            "connect kit.beam.socket :to kit.hull.seat :as x :on top",
+            "each side says its own face: no `:on` or `:from` on a click",
+        ),
+        (
+            "connect kit.beam.socket :to kit.hull.seat :as x :from bottom",
+            "each side says its own face: no `:on` or `:from` on a click",
+        ),
+        (
+            "connect kit.beam.socket :to kit.hull.seat :as x :envelope 10 mm 10 mm 10 mm",
+            "a click has no box of its own: each side has its box",
+        ),
+        (
+            "connect kit.mast.heel :to kit.hull.pad :as x :at 10 mm 0 mm",
+            "`kit.hull.pad` fixes its own place on its part (`:at`): the click says none",
+        ),
+        (
+            "connect kit.mast.heel :to kit.hull.pad :as x\nconnect kit.x :at 10 mm 0 mm",
+            "`kit.hull.pad` fixes its own place on its part (`:at`): the click says none",
+        ),
+        (
+            "connect kit.mast.heel :to kit.hull.spare :as x\nconnect kit.x :on top :at 10 mm 0 mm",
+            "each side says its own face: no `:on` or `:from` on a click",
+        ),
+        (
+            "connect kit.mast.heel :to kit.hull.spare :as x :at 10 mm 0 mm\nconnect kit.x :at 20 mm 0 mm",
+            "where `kit.x` lands is said on the line that makes it",
+        ),
+        (
+            "connect kit.mast.heel :to kit.mast.cap :as x",
+            "`kit.mast` is not connected to itself",
+        ),
+        (
+            "connect kit.mast.heel :to kit.hull.seat :as x",
+            "`kit.hull.seat` takes one other side in a state and arrangement: `kit.beam.socket` joins it in every state (`kit.beam-seats`)",
+        ),
+        (
+            "connect kit.mast.heel :to kit.hull.spare",
+            "`connect` names the connection it makes, `:as <name>`",
+        ),
+    ] {
+        let brief =
+            format!("{base}connect kit.beam.socket :to kit.hull.seat :as beam-seats\n{line}\n");
+        let got = problems(&checked(&brief));
+        assert_eq!(got.len(), 1, "{line}: {got:?}");
+        let at = brief.lines().count();
+        assert!(
+            got[0].starts_with("C0097")
+                && got[0].contains(says)
+                && got[0].ends_with(&format!("(line {at})")),
+            "{line}: {got:?}"
+        );
+    }
+    // the existing form between two parts, as before
+    let r = checked(&format!(
+        "{base}connect kit.mast :to kit.hull :as step :on top :from bottom :at 1000 mm 0 mm\n"
+    ));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+}
