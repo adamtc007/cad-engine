@@ -561,6 +561,9 @@ pub(crate) struct Said {
     landing: Option<Landing>,
     turn: Option<Turn>,
     released: bool,
+    /// A line of the connection's own saying where it lands and nothing
+    /// else: its position, apart from its specification (cad-core-068).
+    position: bool,
 }
 
 /// A turn a connection stands at, in quarter-turns (cad-core-049): the
@@ -630,6 +633,10 @@ pub struct Connection {
     /// makes it says (`:envelope`, cad-core-060): public, one for every
     /// alternative that carries it; `None` where it has no size.
     envelope: Option<[Option<f64>; 3]>,
+    /// Where it lands in every state, said on a line of its own and not on
+    /// the line that makes it (cad-core-068): its position, apart from its
+    /// specification.
+    position: Option<Said>,
 }
 
 /// The part of an alternative that carries a connection made to its
@@ -674,6 +681,12 @@ impl Connection {
         };
         own.and_then(|said| said.landing)
             .or_else(|| every.and_then(|said| said.landing))
+            .or_else(|| {
+                self.by
+                    .is_none()
+                    .then(|| self.position.as_ref().and_then(|said| said.landing))
+                    .flatten()
+            })
     }
 
     /// Whether it is let go in `state`.
@@ -752,6 +765,7 @@ impl Connection {
     /// Each line, its carriers' included, with the state it names.
     fn lines(&self) -> Vec<(Option<&str>, &Said)> {
         let own = std::iter::once((self.every.as_ref(), self.exceptions.as_slice()));
+        let position = self.position.iter().map(|s| (None, s));
         let carried = self
             .carriers
             .iter()
@@ -763,6 +777,7 @@ impl Connection {
                     .into_iter()
                     .chain(exceptions.iter().map(|(w, s)| (Some(w.as_str()), s)))
             })
+            .chain(position)
             .collect()
     }
 
@@ -771,6 +786,7 @@ impl Connection {
         self.every
             .iter()
             .chain(self.exceptions.iter().map(|(_, s)| s))
+            .chain(self.position.iter())
             .chain(
                 self.carriers
                     .iter()
@@ -864,6 +880,9 @@ struct Source {
     /// The connection the line makes, by its path (`:as`, cad-core-048):
     /// what is drawn of it rests on the line (cad-core-058).
     connection: Option<String>,
+    /// The connection whose position the line says, on a line of its own
+    /// (cad-core-068).
+    position_of: Option<String>,
     rests_on: Vec<String>,
     chosen: Option<String>,
 }
@@ -973,6 +992,7 @@ impl Concept {
     /// written less what it rests on.
     fn listed(&self, asking: &Asking) -> String {
         let mut out = String::new();
+        let shown = |x: &Source| self.shown(x);
         let line = |to: &mut String, x: &Source, what: &str| {
             to.push_str(&format!("  line {}  {what}\n", x.line));
         };
@@ -988,7 +1008,7 @@ impl Concept {
                     out.push_str("  none\n");
                 }
                 for x in statements {
-                    line(&mut out, x, &x.said);
+                    line(&mut out, x, &shown(x));
                 }
                 out.push_str(&format!("modules whose capability rests on {section}\n"));
                 let modules: Vec<&Source> = self
@@ -1025,7 +1045,7 @@ impl Concept {
                     out.push_str("  none\n");
                 }
                 for x in none {
-                    line(&mut out, x, &x.said);
+                    line(&mut out, x, &shown(x));
                 }
             }
             Asking::Chosen => {
@@ -1044,6 +1064,26 @@ impl Concept {
             }
         }
         out
+    }
+
+    /// A statement as a list shows it: as written, and where a connection's
+    /// position is said on a line of its own (cad-core-068), each of its
+    /// lines named for what it says, the interface or its position.
+    fn shown(&self, x: &Source) -> String {
+        if let Some(k) = &x.position_of {
+            return format!("the position of `{k}`: {}", x.said);
+        }
+        match &x.connection {
+            Some(k)
+                if self
+                    .sources
+                    .iter()
+                    .any(|y| y.position_of.as_ref() == Some(k)) =>
+            {
+                format!("the interface `{k}`: {}", x.said)
+            }
+            Some(_) | None => x.said.clone(),
+        }
     }
 
     /// The report's line of what the statements rest on (cad-core-056).
@@ -1445,7 +1485,7 @@ impl fmt::Display for Shown<'_> {
             if let Some(every) = &c.every {
                 said.push(how(every, " in every state"));
             }
-            for (state, s) in &c.exceptions {
+            for (state, s) in c.exceptions.iter().filter(|(_, s)| !s.position) {
                 let when = if c.every.is_some() {
                     format!(" when {state}")
                 } else {
@@ -1469,6 +1509,22 @@ impl fmt::Display for Shown<'_> {
                 c.ends.1,
                 said.join("; ")
             )?;
+            // its position, said on lines of its own (cad-core-068)
+            let placed: Vec<String> = c
+                .position
+                .iter()
+                .map(|s| (" in every state".to_owned(), s))
+                .chain(
+                    c.exceptions
+                        .iter()
+                        .filter(|(_, s)| s.position)
+                        .map(|(w, s)| (format!(" when {w}"), s)),
+                )
+                .filter_map(|(when, s)| s.landing.map(|l| format!("{when}, {l}")))
+                .collect();
+            if !placed.is_empty() {
+                writeln!(f, "  {:10}  position{}", "", placed.join(";"))?;
+            }
             // each carrier, privately: where it lands and how it stands
             let stands = |line: &Said, when: &str| {
                 let mut stood = match &line.turn {
@@ -1798,6 +1854,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 subject: d.subject.clone(),
                 module: (d.node == Some(Kind::Module)).then(|| d.provides.clone()),
                 connection: d.name.clone(),
+                position_of: (d.verb == "connect" && position_only(d)).then(|| d.subject.clone()),
                 rests_on: d.rests_on.clone(),
                 // a choice's reason is what it holds chosen
                 chosen: d.chosen.clone().or_else(|| d.because.clone()),
@@ -1827,6 +1884,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 .zip(d.about.clone())
                 .map(|(degrees, about)| Turn { degrees, about }),
             released: d.released,
+            position: position_only(d),
         };
         // a line on a node makes a connection; a line on its path is its state
         let at = match (&d.target, &d.name) {
@@ -1842,6 +1900,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                     by: None,
                     considered: None,
                     envelope: d.envelope,
+                    position: None,
                 });
                 c.connections.len().checked_sub(1)
             }
@@ -1897,6 +1956,8 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         if let Some(k) = at.and_then(|i| c.connections.get_mut(i)) {
             match &d.when {
                 Some(state) => k.exceptions.push((state.clone(), said)),
+                // a line of its own in every state: its position
+                None if said.position => k.position = Some(said),
                 None => k.every = Some(said),
             }
         }
@@ -2708,7 +2769,11 @@ impl Delta<'_> {
                 out.push_str("      none\n");
             }
             for x in left {
-                out.push_str(&format!("      line {}  {}\n", x.line, x.said));
+                out.push_str(&format!(
+                    "      line {}  {}\n",
+                    x.line,
+                    self.concept.shown(x)
+                ));
             }
         }
         if !self.new.is_empty() {
@@ -3625,9 +3690,30 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
             return Err(private(s));
         }
         let Some(w) = &d.when else {
-            return Err(format!(
-                "a line on the connection `{s}` says the state it holds in: `connect {s} :allows turn :about z :when folding`"
-            ));
+            if !position_only(d) {
+                return Err(format!(
+                    "a line on the connection `{s}` says the state it holds in: `connect {s} :allows turn :about z :when folding`"
+                ));
+            }
+            // its position, apart from its specification (cad-core-068):
+            // said once in every state
+            let made_lands = before.iter().any(|b| {
+                b.verb == "connect"
+                    && b.name.as_ref() == Some(s)
+                    && b.when.is_none()
+                    && (b.on.is_some() || b.from_face.is_some())
+            });
+            if made_lands {
+                return Err(format!(
+                    "where `{s}` lands is said on the line that makes it: its position is said once, there or on a line of its own"
+                ));
+            }
+            if before.iter().any(|b| {
+                b.verb == "connect" && b.subject == *s && b.when.is_none() && position_only(b)
+            }) {
+                return Err(format!("`{s}`'s position in every state is said once"));
+            }
+            return Ok(());
         };
         let twice = before.iter().any(|b| {
             b.verb == "connect"
@@ -3708,6 +3794,22 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// Whether a line on a connection's own path says where it lands and
+/// nothing else: its position (cad-core-068). The line that makes it, a
+/// carrier's line and a considered line are none.
+fn position_only(d: &Draft) -> bool {
+    d.target.is_none()
+        && d.name.is_none()
+        && d.carried_by.is_none()
+        && d.considered.is_none()
+        && (d.on.is_some() || d.from_face.is_some())
+        && d.allows.is_none()
+        && d.about.is_none()
+        && d.turned.is_none()
+        && !d.released
+        && d.envelope.is_none()
 }
 
 /// Whether a line says where a connection lands or how it stands.

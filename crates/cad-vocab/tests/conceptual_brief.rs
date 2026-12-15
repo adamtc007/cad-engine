@@ -3379,3 +3379,174 @@ fn a_stated_interface_is_placed_on_its_host_whatever_is_behind_it() {
         c.questions()
     );
 }
+
+/// The flange's brief with its specification and its position said apart
+/// (cad-core-068, item 2): the line that makes the connection says what it
+/// is, its size and what it allows; a line of its own says where it lands.
+/// Each rests on its own section of the V&S.
+const FLANGE_APART: &str = "define  boat :kind product :vision-and-scope \"vs.md\"
+define  boat.hull  :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.drive :kind part :envelope ? ? ?
+define  boat.prop  :kind part :envelope 300 mm 300 mm 300 mm
+define  boat.skeg  :kind part :envelope 400 mm 100 mm 200 mm
+connect boat.drive :to boat.hull :as flange :envelope 300 mm 300 mm 50 mm :rests-on \"4\"
+connect boat.flange :on bottom :from top :at 1000 mm 0 mm :rests-on \"5\" :chosen \"aft of the skeg's root\"
+connect boat.prop :to boat.drive :as shaft :on bottom :from top
+connect boat.skeg :to boat.hull :as skeg-root :on bottom :from top :at 1100 mm 0 mm
+limit   boat.external-envelope.height :at-most 900 mm
+";
+
+const FLANGE_V1: &str =
+    "## 4. The drive\nits flange 300 square, 50 deep\n## 5. Where it goes\naft, under the hull\n";
+const FLANGE_V2: &str = "## 4. The drive\nits flange 300 square, 50 deep\n## 5. Where it goes\nforward, under the hull\n";
+
+/// Said apart, the brief reads as it does said on one line: the same boxes,
+/// the same closures; the report shows the interface and its position on
+/// lines of their own.
+#[test]
+fn an_interface_and_its_position_are_said_apart() {
+    let one = checked(FLANGE);
+    let r = checked(FLANGE_APART);
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let c = concept(&r);
+    println!("{c}");
+    let (a, b) = (arrangement(c, ""), arrangement(concept(&one), ""));
+    assert_eq!(a.boxes(), b.boxes());
+    assert_eq!(a.closures(), b.closures());
+    let printed = c.to_string();
+    assert!(
+        printed.contains(
+            "  fixed       boat.flange, boat.drive to boat.hull: rigid in every state, envelope 300 mm 300 mm 50 mm\n              position in every state, on its bottom from the top at 1000 mm 0 mm\n"
+        ),
+        "{printed}"
+    );
+    // said on one line, it reads as before: no line of position
+    assert!(!concept(&one).to_string().contains("position"));
+    // each line has its own sources
+    let rests = |s: &str| listed(&r, &Asking::RestsOn(s.to_owned())).unwrap();
+    assert!(
+        rests("4").contains(
+            "  line 6  the interface `boat.flange`: connect boat.drive :to boat.hull :as flange :envelope 300 mm 300 mm 50 mm\n"
+        ),
+        "{}",
+        rests("4")
+    );
+    assert!(
+        rests("5").contains(
+            "  line 7  the position of `boat.flange`: connect boat.flange :on bottom :from top :at 1000 mm 0 mm\n"
+        ),
+        "{}",
+        rests("5")
+    );
+    assert!(!rests("5").contains("line 6"), "{}", rests("5"));
+    let chosen = listed(&r, &Asking::Chosen).unwrap();
+    assert!(
+        chosen.contains("  line 7  boat.flange: aft of the skeg's root\n"),
+        "{chosen}"
+    );
+}
+
+/// The position moved: the flange's box, and nothing of the interface,
+/// moves. The report's interface line reads the same, its position line
+/// differently; the delta lists the position under the section that reads
+/// differently and the interface under none.
+#[test]
+fn a_position_moved_moves_the_box_and_leaves_the_interface_untouched() {
+    let moved = FLANGE_APART.replace(":at 1000 mm 0 mm", ":at -1000 mm 0 mm");
+    let (was, is) = (checked(FLANGE_APART), checked(&moved));
+    let (cw, ci) = (concept(&was), concept(&is));
+    let flange = |c: &Concept| {
+        arrangement(c, "")
+            .boxes()
+            .into_iter()
+            .find(|(p, ..)| *p == "boat.flange")
+            .map(|(_, lo, hi)| (lo, hi))
+    };
+    assert_eq!(
+        flange(cw),
+        Some(([2850.0, 350.0, -50.0], [3150.0, 650.0, 0.0]))
+    );
+    assert_eq!(
+        flange(ci),
+        Some(([850.0, 350.0, -50.0], [1150.0, 650.0, 0.0]))
+    );
+    // moved clear of the skeg
+    assert!(arrangement(ci, "").overlaps().is_empty());
+    let line = |c: &Concept, starts: &str| {
+        c.to_string()
+            .lines()
+            .find(|l| l.trim_start().starts_with(starts))
+            .map(ToOwned::to_owned)
+    };
+    let interface = "fixed       boat.flange,";
+    assert_eq!(line(cw, interface), line(ci, interface));
+    assert_eq!(
+        line(ci, "position").as_deref(),
+        Some("              position in every state, on its bottom from the top at -1000 mm 0 mm")
+    );
+    let d = cad_vocab::api::brief::delta(&is, FLANGE_V1, FLANGE_V2, "vs-next.md").unwrap();
+    let summary = d.printed(None, false);
+    assert!(
+        summary.contains("  4  The drive: the same, 1 statement rests on it\n"),
+        "{summary}"
+    );
+    assert!(
+        summary.contains("  5  Where it goes: reads differently, 1 statement rests on it\n"),
+        "{summary}"
+    );
+    let full = d.printed(None, true);
+    assert!(
+        full.contains(
+            "  5  Where it goes\n    resting on 5\n      line 7  the position of `boat.flange`: connect boat.flange :on bottom :from top :at -1000 mm 0 mm\n"
+        ),
+        "{full}"
+    );
+    assert!(!full.contains("the interface"), "{full}");
+}
+
+/// A position is said once: on the line that makes the connection, or on a
+/// line of its own in every state, not both; a line of its own in every
+/// state says the position and nothing else. A carried connection's
+/// position is its carrier's, as before.
+#[test]
+fn a_position_is_said_once_and_a_line_of_its_own_says_only_it() {
+    let base = "define  boat :kind product
+define  boat.afloat :kind state
+define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.deck :kind part :envelope 1000 mm 600 mm 100 mm
+";
+    for (lines, says) in [
+        (
+            "connect boat.deck :to boat.hull :as plinth :on top :from bottom\nconnect boat.plinth :on top :from bottom :at 100 mm 0 mm",
+            "where `boat.plinth` lands is said on the line that makes it: its position is said once",
+        ),
+        (
+            "connect boat.deck :to boat.hull :as plinth\nconnect boat.plinth :on top :from bottom\nconnect boat.plinth :on top :from bottom :at 100 mm 0 mm",
+            "`boat.plinth`'s position in every state is said once",
+        ),
+        (
+            "connect boat.deck :to boat.hull :as plinth\nconnect boat.plinth :on top :from bottom :allows slide :about x",
+            "a line on the connection `boat.plinth` says the state it holds in",
+        ),
+    ] {
+        let got = problems(&checked(&format!("{base}{lines}\n")));
+        assert_eq!(got.len(), 1, "{lines}: {got:?}");
+        assert!(
+            got[0].starts_with("C0097") && got[0].contains(says),
+            "{lines}: {got:?}"
+        );
+    }
+    // in a state, a line of its own says how it holds there, as before
+    let r = checked(&format!(
+        "{base}connect boat.deck :to boat.hull :as plinth\nconnect boat.plinth :on top :from bottom\nconnect boat.plinth :on top :from bottom :at 100 mm 0 mm :when afloat\n"
+    ));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    assert_eq!(
+        arrangement(concept(&r), "afloat").boxes()[1],
+        ("boat.deck", [1600.0, 200.0, 500.0], [2600.0, 800.0, 600.0])
+    );
+}
