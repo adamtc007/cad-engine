@@ -30,7 +30,8 @@ impl Unemittable {
     }
 
     /// The sketch, feature or body's object name.
-    pub fn object(&self) -> &str {
+    #[cfg(test)]
+    pub(crate) fn object(&self) -> &str {
         &self.object
     }
 }

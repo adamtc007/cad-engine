@@ -7,7 +7,7 @@ board-core 127 # cad-core-073 slice 2: 7 names to pub(crate), Entry::name and Or
 cad-board 320 # cad-core-073 slice 3: 33 names to pub(crate), Board::body_tips, View::projection and ViewGroup::projects removed, no caller
 cad-engine 66 # cad-core-067 slice 2: outcome::dimensions and outcome::interfaces pub(crate), nothing outside the crate calls them
 cad-freecad 7 # cad-core-073 slice 4: render, render_assembly, run_assembly and Session out of api, no outside caller
-cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's kernel
+cad-fusion 18 # cad-core-073 slice 5: Unemittable::object pub(crate), only the crate's own tests read it
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 16 # cad-core-062 slice 3: the conduct tool, the instructions reachable as a tool answer

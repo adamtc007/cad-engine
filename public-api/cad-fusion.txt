@@ -88,8 +88,6 @@ pub fn cad_fusion::api::SheetNotEmitted::fmt(&self, &mut core::fmt::Formatter<'_
 impl core::fmt::Display for cad_fusion::api::SheetNotEmitted
 pub fn cad_fusion::api::SheetNotEmitted::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_fusion::api::Unemittable
-impl cad_fusion::api::Unemittable
-pub fn cad_fusion::api::Unemittable::object(&self) -> &str
 impl core::clone::Clone for cad_fusion::api::Unemittable
 pub fn cad_fusion::api::Unemittable::clone(&self) -> Self
 impl core::cmp::Eq for cad_fusion::api::Unemittable
