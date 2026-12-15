@@ -151,7 +151,7 @@ pub(crate) fn run_in(
 /// saw of it (T3.1 step 3). Writes `<name>.py` and `<name>.FCStd` into
 /// `out_dir`, and each placeholder's document; the parts' documents are their
 /// own builds'.
-pub fn run_assembly(a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+pub(crate) fn run_assembly(a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
     run_assembly_in(a, out_dir, None)
 }
 
@@ -275,14 +275,14 @@ fn freecad_gui() -> PathBuf {
 /// exports as SVG or PDF, which only the GUI's renderer draws (V&S Appendix A).
 /// Selected only by `export svg|pdf`; the report says `render.mode=gui`.
 /// Writes `<name>.render.py` and reads back `<name>.render.txt`.
-pub fn render(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
+pub(crate) fn render(body: &Body, out_dir: &Path) -> Result<Report, RunError> {
     render_drawing(&body.drawing, &body.name, out_dir)
 }
 
 /// As [`render`], for an assembly's drawing (T3.4): the GUI opens the
 /// assembly's document `run_assembly` saved, its links' documents with it,
 /// and writes its pages as SVG or PDF.
-pub fn render_assembly(a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
+pub(crate) fn render_assembly(a: &Assembly, out_dir: &Path) -> Result<Report, RunError> {
     render_drawing(&a.drawing, &a.name, out_dir)
 }
 

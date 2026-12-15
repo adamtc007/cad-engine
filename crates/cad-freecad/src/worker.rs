@@ -106,7 +106,7 @@ struct Inner {
 
 /// A build session's headless kernel: one worker process for all its rounds,
 /// or, held across calls, for all of them.
-pub struct Session {
+pub(crate) struct Session {
     inner: Arc<Mutex<Inner>>,
     idle: Duration,
 }
@@ -247,7 +247,7 @@ fn watch(inner: Weak<Mutex<Inner>>, idle: Duration) {
 }
 
 impl Session {
-    pub fn new() -> Session {
+    pub(crate) fn new() -> Session {
         Session::idle_after(IDLE_TIMEOUT)
     }
 
@@ -263,7 +263,7 @@ impl Session {
     }
 
     /// [`run`](crate::run::run) in this session's worker.
-    pub fn run(
+    pub(crate) fn run(
         &self,
         body: &cad_lower::api::part::Body,
         out_dir: &Path,
@@ -272,7 +272,7 @@ impl Session {
     }
 
     /// [`run_assembly`](crate::run::run_assembly) in this session's worker.
-    pub fn run_assembly(
+    pub(crate) fn run_assembly(
         &self,
         a: &cad_lower::api::assembly::Assembly,
         out_dir: &Path,
