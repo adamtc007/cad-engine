@@ -59,11 +59,6 @@ pub trait Order<S: Schema>: Holds<S> {
         None
     }
 
-    /// The cursor just before a step: what it was made on.
-    fn before(step: Self::Step) -> Cursor {
-        Cursor(step.key().index())
-    }
-
     /// The cursor just after a step. A step's place is less than the
     /// order's length, so one more cannot pass `usize`.
     fn after(step: Self::Step) -> Cursor {

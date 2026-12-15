@@ -66,7 +66,7 @@ pub enum Phase {
 }
 
 impl Phase {
-    pub fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Phase::Predicted => "predicted",
             Phase::Settled => "settled",
@@ -160,7 +160,7 @@ impl Entry {
         self
     }
 
-    pub fn standing_as(mut self, standing: Option<Standing>) -> Entry {
+    pub(crate) fn standing_as(mut self, standing: Option<Standing>) -> Entry {
         self.standing = standing;
         self
     }
@@ -179,7 +179,7 @@ impl Entry {
     /// own file), their ids taken under `prefix` to keep them apart from
     /// this board's; what it held before (the facts that board's build
     /// recorded of them) gives way.
-    pub fn graft(mut self, prefix: &str, children: Vec<Entry>) -> Entry {
+    pub(crate) fn graft(mut self, prefix: &str, children: Vec<Entry>) -> Entry {
         fn under(prefix: &str, mut e: Entry) -> Entry {
             e.id = e.id.map(|id| format!("{prefix}/{id}"));
             e.children = e.children.into_iter().map(|c| under(prefix, c)).collect();
@@ -223,10 +223,6 @@ impl Entry {
             self.phase = Phase::Settled;
         }
         self
-    }
-
-    pub fn name(&self) -> &str {
-        &self.name
     }
 
     pub fn kind(&self) -> &str {

@@ -120,7 +120,7 @@ impl<S: Schema> Default for Table<S> {
 }
 
 impl<S: Schema> Table<S> {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Table {
             ordered: Vec::new(),
             kinds: BTreeMap::new(),
@@ -209,7 +209,7 @@ impl<S: Schema> Table<S> {
     }
 
     /// Record a node's resolution: `false` if there is no such node.
-    pub fn set_resolution(&mut self, key: Key<S::Kind>, resolution: S::Resolved) -> bool {
+    pub(crate) fn set_resolution(&mut self, key: Key<S::Kind>, resolution: S::Resolved) -> bool {
         let Some(row) = self.row_mut(key) else {
             return false;
         };
@@ -249,7 +249,7 @@ impl<S: Schema> Table<S> {
 
     /// The rows `key` rests on directly, by the edges that carry dependence,
     /// in edge order.
-    pub fn rests_on(&self, key: Key<S::Kind>) -> Vec<Key<S::Kind>> {
+    pub(crate) fn rests_on(&self, key: Key<S::Kind>) -> Vec<Key<S::Kind>> {
         self.edges.iter().filter_map(|e| e.rests(key)).collect()
     }
 }

@@ -3,7 +3,7 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-board-core 136 # cad-core-073 slice 1: the counter reads generic owners, 167 was 31 derived methods on generic types
+board-core 127 # cad-core-073 slice 2: 7 names to pub(crate), Entry::name and Order::before removed, used nowhere
 cad-board 356 # cad-core-073 slice 1: the counter lets a trait impl's associated const stand, 362 was 6 trait methods
 cad-engine 66 # cad-core-067 slice 2: outcome::dimensions and outcome::interfaces pub(crate), nothing outside the crate calls them
 cad-freecad 13 # cad-core-073 slice 1: set to the true count, 7 left over from cad-core-034-R5

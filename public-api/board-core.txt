@@ -78,8 +78,6 @@ impl core::marker::Copy for board_core::api::Nesting
 pub enum board_core::api::Phase
 pub board_core::api::Phase::Predicted
 pub board_core::api::Phase::Settled
-impl board_core::api::Phase
-pub fn board_core::api::Phase::name(self) -> &'static str
 impl core::clone::Clone for board_core::api::Phase
 pub fn board_core::api::Phase::clone(&self) -> Self
 impl core::cmp::Eq for board_core::api::Phase
@@ -244,11 +242,9 @@ pub fn board_core::api::Entry::children(&self) -> &[board_core::api::Entry]
 pub fn board_core::api::Entry::collapsed(self) -> board_core::api::Entry
 pub fn board_core::api::Entry::fact(self, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> board_core::api::Entry
 pub fn board_core::api::Entry::facts(&self) -> &[(alloc::string::String, alloc::string::String)]
-pub fn board_core::api::Entry::graft(self, &str, alloc::vec::Vec<board_core::api::Entry>) -> board_core::api::Entry
 pub fn board_core::api::Entry::grafting(self, &board_core::api::Own<'_>) -> board_core::api::Entry
 pub fn board_core::api::Entry::holding(self, impl core::iter::traits::collect::IntoIterator<Item = board_core::api::Entry>) -> board_core::api::Entry
 pub fn board_core::api::Entry::kind(&self) -> &str
-pub fn board_core::api::Entry::name(&self) -> &str
 pub fn board_core::api::Entry::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> board_core::api::Entry
 pub fn board_core::api::Entry::of(self, impl core::convert::Into<alloc::string::String>) -> board_core::api::Entry
 pub fn board_core::api::Entry::opening(self) -> board_core::api::Entry
@@ -259,7 +255,6 @@ pub fn board_core::api::Entry::scoped(self, impl core::convert::Into<alloc::stri
 pub fn board_core::api::Entry::settled(self, bool) -> board_core::api::Entry
 pub fn board_core::api::Entry::settling(self, &dyn core::ops::function::Fn(&str) -> bool) -> board_core::api::Entry
 pub fn board_core::api::Entry::standing(&self) -> core::option::Option<board_core::api::Standing>
-pub fn board_core::api::Entry::standing_as(self, core::option::Option<board_core::api::Standing>) -> board_core::api::Entry
 impl core::clone::Clone for board_core::api::Entry
 pub fn board_core::api::Entry::clone(&self) -> Self
 impl core::cmp::PartialEq for board_core::api::Entry
@@ -268,7 +263,6 @@ impl core::fmt::Debug for board_core::api::Entry
 pub fn board_core::api::Entry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct board_core::api::Hash(_)
 impl board_core::api::Hash
-pub fn board_core::api::Hash::as_bytes(&self) -> &[u8; 32]
 pub fn board_core::api::Hash::from_bytes([u8; 32]) -> board_core::api::Hash
 pub fn board_core::api::Hash::hex(&self) -> alloc::string::String
 pub fn board_core::api::Hash::of(&[u8]) -> board_core::api::Hash
@@ -334,13 +328,10 @@ pub fn board_core::api::Table<S>::get(&self, board_core::api::Key<<S as board_co
 pub fn board_core::api::Table<S>::iter(&self, <S as board_core::api::Schema>::Kind) -> impl core::iter::traits::iterator::Iterator<Item = board_core::api::Key<<S as board_core::api::Schema>::Kind>> + '_
 pub fn board_core::api::Table<S>::keys(&self) -> impl core::iter::traits::iterator::Iterator<Item = board_core::api::Key<<S as board_core::api::Schema>::Kind>> + '_
 pub fn board_core::api::Table<S>::link(&mut self, <S as board_core::api::Schema>::EdgeKind, board_core::api::Key<<S as board_core::api::Schema>::Kind>, board_core::api::Key<<S as board_core::api::Schema>::Kind>)
-pub fn board_core::api::Table<S>::new() -> Self
 pub fn board_core::api::Table<S>::ordered_len(&self) -> usize
 pub fn board_core::api::Table<S>::record_fact(&mut self, board_core::api::Key<<S as board_core::api::Schema>::Kind>, <S as board_core::api::Schema>::Fact) -> bool
 pub fn board_core::api::Table<S>::relink(&mut self, <S as board_core::api::Schema>::EdgeKind, board_core::api::Key<<S as board_core::api::Schema>::Kind>, &[board_core::api::Key<<S as board_core::api::Schema>::Kind>])
 pub fn board_core::api::Table<S>::resolution(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> core::option::Option<&<S as board_core::api::Schema>::Resolved>
-pub fn board_core::api::Table<S>::rests_on(&self, board_core::api::Key<<S as board_core::api::Schema>::Kind>) -> alloc::vec::Vec<board_core::api::Key<<S as board_core::api::Schema>::Kind>>
-pub fn board_core::api::Table<S>::set_resolution(&mut self, board_core::api::Key<<S as board_core::api::Schema>::Kind>, <S as board_core::api::Schema>::Resolved) -> bool
 impl<S: board_core::api::Schema> core::default::Default for board_core::api::Table<S>
 pub fn board_core::api::Table<S>::default() -> Self
 impl<S: core::clone::Clone + board_core::api::Schema> core::clone::Clone for board_core::api::Table<S> where <S as board_core::api::Schema>::Kind: core::clone::Clone
@@ -418,7 +409,6 @@ pub type board_core::api::Order::State
 pub type board_core::api::Order::Step: board_core::api::Handle<S> + core::cmp::Eq + core::cmp::Ord + core::fmt::Debug
 pub fn board_core::api::Order::after(Self::Step) -> board_core::api::Cursor
 pub fn board_core::api::Order::base(&self, Self::Step) -> core::option::Option<Self::Step>
-pub fn board_core::api::Order::before(Self::Step) -> board_core::api::Cursor
 pub fn board_core::api::Order::blocked_by(&self, Self::Step) -> core::option::Option<board_core::api::Query>
 pub fn board_core::api::Order::blocked_upstream(&self, Self::Step) -> core::option::Option<board_core::api::Query>
 pub fn board_core::api::Order::content_hash<H: board_core::api::Handle<S>>(&self, H) -> board_core::api::Hash
