@@ -3287,3 +3287,95 @@ fn locked_to_is_refused_as_the_other_conditions_are() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// The known unknown (T9.1, cad-core-068; V&S Q16, ruled 2026-12-15, option
+// (b)): an interface is a specification and belongs to its part; where it
+// attaches is its position, and stays free. A stated interface is placed on
+// its host whatever is behind it.
+// ---------------------------------------------------------------------------
+
+/// A hull, a drive not yet designed (`? ? ?`), its flange specified with a
+/// box of its own landing on the hull's underside, a propeller hanging off
+/// the drive and a skeg on the hull beside the flange.
+const FLANGE: &str = "define  boat :kind product
+define  boat.hull  :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.drive :kind part :envelope ? ? ?
+define  boat.prop  :kind part :envelope 300 mm 300 mm 300 mm
+define  boat.skeg  :kind part :envelope 400 mm 100 mm 200 mm
+connect boat.drive :to boat.hull :as flange :on bottom :from top :at 1000 mm 0 mm :envelope 300 mm 300 mm 50 mm
+connect boat.prop :to boat.drive :as shaft :on bottom :from top
+connect boat.skeg :to boat.hull :as skeg-root :on bottom :from top :at 1100 mm 0 mm
+limit   boat.external-envelope.height :at-most 900 mm
+";
+
+/// The flange is placed on the hull though the drive is `? ? ?`: drawn,
+/// counted in the external envelope and judged for clearance (it overlaps
+/// the skeg). The drive is not placed, its size not known, and the
+/// propeller hanging off it still waits on it; nothing is guessed.
+#[test]
+fn a_stated_interface_is_placed_on_its_host_whatever_is_behind_it() {
+    let r = checked(FLANGE);
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let c = concept(&r);
+    println!("{c}");
+    let a = arrangement(c, "");
+    assert_eq!(
+        a.boxes(),
+        [
+            ("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 500.0]),
+            ("boat.skeg", [2900.0, 450.0, -200.0], [3300.0, 550.0, 0.0]),
+            ("boat.flange", [2850.0, 350.0, -50.0], [3150.0, 650.0, 0.0]),
+        ]
+    );
+    assert_eq!(
+        a.closures(),
+        [
+            (
+                "boat.flange",
+                Closure::NotPlaced(
+                    "`boat.drive` has a `?` in its envelope; its own box stands on `boat.hull`"
+                        .to_owned()
+                )
+            ),
+            (
+                "boat.shaft",
+                Closure::NotPlaced("`boat.drive` has a `?` in its envelope".to_owned())
+            ),
+            ("boat.skeg-root", Closure::Places("boat.skeg".to_owned())),
+        ]
+    );
+    // judged for clearance
+    assert_eq!(a.overlaps(), [("boat.skeg", "boat.flange")]);
+    // counted in the envelope so far; the flange is in, the drive and what
+    // hangs off it are not
+    let printed = a.to_string();
+    for line in [
+        "  not placed        boat.drive: `boat.drive` has a `?` in its envelope\n",
+        "  not placed        boat.prop: no connection with a landing reaches it from `boat.hull`\n",
+        "  envelope          so far 4000 mm 1000 mm 700 mm; not yet in: `boat.drive`, `boat.prop`\n",
+    ] {
+        assert!(printed.contains(line), "{line}\n{printed}");
+    }
+    assert_eq!(
+        a.verdicts(),
+        [(
+            "limit boat.external-envelope.height :at-most 900 mm",
+            FromBoxes::MetSoFar {
+                figure: 700.0,
+                not_yet_in: vec!["boat.drive".to_owned(), "boat.prop".to_owned()]
+            }
+        )]
+    );
+    // the drive is still an open question, by its figures
+    assert!(
+        c.questions()
+            .contains(&"`boat.drive`: its envelope's length, width and height are `?`".to_owned()),
+        "{:?}",
+        c.questions()
+    );
+}

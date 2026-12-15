@@ -300,3 +300,31 @@ fn a_sheet_s_notes_carry_the_requirements() {
         "{svg}"
     );
 }
+
+/// A stated interface is drawn on its host whatever is behind it
+/// (cad-core-068): the flange of a drive not yet designed (`? ? ?`) is drawn
+/// on the hull's underside, marked as a connection, and the drive is a note,
+/// not drawn, its size not known.
+#[test]
+fn an_interface_is_drawn_on_its_host_while_the_part_behind_it_is_not() {
+    let brief = "define  boat :kind product
+define  boat.hull  :kind part :envelope 4000 mm 1000 mm 500 mm
+define  boat.drive :kind part :envelope ? ? ?
+connect boat.drive :to boat.hull :as flange :on bottom :from top :at 1000 mm 0 mm :envelope 300 mm 300 mm 50 mm
+";
+    let got = drawn(brief);
+    let svg = &got[0].1;
+    // the flange: x 2850..3150 y 350..650 z -50..0
+    let mark = |r: String| format!("{r} data-connection=\"\"/>");
+    let want = mark(rect("boat.flange", 2850.0, -650.0, 300.0, 300.0));
+    let above = view(svg, "from above");
+    assert!(above.contains(&want), "{want}\n{above}");
+    let want = mark(rect("boat.flange", 2850.0, 0.0, 300.0, 50.0));
+    let side = view(svg, "from the side");
+    assert!(side.contains(&want), "{want}\n{side}");
+    assert!(
+        svg.contains(">not drawn  boat.drive: has a `?` in its envelope<"),
+        "{svg}"
+    );
+    assert!(!svg.contains("data-box=\"boat.drive\""), "{svg}");
+}

@@ -29,7 +29,10 @@
 //! the landing's place, one box to each pair of boxes it joins; the part it
 //! comes from lands on its far face, so stands off by its size along that
 //! direction. Its box is drawn and counted in the external envelope; a `?`
-//! in it places nothing across it.
+//! in it places nothing across it. A stated interface is placed on its host
+//! whatever is behind it (cad-core-068; V&S Q16, ruled 2026-12-15): where the
+//! part it comes from has no box, its own box is drawn on its host all the
+//! same, and that part, and what hangs beyond it, is not placed.
 
 use super::{Bound, Concept, Connection, Draft, Face, Holding, Mark, Spacing, extent_of, under};
 use std::fmt;
@@ -1010,13 +1013,27 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         if uncarried(ki).is_some() || k.released_in(when) {
             continue;
         }
-        let pairs = edges.get(ki).map_or(&[][..], Vec::as_slice);
+        // each box it stands on, with where on it: one to each pair of
+        // boxes it joins; or, where the part that brings it has no box, one
+        // to each box of its host all the same (cad-core-068: a stated
+        // interface is placed on its host whatever is behind it)
+        let mut pairs: Vec<(usize, [f64; 3])> = edges
+            .get(ki)
+            .into_iter()
+            .flatten()
+            .map(|e| (e.b, e.foot))
+            .collect();
+        let on_host = pairs.is_empty();
+        if on_host {
+            pairs = host_feet(c, &nodes, &k.ends, &inst);
+        }
         if pairs.is_empty() {
             undrawn.push(k.name.clone());
             continue;
         }
         let several = pairs.len() > 1;
-        for (ei, e) in pairs.iter().enumerate() {
+        let mut drawn_on_host = false;
+        for (ei, (eb_i, foot)) in pairs.iter().copied().enumerate() {
             let label = if several {
                 format!("{}[{}]", k.name, ei.saturating_add(1))
             } else {
@@ -1024,7 +1041,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             };
             let stands = size
                 .filter(|_| k.open_in(when).is_none())
-                .zip(at(e.b))
+                .zip(at(eb_i))
                 .zip(k.landing_in(when).and_then(|l| l.faces()));
             let Some(((joint, sb), (on, _, [au, av]))) = stands else {
                 undrawn.push(label);
@@ -1032,17 +1049,17 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             };
             let n = normal(on);
             let (u, v) = plane(on);
-            let eb = standing_extent(sb.axes, extent(e.b));
+            let eb = standing_extent(sb.axes, extent(eb_i));
             let ec = standing_extent(sb.axes, joint);
             let centre = add(
-                add(sb.centre, e.foot),
+                add(sb.centre, foot),
                 add(
                     scale(n, (along(n, eb) + along(n, ec)) / 2.0),
                     add(scale(u, au), scale(v, av)),
                 ),
             );
             let half = scale(ec, 0.5);
-            if let Some((_, why)) = free_at.iter().find(|(i, _)| *i == e.b) {
+            if let Some((_, why)) = free_at.iter().find(|(i, _)| *i == eb_i) {
                 free.push((label.clone(), why.clone()));
             }
             boxes.push((
@@ -1052,6 +1069,11 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             ));
             of.push(k.name.as_str());
             joints.push(label);
+            drawn_on_host |= on_host;
+        }
+        // placed on its host, it places nothing across it: said so
+        if drawn_on_host && let Some((_, Closure::NotPlaced(why))) = closures.get_mut(ki) {
+            *why = format!("{why}; its own box stands on `{}`", k.ends.1);
         }
     }
     let mut overlaps = Vec::new();
@@ -1143,6 +1165,59 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         joints,
         undrawn,
     }
+}
+
+/// Where a connection's own box stands on its host when the part that
+/// brings it has no box (cad-core-068): one to each box of the host it would
+/// join, by instance, with where on it from its centre, as the edges would
+/// put it. None where the host has no box, or where how many of the part
+/// that brings it there are is not known (nothing guessed: a count of `?`
+/// is not one).
+fn host_feet(
+    c: &Concept,
+    nodes: &[Boxed<'_>],
+    ends: &(String, String),
+    inst: &dyn Fn(usize, u32) -> Option<usize>,
+) -> Vec<(usize, [f64; 3])> {
+    let (Some(na), Some(nb)) = (
+        nodes.iter().position(|b| b.path == ends.0),
+        nodes.iter().position(|b| b.path == ends.1),
+    ) else {
+        return Vec::new();
+    };
+    let (Some(ba), Some(bb)) = (nodes.get(na), nodes.get(nb)) else {
+        return Vec::new();
+    };
+    if ba.extent.is_ok() || bb.extent.is_err() {
+        return Vec::new();
+    }
+    let counted = ba.row.is_some()
+        || c.nodes
+            .iter()
+            .find(|n| n.path == ends.0)
+            .is_some_and(|n| n.row.is_none());
+    if !counted {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    match (ba.row.is_some(), bb.row.is_some()) {
+        (true, true) => {
+            for i in 0..ba.count().min(bb.count()) {
+                out.extend(inst(nb, i).map(|b| (b, [0.0; 3])));
+            }
+        }
+        (true, false) => {
+            for i in 0..ba.count() {
+                out.extend(inst(nb, 0).map(|b| (b, ba.copy_at(i))));
+            }
+        }
+        (false, _) => {
+            for j in 0..bb.count() {
+                out.extend(inst(nb, j).map(|b| (b, [0.0; 3])));
+            }
+        }
+    }
+    out
 }
 
 /// A limit on the external envelope judged from the boxes (cad-core-059):
