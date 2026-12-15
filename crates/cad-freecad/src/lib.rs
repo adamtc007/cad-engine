@@ -24,6 +24,7 @@ mod substrate;
 mod worker;
 
 pub mod api {
+    #[cfg(feature = "test-fixtures")]
     pub use crate::emit::body_to_python;
     pub use crate::kernel::{Headless, Persistent};
     pub use crate::picture::{Picture, Rendered, render_png};

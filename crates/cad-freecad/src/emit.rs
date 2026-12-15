@@ -912,6 +912,7 @@ const BUBBLES: &str = "def bubbles(page, n):
     return f'{len(filled)}/{n}'
 ";
 
+#[cfg(any(test, feature = "test-fixtures"))]
 pub fn body_to_python(b: &Body, fcstd: &str, step: &str) -> String {
     body_script(b, fcstd, step, &crate::run::facts_of(Path::new(fcstd)))
 }

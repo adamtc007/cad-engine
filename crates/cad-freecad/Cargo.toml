@@ -13,7 +13,14 @@ cad-board = { workspace = true }
 # the schema probe's cache and the pinned schemas are JSON (substrate.rs)
 serde_json = { workspace = true }
 
+[features]
+# What only this crate's own tests read: the one-shot run and the Python the
+# emitter writes for a body (cad-core-074).
+test-fixtures = []
+
 [dev-dependencies]
+# its own integration tests read those through test-fixtures
+cad-freecad = { path = ".", features = ["test-fixtures"] }
 cad-vocab = { workspace = true }
 # the GUI renderer's test drives the whole loop (tests/render.rs)
 cad-engine = { workspace = true }
