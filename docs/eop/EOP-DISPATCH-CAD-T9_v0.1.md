@@ -169,3 +169,5 @@ An entry item: nothing built, the receipt alone. Accepted, method and all (every
 - **cad-core-071**: the match (T9.2, 2 of 2), with `mates_with`.
 - **cad-core-074** (smaller model): the 41 test-only names behind `test-fixtures`.
 - Rows added: `Ty` out of cad-vocab's public surface (three problem variants carry its printed name instead); **the kernel's document as a crate, entry first, on the owner's word.**
+
+**Owner, 2026-12-15, to the two put to him on cad-core-072: "1 agree 2 agree".** (1) The kernel's document is taken up as a crate, entry first, after cad-core-071; `KernelProfile`'s home is measured there and is his to choose. (2) `board-core` stays a crate; AGENTS rule 16's sentence is corrected to say so.
