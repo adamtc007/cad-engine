@@ -709,6 +709,18 @@ impl Connection {
             })
     }
 
+    /// Where a click's host side sits on its part in `state`, said by the
+    /// click's own lines, its position line included (cad-core-068,
+    /// cad-core-070), never by a carrier's: a carrier says where the side
+    /// of the assembly it carries sits on its own part (cad-core-071).
+    pub(crate) fn host_at(&self, state: Option<&str>) -> Option<[Option<f64>; 2]> {
+        let (own, every) = said_in(self.every.as_ref(), &self.exceptions, state);
+        own.and_then(|said| said.landing)
+            .or_else(|| every.and_then(|said| said.landing))
+            .or_else(|| self.position.as_ref().and_then(|said| said.landing))
+            .and_then(|l| l.at)
+    }
+
     /// Whether it is let go in `state`.
     pub(crate) fn released_in(&self, state: Option<&str>) -> bool {
         state
@@ -3764,13 +3776,11 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
             "an interface holds nothing: `{parent}` is an interface"
         )),
         (_, Some(Kind::State)) => Err(format!("a state holds nothing: `{parent}` is a state")),
-        (Kind::Interface, Some(Kind::Part)) => Ok(()),
-        // the public side of an assembly is the next item's (cad-core-071)
-        (Kind::Interface, Some(Kind::Assembly)) => Err(format!(
-            "an interface on an assembly is not read yet: `{parent}` is an assembly, and an interface here is a part's"
-        )),
+        // an assembly's is public: what the rest of the design sees of it,
+        // each alternative carrying it on a part of its own (cad-core-071)
+        (Kind::Interface, Some(Kind::Part | Kind::Assembly)) => Ok(()),
         (Kind::Interface, other) => Err(format!(
-            "an interface is a part's: `{parent}` is {}",
+            "an interface is a part's or an assembly's: `{parent}` is {}",
             kind_name(other)
         )),
         (Kind::Alternative, Some(Kind::Assembly)) => Ok(()),
@@ -3931,7 +3941,9 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     let click = is_interface(s, before)
         || d.target.as_deref().is_some_and(|t| is_interface(t, before))
         || making.is_some_and(|b| is_interface(&b.subject, before));
-    if click && (d.on.is_some() || d.from_face.is_some()) {
+    // a carrier of a click says where on its own part the side sits, `:on`
+    // and `:at`, as an interface does (cad-core-071)
+    if click && (d.from_face.is_some() || (d.on.is_some() && d.carried_by.is_none())) {
         return Err(
             "each side says its own face: no `:on` or `:from` on a click (`define <part>.<side> :kind interface :on <face>`)"
                 .to_owned(),
@@ -4350,10 +4362,19 @@ fn carrier(d: &Draft, part: &str, before: &[Draft]) -> Result<(), String> {
             ));
         }
     }
-    let ends = [
-        made.subject.as_str(),
-        made.target.as_deref().unwrap_or_default(),
-    ];
+    // a click's ends are its sides' parts or assemblies (cad-core-071)
+    let end = |p: &'_ str| -> String {
+        if is_interface(p, before) {
+            parent_of(p).to_owned()
+        } else {
+            p.to_owned()
+        }
+    };
+    let (e0, e1) = (
+        end(&made.subject),
+        end(made.target.as_deref().unwrap_or_default()),
+    );
+    let ends = [e0.as_str(), e1.as_str()];
     let Some(alt) = alternative_of(part, ends, before) else {
         return Err(format!(
             "`{part}` lies inside neither end of `{s}` that is an assembly, in one of its alternatives: a connection is carried by a part of an alternative of the assembly it is made to"

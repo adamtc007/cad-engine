@@ -128,11 +128,11 @@ define kit.hull.seat :kind interface :offers face :on top
     for (line, says) in [
         (
             "define kit.seat :kind interface :on top",
-            "an interface is a part's: `kit` is the product",
+            "an interface is a part's or an assembly's: `kit` is the product",
         ),
         (
             "define kit.rig.seat :kind interface :on top",
-            "an interface is a part's: `kit.rig` is a module",
+            "an interface is a part's or an assembly's: `kit.rig` is a module",
         ),
         (
             "define kit.sailing.seat :kind interface :on top",
@@ -140,7 +140,7 @@ define kit.hull.seat :kind interface :offers face :on top
         ),
         (
             "define kit.deck.light.seat :kind interface :on top",
-            "an interface is a part's: `kit.deck.light` is an alternative",
+            "an interface is a part's or an assembly's: `kit.deck.light` is an alternative",
         ),
         (
             "define kit.hull.seat.pad :kind interface :on top",
@@ -149,10 +149,6 @@ define kit.hull.seat :kind interface :offers face :on top
         (
             "define kit.hull.seat.pad :kind part",
             "an interface holds nothing: `kit.hull.seat` is an interface",
-        ),
-        (
-            "define kit.deck.socket :kind interface :on top",
-            "an interface on an assembly is not read yet",
         ),
         (
             "define kit.mast :kind part :on top",
@@ -864,4 +860,139 @@ fn a_part_s_spacing_against_its_interfaces() {
     let r = checked(&kit());
     let printed = arrangement(concept(&r), "").to_string();
     assert!(!printed.contains("  spaced  "), "{printed}");
+}
+
+// ---------------------------------------------------------------------------
+// An interface on an assembly (cad-core-071 slice 2; the owner's ruling of
+// 2026-12-03): public, what the rest of the design sees of it; each
+// alternative says, privately, which of its parts carries a click made to
+// it (`:carried-by`, as today).
+// ---------------------------------------------------------------------------
+
+/// A leg, a foil's strut or a drive's pod: its top is the assembly's, one
+/// public side, clicked into the hull's socket; each alternative carries it
+/// on its own part.
+const LEG: &str = "define m :kind product
+define m.hull :kind part :envelope 4000 mm 1000 mm 600 mm
+define m.hull.socket :kind interface :offers bore :on bottom :envelope 200 mm 200 mm 20 mm
+define m.leg :kind assembly
+define m.leg.top :kind interface :offers journal :on top :envelope 200 mm 200 mm 20 mm
+define m.leg.foil :kind alternative
+define m.leg.foil.strut :kind part :envelope 200 mm 200 mm 900 mm
+define m.leg.drive :kind alternative
+define m.leg.drive.pod :kind part :envelope 300 mm 300 mm 500 mm
+connect m.leg.top :to m.hull.socket :as leg-in
+connect m.leg-in :carried-by m.leg.foil.strut
+connect m.leg-in :carried-by m.leg.drive.pod
+";
+
+/// The side is the assembly's and matched once; each alternative's part
+/// carries it, and stands under the hull's socket.
+#[test]
+fn an_interface_on_an_assembly_is_carried_by_each_alternative() {
+    let r = checked(LEG);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    assert_eq!(
+        connections(c),
+        "connections
+  fixed       m.leg-in, m.leg.top to m.hull.socket: rigid in every state
+              matched: journal in bore, 200 mm by 200 mm, 1 to 1, rigid, nothing crosses
+                carried by m.leg.foil.strut: in every state
+                carried by m.leg.drive.pod: in every state
+"
+    );
+    assert_eq!(c.connections()[0].ends(), ("m.leg", "m.hull"));
+    let boxes = |alt: &str| {
+        c.arrangements()
+            .iter()
+            .find(|a| a.taking() == [alt.to_owned()])
+            .unwrap_or_else(|| panic!("no arrangement taking {alt}"))
+            .boxes()
+    };
+    assert_eq!(
+        boxes("m.leg.foil"),
+        [
+            ("m.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 600.0]),
+            (
+                "m.hull.socket",
+                [1900.0, 400.0, -20.0],
+                [2100.0, 600.0, 0.0]
+            ),
+            (
+                "m.leg.foil.strut",
+                [1900.0, 400.0, -940.0],
+                [2100.0, 600.0, -40.0]
+            ),
+            ("m.leg.top", [1900.0, 400.0, -40.0], [2100.0, 600.0, -20.0]),
+        ]
+    );
+    assert_eq!(
+        boxes("m.leg.drive"),
+        [
+            ("m.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 600.0]),
+            (
+                "m.hull.socket",
+                [1900.0, 400.0, -20.0],
+                [2100.0, 600.0, 0.0]
+            ),
+            (
+                "m.leg.drive.pod",
+                [1850.0, 350.0, -540.0],
+                [2150.0, 650.0, -40.0]
+            ),
+            ("m.leg.top", [1900.0, 400.0, -40.0], [2100.0, 600.0, -20.0]),
+        ]
+    );
+    for a in c.arrangements() {
+        assert_eq!(
+            a.closures(),
+            [(
+                "m.leg-in",
+                Closure::Places(
+                    a.taking()[0].clone()
+                        + if a.taking()[0].ends_with("foil") {
+                            ".strut"
+                        } else {
+                            ".pod"
+                        }
+                )
+            )],
+            "{a}"
+        );
+    }
+}
+
+/// A carrier says where on its part the side sits, `:on` and `:at`; it
+/// does not say a face of the other side (`:from`).
+#[test]
+fn a_carrier_places_the_assembly_s_side_on_its_part() {
+    let brief = LEG.replace(
+        "connect m.leg-in :carried-by m.leg.drive.pod\n",
+        "connect m.leg-in :carried-by m.leg.drive.pod :on top :at 50 mm 0 mm\n",
+    );
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    let drive = c
+        .arrangements()
+        .iter()
+        .find(|a| a.taking() == ["m.leg.drive".to_owned()])
+        .unwrap();
+    assert_eq!(
+        drive.boxes()[2],
+        (
+            "m.leg.drive.pod",
+            [1800.0, 350.0, -540.0],
+            [2100.0, 650.0, -40.0]
+        )
+    );
+    let from = LEG.replace(
+        "connect m.leg-in :carried-by m.leg.drive.pod\n",
+        "connect m.leg-in :carried-by m.leg.drive.pod :on top :from bottom\n",
+    );
+    let got = problems(&checked(&from));
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(got[0].contains("each side says its own face"), "{got:?}");
 }

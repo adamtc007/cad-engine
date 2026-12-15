@@ -752,7 +752,24 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     // each node in the tree's order, each interface after its part
     // (cad-core-070)
     let mut nodes: Vec<Boxed<'_>> = Vec::new();
-    for n in c.nodes.iter().filter(|n| included(c, &n.path, &taking)) {
+    // an assembly's interface after every part, on the part of the
+    // alternative taken that carries it (cad-core-071)
+    let on_assembly = |n: &super::Node| {
+        n.kind == "interface"
+            && c.nodes
+                .iter()
+                .any(|p| p.path == super::parent_of(&n.path) && p.kind == "assembly")
+    };
+    let in_order = c
+        .nodes
+        .iter()
+        .filter(|n| included(c, &n.path, &taking) && !on_assembly(n))
+        .chain(
+            c.nodes
+                .iter()
+                .filter(|n| included(c, &n.path, &taking) && on_assembly(n)),
+        );
+    for n in in_order {
         if n.kind == "part" || n.kind == "assembly" {
             let extent = match (n.envelope, n.kind, n.row) {
                 // nothing guessed (cad-core-056-R2): a count of `?` is not
@@ -799,7 +816,24 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         let Some(spec) = n.interface.as_ref().filter(|_| n.kind == "interface") else {
             continue;
         };
-        let parent = super::parent_of(&n.path);
+        // the carrier taken of a click made to it, where it is an
+        // assembly's: the part it stands on, and where on it
+        let carrier = active
+            .iter()
+            .filter(|k| {
+                k.sides
+                    .as_ref()
+                    .is_some_and(|(a, b)| *a == n.path || *b == n.path)
+            })
+            .find_map(|k| k.by.as_ref())
+            .filter(|x| x.assembly == super::parent_of(&n.path));
+        let carried = carrier.and_then(|x| {
+            let (own, every) = super::said_in(x.every.as_ref(), &x.exceptions, when);
+            own.and_then(|s| s.landing)
+                .or_else(|| every.and_then(|s| s.landing))
+        });
+        let on = carried.and_then(|l| l.on).or(spec.on);
+        let parent = carrier.map_or(super::parent_of(&n.path), |x| x.part.as_str());
         let Some((pi, pb)) = nodes
             .iter()
             .enumerate()
@@ -814,13 +848,17 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             .and_then(|p| p.row);
         // where on its part's face: its own `:at`, else the click's that
         // brings a side to it (its position), else the face's centre
-        let place: Result<[f64; 2], String> = match spec.at {
-            Some([Some(u), Some(v)]) => Ok([u, v]),
-            Some(_) => Err(format!("`{}`: {}", n.path, spec.open().unwrap_or_default())),
-            None => active
+        let place: Result<[f64; 2], String> = match (carried.and_then(|l| l.at), spec.at) {
+            (Some([Some(u), Some(v)]), _) | (None, Some([Some(u), Some(v)])) => Ok([u, v]),
+            (Some(_), _) => Err(format!(
+                "`{}`: where it sits on `{parent}` is `?` (`:at`)",
+                n.path
+            )),
+            (None, Some(_)) => Err(format!("`{}`: {}", n.path, spec.open().unwrap_or_default())),
+            (None, None) => active
                 .iter()
                 .filter(|k| k.sides.as_ref().is_some_and(|(_, b)| *b == n.path))
-                .find_map(|k| k.landing_in(when).and_then(|l| l.at).map(|at| (k, at)))
+                .find_map(|k| k.host_at(when).map(|at| (k, at)))
                 .map_or(Ok([0.0, 0.0]), |(k, at)| match at {
                     [Some(u), Some(v)] => Ok([u, v]),
                     [_, _] => Err(format!(
@@ -833,7 +871,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             parent_row,
             pb.row,
             &pb.extent,
-            spec.on,
+            on,
             place.clone(),
             n.envelope,
             n.row,
@@ -869,7 +907,12 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             (.., Some(_), _) => Err(format!("`{}` has a `?` in its envelope", n.path)),
             (.., None, _) => Ok([0.0; 3]),
         };
-        let parts: Vec<String> = (0..pb.count()).map(|i| pb.label(i)).collect();
+        // an assembly's side carried by one part is labelled by its own
+        // path, the public name (cad-core-071)
+        let parts: Vec<String> = match carrier {
+            Some(x) if pb.count() == 1 => vec![x.assembly.clone()],
+            Some(_) | None => (0..pb.count()).map(|i| pb.label(i)).collect(),
+        };
         nodes.push(Boxed {
             path: &n.path,
             part: false,
@@ -880,7 +923,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 parts,
                 // where `:on` is not said its extent says why, and the face
                 // is never read
-                face: spec.on.unwrap_or(Face::Top),
+                face: on.unwrap_or(Face::Top),
                 at: place.unwrap_or_default(),
                 sized: n.envelope.is_some(),
             }),
