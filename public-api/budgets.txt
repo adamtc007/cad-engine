@@ -3,12 +3,12 @@
 # line per crate, the number and one short reason for the last change. The
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
-board-core 167 # cad-core-003 step 3: Entry::collapsed and Entry::scoped, a use of a definition shut until asked for and a node named where it was made
-cad-board 362 # cad-core-036-R5: export :as native, the kernel's own document (ExportFormat::Native, Export::written, KernelProfile::native_extension, Board::kernel_profile)
+board-core 136 # cad-core-073 slice 1: the counter reads generic owners, 167 was 31 derived methods on generic types
+cad-board 356 # cad-core-073 slice 1: the counter lets a trait impl's associated const stand, 362 was 6 trait methods
 cad-engine 66 # cad-core-067 slice 2: outcome::dimensions and outcome::interfaces pub(crate), nothing outside the crate calls them
-cad-freecad 20 # cad-core-034-R5 (i): Kernel moved to cad-lower: Headless and Persistent here, their two constructors
+cad-freecad 13 # cad-core-073 slice 1: set to the true count, 7 left over from cad-core-034-R5
 cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's kernel
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 16 # cad-core-062 slice 3: the conduct tool, the instructions reachable as a tool answer
-cad-vocab 128 # cad-core-067 slice 2: Realised::path removed, used nowhere; every other name of api::brief has a caller outside the crate
+cad-vocab 126 # cad-core-073 slice 1: Oracle<'a> derived clone and fmt no longer counted

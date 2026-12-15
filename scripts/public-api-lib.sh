@@ -27,21 +27,27 @@ surface() {
 # or written to its contract), so it is not counted.
 hand_written_fns() {
   awk '
+    # generic arguments out, innermost first, so `Key<K>` and `Oracle<'"'"'a>` compare as their paths
+    function bare(x) { while (match(x, /<[^<>]*>/)) x = substr(x, 1, RSTART - 1) substr(x, RSTART + RLENGTH); return x }
     /^impl/ {
       head = $0; sub(/ where .*/, "", head)
       in_trait = (head ~ / for /)
-      target = head; sub(/.* for /, "", target)
+      target = head; sub(/.* for /, "", target); target = bare(target)
       next
     }
-    # an associated type of the trait impl being read (`pub type T::Fact = …`)
-    # does not end it; any other item does
+    # an associated type or const of the trait impl being read (`pub type T::Fact = …`,
+    # `pub const T::WORDS: …`) does not end it; any other item does
     /^pub type / {
       t = $0; sub(/^pub type /, "", t); sub(/[ <=].*/, "", t); towner = t; sub(/::[^:]*$/, "", towner)
       if (in_trait && towner == target) next
     }
+    /^pub const [^ (]*::[^ ]*: / {
+      t = $0; sub(/^pub const /, "", t); sub(/: .*/, "", t); towner = bare(t); sub(/::[^:]*$/, "", towner)
+      if (in_trait && towner == target) next
+    }
     /^pub (struct|enum|mod|type|trait|const|static|use) / { in_trait = 0 }
     /^pub (const )?(async )?(unsafe )?fn / {
-      path = $0; sub(/^pub (const )?(async )?(unsafe )?fn /, "", path); sub(/[(<].*/, "", path)
+      path = $0; sub(/^pub (const )?(async )?(unsafe )?fn /, "", path); path = bare(path); sub(/\(.*/, "", path)
       owner = path; sub(/::[^:]*$/, "", owner)
       if (!(in_trait && owner == target)) n++
     }
