@@ -217,8 +217,8 @@ fn node_departs(d: &Node, x: &Node) -> Vec<String> {
         }
         // what crosses: names, the domain's to say (ruled on cad-core-078)
         if !di.crosses.is_empty() {
-            let mut a: Vec<&str> = di.crosses.iter().map(|c| &**c).collect();
-            let mut b: Vec<&str> = xi.crosses.iter().map(|c| &**c).collect();
+            let mut a: Vec<&str> = di.crosses.iter().map(String::as_str).collect();
+            let mut b: Vec<&str> = xi.crosses.iter().map(String::as_str).collect();
             a.sort_unstable();
             b.sort_unstable();
             if a != b {

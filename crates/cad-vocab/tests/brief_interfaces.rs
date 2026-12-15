@@ -178,9 +178,12 @@ define kit.hull.seat :kind interface :offers face :on top
             "define kit.hull.pad :kind interface :on top :about z",
             "`:about` is the axis of the movement `:allows` names",
         ),
+        // `:crosses water` is no longer refused: what crosses is a name,
+        // the domain's to say (ruled on cad-core-078, answer 9;
+        // cad-core-079, tests/brief_domain.rs)
         (
-            "define kit.hull.pad :kind interface :on top :crosses water",
-            "`:crosses` names what crosses it: load, power",
+            "define kit.hull.pad :kind interface :on top :crosses",
+            "`:crosses` names what crosses it, one name or more",
         ),
         (
             "define kit.hull.pad :kind interface :on top :offers rope",

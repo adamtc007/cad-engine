@@ -29,7 +29,7 @@
   :inputs []
   :outputs []
   :names true
-  :optional [(kind noun-kind) (off count) (envelope envelope) (spaced length) (along extent) (from side) (to side) (provides text) (offers interface-kind) (on face) (at point2) (allows movement) (about axis) (crosses crossing) (rests-on text) (chosen text) (vision-and-scope text) (domain text)]
+  :optional [(kind noun-kind) (off count) (envelope envelope) (spaced length) (along extent) (from side) (to side) (provides text) (offers interface-kind) (on face) (at point2) (allows movement) (about axis) (crosses names) (rests-on text) (chosen text) (vision-and-scope text) (domain text)]
   :op define
   ; what a statement rests on (cad-core-056): `:rests-on "2, 4.1"`, sections of the product's V&S by number; `:chosen "<what and why>"`, what was chosen and not given; either or both, on define, connect, limit and prefer; choose takes `:rests-on`, its `:because` being what it holds chosen (cad-core-056-R1); a module's `:rests-on` is its capability's, and what is under the module rests on the capability; the product names its V&S, `:vision-and-scope "<path from the brief's file>"`, and each section rested on is a numbered heading of it, one that is not an open question
   ; a figure not known is `?`, with its unit or without, wherever a brief takes a figure (owner, 2026-12-03; cad-core-056-R2): an envelope's size, a limit's bound, a count (`:off ?`), a row's spacing (`:spaced ?`, its `:along` then optional), a landing's place (`:at ? ?`, or either one) and a turn (`:turned ? :about z`); each is an open question by name and by which figure, and what wants it is not placed, with that reason; a landing left out is not said yet, and `:at` left out is the face's centre, as before

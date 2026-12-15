@@ -194,8 +194,9 @@ pub(crate) struct Draft {
     /// (`:offers`, cad-core-070); `None` where left unsaid, open on kind.
     offers: Option<&'static str>,
     /// What crosses an interface, in the order written (`:crosses load
-    /// power`, cad-core-070).
-    crosses: Vec<&'static str>,
+    /// power`, cad-core-070): names, the domain's to say (ruled on
+    /// cad-core-078, answer 9; cad-core-079).
+    crosses: Vec<String>,
 }
 
 impl Draft {
@@ -923,7 +924,7 @@ pub(crate) struct Spec {
     on: Option<Face>,
     at: Option<[Option<f64>; 2]>,
     movement: Option<Movement>,
-    crosses: Vec<&'static str>,
+    crosses: Vec<String>,
 }
 
 impl Spec {
@@ -3719,27 +3720,20 @@ fn read_statement(
                 };
                 d.offers = Some(kind);
             }
-            // one or more of a closed list, as many as follow on the line
-            (Ty::Crossing, _) => {
-                let names = param.ty.names().unwrap_or_default();
+            // what crosses: any names, as many as follow on the line, the
+            // domain's to say (ruled on cad-core-078, answer 9; cad-core-079)
+            (Ty::Names, _) if key == "crosses" => {
                 let mut at = k.saturating_sub(1);
                 while let Some(TokenKind::Word(n)) = toks.get(at).map(|tok| &tok.kind) {
-                    let Some(x) = names.iter().copied().find(|x| x == n) else {
-                        return Err(format!(
-                            "`:{key}` names what crosses it: {}",
-                            names.join(", ")
-                        ));
-                    };
-                    if d.crosses.contains(&x) {
-                        return Err(format!("`{x}` is said twice in `:{key}`"));
+                    if d.crosses.contains(n) {
+                        return Err(format!("`{n}` is said twice in `:{key}`"));
                     }
-                    d.crosses.push(x);
+                    d.crosses.push(n.clone());
                     at = at.saturating_add(1);
                 }
                 if d.crosses.is_empty() {
                     return Err(format!(
-                        "`:{key}` names what crosses it: {}",
-                        names.join(", ")
+                        "`:{key}` names what crosses it, one name or more: `:{key} load power`"
                     ));
                 }
                 k = at;

@@ -394,3 +394,140 @@ fn a_brief_naming_no_domain_is_printed_as_before() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// What crosses a joint is a name, and the domain's to say (slice 3; ruled on
+// cad-core-078, answer 9): `:crosses` takes any names; the match holds the
+// two sides to the same names; a design using one its domain's interface
+// does not departs.
+// ---------------------------------------------------------------------------
+
+/// The induction heater of answer 3, the coil's leads carrying coolant.
+const HEATER: &str = "define  induction-heater :kind domain
+define  induction-heater.heating :kind state
+define  induction-heater.power :kind module :provides \"turns mains into high-frequency current\"
+define  induction-heater.power.inverter :kind part :envelope ? ? ?
+define  induction-heater.tank :kind module :provides \"resonates the current through the work coil\"
+define  induction-heater.tank.capacitor-bank :kind part :envelope ? ? ?
+define  induction-heater.tank.work-coil :kind part :envelope ? ? ?
+define  induction-heater.power.inverter.tank-busbar :kind interface :offers bolt-pattern :on right :at ? ? :crosses power
+define  induction-heater.tank.capacitor-bank.tank-busbar :kind interface :offers bolt-pattern :on left :crosses power
+connect induction-heater.tank.capacitor-bank.tank-busbar :to induction-heater.power.inverter.tank-busbar :as tank-busbar
+define  induction-heater.tank.capacitor-bank.coil-leads :kind interface :offers bolt-pattern :on top :crosses power coolant
+define  induction-heater.tank.work-coil.leads :kind interface :offers bolt-pattern :on bottom :crosses power coolant
+connect induction-heater.tank.work-coil.leads :to induction-heater.tank.capacitor-bank.coil-leads :as coil-leads
+require induction-heater.tank.work-coil :clear-of induction-heater.power.inverter :by ? mm
+require induction-heater.tank :needs trials :says \"the tank holds resonance at full power without the capacitors overheating\"
+";
+
+/// The line under a connection's: its two sides held to each other.
+fn matched_line<'a>(report: &'a str, connection: &str) -> &'a str {
+    let mut lines = report.lines();
+    lines
+        .by_ref()
+        .find(|l| l.starts_with("  fixed") && l.contains(&format!(" {connection}, ")))
+        .expect("the connection's line");
+    lines.next().expect("its match").trim_start()
+}
+
+#[test]
+fn what_crosses_a_joint_is_any_name_the_domain_says() {
+    let r = checked(HEATER);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed(&r, None).unwrap();
+    assert!(
+        report.contains(
+            "leads  interface, offers bolt-pattern, on its bottom, crosses power and coolant\n"
+        ),
+        "{report}"
+    );
+    assert_eq!(
+        matched_line(&report, "induction-heater.coil-leads"),
+        "matched so far: bolt pattern on bolt pattern, 1 to 1, rigid, power and coolant cross; open: the size of `induction-heater.tank.work-coil.leads` is not said",
+        "{report}"
+    );
+    assert_eq!(
+        matched_line(&report, "induction-heater.tank-busbar"),
+        "matched so far: bolt pattern on bolt pattern, 1 to 1, rigid, power crosses; open: the size of `induction-heater.tank.capacitor-bank.tank-busbar` is not said",
+        "{report}"
+    );
+}
+
+#[test]
+fn two_sides_naming_different_crossings_do_not_match() {
+    let src = HEATER.replacen(
+        "work-coil.leads :kind interface :offers bolt-pattern :on bottom :crosses power coolant",
+        "work-coil.leads :kind interface :offers bolt-pattern :on bottom :crosses power",
+        1,
+    );
+    let r = checked(&src);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed(&r, None).unwrap();
+    let said = matched_line(&report, "induction-heater.coil-leads");
+    assert!(
+        said.starts_with("do not match: ") && said.contains(
+                "power crosses `induction-heater.tank.work-coil.leads`, power and coolant cross `induction-heater.tank.capacitor-bank.coil-leads`"
+            ),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_name_crossing_twice_or_none_is_refused_and_any_word_is_a_name() {
+    let base = "define kit :kind product
+define kit.hull :kind part
+";
+    for (line, says) in [
+        (
+            "define kit.hull.seat :kind interface :on top :crosses coolant coolant",
+            Some("`coolant` is said twice in `:crosses`"),
+        ),
+        (
+            "define kit.hull.seat :kind interface :on top :crosses",
+            Some("`:crosses` names what crosses it, one name or more"),
+        ),
+        (
+            "define kit.hull.seat :kind interface :on top :crosses signal data-bus",
+            None,
+        ),
+    ] {
+        let all = problems(&checked(&format!("{base}{line}\n"))).join("\n");
+        match says {
+            Some(s) => assert!(all.contains(s), "{line}: {all}"),
+            None => assert!(all.is_empty(), "{line}: {all}"),
+        }
+    }
+}
+
+/// A design using a crossing its domain's interface does not: a departure,
+/// on each side, with both values; its own two sides still match.
+#[test]
+fn a_design_using_a_crossing_its_domain_does_not_departs() {
+    let design = HEATER
+        .replace("induction-heater", "heater-1")
+        .replacen(
+            ":kind domain",
+            ":kind product :domain \"../domains/induction-heater_v1.cad\"",
+            1,
+        )
+        .replace(
+            ":on right :at ? ? :crosses power",
+            ":on right :at 0 mm 0 mm :crosses power signal",
+        )
+        .replace(":on left :crosses power", ":on left :crosses power signal");
+    let (r, domain) = (checked(&design), checked(HEATER));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed_beside(&r, None, Some(&domain)).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  induction-heater (../domains/induction-heater_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 2 depart
+  departs    heater-1.power.inverter.tank-busbar: the domain's crosses power; here, power and signal
+  departs    heater-1.tank.capacitor-bank.tank-busbar: the domain's crosses power; here, power and signal
+",
+        "{report}"
+    );
+    assert!(
+        matched_line(&report, "heater-1.tank-busbar").contains("power and signal cross"),
+        "{report}"
+    );
+}

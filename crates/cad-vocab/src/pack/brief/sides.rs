@@ -86,7 +86,7 @@ impl<'a> Side<'a> {
         })
     }
 
-    fn crosses(&self) -> &[&'static str] {
+    fn crosses(&self) -> &[String] {
         self.node
             .interface
             .as_ref()
@@ -142,7 +142,7 @@ fn mm(x: f64) -> String {
 }
 
 /// What crosses, as said: `load crosses`, `load and power cross`.
-fn crossing(what: &[&str]) -> String {
+fn crossing(what: &[String]) -> String {
     match what {
         [] => "nothing crosses".to_owned(),
         [one] => format!("{one} crosses"),
@@ -247,8 +247,8 @@ pub(super) fn matched(c: &Concept, k: &Connection) -> Option<String> {
         differ.push(format!("{when} it allows {m}, {sides}"));
     }
     // what crosses
-    let mut xa: Vec<&str> = a.crosses().to_vec();
-    let mut xb: Vec<&str> = b.crosses().to_vec();
+    let mut xa: Vec<&str> = a.crosses().iter().map(String::as_str).collect();
+    let mut xb: Vec<&str> = b.crosses().iter().map(String::as_str).collect();
     xa.sort_unstable();
     xb.sort_unstable();
     if xa == xb {
