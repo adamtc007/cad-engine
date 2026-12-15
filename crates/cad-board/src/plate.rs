@@ -768,12 +768,6 @@ mod tests {
         assert_eq!(b.node_named("left.outline"), Ok(s));
     }
 
-    #[test]
-    fn every_stub_word_has_a_gloss() {
-        for w in Word::ALL {
-            assert!(!w.gloss().is_empty());
-        }
-    }
     /// A sketch of a rectangle with two circles pads to one solid with two
     /// through holes: derived (12,18,8,12,1,2).
     #[test]

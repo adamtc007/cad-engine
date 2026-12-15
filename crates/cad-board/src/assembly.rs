@@ -136,16 +136,6 @@ impl Envelope {
             }
         }
     }
-
-    #[cfg(test)]
-    pub(crate) fn volume(self) -> f64 {
-        match self.0 {
-            Space::Box { x, y, z } => x * y * z,
-            Space::Cylinder { diameter, length } => {
-                std::f64::consts::PI * diameter * diameter / 4.0 * length
-            }
-        }
-    }
 }
 
 /// A cylinder an interface resolved to, in the part's frame: where its axis
@@ -725,7 +715,6 @@ mod tests {
                 max: [100.0, 80.0, 20.0]
             }
         );
-        assert_eq!(b.volume(), 160_000.0);
         let c = Envelope::cylinder(50.0, 300.0).unwrap();
         assert_eq!(
             c.bbox(),
@@ -734,7 +723,6 @@ mod tests {
                 max: [25.0, 25.0, 300.0]
             }
         );
-        assert!((c.volume() - 589_048.622_548_086_2).abs() < 1e-6);
     }
 
     #[test]
