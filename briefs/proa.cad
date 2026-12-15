@@ -137,5 +137,5 @@ require proa.beams.pod-beam :needs loads :says "the single beam is properly engi
 require proa.skeleton.spine :needs loads :says "the spine carries the bending and every concentrated load without the skin; the skin carries all the torsion" :rests-on "6, 7"
 require proa.boards.dagger-rudder :needs loads :says "on a strike the board and its crush box fail before the cassette, and the cassette before the hull shell" :rests-on "6"
 require proa.foils.c-foil :needs loads :says "a foil can be lost to debris without damage to the hull" :rests-on "6"
-require proa.foils :needs trials :says "the boat works well without its foils, and with one or both lost; the hull at most skims and never lifts out" :rests-on "6"
+require proa.foils :needs trials :says "the boat works well without its foils, and with one or both lost; the hull rides no more than 150 mm off calm water" :rests-on "6"
 require proa.hulls.ama :needs trials :says "the ama is not materially mismatched to the main hull: it neither leads nor lags the hull's motion" :rests-on "6"
