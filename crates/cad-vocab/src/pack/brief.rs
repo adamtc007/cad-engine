@@ -182,6 +182,12 @@ pub(crate) struct Draft {
     bears_on: Option<String>,
     /// The node nothing between it and the subject is free to move from.
     locked_to: Option<String>,
+    /// What an interface offers, one of the drawn level's interface kinds
+    /// (`:offers`, cad-core-070); `None` where left unsaid, open on kind.
+    offers: Option<&'static str>,
+    /// What crosses an interface, in the order written (`:crosses load
+    /// power`, cad-core-070).
+    crosses: Vec<&'static str>,
 }
 
 impl Draft {
@@ -357,6 +363,8 @@ pub(crate) enum Kind {
     Part,
     Alternative,
     State,
+    /// An interface of a part, a node of it (cad-core-070).
+    Interface,
 }
 
 impl Kind {
@@ -367,6 +375,7 @@ impl Kind {
             "part" => Some(Kind::Part),
             "alternative" => Some(Kind::Alternative),
             "state" => Some(Kind::State),
+            "interface" => Some(Kind::Interface),
             _ => None,
         }
     }
@@ -378,6 +387,7 @@ impl Kind {
             Kind::Part => "part",
             Kind::Alternative => "alternative",
             Kind::State => "state",
+            Kind::Interface => "interface",
         }
     }
 }
@@ -865,6 +875,56 @@ struct Node {
     row: Option<Row>,
     /// What a module provides, as written (cad-core-055).
     provides: Option<String>,
+    /// What an interface says of itself (cad-core-070).
+    interface: Option<Spec>,
+}
+
+/// What an interface says of itself (cad-core-070): what it offers, where
+/// it sits on its own part, the movement it permits and what crosses it.
+/// What it permits and what crosses it are read, kept and printed; nothing
+/// judges them yet.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Spec {
+    offers: Option<&'static str>,
+    on: Option<Face>,
+    at: Option<[Option<f64>; 2]>,
+    movement: Option<Movement>,
+    crosses: Vec<&'static str>,
+}
+
+impl Spec {
+    fn of(d: &Draft) -> Spec {
+        Spec {
+            offers: d.offers,
+            on: d.on,
+            at: d.at,
+            movement: d.allows.as_ref().map(|a| Movement {
+                allows: a.clone(),
+                about: d.about.clone(),
+            }),
+            crosses: d.crosses.clone(),
+        }
+    }
+
+    /// Where a figure of its place is `?`: on which face, along which of
+    /// its axes.
+    fn open(&self) -> Option<String> {
+        let (on, at) = (self.on?, self.at?);
+        let open: Vec<&str> = on
+            .axes()
+            .iter()
+            .zip(at)
+            .filter(|(_, v)| v.is_none())
+            .map(|(a, _)| *a)
+            .collect();
+        (!open.is_empty()).then(|| {
+            format!(
+                "where it sits on its part's {} is `?` along {}",
+                on.name(),
+                open.join(" and ")
+            )
+        })
+    }
 }
 
 /// What a statement of the brief rests on (cad-core-056): the sections of
@@ -1432,6 +1492,25 @@ impl fmt::Display for Shown<'_> {
                 Some(None) => write!(f, ", ? off")?,
                 None => {}
             }
+            // an interface is counted once for each copy of its part
+            // (cad-core-070)
+            if n.interface.is_some()
+                && let Some(Some(off)) = n.off
+            {
+                let parts = this
+                    .nodes
+                    .iter()
+                    .find(|p| p.path == parent_of(&n.path))
+                    .and_then(|p| p.off);
+                match parts {
+                    Some(Some(m)) if m > 1 => match off.checked_mul(m) {
+                        Some(all) => write!(f, " on each copy of its part, {all} in all")?,
+                        None => write!(f, " on each copy of its part")?,
+                    },
+                    Some(None) => write!(f, " on each copy of its part")?,
+                    Some(Some(_)) | None => {}
+                }
+            }
             let side = |axis: usize| {
                 EXTENTS
                     .iter()
@@ -1448,6 +1527,24 @@ impl fmt::Display for Shown<'_> {
                 Some(Spacing::Open(None)) => write!(f, ", ? mm apart")?,
                 Some(Spacing::NotSaid) | None => {}
             }
+            if let Some(spec) = &n.interface {
+                if let Some(kind) = spec.offers {
+                    write!(f, ", offers {kind}")?;
+                }
+                if let Some(on) = spec.on {
+                    write!(f, ", on its {}", on.name())?;
+                    if let Some(at) = spec.at {
+                        let figure = |v: Option<f64>| {
+                            v.map_or_else(|| "?".to_owned(), |x| format!("{x} mm"))
+                        };
+                        let [u, v] = at;
+                        write!(f, " at {} {}", figure(u), figure(v))?;
+                    }
+                }
+                if let Some(m) = &spec.movement {
+                    write!(f, ", allows {m}")?;
+                }
+            }
             match &n.mark {
                 Some(Mark::Open(true)) => write!(f, ", preferred")?,
                 Some(Mark::Open(false)) | None => {}
@@ -1460,6 +1557,9 @@ impl fmt::Display for Shown<'_> {
                     .map(|v| v.map_or_else(|| "?".to_owned(), |x| format!("{x} mm")))
                     .collect();
                 write!(f, ", envelope {}", sides.join(" "))?;
+            }
+            if let Some(x) = n.interface.as_ref().filter(|x| !x.crosses.is_empty()) {
+                write!(f, ", crosses {}", x.crosses.join(" and "))?;
             }
             writeln!(f)?;
         }
@@ -1814,6 +1914,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         mark: None,
         row: None,
         provides: None,
+        interface: None,
     }];
     // depth first, each node's children in the order written
     let mut stack: Vec<(String, usize)> = vec![(product.subject.clone(), 0)];
@@ -1830,6 +1931,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 mark: mark(d),
                 row: row_of(d),
                 provides: d.provides.clone(),
+                interface: (d.node == Some(Kind::Interface)).then(|| Spec::of(d)),
             });
         }
         let children: Vec<&&Draft> = defined
@@ -1976,6 +2078,28 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             }
         }
     }
+    // an interface's own `?`s, and where it sits not said (cad-core-070)
+    for n in c
+        .nodes
+        .iter()
+        .filter(|n| n.kind == "interface" && c.holding(&n.path) != Holding::SetAside)
+    {
+        if let Some(open) = n.envelope.as_ref().and_then(open_sides) {
+            questions.push(format!("`{}`: its envelope's {open} `?`", n.path));
+        }
+        match n.interface.as_ref() {
+            Some(x) if x.on.is_none() => questions.push(format!(
+                "`{}`: where it sits on its part is not said yet (`:on`)",
+                n.path
+            )),
+            Some(x) => {
+                if let Some(why) = x.open() {
+                    questions.push(format!("`{}`: {why} (`:at`)", n.path));
+                }
+            }
+            None => {}
+        }
+    }
     // a connection's envelope with a `?` in it (cad-core-060)
     for k in c
         .connections
@@ -1986,7 +2110,11 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             questions.push(format!("`{}`: its envelope's {open} `?`", k.name));
         }
     }
-    for n in c.nodes.iter().filter(|n| n.kind == "part") {
+    for n in c
+        .nodes
+        .iter()
+        .filter(|n| matches!(n.kind, "part" | "interface"))
+    {
         if let Some(Row {
             count: Some(count),
             spacing: Spacing::NotSaid,
@@ -2003,7 +2131,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
     for n in c
         .nodes
         .iter()
-        .filter(|n| matches!(n.kind, "part" | "assembly"))
+        .filter(|n| matches!(n.kind, "part" | "assembly" | "interface"))
         .filter(|n| c.holding(&n.path) != Holding::SetAside)
     {
         let Some(row) = n.row else {
@@ -2953,6 +3081,8 @@ fn read_statement(
         by: None,
         bears_on: None,
         locked_to: None,
+        offers: None,
+        crosses: Vec::new(),
     };
     let mut seen: Vec<String> = Vec::new();
     let mut k = 2;
@@ -3274,6 +3404,44 @@ fn read_statement(
                 d.envelope = Some(sides);
                 k = at;
             }
+            (Ty::InterfaceKind, Some(TokenKind::Word(n))) => {
+                let Some(kind) = param
+                    .ty
+                    .names()
+                    .and_then(|ns| ns.iter().copied().find(|x| x == n))
+                else {
+                    return Err(format!(
+                        "`:{key}` names an interface-kind: {}",
+                        param.ty.names().unwrap_or_default().join(", ")
+                    ));
+                };
+                d.offers = Some(kind);
+            }
+            // one or more of a closed list, as many as follow on the line
+            (Ty::Crossing, _) => {
+                let names = param.ty.names().unwrap_or_default();
+                let mut at = k.saturating_sub(1);
+                while let Some(TokenKind::Word(n)) = toks.get(at).map(|tok| &tok.kind) {
+                    let Some(x) = names.iter().copied().find(|x| x == n) else {
+                        return Err(format!(
+                            "`:{key}` names what crosses it: {}",
+                            names.join(", ")
+                        ));
+                    };
+                    if d.crosses.contains(&x) {
+                        return Err(format!("`{x}` is said twice in `:{key}`"));
+                    }
+                    d.crosses.push(x);
+                    at = at.saturating_add(1);
+                }
+                if d.crosses.is_empty() {
+                    return Err(format!(
+                        "`:{key}` names what crosses it: {}",
+                        names.join(", ")
+                    ));
+                }
+                k = at;
+            }
             (ty, _) => {
                 return Err(format!(
                     "`:{key}` names a {}{}",
@@ -3309,6 +3477,15 @@ fn read_statement(
         )
     };
     let first = "state the product first, once: `define proa :kind product`";
+    if verb == "define"
+        && d.node != Some(Kind::Interface)
+        && let Some(key) = interface_said(&d)
+    {
+        return Err(format!(
+            "`:{key}` is said on `define` only of an interface (`define {}.hull.seat :kind interface :offers face :on top`)",
+            product.unwrap_or("proa")
+        ));
+    }
     match verb {
         "define" if d.product => {
             if d.subject.contains('.') {
@@ -3476,6 +3653,7 @@ fn kind_name(kind: Option<Kind>) -> &'static str {
         Kind::Part => "a part",
         Kind::Alternative => "an alternative",
         Kind::State => "a state",
+        Kind::Interface => "an interface",
     })
 }
 
@@ -3518,7 +3696,19 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
         ));
     };
     match (kind, holder) {
+        (_, Some(Kind::Interface)) => Err(format!(
+            "an interface holds nothing: `{parent}` is an interface"
+        )),
         (_, Some(Kind::State)) => Err(format!("a state holds nothing: `{parent}` is a state")),
+        (Kind::Interface, Some(Kind::Part)) => Ok(()),
+        // the public side of an assembly is the next item's (cad-core-071)
+        (Kind::Interface, Some(Kind::Assembly)) => Err(format!(
+            "an interface on an assembly is not read yet: `{parent}` is an assembly, and an interface here is a part's"
+        )),
+        (Kind::Interface, other) => Err(format!(
+            "an interface is a part's: `{parent}` is {}",
+            kind_name(other)
+        )),
         (Kind::Alternative, Some(Kind::Assembly)) => Ok(()),
         (Kind::Alternative, other) => Err(format!(
             "an alternative is an assembly's: `{parent}` is {}",
@@ -3534,6 +3724,20 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
         )),
         (Kind::Assembly | Kind::Part, _) => Ok(()),
     }?;
+    if kind == Kind::Interface {
+        if d.at.is_some() && d.on.is_none() {
+            return Err(
+                "`:at` is a place on the face `:on` names, on the interface's own part: write `:on` with it"
+                    .to_owned(),
+            );
+        }
+        if d.about.is_some() && d.allows.is_none() {
+            return Err(
+                "`:about` is the axis of the movement `:allows` names: `:allows turn :about z`"
+                    .to_owned(),
+            );
+        }
+    }
     if matches!(kind, Kind::Alternative | Kind::State | Kind::Module)
         && (d.off.is_some() || d.envelope.is_some() || d.row_said())
     {
@@ -3543,6 +3747,21 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
         ));
     }
     row_refusal(d)
+}
+
+/// The first of the slots said only of an interface (cad-core-070) that a
+/// line says.
+fn interface_said(d: &Draft) -> Option<&'static str> {
+    [
+        ("offers", d.offers.is_some()),
+        ("on", d.on.is_some()),
+        ("at", d.at.is_some()),
+        ("allows", d.allows.is_some()),
+        ("about", d.about.is_some()),
+        ("crosses", !d.crosses.is_empty()),
+    ]
+    .into_iter()
+    .find_map(|(key, said)| said.then_some(key))
 }
 
 /// A row's form (cad-core-049): `:spaced` with a part several off and the

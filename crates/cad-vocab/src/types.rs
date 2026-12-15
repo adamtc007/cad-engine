@@ -141,7 +141,8 @@ pub enum Ty {
     Density,
     /// What a brief's `define` names: the product (T8.10), or a node of its
     /// tree, an assembly, a part, an alternative or a state (T8.8,
-    /// cad-core-047): only as a named value.
+    /// cad-core-047), or an interface of a part (cad-core-070): only as a
+    /// named value.
     NounKind,
     /// A side of a part, as a brief names it, `part.side` (`hull-body.lee-side`,
     /// T8.10): only as a named value.
@@ -177,10 +178,14 @@ pub enum Ty {
     /// (`require … :needs loads`, `trials`; cad-core-066, rulings on
     /// cad-core-065): only as a named value.
     Referee,
+    /// What crosses a brief's interface (`load`, `power`; cad-core-070,
+    /// rulings on cad-core-069, open question 4): a closed list, as many as
+    /// follow on the line; only as a named value.
+    Crossing,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 54] = [
+    pub(crate) const ALL: [Ty; 55] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -235,6 +240,7 @@ impl Ty {
         Ty::Extent,
         Ty::Names,
         Ty::Referee,
+        Ty::Crossing,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -293,6 +299,7 @@ impl Ty {
             Ty::Extent => "extent",
             Ty::Names => "names",
             Ty::Referee => "referee",
+            Ty::Crossing => "crossing",
         }
     }
 
@@ -349,11 +356,13 @@ impl Ty {
                 "part",
                 "alternative",
                 "state",
+                "interface",
             ]),
             Ty::Movement => Some(&["turn", "slide", "turn-and-slide"]),
             Ty::Face => Some(&["top", "bottom", "front", "back", "left", "right"]),
             Ty::Extent => Some(&["length", "width", "height"]),
             Ty::Referee => Some(&["loads", "trials"]),
+            Ty::Crossing => Some(&["load", "power"]),
             Ty::Length
             | Ty::Angle
             | Ty::Diameter

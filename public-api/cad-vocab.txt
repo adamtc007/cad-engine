@@ -814,6 +814,7 @@ pub cad_vocab::api::read::Ty::Axis
 pub cad_vocab::api::read::Ty::Connection
 pub cad_vocab::api::read::Ty::Corner
 pub cad_vocab::api::read::Ty::Count
+pub cad_vocab::api::read::Ty::Crossing
 pub cad_vocab::api::read::Ty::Density
 pub cad_vocab::api::read::Ty::Diameter
 pub cad_vocab::api::read::Ty::DimensionKind
