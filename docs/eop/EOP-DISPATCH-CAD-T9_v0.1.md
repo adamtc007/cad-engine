@@ -315,3 +315,35 @@ An entry item: nothing built, the receipt alone. Accepted; its four deviations a
 - Then `domains/proa_v1.cad` and the two designs, by the owner in the app.
 
 **Owner, 2026-12-15 21:22:** to the domain's form, "yes": it stands as put, `:kind domain` with it; cad-core-079 is issued. To `KernelProfile`'s home (cad-core-075, question 1), "option i for the new crate": **ruled (i)**, in `cad-document` with cad-board depending on it; cad-core-076 follows cad-core-079 (one build session in the tree at a time).
+
+## Rulings on cad-core-079 (2026-12-15): T9.3, 1 of 3
+
+Accepted as built: fef0105, dbe1496, 727f597, b4731ca, receipt 290a7da, pushed under rule 19. Gate green once; 0 facts differing; the four existing briefs read byte for byte as before, after every slice. No stop condition met. cad-vocab's public functions 116 (two for the report beside its domain); `Ty::Crossing` gone.
+
+**Scoreboard, the owner's words of 2026-12-15 (evening) against what is built**
+
+| Intent | Stands |
+|---|---|
+| A domain is defined in the vocabulary | Built: `define <name> :kind domain`; its `?` reads "each design gives it"; structural verdicts with no figure |
+| A design is made from a domain, and reads by itself | Built: `:domain "<file>"`; nothing inherited; left out, its own and departs reported, never refused |
+| Anyone, with no change to the engine | Built for names, structure and what crosses a joint (any name). Not for a kind of joint or a unit that is not mechanical: the pack below, a row |
+| The generic part of the V&S, and each design's own | Not built: cad-core-080 |
+| A domain changes, and each design is worked through the change | Not built: cad-core-080 |
+| Declare the domain, see its designs, open one or start one | Not built: cad-core-081 |
+| The proa's own domain, the 39 and the 20 | Not written: the owner's, in the app, after 081 |
+
+**Deviations**
+
+1. *Two private notes read, against rule 18.* The seventh time. Recorded; nothing built rests on them. The harness puts the notes in front of the session at its start; the rule cannot stop that, only the notes being removed can. Put to the owner.
+2. *Slice 2's code before its fixture.* Declared; the rule stands.
+3. to 5. Accepted.
+
+**Open questions**
+
+1. *A domain does not print its limits.* It should: its measures and their bounds are among its nouns. Listed, each with its bound or "each design gives it". In 080.
+2. *What the comparison leaves out.* Prose is not compared: right, the V&S's own delta is where prose changes are found. A crossing the domain leaves unsaid is each design's to say: right. But a domain's requirements and limits are what hold for every design of the kind, so a design that leaves one out, adds its own or states one differently is reported as kinds are. In 080.
+3. *A requirement's `:by ?`.* Listed as a question in a design and under "each design gives it" in a domain, as a limit's bound now is; under the same stop clause. In 080.
+4. *A drawn design that brings a domain in.* Refused: a drawn design realises a design, not a domain. In 080.
+5. *The count of departures.* By path, not by line.
+6. *Where `check_brief` takes the project to end.* As built.
+7. As designed: 080's.
