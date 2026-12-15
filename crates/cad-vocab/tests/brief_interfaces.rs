@@ -255,6 +255,7 @@ fn a_click_joins_one_interface_to_its_other_side() {
         connections(c),
         "connections
   fixed       kit.beam-seats, kit.beam.socket to kit.hull.seat: rigid in every state
+              matched: face on face, 200 mm by 200 mm, 4 to 4, rigid, load crosses
 "
     );
     let k = &c.connections()[0];
@@ -274,6 +275,7 @@ fn a_click_s_position_line_places_the_host_side_on_its_part() {
         connections(c),
         "connections
   fixed       boat.drive-mount, boat.drive.flange to boat.hull.drive-mount: turn about z in every state
+              matched: bolt circle on bolt circle, 300 mm by 300 mm, 1 to 1, turn about z, load and power cross
               position in every state, at 1000 mm 0 mm
 "
     );
@@ -672,4 +674,194 @@ fn sides_that_do_not_face_each_other_place_nothing() {
             )
         )]
     );
+}
+
+// ---------------------------------------------------------------------------
+// The match (cad-core-071 slice 1; answer 3 of cad-core-069): the two sides of
+// every click held to each other, on kind, footprint, how many, movement and
+// what crosses; each line of the click allowing no more than its sides. A
+// report, never a refusal: the click still places what it can.
+// ---------------------------------------------------------------------------
+
+/// The line after a click's own: what its match says.
+fn matched(c: &Concept) -> String {
+    connections(c)
+        .lines()
+        .nth(2)
+        .unwrap_or_default()
+        .trim()
+        .to_owned()
+}
+
+/// The kit's sockets on its seats: every comparison matched.
+#[test]
+fn the_kit_s_sides_match() {
+    let r = checked(&kit());
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    assert_eq!(
+        connections(c),
+        "connections
+  fixed       kit.beam-seats, kit.beam.socket to kit.hull.seat: rigid in every state
+              matched: face on face, 200 mm by 200 mm, 4 to 4, rigid, load crosses
+"
+    );
+}
+
+/// Each difference in turn, named, the coming side's first; the click
+/// still places what it can, and nothing is refused.
+#[test]
+fn each_difference_is_named() {
+    for (from, to, says) in [
+        (
+            ":offers face :on bottom",
+            ":offers journal :on bottom",
+            "do not match: a journal and a face make no pair",
+        ),
+        (
+            ":envelope 200 mm 200 mm 20 mm",
+            ":envelope 250 mm 200 mm 20 mm",
+            "do not match: 200 mm by 200 mm to 250 mm by 200 mm",
+        ),
+        (
+            ":on top :off 4",
+            ":on top :off 3",
+            "do not match: 4 off to 3",
+        ),
+        (
+            ":envelope 200 mm 200 mm 100 mm :crosses load",
+            ":envelope 200 mm 200 mm 100 mm :allows turn :about z :crosses load",
+            "do not match: turn about z to rigid",
+        ),
+        (
+            ":envelope 200 mm 200 mm 100 mm :crosses load",
+            ":envelope 200 mm 200 mm 100 mm :crosses load power",
+            "do not match: load and power cross `kit.beam.socket`, load crosses `kit.hull.seat`",
+        ),
+    ] {
+        let brief = kit().replace(from, to);
+        assert_ne!(brief, kit(), "{from}");
+        let r = checked(&brief);
+        assert!(r.problems().is_empty(), "{from}: {:?}", problems(&r));
+        let c = concept(&r);
+        println!("{c}");
+        assert_eq!(matched(c), says, "{from}");
+        // reported, not refused: the beams are placed all the same
+        assert_eq!(
+            arrangement(c, "").closures(),
+            [("kit.beam-seats", Closure::Places("kit.beam".to_owned()))],
+            "{from}"
+        );
+    }
+}
+
+/// Four sockets to three seats: the fourth socket has no other side.
+#[test]
+fn a_side_left_over_has_no_other_side() {
+    let r = checked(&kit().replace(":on top :off 4", ":on top :off 3"));
+    let c = concept(&r);
+    println!("{c}");
+    assert_eq!(
+        connections(c),
+        "connections
+  fixed       kit.beam-seats, kit.beam.socket to kit.hull.seat: rigid in every state
+              do not match: 4 off to 3
+  no other side  kit.beam[2].socket[2]: on `kit.beam[2]`; left over, `kit.beam-seats` pairs 3 of 4
+"
+    );
+}
+
+/// A spare seat no connection joins: one line, and where the design stands
+/// does not change.
+#[test]
+fn a_spare_seat_has_no_other_side() {
+    let brief = format!(
+        "{}define kit.hull.spare-seat :kind interface :offers face :on top :at 3500 mm 0 mm :envelope 200 mm 200 mm 20 mm\n",
+        kit()
+    );
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    let text = c.to_string();
+    assert!(
+        text.contains(
+            "  no other side  kit.hull.spare-seat: on `kit.hull`, 1 off; no connection joins it\n"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("design  outline\n"), "{text}");
+    assert!(text.contains("open questions\n  none\n"), "{text}");
+}
+
+/// A side that does not say what it offers, or a figure of `?`, leaves that
+/// part of the match open: matched so far.
+#[test]
+fn a_kind_not_said_is_matched_so_far() {
+    let r = checked(&kit().replace(
+        "define kit.hull.seat :kind interface :offers face :on top",
+        "define kit.hull.seat :kind interface :on top",
+    ));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    assert_eq!(
+        matched(concept(&r)),
+        "matched so far: 200 mm by 200 mm, 4 to 4, rigid, load crosses; open: `kit.hull.seat` does not say what it offers"
+    );
+    let r = checked(&kit().replace(":envelope 200 mm 200 mm 20 mm", ":envelope ? 200 mm 20 mm"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    assert_eq!(
+        matched(concept(&r)),
+        "matched so far: face on face, 4 to 4, rigid, load crosses; open: the size of `kit.hull.seat` is `?`"
+    );
+}
+
+/// A line of the click allowing more than its sides: named with its state.
+#[test]
+fn a_click_line_allows_no_more_than_its_sides() {
+    let brief = kit()
+        .replace(
+            "define kit :kind product\n",
+            "define kit :kind product\ndefine kit.sailing :kind state\ndefine kit.folding :kind state\n",
+        )
+        + "connect kit.beam-seats :allows turn :about x :when folding\n";
+    let r = checked(&brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    assert_eq!(
+        matched(c),
+        "do not match: when folding it allows turn about x, its sides allow none"
+    );
+}
+
+/// The drive's flange on the hull's mount: a bolt circle on a bolt circle,
+/// each permitting the turn the click allows.
+#[test]
+fn the_drive_s_flange_matches_its_mount() {
+    let r = checked(DRIVE);
+    assert_eq!(
+        matched(concept(&r)),
+        "matched: bolt circle on bolt circle, 300 mm by 300 mm, 1 to 1, turn about z, load and power cross"
+    );
+}
+
+/// A part several off whose own `:spaced` disagrees with where its
+/// interfaces put its copies: one line, both figures.
+#[test]
+fn a_part_s_spacing_against_its_interfaces() {
+    let r = checked(&kit().replace(
+        ":off 2 :spaced 2000 mm :along length",
+        ":off 2 :spaced 2500 mm :along length",
+    ));
+    let a = arrangement(concept(&r), "");
+    let printed = a.to_string();
+    assert!(
+        printed.contains("  spaced            kit.beam: 2500 mm apart along its length, as it says; its interfaces put its copies 2000 mm apart\n"),
+        "{printed}"
+    );
+    // where they agree, nothing is said
+    let r = checked(&kit());
+    let printed = arrangement(concept(&r), "").to_string();
+    assert!(!printed.contains("  spaced  "), "{printed}");
 }

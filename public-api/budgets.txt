@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 127 # cad-core-073 slice 2: 7 names to pub(crate), Entry::name and Order::before removed, used nowhere
-cad-board 320 # cad-core-073 slice 3: 33 names to pub(crate), Board::body_tips, View::projection and ViewGroup::projects removed, no caller
+cad-board 321 # cad-core-071 slice 1: InterfaceKind::mates_with, the one reading of the mate table the brief's match takes (rulings on cad-core-072)
 cad-engine 66 # cad-core-067 slice 2: outcome::dimensions and outcome::interfaces pub(crate), nothing outside the crate calls them
 cad-freecad 7 # cad-core-073 slice 4: render, render_assembly, run_assembly and Session out of api, no outside caller
 cad-fusion 18 # cad-core-073 slice 5: Unemittable::object pub(crate), only the crate's own tests read it

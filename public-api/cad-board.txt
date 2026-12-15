@@ -35,6 +35,8 @@ pub cad_board::api::assembly::InterfaceKind::Journal
 pub cad_board::api::assembly::InterfaceKind::Shoulder
 pub cad_board::api::assembly::InterfaceKind::Taper
 impl cad_board::api::assembly::InterfaceKind
+pub fn cad_board::api::assembly::InterfaceKind::mates_with(self, cad_board::api::assembly::InterfaceKind) -> core::option::Option<cad_board::api::assembly::Mating>
+impl cad_board::api::assembly::InterfaceKind
 pub fn cad_board::api::assembly::InterfaceKind::name(self) -> &'static str
 pub fn cad_board::api::assembly::InterfaceKind::parse(&str) -> core::option::Option<cad_board::api::assembly::InterfaceKind>
 pub fn cad_board::api::assembly::InterfaceKind::sized(self) -> bool

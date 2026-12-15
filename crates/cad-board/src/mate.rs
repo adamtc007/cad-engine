@@ -111,6 +111,16 @@ impl Mating {
     }
 }
 
+impl InterfaceKind {
+    /// The pair it makes with `other` by the mate table, read either way
+    /// round; `None` where the two make no pair. The one reading of the
+    /// table outside the board: the brief's match holds two sides' kinds to
+    /// it (cad-core-071; the rulings on cad-core-072, `Mating::of`).
+    pub fn mates_with(self, other: InterfaceKind) -> Option<Mating> {
+        Mating::of(self, other).map(|(mating, _)| mating)
+    }
+}
+
 /// One end of a mate: an instance, and the interface of its part it is
 /// joined at, as the part offers it.
 #[derive(Clone, Debug, PartialEq)]
@@ -767,6 +777,19 @@ mod tests {
             }),
             ..offer(InterfaceKind::BoltCircle, None, None)
         }
+    }
+
+    /// The kinds pair by the mate table, read either way round, through the
+    /// one reading the brief's match takes (cad-core-071).
+    #[test]
+    fn kinds_mate_by_the_table() {
+        use InterfaceKind::*;
+        assert_eq!(Journal.mates_with(Bore), Some(Mating::JournalInBore));
+        assert_eq!(Bore.mates_with(Journal), Some(Mating::JournalInBore));
+        assert_eq!(Shoulder.mates_with(Face), Some(Mating::FaceOnFace));
+        assert_eq!(Dog.mates_with(Dog), Some(Mating::Dogs));
+        assert_eq!(Journal.mates_with(Face), None);
+        assert_eq!(Shoulder.mates_with(Shoulder), None);
     }
 
     /// The joint rule (T5.5, R5): the tapped holes are the tap drill, the cleared

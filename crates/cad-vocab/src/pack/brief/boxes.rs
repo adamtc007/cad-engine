@@ -148,6 +148,10 @@ pub struct Arrangement {
     /// connection, the interface's label, what it is placed on, and its
     /// part, by label; the report says it in the connection's place.
     afloat: Vec<(String, String, String, String)>,
+    /// Each part several off whose interfaces, clicked, put its copies
+    /// other than its own `:spaced` (cad-core-071): its path, its spacing
+    /// and the axis it is along, and where they put its copies apart, in mm.
+    spacing: Vec<(String, f64, usize, f64)>,
 }
 
 impl Arrangement {
@@ -1534,6 +1538,40 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             }
         }
     }
+    // a part several off whose copies its interfaces place, by a click:
+    // where they put its copies against its own `:spaced` (cad-core-071)
+    let mut spacing: Vec<(String, f64, usize, f64)> = Vec::new();
+    for (ni, b) in nodes.iter().enumerate() {
+        let Some((n, spaced, axis)) = b.row.filter(|(n, ..)| *n > 1 && b.side.is_none()) else {
+            continue;
+        };
+        let clicked = active.iter().any(|k| {
+            k.sides.as_ref().is_some_and(|(sa, sb)| {
+                [sa, sb].into_iter().any(|p| {
+                    node_of(p)
+                        .and_then(|i| nodes.get(i))
+                        .and_then(|x| x.side.as_ref())
+                        .is_some_and(|x| x.part == ni)
+                })
+            })
+        });
+        let centres: Vec<[f64; 3]> = (0..n)
+            .filter_map(|copy| inst(ni, copy).and_then(at).map(|st| st.centre))
+            .collect();
+        if !clicked || usize::try_from(n).ok() != Some(centres.len()) {
+            continue;
+        }
+        let put = centres
+            .windows(2)
+            .filter_map(|w| match w {
+                [p, q] => Some(length(sub(*q, *p))),
+                _ => None,
+            })
+            .find(|d| (d - spaced).abs() > TOLERANCE);
+        if let Some(d) = put {
+            spacing.push((b.path.to_owned(), spaced, axis, clean(d)));
+        }
+    }
     // each connection's own box, where it says its size (cad-core-060): on
     // the face it lands on, as the part that brings it stands (cad-core-068),
     // one to each pair of boxes it joins; free to move where the part it
@@ -1734,6 +1772,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         undrawn,
         sides: side_boxes,
         afloat,
+        spacing,
     }
 }
 
@@ -2295,6 +2334,17 @@ impl fmt::Display for Arrangement {
         }
         for (p, x) in &self.clearances {
             writeln!(f, "  {:16}  {p}: {x} mm between copies", "clear")?;
+        }
+        for (p, spaced, axis, put) in &self.spacing {
+            let side = super::EXTENTS
+                .iter()
+                .find(|(_, a)| a == axis)
+                .map_or("", |(s, _)| *s);
+            writeln!(
+                f,
+                "  {:16}  {p}: {spaced} mm apart along its {side}, as it says; its interfaces put its copies {put} mm apart",
+                "spaced"
+            )?;
         }
         for (a, b) in &self.overlaps {
             writeln!(f, "  {:16}  {a} and {b}", "overlap")?;

@@ -78,6 +78,7 @@ use std::fmt;
 mod boxes;
 mod realise;
 mod sheet;
+mod sides;
 pub use boxes::{Arrangement, Closure, FromBoxes, Required};
 pub use realise::{Judged, Realised, drawn_under, judged};
 pub(crate) use realise::{Written, copies_read};
@@ -893,8 +894,7 @@ struct Node {
 
 /// What an interface says of itself (cad-core-070): what it offers, where
 /// it sits on its own part, the movement it permits and what crosses it.
-/// What it permits and what crosses it are read, kept and printed; nothing
-/// judges them yet.
+/// The match holds each to its other side's (cad-core-071, `sides`).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Spec {
     offers: Option<&'static str>,
@@ -1620,6 +1620,10 @@ impl fmt::Display for Shown<'_> {
                 c.name,
                 said.join("; ")
             )?;
+            // its two sides held to each other (cad-core-071)
+            if let Some(m) = sides::matched(this, c) {
+                writeln!(f, "  {:10}  {m}", "")?;
+            }
             // its position, said on lines of its own (cad-core-068)
             let placed: Vec<String> = c
                 .position
@@ -1666,6 +1670,10 @@ impl fmt::Display for Shown<'_> {
         }
         for (alt, k) in this.not_carried() {
             writeln!(f, "  {:10}    `{alt}` does not carry `{k}`", "")?;
+        }
+        // an interface with no other side (cad-core-071): a report, not a gap
+        for line in sides::unjoined(this) {
+            writeln!(f, "  no other side  {line}")?;
         }
         let unchosen = this.unchosen();
         let marked: Vec<String> = unchosen
