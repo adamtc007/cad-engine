@@ -225,3 +225,21 @@ Accepted as built: 59db370, 1abff7c, 45ff4ac, b64b30c, receipt 996654d, pushed u
 **The V&S, by the ruler** (the same commit): "Connections" restated (an interface is said at two levels; the connection is what crosses); the known unknown marked built; a paragraph "A part declares its interfaces; a design clicks them together" in "The design brief"; Q16's row marked built. Appendix checks all current.
 
 **Next:** cad-core-074 (the test-only names); then the kernel's document as a crate, entry first. The trial now has the form to say the 39 ft boat's interfaces in (its V&S v0.24, section 3).
+
+## Rulings on cad-core-074 (2026-12-15): the test-only names; the audit's narrowing closes
+
+Accepted as built: 6d5472e, 377eac4, 6fcfc33, ac52121, ae63dcf, receipt e212022, pushed under rule 19. Gate green once; no test stopped running; no stop condition met.
+
+**Public functions budgeted, nine crates: 805 at the audit, 687 now** (board-core 127, cad-board 321, cad-engine 62, cad-freecad 6, cad-fusion 14, cad-inspect 3, cad-lower 24, cad-mcp 16, cad-vocab 114). cad-board's one rise is the method ruled for the match.
+
+**Deviations**
+
+1. *Budgets 114, 62 and 6, not 98, 58 and 5.* Right, and the audit's list was wrong here, not the session: 21 of its 41 "test-only" names are also called by their own crate's library code, which the audit's count of outside callers did not separate. A feature cannot hide what the crate itself uses. The true counts stand.
+2. to 5. Accepted.
+
+**Open questions**
+
+1. *The ten kept of the twelve.* Kept. None is public; each is a test's way into a table or a law of the V&S, and removing them buys nothing.
+2. *The 21 left public because their own crate calls them and only its tests read them from outside.* Left. Narrowing them means a second function beside each for the tests, which is more code to say less. Closed; not carried.
+
+**What is left of the audit:** `Ty` out of cad-vocab's public surface (a row); the kernel's document as a crate (cad-core-075, entry).
