@@ -109,6 +109,7 @@ impl core::fmt::Display for cad_vocab::api::brief::Arrangement
 pub fn cad_vocab::api::brief::Arrangement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_vocab::api::brief::Concept
 impl cad_vocab::api::brief::Concept
+pub fn cad_vocab::api::brief::Concept::domain(&self) -> core::option::Option<&str>
 pub fn cad_vocab::api::brief::Concept::nodes(&self) -> alloc::vec::Vec<(&str, &str)>
 pub fn cad_vocab::api::brief::Concept::not_carried(&self) -> alloc::vec::Vec<(&str, &str)>
 pub fn cad_vocab::api::brief::Concept::preferred(&self) -> alloc::vec::Vec<&str>
@@ -176,6 +177,7 @@ pub fn cad_vocab::api::brief::drawn_under(&cad_vocab::api::check::Report, &str) 
 pub fn cad_vocab::api::brief::judged(&cad_vocab::api::check::Report, core::option::Option<&str>, &[(&str, [f64; 3], [f64; 3])]) -> core::option::Option<cad_vocab::api::brief::Judged>
 pub fn cad_vocab::api::brief::listed(&cad_vocab::api::check::Report, &cad_vocab::api::brief::Asking) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::printed(&cad_vocab::api::check::Report, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn cad_vocab::api::brief::printed_beside(&cad_vocab::api::check::Report, core::option::Option<&str>, core::option::Option<&cad_vocab::api::check::Report>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::sheets(&cad_vocab::api::brief::Concept) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub mod cad_vocab::api::check
 pub enum cad_vocab::api::check::Missing

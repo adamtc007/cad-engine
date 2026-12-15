@@ -16,7 +16,7 @@ use cad_engine::api::outcome::{
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord, Verdict,
 };
 use cad_vocab::api::{
-    brief::{delta, printed, sheets as drawn_sheets},
+    brief::{delta, printed, printed_beside, sheets as drawn_sheets},
     check::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Report},
     lexicon::Vocab,
     program::Item,
@@ -188,12 +188,18 @@ pub(crate) fn check(
 /// drawing itself is `render`'s to give (cad-core-052).
 ///
 /// `vs` is the text of the V&S the product names, where the server read it
-/// (cad-core-056).
-pub(crate) fn on_brief(mut answer: Value, report: &Report, vs: Option<&str>) -> Value {
+/// (cad-core-056); `domain` the domain the design names, read and checked
+/// by the server, beside the brief and within the project (cad-core-079).
+pub(crate) fn on_brief(
+    mut answer: Value,
+    report: &Report,
+    vs: Option<&str>,
+    domain: Option<&Report>,
+) -> Value {
     if report.concept().is_none() {
         return answer;
     }
-    let checks = printed(report, vs);
+    let checks = printed_beside(report, vs, domain);
     let named: Option<Vec<String>> = match (&checks, report.concept()) {
         (Ok(_), Some(c)) => Some(drawn_sheets(c).into_iter().map(|(name, _)| name).collect()),
         _ => None,

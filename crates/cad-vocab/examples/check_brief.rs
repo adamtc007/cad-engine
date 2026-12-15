@@ -12,6 +12,12 @@
 //! here, from beside the brief's file, and its text handed to the report;
 //! a file not read is reported as not found.
 //!
+//! The domain a design names (`:domain`, cad-core-079) is read and checked
+//! here, from beside the brief's file and within the project (the nearest
+//! directory above the brief holding `.git`, else the current directory),
+//! and the report has its domain section; a domain not read, outside the
+//! project, refused or no domain refuses the design.
+//!
 //! With `--rests-on <section>`, `--rests-on nothing` or `--chosen`
 //! (cad-core-056), the list alone: the statements resting on that section
 //! and the modules whose capability does; the statements that say neither;
@@ -36,7 +42,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use cad_vocab::api::{
-    brief::{Asking, delta, listed, printed, sheets},
+    brief::{Asking, delta, listed, printed_beside, sheets},
     check::check,
     lexicon::Lexicon,
 };
@@ -105,7 +111,15 @@ fn main() -> ExitCode {
                 .unwrap_or_else(|| std::path::Path::new("."));
             std::fs::read_to_string(at.join(v)).ok()
         });
-    let report = printed(&checked, vs.as_deref());
+    // the domain the design names (cad-core-079): read and checked here,
+    // within the project; api::brief compares, never opens a file
+    let domain = checked
+        .concept()
+        .and_then(|c| c.domain())
+        .and_then(|d| within_project(&path, d))
+        .and_then(|at| std::fs::read_to_string(at).ok())
+        .map(|text| check(&text, &lexicon));
+    let report = printed_beside(&checked, vs.as_deref(), domain.as_ref());
     let took = t.elapsed();
     eprintln!(
         "check_brief: {path} checked in {:.2} ms",
@@ -205,4 +219,19 @@ fn against(path: &str, other: &str, in_full: bool) -> ExitCode {
             ExitCode::from(1)
         }
     }
+}
+
+/// The file `named` from beside the brief at `brief`, where it lies within
+/// the project: the nearest directory above the brief holding `.git`, else
+/// the current directory. `None` where it is not found or lies outside.
+fn within_project(brief: &str, named: &str) -> Option<std::path::PathBuf> {
+    let here = std::fs::canonicalize(brief).ok()?;
+    let at = std::fs::canonicalize(here.parent()?.join(named)).ok()?;
+    let root = here
+        .ancestors()
+        .skip(1)
+        .find(|d| d.join(".git").exists())
+        .map(std::path::Path::to_path_buf)
+        .or_else(|| std::env::current_dir().ok())?;
+    at.starts_with(&root).then_some(at)
 }

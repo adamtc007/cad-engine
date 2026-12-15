@@ -11,11 +11,12 @@
     clippy::unwrap_used,
     clippy::expect_used,
     clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
     clippy::shadow_unrelated
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::{Concept, printed, sheets},
+    brief::{Concept, printed, printed_beside, sheets},
     check::{Report, check},
     lexicon::Lexicon,
 };
@@ -188,5 +189,208 @@ fn a_domain_is_stated_in_the_products_place() {
         let r = checked(src);
         let all = problems(&r).join("\n");
         assert!(all.contains(says), "{src}: {all}");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// A design names its domain (slice 2; receipt cad-core-078, answers 3, 4, 6
+// and 8): `:domain "<file>"` on its product line. It reads by its own lines
+// alone; the domain is only compared against, by path under the root.
+// ---------------------------------------------------------------------------
+
+/// A design made from the kit that leaves the `beams` module out and adds a
+/// module of its own, `rig`.
+const BOAT: &str = "define  boat :kind product :domain \"../domains/kit_v1.cad\"
+define  boat.sailing :kind state
+define  boat.folding :kind state
+define  boat.folded :kind state
+define  boat.hulls :kind module :provides \"floats and carries the crew\"
+define  boat.hulls.hull :kind part :envelope 6000 mm 1200 mm 800 mm
+define  boat.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load
+define  boat.rig :kind module :provides \"drives the hull by wind\"
+define  boat.rig.mast :kind part :envelope 200 mm 200 mm 7000 mm
+connect boat.rig.mast :to boat.hulls.hull :as mast-step :on top :from bottom
+limit   boat.external-envelope.width :at-most 2500 mm :when folded
+";
+
+/// A design made from the kit, every kind kept and its figures given, that
+/// departs on a movement: the float turns on its mount when folding.
+const RAFT: &str = "define  raft :kind product :domain \"../domains/kit_v1.cad\"
+define  raft.sailing :kind state
+define  raft.folding :kind state
+define  raft.folded :kind state
+define  raft.hulls :kind module :provides \"floats and carries the crew\"
+define  raft.hulls.hull :kind part :envelope 4000 mm 1000 mm 600 mm
+define  raft.beams :kind module :provides \"holds the float at its width\"
+define  raft.beams.beam :kind part :envelope 400 mm 2400 mm 200 mm
+define  raft.beams.float :kind part :envelope 3000 mm 400 mm 400 mm
+define  raft.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load
+define  raft.beams.beam.socket :kind interface :offers face :on bottom :crosses load
+connect raft.beams.beam.socket :to raft.hulls.hull.seat :as seat
+connect raft.beams.float :to raft.beams.beam :as float-mount :on bottom :from top
+connect raft.float-mount :allows turn :about y :when folding
+require raft.beams.float :locked-to raft.hulls.hull :when sailing
+limit   raft.external-envelope.width :at-most 2400 mm :when folded
+";
+
+/// The report's domain section: its line, and the lines under it.
+fn section(report: &str) -> String {
+    let start = report.find("\ndomain  ").expect("a domain section") + 1;
+    let mut lines = report[start..].lines();
+    let mut out = format!("{}\n", lines.next().unwrap());
+    for l in lines.take_while(|l| l.starts_with("  ")) {
+        out.push_str(l);
+        out.push('\n');
+    }
+    out
+}
+
+#[test]
+fn a_design_that_leaves_a_module_out_and_adds_its_own_is_reported_so() {
+    let (r, kit) = (checked(BOAT), checked(KIT));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    assert_eq!(concept(&r).domain(), Some("../domains/kit_v1.cad"));
+    let report = printed_beside(&r, None, Some(&kit)).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (../domains/kit_v1.cad): 6 of its 12 kinds here, 6 left out, 3 this design's own, 0 depart
+  left out   boat.beams, boat.beams.beam, boat.beams.beam.socket, boat.beams.float, boat.seat, boat.float-mount: the domain's; this design has none
+  its own    boat.rig, boat.rig.mast, boat.mast-step
+",
+        "{report}"
+    );
+    // after `sources`, and nothing else of the report is the domain's
+    assert!(
+        report.contains("say neither\ndomain  kit (../domains/kit_v1.cad): "),
+        "{report}"
+    );
+}
+
+#[test]
+fn a_design_that_departs_on_a_movement_is_reported_with_both_values() {
+    let (r, kit) = (checked(RAFT), checked(KIT));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed_beside(&r, None, Some(&kit)).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
+  departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
+",
+        "{report}"
+    );
+}
+
+/// The same design with `:domain` taken off: its report the same but for
+/// that section; and where it stands does not change.
+#[test]
+fn a_design_reads_by_its_own_lines_alone() {
+    let kit = checked(KIT);
+    for design in [BOAT, RAFT] {
+        let named = checked(design);
+        let beside = printed_beside(&named, None, Some(&kit)).unwrap();
+        let section = section(&beside);
+        let bare = checked(&design.replacen(" :domain \"../domains/kit_v1.cad\"", "", 1));
+        let alone = printed(&bare, None).unwrap();
+        assert_eq!(beside.replacen(&section, "", 1), alone);
+        // and printed alone, a design naming a domain has no section
+        assert_eq!(printed(&named, None).unwrap(), alone);
+    }
+}
+
+/// A design beside a domain that is its own copy: nothing departs.
+#[test]
+fn a_design_with_nothing_different_says_so() {
+    let copy = KIT.replace("kit", "copy").replacen(
+        ":kind domain",
+        ":kind product :domain \"kit_v1.cad\"",
+        1,
+    );
+    let (r, kit) = (checked(&copy), checked(KIT));
+    let report = printed_beside(&r, None, Some(&kit)).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (kit_v1.cad): every kind here; nothing departs\n"
+    );
+}
+
+/// Matched by path under the root and by nothing else: a part moved to
+/// another module is left out where it was and its own where it is.
+#[test]
+fn matching_is_by_path_under_the_root_alone() {
+    let moved = BOAT.replace("boat.rig.mast", "boat.hulls.mast");
+    let r = checked(&moved);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed_beside(&r, None, Some(&checked(KIT))).unwrap();
+    assert!(
+        section(&report).contains("its own    boat.hulls.mast, boat.rig, boat.mast-step\n"),
+        "{report}"
+    );
+}
+
+/// `:domain` names a `.cad` file within the project that is a domain; it is
+/// said on a design's product line only.
+#[test]
+fn a_domain_named_that_is_none_is_refused() {
+    let kit = checked(KIT);
+    // not read
+    let r = checked(BOAT);
+    let refused = printed_beside(&r, None, None).unwrap_err();
+    assert!(
+        refused.contains(
+            "line 1  C0097 brief: line 1: `:domain \"../domains/kit_v1.cad\"`: it was not read"
+        ),
+        "{refused}"
+    );
+    // a design, not a domain
+    let product = checked(&KIT.replacen(":kind domain", ":kind product", 1));
+    let refused = printed_beside(&r, None, Some(&product)).unwrap_err();
+    assert!(refused.contains("it is no domain"), "{refused}");
+    // a domain refused
+    let broken = checked("define kit :kind domain\ndefine kit.hull :kind part :off 0\n");
+    let refused = printed_beside(&r, None, Some(&broken)).unwrap_err();
+    assert!(refused.contains("it is refused"), "{refused}");
+    for (src, says) in [
+        (
+            "define boat :kind product :domain \"../domains/kit.md\"\n",
+            "`:domain`: a domain is a `.cad` file",
+        ),
+        (
+            "define boat :kind product :domain \"/domains/kit.cad\"\n",
+            "`:domain`: a domain's file is relative to the file that names it",
+        ),
+        (
+            "define kit :kind domain :domain \"other.cad\"\n",
+            "a domain is made from nothing",
+        ),
+        (
+            "define boat :kind product\ndefine boat.hull :kind part :domain \"kit.cad\"\n",
+            "`:domain` names the domain the design is made from, said on the product",
+        ),
+    ] {
+        let all = problems(&checked(src)).join("\n");
+        assert!(all.contains(says), "{src}: {all}");
+    }
+    let _ = kit;
+}
+
+/// Every brief that names no domain prints as before, beside a domain or
+/// not: the four briefs of the repository, byte for byte.
+#[test]
+fn a_brief_naming_no_domain_is_printed_as_before() {
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let kit = checked(KIT);
+    for file in [
+        "briefs/proa.cad",
+        "briefs/toolroom-lathe.cad",
+        "crates/cad-vocab/tests/toolroom-lathe-brief.cad",
+        "examples/proa/proa-brief.cad",
+    ] {
+        let src = std::fs::read_to_string(format!("{root}/{file}")).unwrap();
+        let r = checked(&src);
+        assert_eq!(
+            printed_beside(&r, None, Some(&kit)),
+            printed(&r, None),
+            "{file}"
+        );
     }
 }

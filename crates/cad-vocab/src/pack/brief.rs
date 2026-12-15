@@ -76,6 +76,7 @@ use cad_board::api::core::{Hash, Ops};
 use std::fmt;
 
 mod boxes;
+mod domain;
 mod realise;
 mod sheet;
 mod sides;
@@ -122,6 +123,9 @@ pub(crate) struct Draft {
     /// The product's place holds a domain (`:kind domain`, cad-core-079):
     /// the template of a kind of product, its `?` each design's to give.
     domain: bool,
+    /// The domain a design was made from, its file from the brief's
+    /// (`:domain`, cad-core-079), on the product's line.
+    made_from: Option<String>,
     from: Option<String>,
     to: Option<String>,
     bound: Option<(Bound, Option<f64>)>,
@@ -1026,6 +1030,12 @@ pub struct Concept {
     /// A domain's figures written `?`, each design's to give: what a
     /// design's would be open questions (cad-core-079).
     figures: Vec<String>,
+    /// The domain the design was made from, its file as written, and the
+    /// product's line (`:domain`, cad-core-079).
+    made_from: Option<(String, u32)>,
+    /// Each limit, as read, in the order written: compared with its
+    /// domain's (cad-core-079).
+    limits: Vec<Draft>,
     vision: Option<String>,
     /// Each requirement, as read, in the order written (cad-core-066).
     required: Vec<Draft>,
@@ -1037,6 +1047,13 @@ impl Concept {
     /// for `printed`.
     pub fn vision_and_scope(&self) -> Option<&str> {
         self.vision.as_deref()
+    }
+
+    /// The path of the domain the design was made from, from the brief's
+    /// file, as `:domain` names it (cad-core-079): what the caller reads and
+    /// checks for `printed_beside`.
+    pub fn domain(&self) -> Option<&str> {
+        self.made_from.as_ref().map(|(f, _)| f.as_str())
     }
 
     /// The sections rested on that the V&S does not have, or why they are
@@ -1470,7 +1487,12 @@ fn under(path: &str, above: &str) -> bool {
 
 impl fmt::Display for Concept {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        Shown { c: self, more: &[] }.fmt(f)
+        Shown {
+            c: self,
+            more: &[],
+            domain: None,
+        }
+        .fmt(f)
     }
 }
 
@@ -1479,6 +1501,8 @@ impl fmt::Display for Concept {
 struct Shown<'a> {
     c: &'a Concept,
     more: &'a [String],
+    /// The design beside the domain it was made from (cad-core-079).
+    domain: Option<&'a domain::Section>,
 }
 
 impl fmt::Display for Shown<'_> {
@@ -1762,6 +1786,10 @@ impl fmt::Display for Shown<'_> {
             }
         }
         writeln!(f, "{}", this.sources_line())?;
+        // the design beside its domain (cad-core-079, answer 6)
+        if let Some(d) = self.domain {
+            write!(f, "{d}")?;
+        }
         // a domain has no boxes (cad-core-079): its structural verdicts
         // alone, state by state, then each `?` each design gives
         if this.domain {
@@ -1947,10 +1975,77 @@ pub fn printed(report: &Report, vs: Option<&str>) -> Result<String, String> {
         );
     };
     let more = c.unfound(vs);
-    let mut out = Shown { c, more: &more }.to_string();
+    let mut out = Shown {
+        c,
+        more: &more,
+        domain: None,
+    }
+    .to_string();
     if !warnings.is_empty() {
         out.push_str("warnings\n");
         out.extend(warnings.into_iter().map(line));
+    }
+    Ok(out)
+}
+
+/// A brief as `printed` gives it, and where its product names the domain it
+/// was made from (`:domain`, cad-core-079), beside that domain: one section
+/// more, after `sources`, of how many of the domain's kinds are here, those
+/// left out, its own and where it departs, each with both values, matched by
+/// path under the root alone. Reported, never refused; where the design
+/// stands does not change, and every other line is the design's own.
+///
+/// `domain` is the domain's file checked (`check`), read by the caller from
+/// beside the brief's file and within the project; `None` where it was not
+/// read. A design naming a domain not read, refused, or not a domain is
+/// refused, at its product's line. A brief naming none is `printed`.
+pub fn printed_beside(
+    report: &Report,
+    vs: Option<&str>,
+    domain: Option<&Report>,
+) -> Result<String, String> {
+    let alone = printed(report, vs)?;
+    let Some((c, (file, at))) = report
+        .concept()
+        .and_then(|c| c.made_from.as_ref().map(|m| (c, m)))
+    else {
+        return Ok(alone);
+    };
+    let refused = |why: String| {
+        let k = ProblemKind::Brief {
+            file: String::new(),
+            why: format!("line {at}: `:domain \"{file}\"`: {why}"),
+        };
+        format!("refused\n  line {at}  {} {}\n", k.code(), k.message())
+    };
+    let Some(other) = domain else {
+        return Err(refused(
+            "it was not read: a domain is read relative to the brief that names it, within the project".to_owned(),
+        ));
+    };
+    let theirs = match other.concept() {
+        _ if other.problems().iter().any(Problem::is_error) => {
+            return Err(refused("it is refused: check it by itself".to_owned()));
+        }
+        Some(t) if t.domain => t,
+        Some(_) | None => {
+            return Err(refused(
+                "it is no domain: a domain says so in its product's place (`define <name> :kind domain`)"
+                    .to_owned(),
+            ));
+        }
+    };
+    let section = domain::compared(c, theirs, file);
+    let more = c.unfound(vs);
+    let mut out = Shown {
+        c,
+        more: &more,
+        domain: Some(&section),
+    }
+    .to_string();
+    // the warnings follow, as `printed` gives them
+    if let Some(i) = alone.find("warnings\n") {
+        out.push_str(alone.get(i..).unwrap_or_default());
     }
     Ok(out)
 }
@@ -2057,6 +2152,12 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         product: product.subject.clone(),
         domain: product.domain,
         figures: Vec::new(),
+        made_from: product.made_from.clone().map(|f| (f, product.line)),
+        limits: drafts
+            .iter()
+            .filter(|d| d.verb == "limit")
+            .cloned()
+            .collect(),
         vision: product.vision.clone(),
         required: drafts
             .iter()
@@ -3232,6 +3333,7 @@ fn read_statement(
         subject: subject.clone(),
         product: false,
         domain: false,
+        made_from: None,
         from: None,
         to: None,
         bound: None,
@@ -3502,6 +3604,19 @@ fn read_statement(
             {
                 d.vision = Some(path.clone());
             }
+            // the domain a design was made from (cad-core-079): a `.cad`
+            // file, read as `:vision-and-scope` is, from the brief's file
+            (Ty::Text, Some(TokenKind::Text(path))) if key == "domain" => {
+                if let Some(why) = file_refusal(path, "domain") {
+                    return Err(format!("`:{key}`: {why}"));
+                }
+                d.made_from = Some(path.clone());
+            }
+            (Ty::Text, _) if key == "domain" => {
+                return Err(format!(
+                    "`:{key}` is the path of the domain the design is made from, from the brief's file, in quotes: `define proa-39 :kind product :{key} \"../domains/proa_v1.cad\"`"
+                ));
+            }
             (Ty::Text, _) if key == "vision-and-scope" => {
                 return Err(format!(
                     "`:{key}` is the path of the product's V&S from the brief's file, in quotes: `define proa :kind product :{key} \"../docs/proa-vs.md\"`"
@@ -3650,6 +3765,16 @@ fn read_statement(
             "`{verb}` names `:{}`: `{}`",
             p.label, entry.example
         ));
+    }
+    if d.made_from.is_some() && (!d.product || d.domain) {
+        return Err(if d.domain {
+            "a domain is made from nothing: `:domain` names the domain a design is made from, said on the design's product line".to_owned()
+        } else {
+            format!(
+                "`:domain` names the domain the design is made from, said on the product (`define {} :kind product :domain \"…\"`)",
+                product.unwrap_or("proa")
+            )
+        });
     }
     if d.vision.is_some() && !d.product {
         return Err(format!(

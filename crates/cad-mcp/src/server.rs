@@ -509,6 +509,7 @@ impl CadServer {
             ),
             &report,
             self.vision_and_scope(&report, &path).as_deref(),
+            self.domain_of(&report, &path)?.as_ref(),
         );
         Ok(text(&match asked {
             Some(profile) => answer::on_profile(answer, profile, &report),
@@ -909,6 +910,30 @@ impl CadServer {
         let at = brief.parent().unwrap_or_else(|| Path::new(".")).join(named);
         let file = self.paths.resolve(&at.to_string_lossy()).ok()?;
         std::fs::read_to_string(file).ok()
+    }
+
+    /// The domain a design's product names (cad-core-079), read from beside
+    /// the brief's file as its V&S is and checked; `None` where it names
+    /// none, or the file is not read or lies outside the project root (then
+    /// the design is refused: its domain was not read).
+    fn domain_of(
+        &self,
+        report: &cad_vocab::api::check::Report,
+        brief: &Path,
+    ) -> Result<Option<cad_vocab::api::check::Report>, McpError> {
+        let Some(named) = report.concept().and_then(|c| c.domain()) else {
+            return Ok(None);
+        };
+        let at = brief.parent().unwrap_or_else(|| Path::new(".")).join(named);
+        let Some(text) = self
+            .paths
+            .resolve(&at.to_string_lossy())
+            .ok()
+            .and_then(|file| std::fs::read_to_string(file).ok())
+        else {
+            return Ok(None);
+        };
+        Ok(Some(check_source(&text, &lexicon()?)))
     }
 }
 
