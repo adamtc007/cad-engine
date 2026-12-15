@@ -109,3 +109,34 @@ Row added: a part inside a part several off, counted for each copy (entry first)
 ## Owner (2026-12-15): a public-surface audit
 
 "can we instruct a pub audit - a bad code smell if they are littered all over the place - and often an indication that we are missing a crate?" Where it stands: `public-api/budgets.txt` holds 805 public functions over nine crates (cad-board 362, board-core 167, cad-vocab 128, cad-engine 66, cad-lower 24, cad-freecad 20, cad-fusion 19, cad-mcp 16, cad-inspect 3). The ratchet stops the number growing; nothing has asked whether the number is right, or what its shape says about where the crate boundaries are. **cad-core-072, entry: measure and propose, build nothing.** It runs after cad-core-070 returns and before cad-core-071, because 071 would make cad-board's mate table public for cad-vocab to use, and a thing two crates both need is the smell the owner names.
+
+## Rulings on cad-core-070 (2026-12-15): T9.2, 1 of 2
+
+Accepted as built: 3d4a0ef, f342f5f, 078fc80, receipt 96774d3, pushed by the session under rule 19. Gate green once: 1,241 tests, 0 failed; 120 corpus designs, 0 facts differing; the two frozen briefs and the two under `briefs/` read byte for byte as before. No stop condition met. Every box the entry predicted came out as predicted.
+
+**Scoreboard, the owner's Lego statement against what is built**
+
+| Intent | Stands |
+|---|---|
+| The pin and socket are the interface, fixed on the part | Built: `define <part>.<name> :kind interface`, counted for each copy of its part |
+| Moved as a unit | Built: each side's box stands, moves and turns with its own part |
+| Clicked together | Built: `connect <interface> :to <interface> :as <name>`; the click is the position |
+| The other side has to match | Not built: cad-core-071 |
+| A side on an assembly; the brief's side tied to the drawn one | Not built: cad-core-071 |
+
+**Deviations**
+
+1. *`Ty::Crossing`, one more public line.* The ruler's error, not the session's: the prompt said no public surface grows and the ruled form needed a slot type in a public table. Accepted as built. Whether that table should be public at all is cad-core-072's to say.
+2. *An interface on an assembly refused as not read yet.* Right. 071.
+3. *Two refusals not listed* (`:about` without `:allows`; a crossing said twice). Accepted.
+4. *Sides that do not face each other are reported, not refused.* Right, by the ruling on "do not match".
+5. *A quarter-turn carries its sign.* Accepted; see question 2.
+6. to 11. Accepted as declared.
+
+**Open questions**
+
+1. *A part several off, placed copy by copy by a click, whose own `:spaced` then disagrees.* Reported, in 071 with the match: the part says one spacing and its interfaces put it at another. One line, both figures. Never refused.
+2. *The sign of a turn.* **Right-handed about its axis**, as both kernels have it: +90 about z takes the part's length to the product's width. One consequence to carry: until now 90 and 270 drew the same box, and for an interface off its part's centre they no longer do. When the proa's ama is said in the new form, which of its sides becomes the bottom when folded (owner, 2026-12-15: "90 degrees so side becomes bottom") is decided by that sign, and is the owner's to confirm then.
+3. *Sides of unequal count.* 071's match reads the pairing and says which are left with no other side.
+
+**Next:** cad-core-072 (the public-surface audit, entry), then cad-core-071.
