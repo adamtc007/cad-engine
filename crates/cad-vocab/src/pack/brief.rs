@@ -1045,6 +1045,9 @@ pub struct Concept {
     /// connection's) and its text, in the order written, the product's
     /// included: what a domain's delta compares (cad-core-080).
     lines: Vec<(&'static str, String, String)>,
+    /// The sections of the V&S a design made from a domain names as its own
+    /// on its product line (`:rests-on`, cad-core-080).
+    own: Vec<String>,
     vision: Option<String>,
     /// Each requirement, as read, in the order written (cad-core-066).
     required: Vec<Draft>,
@@ -1070,16 +1073,21 @@ impl Concept {
     /// text where it was read.
     fn unfound(&self, vs: Option<&str>) -> Vec<String> {
         let mut named: Vec<(&str, Vec<u32>)> = Vec::new();
-        for x in &self.sources {
-            for s in &x.rests_on {
-                match named.iter_mut().find(|(n, _)| n == s) {
-                    Some((_, lines)) => {
-                        if !lines.contains(&x.line) {
-                            lines.push(x.line);
-                        }
+        // a design's own part of the V&S, on its product's line (cad-core-080)
+        let product_line = self.made_from.as_ref().map_or(0, |(_, l)| *l);
+        let own = self.own.iter().map(|s| (s, product_line));
+        let rested = self
+            .sources
+            .iter()
+            .flat_map(|x| x.rests_on.iter().map(|s| (s, x.line)));
+        for (s, line) in own.chain(rested) {
+            match named.iter_mut().find(|(n, _)| n == s) {
+                Some((_, lines)) => {
+                    if !lines.contains(&line) {
+                        lines.push(line);
                     }
-                    None => named.push((s, vec![x.line])),
                 }
+                None => named.push((s, vec![line])),
             }
         }
         if named.is_empty() {
@@ -1875,6 +1883,10 @@ impl fmt::Display for Shown<'_> {
             }
         }
         writeln!(f, "{}", this.sources_line())?;
+        // a design's own part of the V&S (cad-core-080)
+        if !this.own.is_empty() {
+            writeln!(f, "its own part of the V&S  {}", this.own.join(", "))?;
+        }
         // the design beside its domain (cad-core-079, answer 6)
         if let Some(d) = self.domain {
             write!(f, "{d}")?;
@@ -2275,6 +2287,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 (d.verb, path, d.text.clone())
             })
             .collect(),
+        own: product.rests_on.clone(),
         vision: product.vision.clone(),
         required: drafts
             .iter()
@@ -3961,7 +3974,11 @@ fn read_statement(
                     "the product: its intent is its V&S",
                 ));
             }
-            if !d.rests_on.is_empty() || d.chosen.is_some() {
+            // a design made from a domain rests on its own part of the
+            // V&S, read as a module's (cad-core-080); a product with no
+            // domain, and a domain, rest on nothing
+            let own = d.made_from.is_some() && !d.domain;
+            if (!d.rests_on.is_empty() && !own) || d.chosen.is_some() {
                 return Err(
                     "the product rests on nothing: it is its V&S; its statements say what they rest on"
                         .to_owned(),

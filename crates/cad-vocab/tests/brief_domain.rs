@@ -919,3 +919,137 @@ fn a_design_whose_domain_has_a_later_version_says_so_in_one_line() {
         printed_beside(&r, None, Some(&checked(KIT)))
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-080, slice 3 (receipt cad-core-078, answer 5 and slice S4;
+// rulings on it, open question 2): one V&S for the product, a generic
+// section the domain rests on and a section for each design. A design's
+// product line takes `:rests-on "<sections>"`, read as on a module: its own
+// part of the V&S. A product with no domain, and a domain, keep the refusal.
+// Reported, never refused: a statement of the domain that rests on a
+// section this design names as its own.
+// ---------------------------------------------------------------------------
+
+/// The kit's V&S: the generic section, then the raft's and the boat's.
+const KIT_VS: &str = "# The kit: vision and scope
+
+## 1. The kit
+
+What every design of the kit holds.
+
+### 1.1 Limits
+
+Folded, it goes on a trailer.
+
+## 2. The raft
+
+### 2.1 Its sizes
+
+## 3. The boat
+
+### 3.1 Its rig
+";
+
+/// The kit resting on its V&S: its modules and limit on the generic section,
+/// and the float, by a slip, on the raft's own sizes.
+fn kit_on_its_vs() -> String {
+    KIT.replacen(
+        "define  kit :kind domain",
+        "define  kit :kind domain :vision-and-scope \"kit-vs.md\"",
+        1,
+    )
+    .replacen(
+        "carries the crew\"",
+        "carries the crew\" :rests-on \"1\"",
+        1,
+    )
+    .replacen(
+        "define  kit.beams.float :kind part :envelope ? ? ?",
+        "define  kit.beams.float :kind part :envelope ? ? ? :rests-on \"2.1\"",
+        1,
+    )
+    .replacen(
+        "width :at-most ? mm :when folded",
+        "width :at-most ? mm :when folded :rests-on \"1.1\"",
+        1,
+    )
+}
+
+/// A design made from the kit, resting on its V&S, its own part `own`.
+fn on_its_own(design: &str, own: &str) -> String {
+    design.replacen(
+        ":domain \"../domains/kit_v1.cad\"",
+        &format!(
+            ":domain \"../domains/kit_v1.cad\" :vision-and-scope \"kit-vs.md\" :rests-on \"{own}\""
+        ),
+        1,
+    )
+}
+
+#[test]
+fn a_designs_product_line_takes_its_own_part_of_the_vs() {
+    let kit = checked(&kit_on_its_vs());
+    assert!(kit.problems().is_empty(), "{:?}", problems(&kit));
+    for (design, own) in [(RAFT, "2"), (BOAT, "3")] {
+        let r = checked(&on_its_own(design, own));
+        assert!(r.problems().is_empty(), "{:?}", problems(&r));
+        let report = printed_beside(&r, Some(KIT_VS), Some(&kit)).unwrap();
+        assert!(
+            report.contains(&format!(
+                "say neither\nits own part of the V&S  {own}\ndomain  kit"
+            )),
+            "{report}"
+        );
+        assert!(report.contains("open questions\n  none\n"), "{report}");
+    }
+}
+
+/// A product with no domain, and a domain, rest on nothing: the refusal
+/// stands.
+#[test]
+fn a_product_with_no_domain_and_a_domain_keep_the_refusal() {
+    for src in [
+        "define boat :kind product :rests-on \"3\"\n",
+        "define kit :kind domain :rests-on \"1\"\n",
+        "define boat :kind product :domain \"kit_v1.cad\" :chosen \"the boat\"\n",
+    ] {
+        let all = problems(&checked(src)).join("\n");
+        assert!(
+            all.contains(
+                "the product rests on nothing: it is its V&S; its statements say what they rest on"
+            ),
+            "{src}: {all}"
+        );
+    }
+}
+
+/// The domain's statement resting on the raft's own section: reported in
+/// the raft's report, never refused; the boat's names no such section.
+#[test]
+fn a_domain_statement_resting_on_a_designs_own_section_is_reported() {
+    let kit = checked(&kit_on_its_vs());
+    let raft = checked(&on_its_own(RAFT, "2"));
+    let report = printed_beside(&raft, Some(KIT_VS), Some(&kit)).unwrap();
+    assert!(
+        section(&report).contains(
+            "  on its own  line 9 of the domain rests on 2.1, this design's own part of the V&S (2): define kit.beams.float :kind part :envelope ? ? ?\n"
+        ),
+        "{report}"
+    );
+    let boat = checked(&on_its_own(BOAT, "3"));
+    let report = printed_beside(&boat, Some(KIT_VS), Some(&kit)).unwrap();
+    assert!(!report.contains("on its own"), "{report}");
+}
+
+/// A section the design names as its own that its V&S does not have is an
+/// open question, as any section rested on is.
+#[test]
+fn an_own_section_the_vs_lacks_is_an_open_question() {
+    let r = checked(&on_its_own(RAFT, "9"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed(&r, Some(KIT_VS)).unwrap();
+    assert!(
+        report.contains("open questions\n  `9` is no numbered heading of `kit-vs.md` (line 1)\n"),
+        "{report}"
+    );
+}

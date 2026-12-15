@@ -31,7 +31,7 @@
 //! at that path or "none here". A regrouping reads as gone and new, never
 //! re-bound (Law 10).
 
-use super::{Concept, Connection, Draft, Landing, Node, Said, Spacing, limit_said, printed};
+use super::{Concept, Connection, Draft, Landing, Node, Said, Spacing, limit_said, printed, under};
 use crate::check::Report;
 use std::fmt;
 
@@ -60,6 +60,10 @@ pub(super) struct Section {
     departs: Vec<(String, String)>,
     /// A later version of the domain beside it, its path (cad-core-080).
     later: Option<String>,
+    /// Each statement of the domain resting on a section the design names
+    /// as its own part of the V&S, said (cad-core-080): reported, never
+    /// refused.
+    on_own: Vec<String>,
 }
 
 /// A path under its root (`proa.skins.main-hull` → `skins.main-hull`);
@@ -109,6 +113,7 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
         statements_own: Vec::new(),
         departs: Vec::new(),
         later: None,
+        on_own: Vec::new(),
     };
     for (p, d) in &theirs {
         let Some((_, x)) = mine.iter().find(|(q, _)| q == p) else {
@@ -134,6 +139,18 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
         }
     }
     statements_compared(design, domain, &mut s);
+    // the domain's statements resting on the design's own part of the V&S
+    for x in &domain.sources {
+        for r in &x.rests_on {
+            if let Some(o) = design.own.iter().find(|o| r == *o || under(r, o)) {
+                s.on_own.push(format!(
+                    "line {} of the domain rests on {r}, this design's own part of the V&S ({o}): {}",
+                    x.line,
+                    domain.shown(x)
+                ));
+            }
+        }
+    }
     s
 }
 
@@ -516,11 +533,16 @@ impl Section {
         self
     }
 
-    fn later_line(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.later {
-            Some(l) => writeln!(f, "  a later version of its domain is beside it: {l}"),
-            None => Ok(()),
+    /// The lines under the section's first: a later version beside the
+    /// domain, and each statement of it resting on the design's own part.
+    fn noted(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Some(l) = &self.later {
+            writeln!(f, "  a later version of its domain is beside it: {l}")?;
         }
+        for x in &self.on_own {
+            writeln!(f, "  on its own  {x}")?;
+        }
+        Ok(())
     }
 
     /// How many paths depart: a path departing on several lines counts once
@@ -546,7 +568,7 @@ impl fmt::Display for Section {
             && self.statements_own.is_empty()
         {
             writeln!(f, "every kind here; nothing departs")?;
-            return self.later_line(f);
+            return self.noted(f);
         }
         let (n, kinds) = (
             self.departing(),
@@ -561,7 +583,7 @@ impl fmt::Display for Section {
             self.own.len(),
             if n == 1 { "departs" } else { "depart" }
         )?;
-        self.later_line(f)?;
+        self.noted(f)?;
         if !self.left_out.is_empty() {
             writeln!(
                 f,
