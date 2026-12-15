@@ -99,6 +99,7 @@ pub(crate) struct Budget {
 
 impl Budget {
     /// A budget of `limit` calls whatever the build is.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) fn new(limit: u32) -> Budget {
         Budget::with(Some(limit))
     }
@@ -151,6 +152,7 @@ impl Budget {
 
     /// The same budget, each round's facts read from the STEP the run
     /// exported (T5.2 step 4).
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub(crate) fn facts_from_step(mut self) -> Budget {
         self.from_step = true;
         self

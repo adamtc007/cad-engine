@@ -7,11 +7,8 @@ pub use cad_engine::api::build::Persistent
 pub fn cad_engine::api::build::brief_delta(&std::path::Path, &std::path::Path, bool) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_engine::api::build::brief_list(&std::path::Path, &cad_vocab::pack::brief::Asking) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_engine::api::build::build(&str, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file(&std::path::Path, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file_from_step(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_file_kept(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file_within(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, u32) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_with(&str, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
 pub fn cad_engine::api::build::check_design_on(cad_board::delta::KernelProfile, &str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
@@ -469,7 +466,6 @@ pub fn cad_engine::api::outcome::Outcome::rehearsal(&self) -> core::option::Opti
 pub fn cad_engine::api::outcome::Outcome::rendered(&self) -> core::option::Option<&cad_engine::api::outcome::RenderFacts>
 pub fn cad_engine::api::outcome::Outcome::rounds(&self) -> usize
 pub fn cad_engine::api::outcome::Outcome::settled(&self) -> &[alloc::string::String]
-pub fn cad_engine::api::outcome::Outcome::shapes(&self) -> core::option::Option<&cad_board::topology::Topology>
 pub fn cad_engine::api::outcome::Outcome::status(&self) -> cad_engine::api::outcome::Status
 pub fn cad_engine::api::outcome::Outcome::unpredicted(&self) -> usize
 pub fn cad_engine::api::outcome::Outcome::variants(&self) -> &[(alloc::string::String, cad_engine::api::outcome::Outcome)]

@@ -47,9 +47,10 @@ pub mod api {
     pub mod build {
         pub use crate::assembly::{check_design, check_design_on};
         pub use crate::build::{
-            brief_delta, brief_list, build, build_file, build_file_from_step, build_file_kept,
-            build_file_with, build_file_within, build_with,
+            brief_delta, brief_list, build, build_file_kept, build_file_with, build_with,
         };
+        #[cfg(feature = "test-fixtures")]
+        pub use crate::build::{build_file, build_file_from_step, build_file_within};
         pub use crate::deliver::{export, render};
         pub use cad_freecad::api::{Headless, Persistent};
         pub use cad_lower::api::kernel::Kernel;

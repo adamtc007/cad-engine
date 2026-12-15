@@ -15,7 +15,14 @@ cad-freecad.workspace = true
 # the kernel-neutral STEP reader, the realised tier's second source (T5.2)
 cad-inspect.workspace = true
 
+[features]
+# What only this crate's own tests read: the file entry points of a build, the
+# kernel's shapes and the sheets it did not draw (cad-core-074).
+test-fixtures = []
+
 [dev-dependencies]
+# its own integration tests read those through test-fixtures
+cad-engine = { path = ".", features = ["test-fixtures"] }
 # the build's loop on the second substrate, live (T5.4a); cad-fusion never depends on this crate
 cad-fusion.workspace = true
 # the board's per-layer calls the tests read it through (test-fixtures only)

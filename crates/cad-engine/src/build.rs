@@ -52,6 +52,7 @@ pub fn build(source: &str, out_dir: &Path) -> Outcome {
 
 /// Build the design in the file at `path`, the parts it names read relative
 /// to it, in the headless kernel, writing its files under `out_dir`.
+#[cfg(any(test, feature = "test-fixtures"))]
 pub fn build_file(path: &Path, out_dir: &Path) -> Outcome {
     build_file_with(path, &Persistent::new(), out_dir)
 }
@@ -66,6 +67,7 @@ pub fn build_file_with(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outc
 /// intent"; T5.2 step 4): a round ends at the first step the board cannot
 /// predict, so each such step is a round's tip and its facts the STEP's; a
 /// predicted step before the tip stands on the tip's agreeing.
+#[cfg(any(test, feature = "test-fixtures"))]
 pub fn build_file_from_step(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outcome {
     file(path, kernel, out_dir, &Budget::from_env().facts_from_step())
 }
@@ -80,6 +82,7 @@ pub fn build_file_kept(path: &Path, kernel: &dyn Kernel, out_dir: &Path) -> Outc
 
 /// As `build_file_with`, rehearsing the choice points within `budget`
 /// kernel calls, whatever `CAD_REHEARSAL_BUDGET` says.
+#[cfg(any(test, feature = "test-fixtures"))]
 pub fn build_file_within(path: &Path, kernel: &dyn Kernel, out_dir: &Path, budget: u32) -> Outcome {
     file(path, kernel, out_dir, &Budget::new(budget))
 }
