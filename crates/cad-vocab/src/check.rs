@@ -126,7 +126,7 @@ pub struct PartFile {
 impl PartFile {
     /// A part made in `file`, known here as `name`, named at `loc`; refused,
     /// with why, unless `file` is a relative `.cad` path (cad-asm-001 ruling 4).
-    pub fn new(file: String, name: String, loc: Loc) -> Result<PartFile, String> {
+    pub(crate) fn new(file: String, name: String, loc: Loc) -> Result<PartFile, String> {
         match part_file_refusal(&file) {
             Some(why) => Err(why),
             None => Ok(PartFile { file, name, loc }),

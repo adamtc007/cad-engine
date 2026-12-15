@@ -11,4 +11,4 @@ cad-fusion 18 # cad-core-073 slice 5: Unemittable::object pub(crate), only the c
 cad-inspect 3 # cad-core-011 step 0: inspect_solids, each solid of a file by its name (one a step, cad-core-010 ruling 1)
 cad-lower 24 # cad-core-034-R7 (iii): Kernel::profile, drafts and step_file
 cad-mcp 16 # cad-core-062 slice 3: the conduct tool, the instructions reachable as a tool answer
-cad-vocab 126 # cad-core-073 slice 1: Oracle<'a> derived clone and fmt no longer counted
+cad-vocab 125 # cad-core-073 slice 6: PartFile::new pub(crate), the crate's own constructor

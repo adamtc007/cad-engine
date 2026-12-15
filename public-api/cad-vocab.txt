@@ -489,7 +489,6 @@ impl cad_vocab::api::check::PartFile
 pub fn cad_vocab::api::check::PartFile::file(&self) -> &str
 pub fn cad_vocab::api::check::PartFile::loc(&self) -> cad_vocab::api::read::Loc
 pub fn cad_vocab::api::check::PartFile::name(&self) -> &str
-pub fn cad_vocab::api::check::PartFile::new(alloc::string::String, alloc::string::String, cad_vocab::api::read::Loc) -> core::result::Result<cad_vocab::api::check::PartFile, alloc::string::String>
 impl core::clone::Clone for cad_vocab::api::check::PartFile
 pub fn cad_vocab::api::check::PartFile::clone(&self) -> Self
 impl core::cmp::Eq for cad_vocab::api::check::PartFile
