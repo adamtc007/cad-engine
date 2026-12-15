@@ -26,14 +26,14 @@ define  proa.folded  :kind state :rests-on "4, 4.2"
 \ The rig and the boards are placeholders: nothing is in them yet.
 define  proa.hulls  :kind module :provides "floats and carries the crew, their stores and the helm" :rests-on "3, 4.1"
 
-define  proa.hulls.main-hull :kind part :envelope 8000 mm 1100 mm 1500 mm :rests-on "2, 3" :chosen "Its body 1100 across (cad-core-048). 1500 deep (cad-core-041's hull-body-height)."
+define  proa.hulls.main-hull :kind part :envelope 11900 mm 2440 mm 1890 mm :rests-on "2, 3, 3.1"
 
 define  proa.hulls.main-hull.lee-pod  :kind part :envelope 2400 mm 800 mm 600 mm :rests-on "4.1" :chosen "800 across, its overhang p (cad-core-041's table, V&S Q16). 2400 long (cad-core-048). 600 deep (cad-core-041's lee-pod-height), its top level with the hull's."
 
 \ The seat pod, the ama-side pod: it carries the beams' hull-side sockets.
 define  proa.hulls.main-hull.seat-pod :kind part :envelope 4000 mm 400 mm 50 mm :rests-on "4.1" :chosen "400 across, from the width budget of 4.1, hull body and pod together 2000 - p + o = 1500 with p 800 and o 300, less the body's 1100. 4000 long, the two beam stations on it (cad-core-048). 50 deep where the seats stand, its underside 1100 up (cad-core-041: 50 deep, underside 600 in a frame 500 lower)."
 
-define  proa.hulls.ama :kind part :envelope 6000 mm 550 mm 1000 mm :rests-on "2, 3" :chosen "6000 long and 1000 deep (length and depth are open in V&S 3)."
+define  proa.hulls.ama :kind part :envelope 8100 mm 750 mm 750 mm :rests-on "2, 3, 3.1"
 
 \ The beams, 2 off, about 3700 apart along the hull: one-piece or
 \ twin-jointed, twin-jointed the working assumption (V&S 4.1). The two beams
@@ -102,10 +102,10 @@ connect proa.diagonal-stays :released :when folding :rests-on "4.2"
 connect proa.diagonal-stays :released :when folded :rests-on "4.2"
 
 \ The limits: length in every state; the overall width folded.
-limit   proa.external-envelope.length :at-most 8000 mm :rests-on "2"
-limit   proa.external-envelope.width :at-most 2550 mm :when folded :rests-on "2"
+limit   proa.external-envelope.length :at-most 11900 mm :rests-on "2"
+limit   proa.external-envelope.width :at-most 3960 mm :when folded :rests-on "2"
 \ Sailing, from the hull body's lee side (its front) to the ama's outer side
 \ (its back), the lee pod additional to it. A measure between sides is read
 \ from a build's facts, so from boxes it is not yet testable.
 define  proa.sailing-span :from main-hull.front :to ama.back :rests-on "2"
-limit   proa.sailing-span :at-least 5000 mm :when sailing :rests-on "2"
+limit   proa.sailing-span :at-least 6640 mm :when sailing :rests-on "2"
