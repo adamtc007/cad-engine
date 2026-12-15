@@ -104,14 +104,20 @@ connect proa.ama-board-cassette :released :when folded :rests-on "4.1"
 connect proa.ama-board-cassette :released :when aground :rests-on "4"
 connect proa.ama-board-cassette :released :when raft :rests-on "4, 4.4b"
 
-\ The foils: two C-foils on the lee side, nearer the bows than the dagger
-\ rudders, retracting, each in a cassette; mirror images of each other.
-\ One is down at a time, the forward one: the brief draws both.
-define  proa.foils  :kind module :provides "steadies the ride and takes the edge off the bow" :rests-on "4.4, 5"
-define  proa.foils.c-foil :kind part :envelope 400 mm 600 mm 1000 mm :off 2 :spaced 5800 mm :along length :rests-on "3, 3.1, 4.4" :chosen "its box, 400 by 600 by 1000, a guess round 0.47 m2 of curved foil."
-connect proa.foils.c-foil :to proa.hulls.main-hull :as foil-cassettes :on bottom :from top :at 0 mm -920 mm :allows slide :about z :rests-on "3.1, 4.4" :chosen "on the lee side, 300 from it; drawn as the foil below the hull's bottom."
-connect proa.foil-cassettes :released :when aground :rests-on "4"
-connect proa.foil-cassettes :released :when raft :rests-on "4, 4.4b"
+\ The foils (V&S 4.4, the direction of 2026-12-15): three, each a foil and
+\ its leg in its own socket into the skeleton. The one amidships lifts; the
+\ two toward the ends control pitch. Each is self-pitching, rocking in its
+\ socket against a set preload. Each box is the foil with its leg.
+define  proa.foils  :kind module :provides "lifts part of the hull's weight and steadies its pitch" :rests-on "4.4, 5"
+define  proa.foils.lifting-foil :kind part :envelope 390 mm 1200 mm 1000 mm :rests-on "3, 3.1, 4.4" :chosen "0.47 m2 as 390 chord by 1200 span, a guess; 1000 of leg."
+connect proa.foils.lifting-foil :to proa.hulls.main-hull :as lifting-foil-socket :on bottom :from top :at 0 mm -510 mm :allows turn :about z :rests-on "3.1, 4.4" :chosen "amidships, on the hull's centreline; the leg turning in the socket so that the foil trails."
+connect proa.lifting-foil-socket :released :when aground :rests-on "4"
+connect proa.lifting-foil-socket :released :when raft :rests-on "4, 4.4b"
+define  proa.foils.end-foil :kind part :envelope 250 mm 600 mm 1000 mm :off 2 :spaced 5800 mm :along length :rests-on "3, 3.1, 4.4" :chosen "0.15 m2 as 250 chord by 600 span, a guess; 1000 of leg."
+connect proa.foils.end-foil :to proa.hulls.main-hull :as end-foil-sockets :on bottom :from top :at 0 mm -920 mm :rests-on "3.1, 4.4" :chosen "on the lee side, 300 from it, clear of the dagger rudders."
+connect proa.end-foil-sockets :considered "whether an end foil works one way and is swapped at a shunt, or turns on its leg as the lifting foil does"  :rests-on "4.4"
+connect proa.end-foil-sockets :released :when aground :rests-on "4"
+connect proa.end-foil-sockets :released :when raft :rests-on "4, 4.4b"
 
 \ The skeleton: the spine, end to end, carries the bending and every
 \ concentrated load; the skin carries the torsion. It stands inside the
@@ -136,6 +142,6 @@ require proa.hulls.ama :clear-of proa.hulls.main-hull :when folded :rests-on "4.
 require proa.beams.pod-beam :needs loads :says "the single beam is properly engineered: it is not designed to fail, and no second load path is sought" :rests-on "4.1"
 require proa.skeleton.spine :needs loads :says "the spine carries the bending and every concentrated load without the skin; the skin carries all the torsion" :rests-on "6, 7"
 require proa.boards.dagger-rudder :needs loads :says "on a strike the board and its crush box fail before the cassette, and the cassette before the hull shell" :rests-on "6"
-require proa.foils.c-foil :needs loads :says "a foil can be lost to debris without damage to the hull" :rests-on "6"
+require proa.foils.lifting-foil :needs loads :says "a foil can be lost to debris without damage to the hull" :rests-on "6"
 require proa.foils :needs trials :says "the boat works well without its foils, and with one or both lost; the hull rides no more than 150 mm off calm water" :rests-on "6"
 require proa.hulls.ama :needs trials :says "the ama is not materially mismatched to the main hull: it neither leads nor lags the hull's motion" :rests-on "6"
