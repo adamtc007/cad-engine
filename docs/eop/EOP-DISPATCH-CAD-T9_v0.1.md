@@ -243,3 +243,22 @@ Accepted as built: 6d5472e, 377eac4, 6fcfc33, ac52121, ae63dcf, receipt e212022,
 2. *The 21 left public because their own crate calls them and only its tests read them from outside.* Left. Narrowing them means a second function beside each for the tests, which is more code to say less. Closed; not carried.
 
 **What is left of the audit:** `Ty` out of cad-vocab's public surface (a row); the kernel's document as a crate (cad-core-075, entry).
+
+## Owner (2026-12-15): the V&S's Vision paragraph
+
+The ruler put the owner's statement of the intent into the V&S's Vision (92f6b21: the LLM understanding the designer's intent and translating it into an executable draughted file; free thinking funnelled to draughting; continuous linked auditable change, not a succession of prompts). Owner, on reading it: "that v&s works".
+
+## Rulings on cad-core-075 (2026-12-15): the kernel's document as a crate, entry
+
+An entry item: nothing built in the repository, the receipt alone; both homes for `KernelProfile` built and measured in a scratch copy, then removed. Accepted. Its deviations are right and declared, the judgement on `Fcstd` among them.
+
+**What it found.** The crate is `cad-document`: the part, drawing and assembly documents a kernel is handed, the report and counts it hands back, and the contract between them. No cycle either way. Public functions stay 687: the move narrows nothing; what it buys is what the compiler then refuses.
+
+**Open questions**
+
+1. *`KernelProfile`'s home.* The owner's. The ruler recommends (i), in the new crate with the board depending on it: the profile is what a kernel says of itself, the new crate then depends on nothing else in the workspace, no board type can become a field of a document, and cad-freecad's library can no longer reach the board, the lexicon or the lowering. (ii) leaves the whole board under the document and both emitters. cad-fusion reaches the board either way (its oracle is a board oracle); that is as designed and is said, not hidden.
+2. *`SolidFormat::Fcstd` moving with the document.* It moves as it is, by the T5 ruling on `fcstd`. Not a halt. A neutral name is not taken up: it would change every stored key for no change in what is built.
+3. *Law 13's sentence naming cad-lower.* Restating the crate's name is carrying the ruling, not changing the law: the law says what holds, the name says where it sits. The ruler restates it when the build is ruled.
+4. *The step gate not following a re-export to cad-vocab and cad-mcp.* Accepted as it is: one small file, and the item gate runs everything.
+
+**The build, on the owner's word on question 1, as two items:** cad-core-076 (the crate made and the files moved, behind re-exports so no consumer changes: the receipt's slice 1); cad-core-077 (smaller model: consumers' imports, the re-exports dropped, the comments, and the item gate from a cold store: slices 2 to 4). The final gate rebuilds every corpus design from source, because moving the files changes the run store's salt: long, the Mac on mains.
