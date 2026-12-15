@@ -1,0 +1,35 @@
+# EOP-DISPATCH-CAD-T9 v0.1 — interim design
+
+Opened 2026-12-15 on the T8 exit (cad-core-067, receipt `t8-exit.md`, `ebeb4a9`; rulings `0e341f2`). T8's standing rulings carry, with AGENTS as it stands (rule 18: no private store; rule 19: a session pushes `main` on a green gate). **T9's intent is the owner's to state.** Until it is, its first row is the one he put first.
+
+| Row | What | Status |
+|---|---|---|
+| **T9.1 — the known unknown** (V&S Q16, ruled 2026-12-15: option (b)) | An interface is a specification and belongs to its part; its position, where it attaches to the rest of the product, is free. A stated interface is placed on its host whatever is behind it; its specification and its position are separate statements; its box stands with the part that brings it | **open, cad-core-068** |
+| Findings (2) to (6) of the proa's first run at 39 ft (V&S, "The known unknown") | an unknown part reserving a volume; how many and what crosses, read by the engine; a wire between two points, a part inside another, a fold that is not a quarter-turn; one of several copies standing differently in a state; a measure between two sides from boxes | each for the owner to rule, with the design that uses it |
+| `require` judged on a drawn design (rulings on cad-core-065, point 2) | T8.7's hand-written tests replaced by statements in the proof's brief; adds rows to the platform's facts on both kernels | carried |
+| The draughting pack (V&S Q14) | purpose-named words with standards data and checks, for one process; entry first | waits on the owner naming a part of the 39 ft boat settled enough to draw |
+| Mass and volume as `limit` with a unit (rulings on cad-core-065, point 3) | | carried |
+| A statement that stands as of a version of its V&S | so a long delta can be worked across sittings | candidate |
+| What T8 left carried | the fourteen rows of `t8-exit.md`'s list (OCCT in-process; a design draughted through moves alone; arithmetic on named values; the rest) | carried |
+
+## Owner's ruling (2026-12-15): the known unknown — the interface is fixed, its position is free
+
+The V&S gained "The known unknown" and Q16 this day (`a9ccd90`), from the proa's first run at 39 ft, and the owner asked the sandbox to review option (c) of Q16 against the brief pack, the check and `realise`, and to stop and report if it changed a law or an existing ruling. Before the review was done he clarified his intent, twice:
+
+- "separating the assembly and part interfaces from their position within the total envelope is to allow the assemblies, or parts within assemblies, to be moved around, while say the socket or the 360 azimuth drive flange is fixed (as a spec)";
+- "all interfaces are fixed relative to the part or assembly envelope: the part or assembly internals are connected to the interfaces, and those interfaces move, then the rest of the part moves with them. So interfaces are: beam sockets; the azimuth drive leg flange (bolts to the proa somewhere)".
+
+The sandbox's reading, put to him: the interface is a specification and belongs to its part; the position is where it attaches to the rest of the product, and stays free; move the attachment and the part follows; a part may be unknown and still be placed by its interface. His answer: "push - and lets get the next zed session started".
+
+What the review found, on small briefs:
+
+1. **Move the attachment and the part follows: works today.** A part's place follows from where its connection lands (the ruling of 2026-12-02 holds).
+2. **A stated interface is not placed while the part behind it is `?`.** A flange 300 by 300 by 50 on a hull's underside reads "not placed: the drive has a `?` in its envelope".
+3. **The specification and the position cannot be said apart.** A position on a line of the connection's own is refused unless it names a state.
+4. **A connection's box stands as its host stands,** not with the part that brings it.
+
+Against the laws and the rulings:
+
+- **No law changes.** Law 12 has a placeholder declare its interfaces and layout proceed against it; the brief level fell short of it, and this brings it into line.
+- **One ruling is reversed:** rulings on cad-core-060, point 2, first half ("a connection's box stands turned as the part it lands on stands"). It stands with the part that brings it.
+- **Option (c) of Q16's first wording is withdrawn.** It read the owner's "space" as a volume reserved for an unknown part; he meant position. The V&S paragraph and Q16 are corrected (this commit).
