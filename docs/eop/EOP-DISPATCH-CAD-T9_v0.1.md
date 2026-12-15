@@ -71,3 +71,35 @@ Accepted as built: commits 7d92513, 8207ee1, bd0508d, f0839f2, receipt c042662, 
 3. *`proa.ama-stow` in `briefs/proa.cad`.* The brief is the owner's and the app's; no session changes it. What the ruler found, tried on a scratch copy and left no trace of: the folded state now reads the ama 440 mm lower than the brief's `:chosen` text means, and `connector-blades` 1,678.4 mm apart instead of 1,382.2. Restating the one envelope in the ama's own frame, `:envelope 2440 mm 310 mm 750 mm`, gives back every figure as it read before (ama z 280..1030, the stow box y 3210..3960 z 1030..1340, 1,382.2 mm). Put to the owner; his word, or the trial's hand.
 
 **Next:** T9.2, entry first (measure and propose, build nothing).
+
+## Rulings on cad-core-069 (2026-12-15): T9.2's entry; the form, put to the owner
+
+An entry item: nothing built, the receipt alone. Accepted. Its three deviations (it ran the check on scratch briefs, read a few files the prompt pointed at without naming, left the receipt uncommitted as asked) are each right and declared.
+
+**The form, accepted by the ruler and put to the owner for his word before any build** (the vocabulary is his intent):
+
+- An interface is said on the part or assembly it belongs to, by path: `define <part>.<name> :kind interface`, with what it offers (`:offers`), where it sits on its own part (`:on`, `:at`), its box, how many (`:off`, `:spaced`, counted once for each copy of its part), the movement it permits (`:allows`, `:about`) and what crosses it (`:crosses`).
+- A design clicks one side to its other side with the verb it has: `connect <interface> :to <interface> :as <name>`. The click is the position; where the host's side does not fix its own place, the click's position line says it.
+- The engine holds the two sides to each other: kind, footprint, how many, movement, what crosses.
+- No new word. The ruling of 2026-12-02 stands: the named connection is still the one thing that crosses; each of its feet is now said on its own part.
+
+One thing the ruler adds to the proposal: **`:offers` may be left unsaid.** Early in a design the kind of a joint is often not known. A side that does not say it is open on kind ("matched so far"), not a mismatch.
+
+**Open questions**
+
+1. *"No other side".* Reported, as proposed: one line for each interface nothing joins. Not a fourth kind of gap, and it does not change where the design stands: a spare seat is allowed. The owner may rule otherwise; that would change the V&S's "Gaps are of three kinds".
+2. *"Do not match".* Reported, never refused, each difference named; the click still places what it can, and it reads as a limit not met does. The brief is explored (owner, 2026-11: build it and note what is breached). The drawn level goes on refusing a mate that cannot be made.
+3. *A click between two interfaces has no box of its own.* Right: each side has its box. This also answers cad-core-068's open question 1 (a joint that moves has a box on each part) and question 2 (each side says where it is on its own part; nothing guessed).
+4. *`:crosses` a closed list, `load` and `power`.* Accepted; another lands with the design that first needs it.
+5. *The existing form stays alongside.* Yes, with no date for withdrawing it: a joint sketched before its sides are known is the conceptual phase. One joint is said in one form or the other.
+6. *The V&S's sentence that `interface` belongs to the draughting set.* The ruler restates it when the build is ruled, not before: the V&S says what is.
+7. *A part inside a part that is several off is counted once, not once for each copy.* A real finding, and against the owner's sense (a part moves as a unit, with what is in it). Not in this build: it may change how an existing brief reads. A row of its own, entry first.
+
+**Deviation 1 of cad-core-068** is answered: `interface  <name>: placed, on <host>; its part <part> is not: <why>`. Built in the first item below.
+
+**The build, on the owner's word, as two items** (seven slices is too much for one session):
+
+- **cad-core-070:** the interface on its part, the click, and the boxes (the receipt's S1 to S3), with the wording above.
+- **cad-core-071:** the match, interfaces on assemblies, `realise`, and the documents (S4 to S7).
+
+Row added: a part inside a part several off, counted for each copy (entry first).
