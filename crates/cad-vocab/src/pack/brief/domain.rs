@@ -22,8 +22,17 @@
 //! the design's, or one of the design's none in the domain's. A `?` in the
 //! domain's bound or gap is the design's to give. Departures are counted by
 //! path, not by line (open question 5).
+//!
+//! A domain changes as a V&S does (receipt cad-core-078, answer 6; rulings
+//! on it): a new version beside the old, its version in its file's name.
+//! A design checked against another version of its domain is answered with
+//! the delta, statement by statement by verb and path under the root: each
+//! that reads differently, is gone or is new, with the design's statements
+//! at that path or "none here". A regrouping reads as gone and new, never
+//! re-bound (Law 10).
 
-use super::{Concept, Connection, Draft, Landing, Node, Said, Spacing, limit_said};
+use super::{Concept, Connection, Draft, Landing, Node, Said, Spacing, limit_said, printed};
+use crate::check::Report;
 use std::fmt;
 
 /// The report's domain section: the domain by its name and its file as the
@@ -49,6 +58,8 @@ pub(super) struct Section {
     statements_own: Vec<String>,
     /// Each departure, by the design's path, and both values.
     departs: Vec<(String, String)>,
+    /// A later version of the domain beside it, its path (cad-core-080).
+    later: Option<String>,
 }
 
 /// A path under its root (`proa.skins.main-hull` → `skins.main-hull`);
@@ -97,6 +108,7 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
         statements_left_out: Vec::new(),
         statements_own: Vec::new(),
         departs: Vec::new(),
+        later: None,
     };
     for (p, d) in &theirs {
         let Some((_, x)) = mine.iter().find(|(q, _)| q == p) else {
@@ -498,6 +510,19 @@ fn statements_compared(design: &Concept, domain: &Concept, s: &mut Section) {
 }
 
 impl Section {
+    /// The section, saying where a later version of the domain is beside it.
+    pub(super) fn later(mut self, later: Option<&str>) -> Self {
+        self.later = later.map(str::to_owned);
+        self
+    }
+
+    fn later_line(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match &self.later {
+            Some(l) => writeln!(f, "  a later version of its domain is beside it: {l}"),
+            None => Ok(()),
+        }
+    }
+
     /// How many paths depart: a path departing on several lines counts once
     /// (rulings on cad-core-079, open question 5).
     fn departing(&self) -> usize {
@@ -520,7 +545,8 @@ impl fmt::Display for Section {
             && self.statements_left_out.is_empty()
             && self.statements_own.is_empty()
         {
-            return writeln!(f, "every kind here; nothing departs");
+            writeln!(f, "every kind here; nothing departs")?;
+            return self.later_line(f);
         }
         let (n, kinds) = (
             self.departing(),
@@ -535,6 +561,7 @@ impl fmt::Display for Section {
             self.own.len(),
             if n == 1 { "departs" } else { "depart" }
         )?;
+        self.later_line(f)?;
         if !self.left_out.is_empty() {
             writeln!(
                 f,
@@ -570,4 +597,195 @@ impl fmt::Display for Section {
         }
         Ok(())
     }
+}
+
+/// The latest version of the domain `named` (a path, `../domains/kit_v1.cad`)
+/// among the files beside it (`beside`, their names), by the version in the
+/// file's name, `<name>_v<n>.cad`: its path as `named` is written, where one
+/// is later; `None` where none is, or `named` carries no version.
+pub fn later_version(named: &str, beside: &[String]) -> Option<String> {
+    let (dir, file) = named.rsplit_once('/').map_or(("", named), |(d, f)| (d, f));
+    let version = |f: &str| -> Option<(String, u64)> {
+        let (stem, n) = f.strip_suffix(".cad")?.rsplit_once("_v")?;
+        let n = (!n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            .then(|| n.parse::<u64>().ok())
+            .flatten()?;
+        Some((stem.to_owned(), n))
+    };
+    let (stem, mine) = version(file)?;
+    let latest = beside
+        .iter()
+        .filter_map(|f| version(f).map(|(s, n)| (s, n, f)))
+        .filter(|(s, n, _)| *s == stem && *n > mine)
+        .max_by_key(|(_, n, _)| *n)?;
+    Some(if dir.is_empty() {
+        latest.2.clone()
+    } else {
+        format!("{dir}/{}", latest.2)
+    })
+}
+
+/// A statement's words, each path under the root (`kit.hulls.hull` →
+/// `hulls.hull`): two versions of one domain are compared by these.
+fn rooted(text: &str, root: &str) -> String {
+    text.split(' ')
+        .map(|w| under_root(w, root).unwrap_or(w))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Each verb and path under the root once, in the order first written,
+/// with the statements at it as written.
+fn by_path(c: &Concept) -> Vec<((&'static str, String), Vec<&str>)> {
+    let root = c.product.as_str();
+    let mut out: Vec<((&'static str, String), Vec<&str>)> = Vec::new();
+    for (verb, path, text) in &c.lines {
+        let key = (*verb, under_root(path, root).unwrap_or("").to_owned());
+        match out.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, said)) => said.push(text),
+            None => out.push((key, vec![text])),
+        }
+    }
+    out
+}
+
+/// A version of a domain checked, as the delta takes it: refused where it is
+/// refused or is no domain.
+fn a_domain<'a>(r: &'a Report, path: &str) -> Result<&'a Concept, String> {
+    match r.concept() {
+        _ if r.problems().iter().any(crate::problem::Problem::is_error) => Err(format!(
+            "refused\n  `{path}` is refused: check it by itself\n"
+        )),
+        Some(t) if t.domain => Ok(t),
+        Some(_) | None => Err(format!(
+            "refused\n  `{path}` is no domain: a domain says so in its product's place (`define <name> :kind domain`)\n"
+        )),
+    }
+}
+
+/// The delta between the domain a design names (`named`, checked) and
+/// another version of it (`against`, checked; `against_path` its path as the
+/// caller was given it), cad-core-080: statement by statement by verb and
+/// path under the root, each that reads differently (`was`, `is`), is gone
+/// (`was`) or is new (`is`), with the design's statements at that path
+/// (`here`) or "none here"; then how many read the same. `Err` with the
+/// refusal `printed` gives where the design is refused or is no brief; with
+/// why there is no delta where it names no domain; refused where either
+/// version is refused or is no domain. api::brief is given checked text,
+/// never a path to open.
+pub fn domain_delta(
+    design: &Report,
+    named: &Report,
+    against: &Report,
+    against_path: &str,
+) -> Result<String, String> {
+    printed(design, None)?;
+    let c = design
+        .concept()
+        .ok_or_else(|| "refused\n  not a brief\n".to_owned())?;
+    let Some(file) = c.domain() else {
+        return Err(format!(
+            "no delta\n  `{}` names no domain (`:domain`): there is nothing to compare\n",
+            c.product
+        ));
+    };
+    let (was, is) = (a_domain(named, file)?, a_domain(against, against_path)?);
+    let (old, new) = (by_path(was), by_path(is));
+    let mine = by_path(c);
+    let same_text = |a: &[&str], ra: &str, b: &[&str], rb: &str| {
+        a.len() == b.len() && a.iter().zip(b).all(|(x, y)| rooted(x, ra) == rooted(y, rb))
+    };
+    let here = |key: &(&'static str, String), out: &mut String| match mine
+        .iter()
+        .find(|(k, _)| k == key)
+    {
+        Some((_, said)) => {
+            for t in said {
+                out.push_str(&format!("    here  {t}\n"));
+            }
+        }
+        None => out.push_str("    here  none here\n"),
+    };
+    let shown = |key: &(&'static str, String), root: &str| {
+        let path = if key.1.is_empty() {
+            root
+        } else {
+            key.1.as_str()
+        };
+        format!("  {} {path}\n", key.0)
+    };
+    let (mut changed, mut gone, mut added, mut same) =
+        (String::new(), String::new(), String::new(), 0usize);
+    let (mut n_changed, mut n_gone, mut n_new) = (0usize, 0usize, 0usize);
+    for (key, now) in &new {
+        let Some((_, then)) = old.iter().find(|(k, _)| k == key) else {
+            n_new = n_new.saturating_add(1);
+            added.push_str(&shown(key, &is.product));
+            for t in now {
+                added.push_str(&format!("    is    {t}\n"));
+            }
+            here(key, &mut added);
+            continue;
+        };
+        if same_text(then, &was.product, now, &is.product) {
+            same = same.saturating_add(1);
+            continue;
+        }
+        n_changed = n_changed.saturating_add(1);
+        changed.push_str(&shown(key, &is.product));
+        for t in then {
+            changed.push_str(&format!("    was   {t}\n"));
+        }
+        for t in now {
+            changed.push_str(&format!("    is    {t}\n"));
+        }
+        here(key, &mut changed);
+    }
+    for (key, then) in &old {
+        if new.iter().any(|(k, _)| k == key) {
+            continue;
+        }
+        n_gone = n_gone.saturating_add(1);
+        gone.push_str(&shown(key, &was.product));
+        for t in then {
+            gone.push_str(&format!("    was   {t}\n"));
+        }
+        here(key, &mut gone);
+    }
+    let mut out = format!("delta  {file}, the domain the design names, against {against_path}\n");
+    out.push_str(&format!(
+        "statements  {n_changed} {}, {n_gone} gone, {n_new} new, {same} {}\n",
+        if n_changed == 1 {
+            "reads differently"
+        } else {
+            "read differently"
+        },
+        if same == 1 {
+            "reads the same"
+        } else {
+            "read the same"
+        }
+    ));
+    for (title, body) in [
+        ("reads differently", changed),
+        ("gone", gone),
+        ("new", added),
+    ] {
+        if !body.is_empty() {
+            out.push_str(&format!("{title}\n{body}"));
+        }
+    }
+    if same > 0 {
+        out.push_str(&format!(
+            "reads the same\n  {same} {}: the design's at {} stand\n",
+            if same == 1 { "statement" } else { "statements" },
+            if same == 1 { "it" } else { "them" }
+        ));
+    }
+    if n_changed > 0 || n_gone > 0 || n_new > 0 {
+        out.push_str(&format!(
+            "each is changed or said to stand; only then does the design name {against_path}\n"
+        ));
+    }
+    Ok(out)
 }

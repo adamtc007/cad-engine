@@ -16,7 +16,9 @@
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::{Concept, printed, printed_beside, sheets},
+    brief::{
+        Concept, domain_delta, later_version, printed, printed_beside, printed_beside_later, sheets,
+    },
     check::{Report, check},
     lexicon::Lexicon,
 };
@@ -756,5 +758,164 @@ fn a_drawn_design_that_brings_a_domain_in_is_refused() {
         !problems(&r).join("\n").contains("is a domain"),
         "{:?}",
         problems(&r)
+    );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-080, slice 2 (receipt cad-core-078, answer 6 and slice S3): a
+// domain's change. A design checked `against` another version of its domain
+// is answered with the delta, statement by statement by verb and path:
+// reads differently, gone, new, each with the design's statement at that
+// path or "none here". A design whose domain has a later version beside it
+// says so in one line.
+// ---------------------------------------------------------------------------
+
+/// The kit's second version: the float moved from the beams to the hulls, a
+/// requirement added, the seat's movement changed.
+const KIT_V2: &str = "define  kit :kind domain
+define  kit.sailing :kind state
+define  kit.folding :kind state
+define  kit.folded :kind state
+define  kit.hulls :kind module :provides \"floats and carries the crew\"
+define  kit.hulls.hull :kind part :envelope ? ? ?
+define  kit.beams :kind module :provides \"holds the float at its width\"
+define  kit.beams.beam :kind part :envelope ? ? ?
+define  kit.hulls.float :kind part :envelope ? ? ?
+define  kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load :allows turn :about z
+define  kit.beams.beam.socket :kind interface :offers face :on bottom :crosses load
+connect kit.beams.beam.socket :to kit.hulls.hull.seat :as seat
+connect kit.hulls.float :to kit.beams.beam :as float-mount :on bottom :from top
+require kit.hulls.float :locked-to kit.hulls.hull :when sailing
+limit   kit.external-envelope.width :at-most ? mm :when folded
+require kit.hulls.hull :needs trials :says \"it floats level with two aboard\"
+";
+
+const V1: &str = "../domains/kit_v1.cad";
+const V2: &str = "../domains/kit_v2.cad";
+
+fn against_v2(design: &str) -> String {
+    domain_delta(&checked(design), &checked(KIT), &checked(KIT_V2), V2).unwrap()
+}
+
+#[test]
+fn the_second_version_checks_by_itself() {
+    let r = checked(KIT_V2);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+}
+
+#[test]
+fn a_design_against_a_later_version_of_its_domain_is_answered_with_the_delta() {
+    assert_eq!(
+        against_v2(RAFT),
+        "delta  ../domains/kit_v1.cad, the domain the design names, against ../domains/kit_v2.cad
+statements  2 read differently, 2 gone, 3 new, 11 read the same
+reads differently
+  define hulls.hull.seat
+    was   define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load
+    is    define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load :allows turn :about z
+    here  define raft.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load
+  connect float-mount
+    was   connect kit.beams.float :to kit.beams.beam :as float-mount :on bottom :from top
+    is    connect kit.hulls.float :to kit.beams.beam :as float-mount :on bottom :from top
+    here  connect raft.beams.float :to raft.beams.beam :as float-mount :on bottom :from top
+    here  connect raft.float-mount :allows turn :about y :when folding
+gone
+  define beams.float
+    was   define kit.beams.float :kind part :envelope ? ? ?
+    here  define raft.beams.float :kind part :envelope 3000 mm 400 mm 400 mm
+  require beams.float
+    was   require kit.beams.float :locked-to kit.hulls.hull :when sailing
+    here  require raft.beams.float :locked-to raft.hulls.hull :when sailing
+new
+  define hulls.float
+    is    define kit.hulls.float :kind part :envelope ? ? ?
+    here  none here
+  require hulls.float
+    is    require kit.hulls.float :locked-to kit.hulls.hull :when sailing
+    here  none here
+  require hulls.hull
+    is    require kit.hulls.hull :needs trials :says \"it floats level with two aboard\"
+    here  none here
+reads the same
+  11 statements: the design's at them stand
+each is changed or said to stand; only then does the design name ../domains/kit_v2.cad
+"
+    );
+}
+
+/// The design that left the beams out: what is gone of them is none here.
+#[test]
+fn a_design_that_left_a_part_out_has_none_here_where_it_goes() {
+    let delta = against_v2(BOAT);
+    assert!(
+        delta.contains("  define beams.float\n    was   define kit.beams.float :kind part :envelope ? ? ?\n    here  none here\n"),
+        "{delta}"
+    );
+    assert!(
+        delta.contains("  define hulls.hull.seat\n    was   define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load\n    is    define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load :allows turn :about z\n    here  define boat.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load\n"),
+        "{delta}"
+    );
+}
+
+/// A version with nothing changed: every statement reads the same.
+#[test]
+fn a_domain_against_itself_reads_the_same() {
+    let delta = domain_delta(&checked(RAFT), &checked(KIT), &checked(KIT), V1).unwrap();
+    assert!(
+        delta.contains("statements  0 read differently, 0 gone, 0 new, 15 read the same\n"),
+        "{delta}"
+    );
+}
+
+#[test]
+fn a_delta_needs_a_design_naming_a_domain_and_two_domains() {
+    let bare = checked(&RAFT.replacen(" :domain \"../domains/kit_v1.cad\"", "", 1));
+    let no = domain_delta(&bare, &checked(KIT), &checked(KIT_V2), V2).unwrap_err();
+    assert_eq!(
+        no,
+        "no delta\n  `raft` names no domain (`:domain`): there is nothing to compare\n"
+    );
+    let product = checked(&KIT_V2.replacen(":kind domain", ":kind product", 1));
+    let no = domain_delta(&checked(RAFT), &checked(KIT), &product, V2).unwrap_err();
+    assert!(no.contains("`../domains/kit_v2.cad` is no domain"), "{no}");
+}
+
+/// The later version beside the domain a design names, by the version in
+/// its file's name; none where there is none later.
+#[test]
+fn a_later_version_is_found_by_the_files_name() {
+    let beside: Vec<String> = [
+        "kit_v1.cad",
+        "kit_v2.cad",
+        "kit_v10.cad",
+        "other_v3.cad",
+        "kit.cad",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    assert_eq!(
+        later_version(V1, &beside).as_deref(),
+        Some("../domains/kit_v10.cad")
+    );
+    assert_eq!(later_version("../domains/kit_v10.cad", &beside), None);
+    assert_eq!(later_version("../domains/kit.cad", &beside), None);
+}
+
+#[test]
+fn a_design_whose_domain_has_a_later_version_says_so_in_one_line() {
+    let r = checked(RAFT);
+    let report = printed_beside_later(&r, None, Some(&checked(KIT)), Some(V2)).unwrap();
+    assert!(
+        section(&report).starts_with(
+            "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
+  a later version of its domain is beside it: ../domains/kit_v2.cad
+"
+        ),
+        "{report}"
+    );
+    // and with none later, as printed_beside gives it
+    assert_eq!(
+        printed_beside_later(&r, None, Some(&checked(KIT)), None),
+        printed_beside(&r, None, Some(&checked(KIT)))
     );
 }

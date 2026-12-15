@@ -416,6 +416,18 @@ impl CadServer {
             let against_text = read_source(&other)?;
             let brief = {
                 let report = check_source(&src, &lexicon()?);
+                // a domain's change (cad-core-080): another version of the
+                // domain the design names, a `.cad` file
+                if report.concept().is_some() && other.extension().is_some_and(|e| e == "cad") {
+                    let named = self.domain_of(&report, &path)?;
+                    let list = answer::domain_delta_of(
+                        &report,
+                        named.as_ref(),
+                        &check_source(&against_text, &lexicon()?),
+                        &other.display().to_string(),
+                    );
+                    return Ok(text(&serde_json::json!({ "list": list })));
+                }
                 report.concept().is_some().then(|| {
                     let named = self.vision_and_scope(&report, &path);
                     answer::brief_delta(

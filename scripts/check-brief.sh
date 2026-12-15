@@ -9,6 +9,15 @@
 #   scripts/check-brief.sh briefs/proa.cad --rests-on nothing
 #   scripts/check-brief.sh briefs/proa.cad --chosen
 #   scripts/check-brief.sh briefs/proa.cad --against docs/eop/EOP-VS-PROA-001_v0.21.md [--in-full]
+#   scripts/check-brief.sh briefs/proa-39.cad --against domains/proa_v2.cad
+#
+# A domain's change (cad-core-080): --against <another version of the domain the design names>, a
+# .cad file, answers a design with the delta between the domain it names (read from beside it,
+# within the project) and the version given, statement by statement by verb and path under the
+# root: each that reads differently (was, is), is gone (was) or is new (is), with the design's
+# statements at that path (here) or "none here", then how many read the same. A regrouping reads as
+# gone and new, never re-bound. The whole is always given; --in-full changes nothing. A design whose
+# domain has a later version beside it (`<name>_v<n>.cad`) says so in one line of its report.
 #
 # The delta (cad-core-061): --against <another version of the V&S the brief names> compares the
 # two section by section (by number, which may end in a letter, 4.2a; a section's text is its
@@ -50,12 +59,12 @@ set -euo pipefail
 if [[ $# -ne 1 && ! ( $# -eq 3 && ( "$2" == "--sheets" || "$2" == "--rests-on" ) ) \
       && ! ( $# -eq 2 && "$2" == "--chosen" ) && ! ( $# -eq 3 && "$2" == "--against" ) \
       && ! ( $# -eq 4 && "$2" == "--against" && "$4" == "--in-full" ) ]]; then
-  echo "usage: scripts/check-brief.sh <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full]]" >&2
+  echo "usage: scripts/check-brief.sh <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full] | --against <domain.cad>]" >&2
   exit 2
 fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # a drawn design that brings its brief in: what rests on a section, drawn
-if [[ $# -ge 2 && "$2" != "--sheets" ]] && grep -qE '^[[:space:]]*brief[[:space:]]+"' "$1" 2>/dev/null; then
+if [[ $# -ge 2 && "$2" != "--sheets" && ! ( "$2" == "--against" && "$3" == *.cad ) ]] && grep -qE '^[[:space:]]*brief[[:space:]]+"' "$1" 2>/dev/null; then
   exec cargo run --quiet --profile test-release --manifest-path "$root/Cargo.toml" \
     -p cad-engine --example brief_list -- "$@"
 fi

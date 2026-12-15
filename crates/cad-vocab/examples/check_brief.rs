@@ -31,6 +31,13 @@
 //! those gone with the statements left resting on nothing, those new, and
 //! how many read the same. Exit 2 where either version is not read.
 //!
+//! With `--against <domain.cad>` (cad-core-080), asked of a design that
+//! names its domain: the delta between that domain, read from beside the
+//! brief within the project, and the version given, statement by statement
+//! by verb and path, each with the design's statements at that path. A
+//! design whose domain has a later version beside it (`<name>_v<n>.cad`,
+//! by the version in the name) says so in one line of its report.
+//!
 //! With `--sheets <dir>` (cad-core-051), a brief that checks also has its
 //! boxes drawn: one SVG per state and alternative, written into the
 //! directory (made if it is not there), their paths printed after the
@@ -42,12 +49,12 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use cad_vocab::api::{
-    brief::{Asking, delta, listed, printed_beside, sheets},
+    brief::{Asking, delta, domain_delta, later_version, listed, printed_beside_later, sheets},
     check::check,
     lexicon::Lexicon,
 };
 
-const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full]]";
+const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full] | --against <domain.cad>]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -56,6 +63,9 @@ fn main() -> ExitCode {
     if let [path, flag, other] = said.as_slice()
         && *flag == "--against"
     {
+        if other.ends_with(".cad") {
+            return against_domain(path, other);
+        }
         return against(path, other, in_full);
     }
     let (path, sheets_dir, asking) = match args.as_slice() {
@@ -113,13 +123,21 @@ fn main() -> ExitCode {
         });
     // the domain the design names (cad-core-079): read and checked here,
     // within the project; api::brief compares, never opens a file
-    let domain = checked
-        .concept()
-        .and_then(|c| c.domain())
-        .and_then(|d| within_project(&path, d))
+    let named = checked.concept().and_then(|c| c.domain());
+    let found = named.and_then(|d| within_project(&path, d));
+    let domain = found
+        .as_ref()
         .and_then(|at| std::fs::read_to_string(at).ok())
         .map(|text| check(&text, &lexicon));
-    let report = printed_beside(&checked, vs.as_deref(), domain.as_ref());
+    // a later version beside it (cad-core-080), by the version in its name
+    let later = named.zip(found.as_ref()).and_then(|(n, at)| {
+        let beside: Vec<String> = std::fs::read_dir(at.parent()?)
+            .ok()?
+            .filter_map(|e| e.ok()?.file_name().into_string().ok())
+            .collect();
+        later_version(n, &beside)
+    });
+    let report = printed_beside_later(&checked, vs.as_deref(), domain.as_ref(), later.as_deref());
     let took = t.elapsed();
     eprintln!(
         "check_brief: {path} checked in {:.2} ms",
@@ -205,6 +223,79 @@ fn against(path: &str, other: &str, in_full: bool) -> ExitCode {
         None => String::new(),
     };
     let answer = delta(&checked, &named_text, &given, other).map(|d| d.printed(None, in_full));
+    eprintln!(
+        "check_brief: {path} against {other} in {:.2} ms",
+        t.elapsed().as_secs_f64() * 1000.0
+    );
+    match answer {
+        Ok(text) => {
+            print!("{text}");
+            ExitCode::SUCCESS
+        }
+        Err(text) => {
+            print!("{text}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// The delta between the domain the design at `path` names, read from
+/// beside it within the project, and the version at `other` (cad-core-080).
+fn against_domain(path: &str, other: &str) -> ExitCode {
+    let read = |p: &std::path::Path| std::fs::read_to_string(p);
+    let (source, given) = match (
+        read(std::path::Path::new(path)),
+        read(std::path::Path::new(other)),
+    ) {
+        (Ok(s), Ok(g)) => (s, g),
+        (Err(e), _) => {
+            eprintln!("check_brief: {path}: {e}");
+            return ExitCode::from(2);
+        }
+        (_, Err(e)) => {
+            eprintln!("check_brief: {other}: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    // a drawn design realises a design, and is made from no domain
+    if source
+        .lines()
+        .any(|l| l.trim_start().starts_with("brief \""))
+    {
+        print!(
+            "no delta\n  {path} is a drawn design: a design made from a domain is a brief; ask it of the brief\n"
+        );
+        return ExitCode::from(1);
+    }
+    let lexicon = Lexicon::base().expect("the base lexicon");
+    let t = Instant::now();
+    let checked = check(&source, &lexicon);
+    let named = checked.concept().and_then(|c| c.domain());
+    let named_text = match named.map(|d| (d, within_project(path, d))) {
+        Some((_, Some(at))) => match read(&at) {
+            Ok(s) => s,
+            Err(e) => {
+                eprintln!(
+                    "check_brief: {}, the domain the design names: {e}",
+                    at.display()
+                );
+                return ExitCode::from(2);
+            }
+        },
+        Some((d, None)) => {
+            eprintln!(
+                "check_brief: {d}, the domain the design names, is not found within the project"
+            );
+            return ExitCode::from(2);
+        }
+        None => String::new(),
+    };
+    let answer = domain_delta(
+        &checked,
+        &check(&named_text, &lexicon),
+        &check(&given, &lexicon),
+        other,
+    );
     eprintln!(
         "check_brief: {path} against {other} in {:.2} ms",
         t.elapsed().as_secs_f64() * 1000.0

@@ -16,7 +16,7 @@ use cad_engine::api::outcome::{
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord, Verdict,
 };
 use cad_vocab::api::{
-    brief::{delta, printed, printed_beside, sheets as drawn_sheets},
+    brief::{delta, domain_delta, printed, printed_beside, sheets as drawn_sheets},
     check::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Report},
     lexicon::Vocab,
     program::Item,
@@ -233,6 +233,29 @@ pub(crate) fn brief_delta(
     delta(report, named.unwrap_or(""), against, against_name)
         .map(|d| d.printed(None, in_full))
         .unwrap_or_else(|refused| refused)
+}
+
+/// The delta asked of a design against another version of the domain it
+/// names (cad-core-080), as `scripts/check-brief.sh --against <domain.cad>`
+/// prints it: `named` the domain it names, read and checked by the server
+/// where it was found, `against` the version given, checked, and
+/// `against_name` its path. A design whose domain was not read has no delta,
+/// and says so; a refused design answers its refusal.
+pub(crate) fn domain_delta_of(
+    report: &Report,
+    named: Option<&Report>,
+    against: &Report,
+    against_name: &str,
+) -> String {
+    let names = report.concept().and_then(|c| c.domain());
+    match (names, named) {
+        (Some(d), None) => {
+            format!("no delta\n  `{d}`, the domain the design names, is not found beside it\n")
+        }
+        // a design naming no domain is answered why there is no delta
+        (_, Some(n)) => domain_delta(report, n, against, against_name).unwrap_or_else(|r| r),
+        (None, None) => domain_delta(report, against, against, against_name).unwrap_or_else(|r| r),
+    }
 }
 
 /// `render` on a brief (cad-core-052): the SVG of the sheet named, or why

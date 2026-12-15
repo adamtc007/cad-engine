@@ -28,8 +28,8 @@ mod sketch;
 
 pub use brief::{
     Arrangement, Asking, Bound, Closure, Concept, Connection, Delta, FromBoxes, Holding, Judged,
-    Realised, Required, Standing, Statement, delta, drawn_under, judged, listed, printed,
-    printed_beside, sheets,
+    Realised, Required, Standing, Statement, delta, domain_delta, drawn_under, judged,
+    later_version, listed, printed, printed_beside, printed_beside_later, sheets,
 };
 pub(crate) use brief::{Brought, Written, as_brief, copies_read};
 pub(crate) use library::with_lets;

@@ -81,6 +81,7 @@ mod realise;
 mod sheet;
 mod sides;
 pub use boxes::{Arrangement, Closure, FromBoxes, Required};
+pub use domain::{domain_delta, later_version};
 pub use realise::{Judged, Realised, drawn_under, judged};
 pub(crate) use realise::{Written, copies_read};
 pub use sheet::sheets;
@@ -1040,6 +1041,10 @@ pub struct Concept {
     /// Each measure `define` names, as read, in the order written: a
     /// domain lists them with its limits (cad-core-080).
     measures: Vec<Draft>,
+    /// Each statement by its verb, its path (a connection's line by the
+    /// connection's) and its text, in the order written, the product's
+    /// included: what a domain's delta compares (cad-core-080).
+    lines: Vec<(&'static str, String, String)>,
     vision: Option<String>,
     /// Each requirement, as read, in the order written (cad-core-066).
     required: Vec<Draft>,
@@ -2088,6 +2093,19 @@ pub fn printed_beside(
     vs: Option<&str>,
     domain: Option<&Report>,
 ) -> Result<String, String> {
+    printed_beside_later(report, vs, domain, None)
+}
+
+/// A brief as `printed_beside` gives it, and where a later version of the
+/// domain it names is beside that domain (`later`, its path as the design
+/// would name it; `later_version` finds it), one line more in the domain
+/// section saying so (cad-core-080). `None` is `printed_beside`.
+pub fn printed_beside_later(
+    report: &Report,
+    vs: Option<&str>,
+    domain: Option<&Report>,
+    later: Option<&str>,
+) -> Result<String, String> {
     let alone = printed(report, vs)?;
     let Some((c, (file, at))) = report
         .concept()
@@ -2119,7 +2137,7 @@ pub fn printed_beside(
             ));
         }
     };
-    let section = domain::compared(c, theirs, file);
+    let section = domain::compared(c, theirs, file).later(later);
     let more = c.unfound(vs);
     let mut out = Shown {
         c,
@@ -2246,6 +2264,16 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             .iter()
             .filter(|d| d.verb == "define" && !d.product && d.node.is_none())
             .cloned()
+            .collect(),
+        lines: drafts
+            .iter()
+            .map(|d| {
+                let path = match (d.verb, &d.name) {
+                    ("connect", Some(name)) => name.clone(),
+                    _ => d.subject.clone(),
+                };
+                (d.verb, path, d.text.clone())
+            })
             .collect(),
         vision: product.vision.clone(),
         required: drafts

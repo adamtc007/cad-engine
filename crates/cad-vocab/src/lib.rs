@@ -74,8 +74,8 @@ pub mod api {
     pub mod brief {
         pub use crate::pack::{
             Arrangement, Asking, Bound, Closure, Concept, Connection, Delta, FromBoxes, Holding,
-            Judged, Realised, Required, Standing, Statement, delta, drawn_under, judged, listed,
-            printed, printed_beside, sheets,
+            Judged, Realised, Required, Standing, Statement, delta, domain_delta, drawn_under,
+            judged, later_version, listed, printed, printed_beside, printed_beside_later, sheets,
         };
     }
 }
