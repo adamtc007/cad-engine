@@ -753,3 +753,14 @@ Owner: "can you push?", then, shown that the repository is public and what 717 c
 
 Owner, after the first push: "ok - change that - they can push on sucessful test run". AGENTS rule 19: when the item's own `check-item` (or `check-exit`) has passed and the receipt is committed, the session pushes `main` to `origin` and says so in the receipt. Not on a red gate, a gate not run, a halt, or a tree holding another's work; never forced, never a tag, never another branch. "Do not push" is struck from rule 15, and prompts no longer carry it. An entry item, which runs no gate, pushes nothing; its receipt goes up with the next green item.
 
+## Rulings on cad-core-067 (2026-12-15) — the T8 exit: closed; T8 exits
+
+Receipt read (`receipts/inbox/t8-exit.md`, `ebeb4a9`). `check-exit` green on its one run: 13 stages, none failed; 1,272 tests; Fusion 2707.1.23, 120 designs, 0 facts differing; FreeCAD 1.1.4, 0 facts differing over three corpora and every design byte-identical over three builds; 5.1 million fuzzed inputs, 0 panics; the differential 0 contradicted. The four mends landed (`3649b1d`); the public surface narrowed and not widened (`1b38902`: cad-engine 68 to 66, cad-vocab 129 to 128; `api::brief` not split, since a split needs a new public name).
+
+1. **The timings of this run are not evidence:** the Mac slept on battery for sixteen hours inside it. The facts are, since no time is compared. One tollgate per Mac, on mains, is the standing rule and was not kept; the owner's to note.
+2. **Not pushed, rightly:** the prompt said so, and rule 19 says not while the tree holds another's files. A prompt no longer says it.
+3. **`brief_words.rs` edited outside the paths:** needed by the stricter `:when`; accepted.
+4. **Left for the owner:** README line 23 (his draft line) says 79 words where there are 87. The tag is his.
+
+**T8 is exited.** What it leaves carried is in the receipt's list; the first of it, by the owner's word of this day, is the known unknown (V&S Q16).
+
