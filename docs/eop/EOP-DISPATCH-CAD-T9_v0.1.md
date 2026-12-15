@@ -140,3 +140,32 @@ Accepted as built: 3d4a0ef, f342f5f, 078fc80, receipt 96774d3, pushed by the ses
 3. *Sides of unequal count.* 071's match reads the pairing and says which are left with no other side.
 
 **Next:** cad-core-072 (the public-surface audit, entry), then cad-core-071.
+
+## Rulings on cad-core-072 (2026-12-15): the public-surface audit
+
+An entry item: nothing built, the receipt alone. Accepted, method and all (every public name marked in a scratch copy and the compiler asked who uses it). Its deviations are right and declared.
+
+**What it found, against the owner's two suspicions**
+
+| Suspicion (owner) | Found |
+|---|---|
+| Public names littered about | 759 hand-written public functions, not the 798 the ratchet counts: its counter has two faults (39 too many). 52 have no caller outside their crate (4 have none at all). 41 more are read only by their own crate's tests. 22% of the surface is not needed |
+| A missing crate | One: **the kernel's document**, what a kernel is handed and what it hands back. Today it sits in cad-lower, so cad-freecad and cad-fusion depend on the lowering and the board to get at it. As its own crate the compiler would hold the emitters off the board (Law 3) |
+| | No pair of crates shows code in the wrong crate. cad-board's 108 names for cad-vocab alone are the board's write side and the check is its one writer: a right boundary |
+
+**Open questions**
+
+1. *board-core has one dependent, against rule 16's wording.* Put to the owner; the ruler's recommendation is to keep it as a crate (its 38 contract methods are a clean seam, and folding it back is churn for no narrowing) and correct rule 16's sentence.
+2. *A name read only by its own crate's tests.* A fixture, by rule 14 as it stands: it goes behind `test-fixtures`, out of `api`. A name an example or a gate script needs stays.
+3. *`KernelProfile`'s home.* Not ruled here: the new crate's own entry item measures both homes and the owner chooses.
+4. *`Order::before`, called by nothing.* It leaves the trait, with the narrowing.
+5. *The macro-made tool functions in cad-mcp's budget.* No: the budget counts hand-written functions. The tool surface is the V&S's table of twelve.
+
+**`Mating::of` (the case in hand).** It stays in cad-board; cad-vocab already depends on the board and a second copy of the table would be the smell. cad-core-071 exposes one reading, `InterfaceKind::mates_with`, and nothing more.
+
+**The order, accepted**
+
+- **cad-core-073** (smaller model): the ratchet's counter put right and the budgets set to the true counts; then the 52 narrowed, a commit for each crate.
+- **cad-core-071**: the match (T9.2, 2 of 2), with `mates_with`.
+- **cad-core-074** (smaller model): the 41 test-only names behind `test-fixtures`.
+- Rows added: `Ty` out of cad-vocab's public surface (three problem variants carry its printed name instead); **the kernel's document as a crate, entry first, on the owner's word.**
