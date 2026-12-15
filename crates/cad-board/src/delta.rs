@@ -163,7 +163,7 @@ impl KernelProfile {
     }
 
     /// The extension of the kernel's own document.
-    pub fn native_extension(self) -> &'static str {
+    pub(crate) fn native_extension(self) -> &'static str {
         match self {
             KernelProfile::Occt => "FCStd",
             KernelProfile::Unseamed => "f3d",
@@ -518,7 +518,7 @@ impl Step {
     }
 
     /// The predicted change on a kernel of the given profile.
-    pub fn delta_on(self, before: Facts, profile: KernelProfile) -> Result<Delta, Gap> {
+    pub(crate) fn delta_on(self, before: Facts, profile: KernelProfile) -> Result<Delta, Gap> {
         let tool_solid = |s| tool_solid(s, profile);
         let through_cut = |s| through_cut(s, profile);
         let blind_cut = |s| blind_cut(s, profile);

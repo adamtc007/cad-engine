@@ -129,7 +129,8 @@ impl Word {
         Word::Adopt,
     ];
 
-    pub fn gloss(self) -> &'static str {
+    #[cfg(test)]
+    pub(crate) fn gloss(self) -> &'static str {
         match self {
             Word::Sketch => "draw a profile on a frame",
             Word::Pad => "raise a solid from a profile",

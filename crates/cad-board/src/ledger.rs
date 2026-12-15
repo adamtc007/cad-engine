@@ -128,7 +128,7 @@ pub struct AssemblyDof {
 }
 
 impl AssemblyDof {
-    pub fn new(designed_mobility: u32) -> Self {
+    pub(crate) fn new(designed_mobility: u32) -> Self {
         AssemblyDof {
             designed_mobility,
             ..AssemblyDof::default()
@@ -137,17 +137,17 @@ impl AssemblyDof {
 
     // the counts saturate rather than wrap: an assembly of more than u32
     // parts or mates cannot be held, and a wrapped count could balance
-    pub fn parts(mut self, count: u32) -> Self {
+    pub(crate) fn parts(mut self, count: u32) -> Self {
         self.parts = self.parts.saturating_add(count);
         self
     }
 
-    pub fn ground(mut self, count: u32) -> Self {
+    pub(crate) fn ground(mut self, count: u32) -> Self {
         self.grounded = self.grounded.saturating_add(count);
         self
     }
 
-    pub fn mate(mut self, kind: MateKind, count: u32) -> Self {
+    pub(crate) fn mate(mut self, kind: MateKind, count: u32) -> Self {
         self.removed = self
             .removed
             .saturating_add(kind.removes().saturating_mul(count));
@@ -168,7 +168,8 @@ impl AssemblyDof {
         free.saturating_sub(i64::from(self.removed))
     }
 
-    pub fn check(self) -> Ledger {
+    #[cfg(test)]
+    pub(crate) fn check(self) -> Ledger {
         match self
             .mobility()
             .saturating_sub(i64::from(self.designed_mobility))

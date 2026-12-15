@@ -147,7 +147,7 @@ pub struct FitReport {
 
 impl FitReport {
     /// The least and the greatest clearance, in µm: negative is interference.
-    pub fn clearance(&self) -> (f64, f64) {
+    pub(crate) fn clearance(&self) -> (f64, f64) {
         (
             self.hole_limits.0 - self.shaft_limits.1,
             self.hole_limits.1 - self.shaft_limits.0,
@@ -155,7 +155,7 @@ impl FitReport {
     }
 
     /// `clearance`, `transition` or `interference`, as ISO 286 names a fit.
-    pub fn kind(&self) -> &'static str {
+    pub(crate) fn kind(&self) -> &'static str {
         match self.clearance() {
             (least, _) if least >= 0.0 => "clearance",
             (_, most) if most <= 0.0 => "interference",

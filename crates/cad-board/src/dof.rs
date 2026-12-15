@@ -92,14 +92,16 @@ impl MateKind {
 pub const RIGID_PART_DOF: u32 = 6;
 
 /// The tables as rows, for listing.
-pub fn sketch_geometry_table() -> Vec<(SketchGeometryKind, GeometryDof)> {
+#[cfg(test)]
+pub(crate) fn sketch_geometry_table() -> Vec<(SketchGeometryKind, GeometryDof)> {
     SketchGeometryKind::ALL
         .iter()
         .map(|k| (*k, k.dof()))
         .collect()
 }
 
-pub fn constraint_table() -> Vec<(ConstraintKind, u32)> {
+#[cfg(test)]
+pub(crate) fn constraint_table() -> Vec<(ConstraintKind, u32)> {
     ConstraintKind::ALL
         .iter()
         .map(|k| (*k, k.removes()))

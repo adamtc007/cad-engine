@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 127 # cad-core-073 slice 2: 7 names to pub(crate), Entry::name and Order::before removed, used nowhere
-cad-board 356 # cad-core-073 slice 1: the counter lets a trait impl's associated const stand, 362 was 6 trait methods
+cad-board 320 # cad-core-073 slice 3: 33 names to pub(crate), Board::body_tips, View::projection and ViewGroup::projects removed, no caller
 cad-engine 66 # cad-core-067 slice 2: outcome::dimensions and outcome::interfaces pub(crate), nothing outside the crate calls them
 cad-freecad 13 # cad-core-073 slice 1: set to the true count, 7 left over from cad-core-034-R5
 cad-fusion 19 # cad-core-034-R6 (ii): FusionKernel::new, Fusion as the build's kernel

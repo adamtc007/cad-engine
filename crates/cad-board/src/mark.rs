@@ -41,7 +41,7 @@ impl MarkKind {
     }
 
     /// The word that says it.
-    pub fn word(&self) -> &'static str {
+    pub(crate) fn word(&self) -> &'static str {
         match self {
             MarkKind::Finish(_) => "finish",
             MarkKind::Datum(_) => "datum-mark",

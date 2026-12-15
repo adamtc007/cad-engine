@@ -137,7 +137,8 @@ impl Envelope {
         }
     }
 
-    pub fn volume(self) -> f64 {
+    #[cfg(test)]
+    pub(crate) fn volume(self) -> f64 {
         match self.0 {
             Space::Box { x, y, z } => x * y * z,
             Space::Cylinder { diameter, length } => {

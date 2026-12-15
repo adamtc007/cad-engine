@@ -95,7 +95,7 @@ impl Balloon {
     }
 
     /// Where the kernel reports it, once drawn: its tip and its bubble.
-    pub fn reported(&self) -> Option<([f64; 2], [f64; 2])> {
+    pub(crate) fn reported(&self) -> Option<([f64; 2], [f64; 2])> {
         self.reported
     }
 

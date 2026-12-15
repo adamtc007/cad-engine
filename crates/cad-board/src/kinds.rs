@@ -57,7 +57,8 @@ impl Layer {
     ];
 
     /// The layer number in the V&S board table.
-    pub fn number(self) -> u8 {
+    #[cfg(test)]
+    pub(crate) fn number(self) -> u8 {
         match self {
             Layer::Quantities => 0,
             Layer::Geometry => 1,
@@ -72,7 +73,8 @@ impl Layer {
         }
     }
 
-    pub fn tier(self) -> Tier {
+    #[cfg(test)]
+    pub(crate) fn tier(self) -> Tier {
         match self {
             Layer::Quantities | Layer::Datums | Layer::Feature | Layer::Body => Tier::Intent,
             Layer::Geometry => Tier::Both,
@@ -194,7 +196,8 @@ impl TopologyKind {
     ];
 
     /// The six element kinds of the periodic table; `Compound` is not one.
-    pub fn is_element(self) -> bool {
+    #[cfg(test)]
+    pub(crate) fn is_element(self) -> bool {
         match self {
             TopologyKind::Vertex
             | TopologyKind::Edge
@@ -534,7 +537,8 @@ impl EdgeKind {
     ];
 
     /// The layer whose table row declares the edge.
-    pub fn layer(self) -> Layer {
+    #[cfg(test)]
+    pub(crate) fn layer(self) -> Layer {
         match self {
             EdgeKind::DependsOn | EdgeKind::ChoiceFor => Layer::Quantities,
             EdgeKind::LiesInFrame => Layer::Geometry,
@@ -559,7 +563,8 @@ impl EdgeKind {
     }
 
     /// Edges that cross from the intent tier into realised topology (the bridge).
-    pub fn crosses_tiers(self) -> bool {
+    #[cfg(test)]
+    pub(crate) fn crosses_tiers(self) -> bool {
         match self {
             EdgeKind::ReferencesFace | EdgeKind::ReferencesEdge => true,
             EdgeKind::DependsOn

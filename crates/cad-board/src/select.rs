@@ -278,7 +278,8 @@ fn horizontal_normal(n: [f64; 3]) -> bool {
 }
 
 /// Resolve reference `id` against the shapes the oracle reported.
-pub fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
+#[cfg(test)]
+pub(crate) fn resolve(board: &Board, id: RefId, topology: &Topology) -> Outcome {
     match board.ref_at(id) {
         Some(at) => resolve_at(board, id, at, topology),
         None => lost(LostReason::NoMatch),

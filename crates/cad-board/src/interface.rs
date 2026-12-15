@@ -160,7 +160,7 @@ impl Layout {
     }
 
     /// A taper's included angle, in degrees.
-    pub fn cone(self) -> Option<f64> {
+    pub(crate) fn cone(self) -> Option<f64> {
         match self {
             Layout::Cone { angle } => Some(angle),
             Layout::Circle { .. }

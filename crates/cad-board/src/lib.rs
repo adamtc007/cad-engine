@@ -87,10 +87,7 @@ pub mod api {
             Delta, Gap, KernelProfile, Operation, ProfileShape, Step, Turned, postcondition,
             postcondition_on,
         };
-        pub use crate::dof::{
-            GeometryDof, MateKind, RIGID_PART_DOF, constraint_table, mate_table,
-            sketch_geometry_table,
-        };
+        pub use crate::dof::{GeometryDof, MateKind, RIGID_PART_DOF, mate_table};
         pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
     }
 
@@ -122,8 +119,8 @@ pub mod api {
         pub use crate::datum::{Datum, DatumId};
         pub use crate::reference::{Binding, Candidates, LostReason, Query, Rebind, Resolution};
         pub use crate::select::{
-            ElementSet, FaceKind, Near, Orientation, RefExpr, RefId, Side, picks, resolve,
-            resolve_at, shapes_read,
+            ElementSet, FaceKind, Near, Orientation, RefExpr, RefId, Side, picks, resolve_at,
+            shapes_read,
         };
     }
 

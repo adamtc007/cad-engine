@@ -114,7 +114,7 @@ impl SketchElement {
     }
 
     /// The name the author gave it.
-    pub fn name(&self) -> Option<&str> {
+    pub(crate) fn name(&self) -> Option<&str> {
         self.name.as_deref()
     }
 
@@ -124,7 +124,7 @@ impl SketchElement {
     }
 
     /// The profile it bounds, from one.
-    pub fn profile(&self) -> u32 {
+    pub(crate) fn profile(&self) -> u32 {
         self.profile
     }
 

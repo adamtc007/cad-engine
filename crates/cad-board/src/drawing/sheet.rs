@@ -26,7 +26,7 @@ pub enum SheetSize {
 impl SheetSize {
     pub const ALL: [SheetSize; 2] = [SheetSize::A4, SheetSize::A3];
 
-    pub fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             SheetSize::A4 => "A4",
             SheetSize::A3 => "A3",

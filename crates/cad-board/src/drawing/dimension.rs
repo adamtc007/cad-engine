@@ -82,7 +82,7 @@ impl DimensionSide {
         DimensionSide::Right,
     ];
 
-    pub fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             DimensionSide::Below => "below",
             DimensionSide::Above => "above",

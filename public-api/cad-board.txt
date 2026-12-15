@@ -66,7 +66,6 @@ pub cad_board::api::assembly::Layout::Row
 pub cad_board::api::assembly::Layout::Row::count: u32
 pub cad_board::api::assembly::Layout::Row::pitch: f64
 impl cad_board::api::assembly::Layout
-pub fn cad_board::api::assembly::Layout::cone(self) -> core::option::Option<f64>
 pub fn cad_board::api::assembly::Layout::gear(self) -> core::option::Option<(f64, u32)>
 pub fn cad_board::api::assembly::Layout::pitch(self) -> core::option::Option<f64>
 impl core::clone::Clone for cad_board::api::assembly::Layout
@@ -179,7 +178,6 @@ pub struct cad_board::api::assembly::Bom
 impl cad_board::api::assembly::Bom
 pub fn cad_board::api::assembly::Bom::column_widths(&self) -> [u32; 6]
 pub fn cad_board::api::assembly::Bom::items(&self) -> &[cad_board::api::assembly::BomItemFacts]
-pub fn cad_board::api::assembly::Bom::name(&self) -> &str
 pub fn cad_board::api::assembly::Bom::rows(&self) -> alloc::vec::Vec<[alloc::string::String; 6]>
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::assembly::Bom
 pub type cad_board::api::assembly::Bom::Id = cad_board::api::assembly::BomId
@@ -276,7 +274,6 @@ pub fn cad_board::api::assembly::Envelope::as_cylinder(self) -> core::option::Op
 pub fn cad_board::api::assembly::Envelope::bbox(self) -> cad_board::api::assembly::BoundingBox
 pub fn cad_board::api::assembly::Envelope::boxed(f64, f64, f64) -> core::option::Option<cad_board::api::assembly::Envelope>
 pub fn cad_board::api::assembly::Envelope::cylinder(f64, f64) -> core::option::Option<cad_board::api::assembly::Envelope>
-pub fn cad_board::api::assembly::Envelope::volume(self) -> f64
 impl core::clone::Clone for cad_board::api::assembly::Envelope
 pub fn cad_board::api::assembly::Envelope::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::assembly::Envelope
@@ -299,9 +296,7 @@ pub fn cad_board::api::assembly::Fit::fmt(&self, &mut core::fmt::Formatter<'_>) 
 impl core::marker::Copy for cad_board::api::assembly::Fit
 pub struct cad_board::api::assembly::FitReport
 impl cad_board::api::assembly::FitReport
-pub fn cad_board::api::assembly::FitReport::clearance(&self) -> (f64, f64)
 pub fn cad_board::api::assembly::FitReport::describe(&self) -> alloc::string::String
-pub fn cad_board::api::assembly::FitReport::kind(&self) -> &'static str
 impl core::clone::Clone for cad_board::api::assembly::FitReport
 pub fn cad_board::api::assembly::FitReport::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::assembly::FitReport
@@ -982,7 +977,6 @@ pub cad_board::api::board::Word::Vertical
 pub cad_board::api::board::Word::Views
 pub cad_board::api::board::Word::WallsOf
 impl cad_board::api::board::Word
-pub fn cad_board::api::board::Word::gloss(self) -> &'static str
 pub fn cad_board::api::board::Word::name(self) -> &'static str
 impl core::clone::Clone for cad_board::api::board::Word
 pub fn cad_board::api::board::Word::clone(&self) -> Self
@@ -1000,7 +994,6 @@ pub fn cad_board::api::board::Board::add_section_view(&mut self, impl core::conv
 pub fn cad_board::api::board::Board::add_sketch(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::ledger::SketchDof) -> cad_board::api::board::NodeId
 pub fn cad_board::api::board::Board::add_view_group(&mut self, impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::SheetId, cad_board::api::board::NodeId, &[cad_board::api::drawing::Projection], f64, [f64; 2]) -> core::result::Result<cad_board::api::drawing::GroupId, cad_board::api::board::BoardError>
 pub fn cad_board::api::board::Board::assembly_dof(&self) -> cad_board::api::ledger::AssemblyDof
-pub fn cad_board::api::board::Board::body_tips(&self, board_core::order::Cursor) -> alloc::vec::Vec<cad_board::api::board::NodeId>
 pub fn cad_board::api::board::Board::built_counts(&cad_board::table::Fact) -> core::option::Option<cad_board::api::board::Facts>
 pub fn cad_board::api::board::Board::built_fact(&self, cad_board::api::board::NodeId, cad_board::api::board::Facts) -> core::result::Result<(board_core::table::Key<cad_board::api::board::NodeKind>, cad_board::table::Fact), cad_board::api::board::BoardError>
 pub fn cad_board::api::board::Board::crossing(&self, cad_board::api::board::NodeId) -> core::option::Option<cad_board::api::board::NodeId>
@@ -1852,7 +1845,6 @@ pub cad_board::api::drawing::DimensionSide::Left
 pub cad_board::api::drawing::DimensionSide::Right
 impl cad_board::api::drawing::DimensionSide
 pub const cad_board::api::drawing::DimensionSide::ALL: [cad_board::api::drawing::DimensionSide; 4]
-pub fn cad_board::api::drawing::DimensionSide::name(self) -> &'static str
 pub fn cad_board::api::drawing::DimensionSide::parse(&str) -> core::option::Option<cad_board::api::drawing::DimensionSide>
 pub fn cad_board::api::drawing::DimensionSide::suits(self, cad_board::api::drawing::DimensionKind) -> bool
 impl core::clone::Clone for cad_board::api::drawing::DimensionSide
@@ -1909,7 +1901,6 @@ pub cad_board::api::drawing::GroupSlot::Left
 pub cad_board::api::drawing::GroupSlot::Right
 impl cad_board::api::drawing::GroupSlot
 pub const cad_board::api::drawing::GroupSlot::ALL: [cad_board::api::drawing::GroupSlot; 6]
-pub fn cad_board::api::drawing::GroupSlot::frame(self, cad_board::api::drawing::Projection) -> (cad_board::api::shape::Vec3, cad_board::api::shape::Vec3)
 pub fn cad_board::api::drawing::GroupSlot::of(cad_board::api::drawing::Projection, cad_board::api::drawing::Projection) -> core::option::Option<cad_board::api::drawing::GroupSlot>
 impl core::clone::Clone for cad_board::api::drawing::GroupSlot
 pub fn cad_board::api::drawing::GroupSlot::clone(&self) -> Self
@@ -1928,7 +1919,6 @@ pub cad_board::api::drawing::MarkKind::Note(alloc::string::String)
 pub cad_board::api::drawing::MarkKind::Options
 impl cad_board::api::drawing::MarkKind
 pub fn cad_board::api::drawing::MarkKind::text(&self) -> &str
-pub fn cad_board::api::drawing::MarkKind::word(&self) -> &'static str
 impl core::clone::Clone for cad_board::api::drawing::MarkKind
 pub fn cad_board::api::drawing::MarkKind::clone(&self) -> Self
 impl core::cmp::PartialEq for cad_board::api::drawing::MarkKind
@@ -1952,11 +1942,8 @@ pub cad_board::api::drawing::Projection::Right
 pub cad_board::api::drawing::Projection::Top
 impl cad_board::api::drawing::Projection
 pub const cad_board::api::drawing::Projection::ALL: [cad_board::api::drawing::Projection; 3]
-pub fn cad_board::api::drawing::Projection::direction(self) -> cad_board::api::shape::Vec3
 pub fn cad_board::api::drawing::Projection::name(self) -> &'static str
 pub fn cad_board::api::drawing::Projection::parse(&str) -> core::option::Option<cad_board::api::drawing::Projection>
-pub fn cad_board::api::drawing::Projection::x_direction(self) -> cad_board::api::shape::Vec3
-pub fn cad_board::api::drawing::Projection::y_direction(self) -> cad_board::api::shape::Vec3
 impl core::clone::Clone for cad_board::api::drawing::Projection
 pub fn cad_board::api::drawing::Projection::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::drawing::Projection
@@ -1992,7 +1979,6 @@ pub cad_board::api::drawing::SheetSize::A3
 pub cad_board::api::drawing::SheetSize::A4
 impl cad_board::api::drawing::SheetSize
 pub const cad_board::api::drawing::SheetSize::ALL: [cad_board::api::drawing::SheetSize; 2]
-pub fn cad_board::api::drawing::SheetSize::name(self) -> &'static str
 pub fn cad_board::api::drawing::SheetSize::parse(&str) -> core::option::Option<cad_board::api::drawing::SheetSize>
 impl core::clone::Clone for cad_board::api::drawing::SheetSize
 pub fn cad_board::api::drawing::SheetSize::clone(&self) -> Self
@@ -2034,7 +2020,6 @@ pub fn cad_board::api::drawing::Balloon::item(&self) -> u32
 pub fn cad_board::api::drawing::Balloon::name(&self) -> &str
 pub fn cad_board::api::drawing::Balloon::new(impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::ViewId, cad_board::api::assembly::InstanceId, u32) -> cad_board::api::drawing::Balloon
 pub fn cad_board::api::drawing::Balloon::placed(&self) -> core::option::Option<([f64; 2], [f64; 2])>
-pub fn cad_board::api::drawing::Balloon::reported(&self) -> core::option::Option<([f64; 2], [f64; 2])>
 pub fn cad_board::api::drawing::Balloon::view(&self) -> cad_board::api::drawing::ViewId
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::Balloon
 pub type cad_board::api::drawing::Balloon::Id = cad_board::api::drawing::BalloonId
@@ -2414,9 +2399,6 @@ pub fn cad_board::api::drawing::View::at(&self) -> [f64; 2]
 pub fn cad_board::api::drawing::View::direction(&self) -> cad_board::api::shape::Vec3
 pub fn cad_board::api::drawing::View::group(&self) -> core::option::Option<(cad_board::api::drawing::GroupId, cad_board::api::drawing::GroupSlot)>
 pub fn cad_board::api::drawing::View::name(&self) -> &str
-pub fn cad_board::api::drawing::View::new(impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::SheetId, cad_board::api::board::NodeId, cad_board::api::drawing::Projection, f64, [f64; 2]) -> cad_board::api::drawing::View
-pub fn cad_board::api::drawing::View::of_assembly(impl core::convert::Into<alloc::string::String>, cad_board::api::drawing::SheetId, cad_board::api::drawing::Projection, f64, [f64; 2]) -> cad_board::api::drawing::View
-pub fn cad_board::api::drawing::View::projection(&self) -> cad_board::api::drawing::Projection
 pub fn cad_board::api::drawing::View::projects(&self) -> core::option::Option<cad_board::api::board::NodeId>
 pub fn cad_board::api::drawing::View::scale(&self) -> f64
 pub fn cad_board::api::drawing::View::section(&self) -> core::option::Option<&cad_board::api::drawing::Section>
@@ -2456,7 +2438,6 @@ impl cad_board::api::drawing::ViewGroup
 pub fn cad_board::api::drawing::ViewGroup::at(&self) -> [f64; 2]
 pub fn cad_board::api::drawing::ViewGroup::items(&self) -> &[cad_board::api::drawing::ViewId]
 pub fn cad_board::api::drawing::ViewGroup::name(&self) -> &str
-pub fn cad_board::api::drawing::ViewGroup::projects(&self) -> core::option::Option<cad_board::api::board::NodeId>
 pub fn cad_board::api::drawing::ViewGroup::scale(&self) -> f64
 pub fn cad_board::api::drawing::ViewGroup::sheet(&self) -> cad_board::api::drawing::SheetId
 impl core::clone::Clone for cad_board::api::drawing::ViewGroup
@@ -2636,8 +2617,6 @@ pub cad_board::api::kinds::EdgeKind::ToolOf
 pub cad_board::api::kinds::EdgeKind::UsesGeometry
 impl cad_board::api::kinds::EdgeKind
 pub const cad_board::api::kinds::EdgeKind::ALL: [cad_board::api::kinds::EdgeKind; 24]
-pub fn cad_board::api::kinds::EdgeKind::crosses_tiers(self) -> bool
-pub fn cad_board::api::kinds::EdgeKind::layer(self) -> cad_board::api::kinds::Layer
 impl board_core::schema::EdgeKind for cad_board::api::kinds::EdgeKind
 pub const cad_board::api::kinds::EdgeKind::ALL: &'static [cad_board::api::kinds::EdgeKind]
 pub fn cad_board::api::kinds::EdgeKind::carries_dependence(self) -> core::option::Option<board_core::schema::Dependence>
@@ -2692,8 +2671,6 @@ pub cad_board::api::kinds::Layer::Sketch
 pub cad_board::api::kinds::Layer::Topology
 impl cad_board::api::kinds::Layer
 pub const cad_board::api::kinds::Layer::ALL: [cad_board::api::kinds::Layer; 10]
-pub fn cad_board::api::kinds::Layer::number(self) -> u8
-pub fn cad_board::api::kinds::Layer::tier(self) -> cad_board::api::kinds::Tier
 impl core::clone::Clone for cad_board::api::kinds::Layer
 pub fn cad_board::api::kinds::Layer::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::kinds::Layer
@@ -2839,7 +2816,6 @@ pub cad_board::api::kinds::TopologyKind::Vertex
 pub cad_board::api::kinds::TopologyKind::Wire
 impl cad_board::api::kinds::TopologyKind
 pub const cad_board::api::kinds::TopologyKind::ALL: [cad_board::api::kinds::TopologyKind; 7]
-pub fn cad_board::api::kinds::TopologyKind::is_element(self) -> bool
 impl core::clone::Clone for cad_board::api::kinds::TopologyKind
 pub fn cad_board::api::kinds::TopologyKind::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::kinds::TopologyKind
@@ -2890,7 +2866,6 @@ pub cad_board::api::ledger::KernelProfile::Unseamed
 impl cad_board::api::ledger::KernelProfile
 pub const cad_board::api::ledger::KernelProfile::ALL: [cad_board::api::ledger::KernelProfile; 2]
 pub fn cad_board::api::ledger::KernelProfile::name(self) -> &'static str
-pub fn cad_board::api::ledger::KernelProfile::native_extension(self) -> &'static str
 pub fn cad_board::api::ledger::KernelProfile::verified(self) -> bool
 impl core::clone::Clone for cad_board::api::ledger::KernelProfile
 pub fn cad_board::api::ledger::KernelProfile::clone(&self) -> Self
@@ -2988,7 +2963,6 @@ pub cad_board::api::ledger::Step::Transform::instances: u32
 pub cad_board::api::ledger::Step::Transform::source: cad_board::api::ledger::Delta
 impl cad_board::api::ledger::Step
 pub fn cad_board::api::ledger::Step::delta(self, cad_board::api::board::Facts) -> core::result::Result<cad_board::api::ledger::Delta, cad_board::api::ledger::Gap>
-pub fn cad_board::api::ledger::Step::delta_on(self, cad_board::api::board::Facts, cad_board::api::ledger::KernelProfile) -> core::result::Result<cad_board::api::ledger::Delta, cad_board::api::ledger::Gap>
 impl core::clone::Clone for cad_board::api::ledger::Step
 pub fn cad_board::api::ledger::Step::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::ledger::Step
@@ -2999,13 +2973,8 @@ pub fn cad_board::api::ledger::Step::fmt(&self, &mut core::fmt::Formatter<'_>) -
 impl core::marker::Copy for cad_board::api::ledger::Step
 pub struct cad_board::api::ledger::AssemblyDof
 impl cad_board::api::ledger::AssemblyDof
-pub fn cad_board::api::ledger::AssemblyDof::check(self) -> cad_board::api::ledger::Ledger
 pub fn cad_board::api::ledger::AssemblyDof::counts(self) -> (u32, u32, u32)
-pub fn cad_board::api::ledger::AssemblyDof::ground(self, u32) -> Self
-pub fn cad_board::api::ledger::AssemblyDof::mate(self, cad_board::api::ledger::MateKind, u32) -> Self
 pub fn cad_board::api::ledger::AssemblyDof::mobility(self) -> i64
-pub fn cad_board::api::ledger::AssemblyDof::new(u32) -> Self
-pub fn cad_board::api::ledger::AssemblyDof::parts(self, u32) -> Self
 impl core::clone::Clone for cad_board::api::ledger::AssemblyDof
 pub fn cad_board::api::ledger::AssemblyDof::clone(&self) -> Self
 impl core::cmp::Eq for cad_board::api::ledger::AssemblyDof
@@ -3084,11 +3053,9 @@ impl core::fmt::Debug for cad_board::api::ledger::Unsupported
 pub fn cad_board::api::ledger::Unsupported::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::ledger::Unsupported
 pub const cad_board::api::ledger::RIGID_PART_DOF: u32
-pub fn cad_board::api::ledger::constraint_table() -> alloc::vec::Vec<(cad_board::api::kinds::ConstraintKind, u32)>
 pub fn cad_board::api::ledger::mate_table() -> alloc::vec::Vec<(cad_board::api::ledger::MateKind, u32)>
 pub fn cad_board::api::ledger::postcondition(cad_board::api::board::Facts, &[cad_board::api::ledger::Step]) -> core::result::Result<cad_board::api::board::Facts, cad_board::api::ledger::Gap>
 pub fn cad_board::api::ledger::postcondition_on(cad_board::api::board::Facts, &[cad_board::api::ledger::Step], cad_board::api::ledger::KernelProfile) -> core::result::Result<cad_board::api::board::Facts, cad_board::api::ledger::Gap>
-pub fn cad_board::api::ledger::sketch_geometry_table() -> alloc::vec::Vec<(cad_board::api::kinds::SketchGeometryKind, cad_board::api::ledger::GeometryDof)>
 pub mod cad_board::api::select
 pub use cad_board::api::select::Binding
 pub use cad_board::api::select::Candidates
@@ -3315,7 +3282,6 @@ impl core::hash::Hash for cad_board::api::select::RefId
 pub fn cad_board::api::select::RefId::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::select::RefId
 pub fn cad_board::api::select::picks(&cad_board::api::board::Board, cad_board::api::select::RefId, &cad_board::api::shape::Topology) -> alloc::vec::Vec<(usize, alloc::string::String)>
-pub fn cad_board::api::select::resolve(&cad_board::api::board::Board, cad_board::api::select::RefId, &cad_board::api::shape::Topology) -> board_core::resolution::Resolution<cad_board::api::select::ElementSet>
 pub fn cad_board::api::select::resolve_at(&cad_board::api::board::Board, cad_board::api::select::RefId, board_core::order::Cursor, &cad_board::api::shape::Topology) -> board_core::resolution::Resolution<cad_board::api::select::ElementSet>
 pub fn cad_board::api::select::shapes_read(&cad_board::api::board::Board, cad_board::api::select::RefId) -> alloc::vec::Vec<cad_board::api::board::NodeId>
 pub mod cad_board::api::shape
@@ -3545,11 +3511,9 @@ pub fn cad_board::api::shape::SketchElement::geom(&self) -> core::option::Option
 pub fn cad_board::api::shape::SketchElement::in_set(self, impl core::convert::Into<alloc::string::String>, u32) -> cad_board::api::shape::SketchElement
 pub fn cad_board::api::shape::SketchElement::kind(&self) -> cad_board::api::shape::ElementKind
 pub fn cad_board::api::shape::SketchElement::label(&self) -> alloc::string::String
-pub fn cad_board::api::shape::SketchElement::name(&self) -> core::option::Option<&str>
 pub fn cad_board::api::shape::SketchElement::named(self, impl core::convert::Into<alloc::string::String>) -> cad_board::api::shape::SketchElement
 pub fn cad_board::api::shape::SketchElement::new(cad_board::api::shape::ElementKind, u32, u32, core::option::Option<cad_board::api::shape::ElementGeom>) -> cad_board::api::shape::SketchElement
 pub fn cad_board::api::shape::SketchElement::place(&self) -> u32
-pub fn cad_board::api::shape::SketchElement::profile(&self) -> u32
 pub fn cad_board::api::shape::SketchElement::set(&self) -> core::option::Option<(&str, u32)>
 impl core::clone::Clone for cad_board::api::shape::SketchElement
 pub fn cad_board::api::shape::SketchElement::clone(&self) -> Self

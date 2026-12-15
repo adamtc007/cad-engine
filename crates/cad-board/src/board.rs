@@ -2261,22 +2261,6 @@ impl Board {
         self.feature_kind(feature) == Ok(FeatureKind::Import)
     }
 
-    /// The solids that end their bodies at `at`: no standing feature rests on
-    /// them.
-    pub fn body_tips(&self, at: Cursor) -> Vec<NodeId> {
-        let features: Vec<NodeId> = (0..at.index().min(self.table.ordered_len()))
-            .map(NodeId)
-            .filter(|f| {
-                matches!(self.get(*f), Some(HistoryNode::Feature { .. })) && self.stands(*f, at)
-            })
-            .collect();
-        features
-            .iter()
-            .copied()
-            .filter(|f| !features.iter().any(|g| Order::base(self, *g) == Some(*f)))
-            .collect()
-    }
-
     /// The axis a revolve or a groove turns about.
     pub(crate) fn turn(&self, feature: NodeId) -> Option<TurnAxis> {
         self.facts(feature.key()).iter().find_map(|f| {

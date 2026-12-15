@@ -36,7 +36,7 @@ pub struct Bom {
 }
 
 impl Bom {
-    pub fn name(&self) -> &str {
+    pub(crate) fn name(&self) -> &str {
         &self.name
     }
 

@@ -233,7 +233,7 @@ impl Projection {
     }
 
     /// From the solid towards the viewer.
-    pub fn direction(self) -> Vec3 {
+    pub(crate) fn direction(self) -> Vec3 {
         match self {
             Projection::Front => [0.0, -1.0, 0.0],
             Projection::Top => [0.0, 0.0, 1.0],
@@ -242,7 +242,7 @@ impl Projection {
     }
 
     /// The direction that runs to the right across the view.
-    pub fn x_direction(self) -> Vec3 {
+    pub(crate) fn x_direction(self) -> Vec3 {
         match self {
             Projection::Front | Projection::Top => [1.0, 0.0, 0.0],
             Projection::Right => [0.0, 1.0, 0.0],
@@ -250,7 +250,7 @@ impl Projection {
     }
 
     /// The direction that runs up the view: direction × x direction.
-    pub fn y_direction(self) -> Vec3 {
+    pub(crate) fn y_direction(self) -> Vec3 {
         cross(self.direction(), self.x_direction())
     }
 }
@@ -284,7 +284,7 @@ impl GroupSlot {
     /// With the anchor's direction d, x direction x and up y = d × x: above
     /// looks from y with x across, below from −y; right looks from x with −d
     /// across, left from −x with d; behind from −d with −x.
-    pub fn frame(self, anchor: Projection) -> (Vec3, Vec3) {
+    pub(crate) fn frame(self, anchor: Projection) -> (Vec3, Vec3) {
         let (d, x) = (anchor.direction(), anchor.x_direction());
         let y = anchor.y_direction();
         let neg = |v: Vec3| [-v[0], -v[1], -v[2]];
@@ -413,7 +413,7 @@ pub struct View {
 }
 
 impl View {
-    pub fn new(
+    pub(crate) fn new(
         name: impl Into<String>,
         sheet: SheetId,
         projects: NodeId,
@@ -435,7 +435,7 @@ impl View {
 
     /// A view of the assembly the file makes (T3.4): its instances where they
     /// are placed, projected as one shape.
-    pub fn of_assembly(
+    pub(crate) fn of_assembly(
         name: impl Into<String>,
         sheet: SheetId,
         projection: Projection,
@@ -466,10 +466,6 @@ impl View {
     /// of the assembly.
     pub fn projects(&self) -> Option<NodeId> {
         self.projects
-    }
-
-    pub fn projection(&self) -> Projection {
-        self.projection
     }
 
     /// Drawn size over true size: 1:2 is 0.5.
@@ -540,12 +536,6 @@ impl ViewGroup {
 
     pub fn sheet(&self) -> SheetId {
         self.sheet
-    }
-
-    /// The solid its items project (each item's `projects` edge); `None`
-    /// for a group of the assembly.
-    pub fn projects(&self) -> Option<NodeId> {
-        self.projects
     }
 
     pub fn scale(&self) -> f64 {
