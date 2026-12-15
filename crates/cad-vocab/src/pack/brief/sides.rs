@@ -348,3 +348,28 @@ pub(super) fn unjoined(c: &Concept) -> Vec<String> {
     }
     out
 }
+
+/// What `realise` reads of a side (cad-core-071; answer 7 of cad-core-069):
+/// how many it is in all (`None` where a figure is `?`), what it offers, and
+/// the label of each of its copies, counted from 0, as the boxes label them.
+pub(super) struct Reading<'a>(Side<'a>);
+
+impl<'a> Reading<'a> {
+    pub(super) fn of(c: &'a Concept, path: &str) -> Option<Reading<'a>> {
+        Side::of(c, path)
+            .filter(|s| s.node.kind == "interface")
+            .map(Reading)
+    }
+
+    pub(super) fn count(&self) -> Option<u32> {
+        self.0.count()
+    }
+
+    pub(super) fn offers(&self) -> Option<InterfaceKind> {
+        self.0.offers()
+    }
+
+    pub(super) fn label(&self, i: u32) -> String {
+        self.0.label(i)
+    }
+}

@@ -13,6 +13,15 @@
 //! part's `:off`; two alternatives of one assembly drawn; a connection's
 //! foot that lands on what does not realise one of its ends, or crosses
 //! into a third. Judged on every build (`judged`).
+//!
+//! An interface of the brief (cad-core-071; answer 7 of cad-core-069) is
+//! realised by drawn interfaces, `<instance>.<interface>`, in copy order or
+//! one with `:copy n`; refused where the instance does not realise the
+//! side's part (or the copy its copy stands on), where the drawn kind is
+//! not the side's `:offers`, where the count is not the side's. A mate named
+//! for a click joins two drawn interfaces realising its two sides, of its
+//! copy. On every build each drawn interface's site is held inside its
+//! side's box.
 
 use super::{Concept, under};
 use crate::check::Machine;
@@ -38,6 +47,9 @@ enum Realisable {
     Part,
     Assembly,
     Connection,
+    /// An interface of a part or an assembly, realised by drawn interfaces,
+    /// `<instance>.<interface>` (cad-core-071).
+    Interface,
 }
 
 impl Realisable {
@@ -46,6 +58,7 @@ impl Realisable {
             Realisable::Part => "part",
             Realisable::Assembly => "assembly",
             Realisable::Connection => "connection",
+            Realisable::Interface => "interface",
         }
     }
 }
@@ -91,7 +104,8 @@ impl Realised {
 /// envelope and the line names its fittings (cad-core-060). A connection
 /// with no size has no box, and its line no verdict, as before.
 fn boxed(c: &Concept, r: &Realised) -> bool {
-    !r.is_connection()
+    r.kind == Realisable::Interface
+        || !r.is_connection()
         || (!r.instances.is_empty()
             && c.connections
                 .iter()
@@ -114,6 +128,11 @@ fn off_of(c: &Concept, path: &str) -> Option<u32> {
 /// carried by, one where it joins none.
 fn copies_of(c: &Concept, path: &str) -> Option<u32> {
     let k = c.connections.iter().find(|k| k.name == path)?;
+    // a click has a copy for each pair of its sides (cad-core-071)
+    if let Some((a, b)) = &k.sides {
+        let count = |p: &str| super::sides::Reading::of(c, p).and_then(|x| x.count());
+        return Some(count(a).zip(count(b)).map_or(1, |(x, y)| x.min(y)).max(1));
+    }
     let parts = [k.ends.0.as_str(), k.ends.1.as_str()]
         .into_iter()
         .chain(k.carriers.iter().map(|x| x.part.as_str()));
@@ -249,18 +268,24 @@ impl Machine<'_> {
         // the names on a line refused: a foot on one of them is not refused
         // again for it
         let mut unread: Vec<String> = Vec::new();
+        // an interface's lines, read once every part's is (cad-core-071)
+        let mut sides: Vec<&Written> = Vec::new();
         'lines: for w in &written {
             unread.extend(w.by.iter().cloned());
             let kind = if let Some(n) = concept.nodes.iter().find(|n| n.path == w.path) {
                 match n.kind {
                     "part" => Realisable::Part,
                     "assembly" => Realisable::Assembly,
+                    "interface" => {
+                        sides.push(w);
+                        continue;
+                    }
                     other => {
                         refuse(
                             self,
                             w.loc,
                             format!(
-                                "`{}` is {} {other}: a design realises a part, an assembly or a connection",
+                                "`{}` is {} {other}: a design realises a part, an assembly, an interface or a connection",
                                 w.path,
                                 if other.starts_with(['a', 'e', 'i', 'o', 'u']) {
                                     "an"
@@ -313,7 +338,9 @@ impl Machine<'_> {
             // how many off, and the copy said
             let off = match kind {
                 Realisable::Connection => copies_of(&concept, &w.path),
-                Realisable::Part | Realisable::Assembly => off_of(&concept, &w.path),
+                Realisable::Part | Realisable::Assembly | Realisable::Interface => {
+                    off_of(&concept, &w.path)
+                }
             };
             let copy = match (w.copy, off) {
                 (None, _) => None,
@@ -418,10 +445,13 @@ impl Machine<'_> {
                     );
                     continue;
                 }
-                (Realisable::Part | Realisable::Assembly, None, _) => named_instances
-                    .iter()
-                    .map(|i| (i.clone(), w.path.clone()))
-                    .collect(),
+                (Realisable::Part | Realisable::Assembly | Realisable::Interface, None, _) => {
+                    named_instances
+                        .iter()
+                        .map(|i| (i.clone(), w.path.clone()))
+                        .collect()
+                }
+                (Realisable::Interface, Some(_), _) => Vec::new(),
             };
             // an instance realises one path, once
             for (i, l) in &boxed {
@@ -493,6 +523,28 @@ impl Machine<'_> {
                 loc: w.loc,
             });
         }
+        // each interface's line, against the parts realised above
+        for w in sides {
+            match self.realised_interface(&concept, w, &out) {
+                Ok(r) => {
+                    unread.retain(|n| !w.by.contains(n));
+                    out.push(r);
+                }
+                Err(why) => refuse(self, w.loc, format!("`{}`: {why}", w.path)),
+            }
+        }
+        // the drawn interface each realising one names, with its side and
+        // its label
+        let side_of = |n: &str| -> Option<(&str, &str)> {
+            out.iter()
+                .filter(|r| r.kind == Realisable::Interface)
+                .find_map(|r| {
+                    r.instances
+                        .iter()
+                        .find(|(x, _)| x == n)
+                        .map(|(_, l)| (r.path.as_str(), l.as_str()))
+                })
+        };
         // a connection's feet: each mate from one of its fittings to an
         // instance not its own, and each mate it names, lands on what
         // realises one of its ends, of its own copy where that is a row
@@ -517,6 +569,28 @@ impl Machine<'_> {
                     continue;
                 };
                 let named = r.mates.iter().any(|x| x == m.name());
+                // a mate named for a click joins two drawn interfaces that
+                // realise its two sides, of its copy (cad-core-071)
+                let click = concept
+                    .connections
+                    .iter()
+                    .find(|k| k.name == r.path)
+                    .and_then(|k| k.sides.as_ref());
+                if let (Some((sa, sb)), true) = (click, named) {
+                    let [ea, eb] = m.ends().clone().map(|e| {
+                        format!(
+                            "{}.{}",
+                            name_of(e.instance()).unwrap_or_default(),
+                            e.interface().name
+                        )
+                    });
+                    if let Some(why) =
+                        clicked_by(&concept, r, m.name(), (sa, sb), [&ea, &eb], &side_of)
+                    {
+                        refusals.push((r.loc, format!("`{}`: {why}", r.path)));
+                    }
+                    continue;
+                }
                 let feet: Vec<&str> = match (own.contains(&a.as_str()), own.contains(&b.as_str())) {
                     (true, false) => vec![b.as_str()],
                     (false, true) => vec![a.as_str()],
@@ -553,8 +627,236 @@ impl Machine<'_> {
         for (at, why) in refusals {
             refuse(self, at, why);
         }
+        // in the order written
+        out.sort_by_key(|r| r.loc.line);
         self.realised = out;
     }
+}
+
+impl Machine<'_> {
+    /// A `realise` line on an interface of the brief (cad-core-071; answer 7
+    /// of cad-core-069): each name a drawn interface, `<instance>.<interface>`,
+    /// of an instance realising the side's part, of the copy the side's copy
+    /// stands on; of the kind the side offers, where both are known; as many
+    /// as the side is in all, in copy order, or one with `:copy n`. `Err`
+    /// with why, the line's path put before it by the caller.
+    fn realised_interface(
+        &self,
+        concept: &Concept,
+        w: &Written,
+        out: &[Realised],
+    ) -> Result<Realised, String> {
+        let side = super::sides::Reading::of(concept, &w.path)
+            .ok_or_else(|| format!("`{}` is no interface of the brief", w.path))?;
+        let board = &self.board;
+        let instance = |name: &str| {
+            board
+                .iter::<InstanceId>()
+                .into_iter()
+                .find(|i| board.get(*i).is_some_and(|x| x.name() == name))
+        };
+        // each name a drawn interface the instance's part offers
+        let mut drawn: Vec<(
+            String,
+            String,
+            Option<cad_board::api::assembly::InterfaceKind>,
+        )> = Vec::new();
+        for n in &w.by {
+            let Some((i, face)) = n.rsplit_once('.') else {
+                return Err(format!(
+                    "`{n}` is no drawn interface: an interface is realised by `<instance>.<interface>`"
+                ));
+            };
+            let Some(id) = instance(i) else {
+                return Err(format!("`{n}`: `{i}` is no instance of this design"));
+            };
+            let kind = match self.offers_of(id) {
+                Some(offers) => match offers.into_iter().find(|o| o.name == face) {
+                    Some(o) => Some(o.kind),
+                    None => return Err(format!("`{i}`'s part offers no `{face}`")),
+                },
+                // a made part whose file this check has not read
+                None => None,
+            };
+            if drawn.iter().any(|(x, ..)| x == n) {
+                return Err(format!("`{n}` is named twice"));
+            }
+            drawn.push((n.clone(), i.to_owned(), kind));
+        }
+        // how many, and the copy said
+        let off = side.count();
+        let given = u32::try_from(drawn.len()).unwrap_or(u32::MAX);
+        let labels: Vec<String> = match (w.copy, off) {
+            (Some(None), _) => {
+                return Err("`:copy` names one of several by its number, 1 or more".to_owned());
+            }
+            (Some(Some(_)), Some(1)) => {
+                return Err(format!(
+                    "`{}` is one off: `:copy` names one of several",
+                    w.path
+                ));
+            }
+            (Some(Some(k)), Some(n)) if k.get() > n => {
+                return Err(format!(
+                    "`{}` is {n} off: `:copy {}` is none of them",
+                    w.path,
+                    k.get()
+                ));
+            }
+            (Some(Some(k)), _) => {
+                if given != 1 {
+                    return Err(format!(
+                        "`{}` copy {} is one drawn interface, and `:by` names {given}",
+                        w.path,
+                        k.get()
+                    ));
+                }
+                vec![side.label(k.get().saturating_sub(1))]
+            }
+            (None, Some(n)) if n != given => {
+                return Err(format!(
+                    "`{}` is {n} off, and `:by` names {given}: an interface several off takes the drawn interfaces in copy order, or one with `:copy n`",
+                    w.path
+                ));
+            }
+            (None, Some(n)) => (0..n).map(|i| side.label(i)).collect(),
+            (None, None) => drawn.iter().map(|_| w.path.clone()).collect(),
+        };
+        // each on an instance realising the part its copy stands on
+        let assembly = super::parent_of(&w.path);
+        let is_assembly = concept
+            .nodes
+            .iter()
+            .any(|n| n.path == assembly && n.kind == "assembly");
+        let realising = |i: &str| -> Option<(&str, &str)> {
+            out.iter()
+                .filter(|r| matches!(r.kind, Realisable::Part | Realisable::Assembly))
+                .find_map(|r| {
+                    r.instances
+                        .iter()
+                        .find(|(x, _)| x == i)
+                        .map(|(_, l)| (r.path.as_str(), l.as_str()))
+                })
+        };
+        for ((n, i, kind), label) in drawn.iter().zip(&labels) {
+            let part = label.rsplit_once('.').map_or("", |(p, _)| p);
+            match realising(i) {
+                Some((path, l)) if l == part || (is_assembly && under(path, assembly)) => {}
+                Some((_, l)) => {
+                    return Err(format!(
+                        "`{n}` is on `{i}`, which realises `{l}`, and `{label}` stands on `{part}`"
+                    ));
+                }
+                None => {
+                    return Err(format!(
+                        "`{n}` is on `{i}`, which realises nothing of the brief, and `{label}` stands on `{part}`"
+                    ));
+                }
+            }
+            if let (Some(k), Some(offers)) = (kind, side.offers())
+                && *k != offers
+            {
+                let a = |name: &str| {
+                    let name = name.replace('-', " ");
+                    if name.starts_with(['a', 'e', 'i', 'o', 'u']) {
+                        format!("an {name}")
+                    } else {
+                        format!("a {name}")
+                    }
+                };
+                return Err(format!(
+                    "`{n}` is {}, and `{}` offers {}",
+                    a(k.name()),
+                    w.path,
+                    a(offers.name())
+                ));
+            }
+        }
+        // a drawn interface realises one side, once
+        for (n, ..) in &drawn {
+            if let Some(r) = out.iter().find(|r| {
+                r.kind == Realisable::Interface && r.instances.iter().any(|(x, _)| x == n)
+            }) {
+                return Err(format!(
+                    "`{n}` realises `{}` already (line {}): a drawn interface realises one side",
+                    r.path, r.loc.line
+                ));
+            }
+        }
+        let copy = w.copy.flatten().map(Count::get);
+        let mut text = format!("realise {}", w.path);
+        if let Some(c) = copy {
+            text.push_str(&format!(" :copy {c}"));
+        }
+        text.push_str(" :by ");
+        text.push_str(&w.by.join(" "));
+        Ok(Realised {
+            text,
+            path: w.path.clone(),
+            kind: Realisable::Interface,
+            copy,
+            instances: drawn
+                .into_iter()
+                .zip(labels)
+                .map(|((n, ..), l)| (n, l))
+                .collect(),
+            mates: Vec::new(),
+            loc: w.loc,
+        })
+    }
+}
+
+/// Why a mate named for a click does not realise it (cad-core-071; answer 7
+/// of cad-core-069), or `None`: it joins two drawn interfaces, `ends`, that
+/// realise the click's two sides, the one each; where the line names its
+/// copy, the pair of that copy (the sides paired in copy order).
+fn clicked_by<'a>(
+    c: &Concept,
+    r: &Realised,
+    mate: &str,
+    (sa, sb): (&str, &str),
+    ends: [&str; 2],
+    side_of: &dyn Fn(&str) -> Option<(&'a str, &'a str)>,
+) -> Option<String> {
+    let [ea, eb] = ends;
+    let (Some((pa, la)), Some((pb, lb))) = (side_of(ea), side_of(eb)) else {
+        let realises = |e: &str| side_of(e).filter(|(p, _)| *p == sa || *p == sb);
+        return Some(match (realises(ea), realises(eb)) {
+            (Some((_, l)), None) => format!(
+                "`{mate}` joins `{ea}`, which realises `{l}`, and `{eb}`, which realises no side of `{}`",
+                r.path
+            ),
+            (None, Some((_, l))) => format!(
+                "`{mate}` joins `{eb}`, which realises `{l}`, and `{ea}`, which realises no side of `{}`",
+                r.path
+            ),
+            (_, _) => format!(
+                "`{mate}` joins `{ea}` and `{eb}`, which realise no side of `{}`",
+                r.path
+            ),
+        });
+    };
+    // the coming side's first
+    let (coming, host) = match (pa == sa && pb == sb, pa == sb && pb == sa) {
+        (true, _) => (la, lb),
+        (_, true) => (lb, la),
+        (false, false) => {
+            return Some(format!(
+                "`{mate}` joins `{ea}` and `{eb}`, which realise no side of `{}`",
+                r.path
+            ));
+        }
+    };
+    let k = r.copy?;
+    let (a, b) = (
+        super::sides::Reading::of(c, sa)?,
+        super::sides::Reading::of(c, sb)?,
+    );
+    let i = k.saturating_sub(1);
+    let (want_a, want_b) = (a.label(i), b.label(i));
+    (want_a != coming || want_b != host).then(|| {
+        format!("copy {k} is `{want_a}` to `{want_b}`, and `{mate}` joins `{coming}` to `{host}`")
+    })
 }
 
 /// A `realise` line's `:copy n` read as written: n is which copy, an
@@ -1011,6 +1313,21 @@ pub fn judged(
             ))
     };
     for r in realised.iter().filter(|r| boxed(concept, r)) {
+        // a drawn interface: its site held inside its side's box
+        // (cad-core-071; answer 7 of cad-core-069)
+        if r.kind == Realisable::Interface {
+            for (name, label) in &r.instances {
+                let statement = format!("realise {label} :by {name}");
+                verdicts.push(site_verdict(
+                    report,
+                    arrangement,
+                    (&statement, name, label),
+                    frame.as_ref().map(|t| *t).map_err(String::as_str),
+                    aside_of(&r.path),
+                ));
+            }
+            continue;
+        }
         // an assembly's instances are one box; a connection's fittings of
         // one copy are one box, its own (cad-core-060)
         let groups: Vec<(String, Vec<&str>)> =
@@ -1151,6 +1468,125 @@ pub fn judged(
         not_drawn,
         unanswered,
     })
+}
+
+/// A drawn interface's verdict in one state (cad-core-071): its site, where
+/// the instance stands, held inside its side's box at its place as an
+/// instance is held inside its box; not yet testable where there is no frame,
+/// no box, the box is free to move, or the drawn interface has no site (a
+/// placeholder's is declared, not found).
+fn site_verdict(
+    report: &crate::check::Report,
+    arrangement: &super::Arrangement,
+    (statement, name, label): (&str, &str, &str),
+    frame: Result<[f64; 3], &str>,
+    aside: Option<String>,
+) -> (String, super::FromBoxes, Option<String>) {
+    use cad_board::api::assembly::InterfaceGeometry;
+    let not_yet = |why: String| {
+        (
+            statement.to_owned(),
+            super::FromBoxes::NotYetTestable(why),
+            None,
+        )
+    };
+    if let Some(aside) = aside {
+        return (
+            statement.to_owned(),
+            super::FromBoxes::SetAside,
+            Some(aside),
+        );
+    }
+    let t = match frame {
+        Ok(t) => t,
+        Err(why) => return not_yet(why.to_owned()),
+    };
+    let Some((blo, bhi)) = arrangement
+        .boxes()
+        .into_iter()
+        .find(|(p, ..)| *p == label)
+        .map(|(_, lo, hi)| (lo, hi))
+    else {
+        let why = arrangement
+            .unplaced()
+            .iter()
+            .find(|(p, _)| label.starts_with(p.as_str()))
+            .map_or_else(
+                || format!("`{label}` has no box in this state"),
+                |(_, why)| format!("`{label}` has no place: {why}"),
+            );
+        return not_yet(why);
+    };
+    if let Some(why) = arrangement.free_to_move(label) {
+        return not_yet(why.to_owned());
+    }
+    let board = report.board();
+    let (instance, face) = name.rsplit_once('.').unwrap_or((name, ""));
+    let id = board
+        .iter::<InstanceId>()
+        .into_iter()
+        .find(|i| board.get(*i).is_some_and(|x| x.name() == instance));
+    let tbd = id
+        .and_then(|i| board.part_of(i))
+        .and_then(|p| board.get(p))
+        .is_some_and(cad_board::api::assembly::Part::is_tbd);
+    let site = id
+        .and_then(|i| board.interface_at(i, face))
+        .and_then(|g| match g {
+            InterfaceGeometry::Plane(p) => Some(p.origin),
+            InterfaceGeometry::Cylinder(c) | InterfaceGeometry::Cone(c) => Some(c.point),
+            InterfaceGeometry::Holes(holes) => {
+                let n = f64::from(u32::try_from(holes.len()).ok().filter(|n| *n > 0)?);
+                Some([0, 1, 2].map(|a| {
+                    holes
+                        .iter()
+                        .map(|h| h.point.get(a).copied().unwrap_or_default())
+                        .sum::<f64>()
+                        / n
+                }))
+            }
+        });
+    let Some(site) = site else {
+        return not_yet(if tbd {
+            format!(
+                "`{name}` has no site: its part is a placeholder, whose interfaces are declared and not found (Law 12: never a guess)"
+            )
+        } else {
+            format!("`{name}` has no site in its part's facts (Law 12: never a guess)")
+        });
+    };
+    let at = [0, 1, 2]
+        .map(|a| site.get(a).copied().unwrap_or_default() + t.get(a).copied().unwrap_or_default());
+    let out: Vec<(usize, f64)> = (0..3)
+        .filter_map(|a| {
+            let below = blo.get(a)? - at.get(a)?;
+            let above = at.get(a)? - bhi.get(a)?;
+            let by = below.max(above);
+            (by > BOX_TOL).then_some((a, by))
+        })
+        .collect();
+    if out.is_empty() {
+        return (statement.to_owned(), super::FromBoxes::Met(0.0), None);
+    }
+    let worst = out.iter().map(|(_, b)| *b).fold(0.0, f64::max);
+    let axes: Vec<usize> = out.iter().map(|(a, _)| *a).collect();
+    let said = out
+        .iter()
+        .map(|(a, b)| format!("{b:.0} mm {}", along(*a)))
+        .collect::<Vec<_>>()
+        .join(" and ");
+    (
+        statement.to_owned(),
+        super::FromBoxes::NotMet {
+            figure: worst,
+            by: worst,
+        },
+        Some(format!(
+            "its site lies outside its box by {said} (site {}; box {})",
+            span(at, at, &axes),
+            span(blo, bhi, &axes)
+        )),
+    )
 }
 
 /// What is drawn under a section of the product's V&S (cad-core-058; ruling

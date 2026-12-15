@@ -165,7 +165,7 @@ fn a_path_not_in_the_brief_is_refused() {
     );
     let e = refused("realise p.hulls.hull :by", "realise p.hulls :by");
     assert!(
-        e.contains("`p.hulls` is a module: a design realises a part, an assembly or a connection"),
+        e.contains("`p.hulls` is a module: a design realises a part, an assembly, an interface or a connection"),
         "{e}"
     );
 }
@@ -805,4 +805,215 @@ fn the_lathe_s_brief_judges_what_its_slideways_carry() {
         }
         assert_eq!(j.verdicts().len(), 5, "{state}");
     }
+}
+
+// ---------------------------------------------------------------------------
+// A brief's interface tied to the drawn one (cad-core-071 slice 3; answer 7
+// of cad-core-069): `realise <interface> :by <instance>.<interface>`, in copy
+// order or one with `:copy n`; refused where the instance does not realise
+// the side's part (or its copy), where the drawn interface's kind is not the
+// side's `:offers`, where the count named is not the side's. A mate that
+// realises a click joins two drawn interfaces realising its two sides.
+// ---------------------------------------------------------------------------
+
+/// A hull with two seats on its deck, two beams each with a socket under
+/// it, one click.
+const CLICK_BRIEF: &str = "define p :kind product
+define p.hull :kind part :envelope 1000 mm 200 mm 100 mm
+define p.hull.seat :kind interface :offers face :on top :off 2 :spaced 600 mm :along length :envelope 50 mm 50 mm 20 mm
+define p.beam :kind part :envelope 50 mm 300 mm 50 mm :off 2 :spaced 600 mm :along length
+define p.beam.socket :kind interface :offers face :on bottom :envelope 50 mm 50 mm 20 mm
+connect p.beam.socket :to p.hull.seat :as beam-seats
+";
+
+/// The drawing, on the platform's pattern: placeholders, each instance
+/// placed by hand on its pending mate, each drawn box and interface saying
+/// what of the brief it realises.
+const CLICK_DESIGN: &str = "brief \"b.cad\"
+tbd part :as body :envelope 1000 mm 200 mm 100 mm
+body expose :kind face :as deck-a
+body expose :kind face :as deck-b
+body expose :kind axis :as keel
+body expose :kind face :as stern
+tbd part :as half :envelope 50 mm 300 mm 50 mm
+half expose :kind face :as under
+body instance :as body-1
+body-1 ground
+half instance :as half-a
+half-a place :at 175 mm -50 mm 140 mm
+half-a.under body-1.deck-a mate :as half-a-on-deck
+half instance :as half-b
+half-b place :at 775 mm -50 mm 140 mm
+half-b.under body-1.deck-b mate :as half-b-on-deck
+half instance :as half-c
+half-c place :at 400 mm -50 mm 300 mm
+half-c.under body-1.stern mate :as half-c-on-stern
+realise p.hull :by body-1
+realise p.beam :by half-a half-b
+realise p.hull.seat :by body-1.deck-a body-1.deck-b
+realise p.beam.socket :by half-a.under half-b.under
+realise p.beam-seats :copy 1 :by half-a-on-deck
+realise p.beam-seats :copy 2 :by half-b-on-deck
+";
+
+/// The click's design with `from` replaced by `to`: its first refusal, a
+/// C0097.
+fn click_refused(from: &str, to: &str) -> String {
+    assert!(CLICK_DESIGN.contains(from), "{from}");
+    let r = with(CLICK_BRIEF, &CLICK_DESIGN.replacen(from, to, 1));
+    let e = errors(&r);
+    assert!(!e.is_empty(), "{from} -> {to}: nothing refused");
+    assert!(e.iter().all(|e| e.starts_with("C0097 ")), "{e:?}");
+    e[0].clone()
+}
+
+/// The right interfaces: each drawn interface with the side's copy it
+/// realises, in copy order.
+#[test]
+fn a_drawn_interface_realises_its_side() {
+    let r = with(CLICK_BRIEF, CLICK_DESIGN);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+    let got: Vec<(&str, Vec<(String, String)>)> = r
+        .realised()
+        .iter()
+        .map(|x| (x.text(), x.instances().to_vec()))
+        .collect();
+    let pair = |i: &str, l: &str| (i.to_owned(), l.to_owned());
+    assert_eq!(
+        got[2..4],
+        [
+            (
+                "realise p.hull.seat :by body-1.deck-a body-1.deck-b",
+                vec![
+                    pair("body-1.deck-a", "p.hull.seat[1]"),
+                    pair("body-1.deck-b", "p.hull.seat[2]")
+                ]
+            ),
+            (
+                "realise p.beam.socket :by half-a.under half-b.under",
+                vec![
+                    pair("half-a.under", "p.beam[1].socket"),
+                    pair("half-b.under", "p.beam[2].socket")
+                ]
+            ),
+        ]
+    );
+    // one of several by its copy
+    let one = CLICK_DESIGN.replace(
+        "realise p.hull.seat :by body-1.deck-a body-1.deck-b",
+        "realise p.hull.seat :copy 1 :by body-1.deck-a\nrealise p.hull.seat :copy 2 :by body-1.deck-b",
+    );
+    let r = with(CLICK_BRIEF, &one);
+    assert!(errors(&r).is_empty(), "{:?}", errors(&r));
+}
+
+/// A drawn interface of another kind than the side offers.
+#[test]
+fn a_drawn_interface_of_the_wrong_kind_is_refused() {
+    let e = click_refused(
+        ":by body-1.deck-a body-1.deck-b",
+        ":by body-1.deck-a body-1.keel",
+    );
+    assert!(
+        e.contains("`p.hull.seat`: `body-1.keel` is an axis, and `p.hull.seat` offers a face"),
+        "{e}"
+    );
+}
+
+/// A count that is not the side's, in all.
+#[test]
+fn a_count_not_the_side_s_is_refused() {
+    let e = click_refused(":by body-1.deck-a body-1.deck-b", ":by body-1.deck-a");
+    assert!(
+        e.contains("`p.hull.seat` is 2 off, and `:by` names 1: an interface several off takes the drawn interfaces in copy order, or one with `:copy n`"),
+        "{e}"
+    );
+}
+
+/// The instance does not realise the side's part, or its copy; a name
+/// that is no drawn interface.
+#[test]
+fn a_drawn_interface_on_another_part_is_refused() {
+    let e = click_refused(
+        ":by half-a.under half-b.under",
+        ":by half-b.under half-a.under",
+    );
+    assert!(
+        e.contains("`p.beam.socket`: `half-b.under` is on `half-b`, which realises `p.beam[2]`, and `p.beam[1].socket` stands on `p.beam[1]`"),
+        "{e}"
+    );
+    let e = click_refused(
+        ":by half-a.under half-b.under",
+        ":by half-a.under body-1.stern",
+    );
+    assert!(
+        e.contains("`body-1.stern` is on `body-1`, which realises `p.hull`, and `p.beam[2].socket` stands on `p.beam[2]`"),
+        "{e}"
+    );
+    let e = click_refused(":by half-a.under half-b.under", ":by half-a.under half-b");
+    assert!(
+        e.contains(
+            "`half-b` is no drawn interface: an interface is realised by `<instance>.<interface>`"
+        ),
+        "{e}"
+    );
+    let e = click_refused(
+        ":by half-a.under half-b.under",
+        ":by half-a.under half-b.over",
+    );
+    assert!(e.contains("`half-b`'s part offers no `over`"), "{e}");
+}
+
+/// A mate that realises a click joins two drawn interfaces that realise
+/// its two sides, of its copy.
+#[test]
+fn a_mate_that_realises_no_side_is_refused() {
+    let e = click_refused(
+        "realise p.beam-seats :copy 1 :by half-a-on-deck",
+        "realise p.beam-seats :copy 1 :by half-c-on-stern",
+    );
+    assert!(
+        e.contains("`p.beam-seats`: `half-c-on-stern` joins `half-c.under` and `body-1.stern`, which realise no side of `p.beam-seats`"),
+        "{e}"
+    );
+    let e = click_refused(
+        "realise p.beam-seats :copy 1 :by half-a-on-deck",
+        "realise p.beam-seats :copy 1 :by half-b-on-deck",
+    );
+    assert!(
+        e.contains("`p.beam-seats`: copy 1 is `p.beam[1].socket` to `p.hull.seat[1]`, and `half-b-on-deck` joins `p.beam[2].socket` to `p.hull.seat[2]`"),
+        "{e}"
+    );
+}
+
+/// On every build each realising interface is judged as an instance in its
+/// box: a placeholder's has no site, and waits (Law 12).
+#[test]
+fn a_realising_interface_is_judged_at_its_site() {
+    let r = with(CLICK_BRIEF, CLICK_DESIGN);
+    let drawn = [
+        ("body-1", [0.0, 0.0, 0.0], [1000.0, 200.0, 100.0]),
+        ("half-a", [175.0, -50.0, 140.0], [225.0, 250.0, 190.0]),
+        ("half-b", [775.0, -50.0, 140.0], [825.0, 250.0, 190.0]),
+    ];
+    let j = judged(&r, None, &drawn).unwrap();
+    let said: Vec<(String, String)> = j
+        .verdicts()
+        .iter()
+        .map(|(s, v, _)| (s.clone(), format!("{v:?}")))
+        .collect();
+    assert!(
+        said.contains(&(
+            "realise p.hull.seat[1] :by body-1.deck-a".to_owned(),
+            "NotYetTestable(\"`body-1.deck-a` has no site: its part is a placeholder, whose interfaces are declared and not found (Law 12: never a guess)\")".to_owned()
+        )),
+        "{said:?}"
+    );
+    assert!(
+        said.contains(&(
+            "realise p.hull :by body-1".to_owned(),
+            "Met(0.0)".to_owned()
+        )),
+        "{said:?}"
+    );
 }
