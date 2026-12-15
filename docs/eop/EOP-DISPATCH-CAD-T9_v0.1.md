@@ -171,3 +171,29 @@ An entry item: nothing built, the receipt alone. Accepted, method and all (every
 - Rows added: `Ty` out of cad-vocab's public surface (three problem variants carry its printed name instead); **the kernel's document as a crate, entry first, on the owner's word.**
 
 **Owner, 2026-12-15, to the two put to him on cad-core-072: "1 agree 2 agree".** (1) The kernel's document is taken up as a crate, entry first, after cad-core-071; `KernelProfile`'s home is measured there and is his to choose. (2) `board-core` stays a crate; AGENTS rule 16's sentence is corrected to say so.
+
+## Rulings on cad-core-073 (2026-12-15): the public surface narrowed
+
+Accepted as built: d31cdb2, 5a81926, 591e86b, 4fb508c, 7590268, 92bd756, receipt 29bdd82, pushed under rule 19. Gate green once; no test changed; no stop condition met. The fixed counter gave exactly the audit's figures.
+
+| | Before | After |
+|---|---|---|
+| Public functions budgeted, nine crates | 805 | 706 |
+| board-core | 167 | 127 |
+| cad-board | 362 | 320 |
+| cad-freecad | 20 | 7 |
+| cad-fusion | 19 | 18 |
+| cad-vocab | 128 | 125 |
+
+**Deviations**
+
+1. *board-core 127, not 128.* Right: `Order::before` had a default body and was counted. The audit's note was wrong by one; the true count stands.
+2. *Twelve names marked for tests only instead of deleted.* Right against the prompt's two clauses, which pulled opposite ways (delete on dead code; change no test): the ruler's wording. See the question.
+3. *The ratchet has no `--self-test`.* The ruler's error: the flag was copied from the audit's receipt into the prompt without being tried. What the session ran in its place is accepted.
+4. Accepted.
+
+**Open question**
+
+1. *The twelve names only their own file's tests call.* A function nothing but its own test calls is not in the product, and a test of it pins nothing the product does. In cad-core-074 each is deleted with the tests of it, and listed in the receipt by name, unless the session can name the rule of the V&S it states: then it is kept, listed, and the ruler decides.
+
+**Next:** cad-core-071, the match.
