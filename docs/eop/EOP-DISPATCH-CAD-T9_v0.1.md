@@ -313,3 +313,5 @@ An entry item: nothing built, the receipt alone. Accepted; its four deviations a
 - **cad-core-080:** a domain's change as a delta; a design's own sections of the V&S.
 - **cad-core-081:** the session: `conduct` and the `domain` tool.
 - Then `domains/proa_v1.cad` and the two designs, by the owner in the app.
+
+**Owner, 2026-12-15 21:22:** to the domain's form, "yes": it stands as put, `:kind domain` with it; cad-core-079 is issued. To `KernelProfile`'s home (cad-core-075, question 1), "option i for the new crate": **ruled (i)**, in `cad-document` with cad-board depending on it; cad-core-076 follows cad-core-079 (one build session in the tree at a time).
