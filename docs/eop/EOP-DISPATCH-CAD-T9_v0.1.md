@@ -5,6 +5,7 @@ Opened 2026-12-15 on the T8 exit (cad-core-067, receipt `t8-exit.md`, `ebeb4a9`;
 | Row | What | Status |
 |---|---|---|
 | **T9.1 — the known unknown** (V&S Q16, ruled 2026-12-15: option (b)) | An interface is a specification and belongs to its part; its position, where it attaches to the rest of the product, is free. A stated interface is placed on its host whatever is behind it; its specification and its position are separate statements; its box stands with the part that brings it | **open, cad-core-068** |
+| **T9.2 — a part declares its interfaces; a design clicks them together** (owner, 2026-12-15, the Lego picture; below) | An interface said once on the part it belongs to, fixed on it and reusable (four beam sockets of one kind; one flange wherever the drive goes); `connect` joining one part's interface to another's. Entry first: it bears on the ruling of 2026-12-02 that the brief's noun is the named connection | candidate, after T9.1; entry first |
 | Findings (2) to (6) of the proa's first run at 39 ft (V&S, "The known unknown") | an unknown part reserving a volume; how many and what crosses, read by the engine; a wire between two points, a part inside another, a fold that is not a quarter-turn; one of several copies standing differently in a state; a measure between two sides from boxes | each for the owner to rule, with the design that uses it |
 | `require` judged on a drawn design (rulings on cad-core-065, point 2) | T8.7's hand-written tests replaced by statements in the proof's brief; adds rows to the platform's facts on both kernels | carried |
 | The draughting pack (V&S Q14) | purpose-named words with standards data and checks, for one process; entry first | waits on the owner naming a part of the 39 ft boat settled enough to draw |
@@ -33,3 +34,10 @@ Against the laws and the rulings:
 - **No law changes.** Law 12 has a placeholder declare its interfaces and layout proceed against it; the brief level fell short of it, and this brings it into line.
 - **One ruling is reversed:** rulings on cad-core-060, point 2, first half ("a connection's box stands turned as the part it lands on stands"). It stands with the part that brings it.
 - **Option (c) of Q16's first wording is withdrawn.** It read the owner's "space" as a volume reserved for an unknown part; he meant position. The V&S paragraph and Q16 are corrected (this commit).
+
+## Owner's statement (2026-12-15, while cad-core-068 was out): Lego
+
+Owner: "think of it as lego bricks - its pin and socket are the interface - and they are fixed in relation to the rest of the lego part - they can be moved as a unit - and clicked together to form the finished design".
+
+It confirms the ruling above and cad-core-068 as issued: the interface fixed on its part, the part moved as a unit, the position free until it is clicked in. It also says one thing more than the brief can today. A Lego joint is two things, a pin on one brick and a socket on the other, each belonging to its own brick and fixed on it; the brief has one named connection with a foot in both camps (2026-12-02). Where the two differ: an interface declared once on its part can be used many times and carried to another host unchanged, and a kit of standard interfaces is where a draughting pack begins at the brief's level (Q14). Row T9.2 holds it, entry first, since it bears on a ruling.
+
