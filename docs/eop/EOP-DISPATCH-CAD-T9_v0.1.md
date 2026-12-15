@@ -262,3 +262,9 @@ An entry item: nothing built in the repository, the receipt alone; both homes fo
 4. *The step gate not following a re-export to cad-vocab and cad-mcp.* Accepted as it is: one small file, and the item gate runs everything.
 
 **The build, on the owner's word on question 1, as two items:** cad-core-076 (the crate made and the files moved, behind re-exports so no consumer changes: the receipt's slice 1); cad-core-077 (smaller model: consumers' imports, the re-exports dropped, the comments, and the item gate from a cold store: slices 2 to 4). The final gate rebuilds every corpus design from source, because moving the files changes the run store's salt: long, the Mac on mains.
+
+## Owner's statement (2026-12-15, evening): a domain, and designs made from it
+
+"the wrinkle here is similar to bpmn: the engine executes bpmn, BUT a workflow is a separate bpmn template, which is used to clone same workflow instances. CAD is the execution engine, BUT a board or domain (F1 car; proa; lathe; etc) needs a template or board or domain to be defined: say a list of assembly / part 'types'. So I have a proa board, which makes designing another proa repeatable, and more importantly gives the LLM, via MCP / intent mapping to dsl, a vocabulary to do the draughting. This is the last piece to the puzzle. We need cad engine to a) define a domain or board, b) allow HIL to pick a board as context, then start another design. Bit like proa: now that has one V&S, BUT I am draughting a 39 footer and a 20 footer. See the problem."
+
+Recorded as stated; nothing ruled and nothing built. The ruler's reading and the questions it raises were put to the owner the same evening. One thing noted at once: "board" already names something in the engine and the V&S (what every move is judged on), so the new thing needs a word of its own; "domain" is the owner's other word for it.
