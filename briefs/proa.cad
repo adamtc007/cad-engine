@@ -72,7 +72,7 @@ connect proa.fold-linkage :turned 270 deg :about x :on top :from bottom :at 0 mm
 
 \ Folded, the ama lies on its side under the pod beam's end, afloat at its
 \ own depth; how it is held there is open (V&S 4, Q60).
-connect proa.hulls.ama :to proa.beams.pod-beam :as ama-stow :turned 270 deg :about x :on bottom :from top :at 0 mm 385 mm :envelope 2440 mm 750 mm 310 mm :when folded :rests-on "4, 4.1" :chosen "its outer side level with the pod beam's end, 3960 from the hull's lee side; 310 of air between its top and the pod beam's underside, the ama afloat at its own depth."
+connect proa.hulls.ama :to proa.beams.pod-beam :as ama-stow :turned 270 deg :about x :on bottom :from top :at 0 mm 385 mm :envelope 2440 mm 310 mm 750 mm :when folded :rests-on "4, 4.1" :chosen "its outer side level with the pod beam's end, 3960 from the hull's lee side; 310 of air between its top and the pod beam's underside, the ama afloat at its own depth."
 
 \ The ama on the fork's outer end, by its connector blades.
 connect proa.hulls.ama :to proa.beams.ama-beam :as connector-blades :on bottom :from top :at 0 mm 1150 mm :rests-on "3, 4.1" :chosen "the ama's centre under the fork's outer end."
