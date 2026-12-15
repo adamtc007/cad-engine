@@ -199,8 +199,13 @@ impl Frame {
 
 /// A sheet for each arrangement of the concept, in the report's order: its
 /// name (the state, then each alternative taken, by its own name, joined by
-/// `--`; `every-state` where the brief names no state) and its SVG.
+/// `--`; `every-state` where the brief names no state) and its SVG; none
+/// for a domain, which has no boxes (cad-core-079).
 pub fn sheets(c: &Concept) -> Vec<(String, String)> {
+    // a domain has no boxes, so no sheet (cad-core-079)
+    if c.domain {
+        return Vec::new();
+    }
     let frame = Frame::of(&c.arrangements);
     let product = c
         .nodes

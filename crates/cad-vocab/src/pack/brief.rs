@@ -119,6 +119,9 @@ pub(crate) struct Draft {
     verb: &'static str,
     subject: String,
     product: bool,
+    /// The product's place holds a domain (`:kind domain`, cad-core-079):
+    /// the template of a kind of product, its `?` each design's to give.
+    domain: bool,
     from: Option<String>,
     to: Option<String>,
     bound: Option<(Bound, Option<f64>)>,
@@ -1017,6 +1020,12 @@ pub struct Concept {
     sources: Vec<Source>,
     /// The product's name, and its V&S's path from the brief's file.
     product: String,
+    /// Whether the brief is a domain (`:kind domain`, cad-core-079): its
+    /// tree, clicks and structural verdicts reported, no boxes.
+    domain: bool,
+    /// A domain's figures written `?`, each design's to give: what a
+    /// design's would be open questions (cad-core-079).
+    figures: Vec<String>,
     vision: Option<String>,
     /// Each requirement, as read, in the order written (cad-core-066).
     required: Vec<Draft>,
@@ -1510,11 +1519,16 @@ impl fmt::Display for Shown<'_> {
         writeln!(f, "tree")?;
         for n in &this.nodes {
             let name = n.path.rsplit('.').next().unwrap_or_default();
+            // a domain stands in the product's place (cad-core-079)
+            let shown_kind = if n.depth == 0 && this.domain {
+                "domain"
+            } else {
+                n.kind
+            };
             write!(
                 f,
-                "  {:width$}{name}  {}",
+                "  {:width$}{name}  {shown_kind}",
                 "",
-                n.kind,
                 width = n.depth.saturating_mul(2)
             )?;
             match n.off {
@@ -1711,11 +1725,16 @@ impl fmt::Display for Shown<'_> {
                 format!("{n} {many}")
             }
         };
+        let design = if this.domain { "domain" } else { "design" };
         match this.standing() {
+            Standing::Outline if unchosen.is_empty() && this.domain => writeln!(
+                f,
+                "domain  outline: each design made from it gives its figures"
+            )?,
             Standing::Outline if unchosen.is_empty() => writeln!(f, "design  outline")?,
             Standing::Outline => writeln!(
                 f,
-                "design  outline: every connection fixed; {} not chosen behind them, private ({})",
+                "{design}  outline: every connection fixed; {} not chosen behind them, private ({})",
                 plural(unchosen.len(), "alternative", "alternatives"),
                 marked.join("; ")
             )?,
@@ -1739,18 +1758,45 @@ impl fmt::Display for Shown<'_> {
                         said.join(", ")
                     ));
                 }
-                writeln!(f, "design  conceptual: {}", why.join("; "))?;
+                writeln!(f, "{design}  conceptual: {}", why.join("; "))?;
             }
         }
         writeln!(f, "{}", this.sources_line())?;
-        for a in &this.arrangements {
+        // a domain has no boxes (cad-core-079): its structural verdicts
+        // alone, state by state, then each `?` each design gives
+        if this.domain {
+            for a in &this.arrangements {
+                let required = a.requirements();
+                if required.is_empty() {
+                    continue;
+                }
+                let state = if a.state().is_empty() {
+                    "every state"
+                } else {
+                    a.state()
+                };
+                write!(f, "requirements, {state}")?;
+                if !a.taking().is_empty() {
+                    write!(f, ", taking {}", a.taking().join(", "))?;
+                }
+                writeln!(f)?;
+                for (t, v) in &required {
+                    writeln!(f, "{}", boxes::RequiredLine(t, v))?;
+                }
+            }
+        }
+        for a in this.arrangements.iter().filter(|_| !this.domain) {
             write!(f, "{a}")?;
         }
         // the alternatives side by side, where more than one is weighed
         let states: Vec<&str> = this.arrangements.iter().map(Arrangement::state).collect();
         let weighed = |s: &str| states.iter().filter(|x| **x == s).count() > 1;
         let mut shown: Vec<&str> = Vec::new();
-        for a in this.arrangements.iter().filter(|a| weighed(a.state())) {
+        for a in this
+            .arrangements
+            .iter()
+            .filter(|a| !this.domain && weighed(a.state()))
+        {
             if shown.contains(&a.state()) {
                 continue;
             }
@@ -1843,6 +1889,15 @@ impl fmt::Display for Shown<'_> {
                     "{}",
                     boxes::RequiredLine(&d.text, &boxes::required(d, None))
                 )?;
+            }
+        }
+        if this.domain {
+            writeln!(f, "each design gives it")?;
+            if this.figures.is_empty() {
+                writeln!(f, "  none")?;
+            }
+            for q in &this.figures {
+                writeln!(f, "  {q}")?;
             }
         }
         writeln!(f, "open questions")?;
@@ -2000,6 +2055,8 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             })
             .collect(),
         product: product.subject.clone(),
+        domain: product.domain,
+        figures: Vec::new(),
         vision: product.vision.clone(),
         required: drafts
             .iter()
@@ -2113,6 +2170,9 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         }
     }
     let mut questions = Vec::new();
+    // which of them are a figure written `?`: in a domain, each design's to
+    // give and not an open question (cad-core-079)
+    let mut figured: Vec<usize> = Vec::new();
     for n in c.nodes.iter().filter(|n| n.kind == "part") {
         if c.holding(&n.path) == Holding::SetAside {
             continue;
@@ -2121,6 +2181,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             None => questions.push(format!("`{}` has no envelope yet", n.path)),
             Some(e) => {
                 if let Some(open) = open_sides(e) {
+                    figured.push(questions.len());
                     questions.push(format!("`{}`: its envelope's {open} `?`", n.path));
                 }
             }
@@ -2133,6 +2194,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         .filter(|n| n.kind == "interface" && c.holding(&n.path) != Holding::SetAside)
     {
         if let Some(open) = n.envelope.as_ref().and_then(open_sides) {
+            figured.push(questions.len());
             questions.push(format!("`{}`: its envelope's {open} `?`", n.path));
         }
         match n.interface.as_ref() {
@@ -2142,6 +2204,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             )),
             Some(x) => {
                 if let Some(why) = x.open() {
+                    figured.push(questions.len());
                     questions.push(format!("`{}`: {why} (`:at`)", n.path));
                 }
             }
@@ -2155,6 +2218,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         .filter(|k| k.holding != Holding::SetAside)
     {
         if let Some(open) = k.envelope.as_ref().and_then(open_sides) {
+            figured.push(questions.len());
             questions.push(format!("`{}`: its envelope's {open} `?`", k.name));
         }
     }
@@ -2186,9 +2250,11 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             continue;
         };
         if row.count.is_none() {
+            figured.push(questions.len());
             questions.push(format!("`{}`: how many off is `?` (`:off`)", n.path));
         }
         if let Spacing::Open(_) = row.spacing {
+            figured.push(questions.len());
             questions.push(match row.count {
                 Some(count) => format!(
                     "`{}` is {count} off: its spacing is `?` (`:spaced`)",
@@ -2215,6 +2281,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         for (when, said) in k.lines() {
             let when = when.map(|w| format!(" when {w}")).unwrap_or_default();
             if let Some(why) = said.landing.and_then(Landing::open) {
+                figured.push(questions.len());
                 questions.push(format!("`{}`: {why}{when} (`:at`)", k.name));
             }
             // a click's: where its host side sits on its part (cad-core-070)
@@ -2242,6 +2309,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                         .map(|(a, _)| *a)
                         .collect();
                     if !open.is_empty() {
+                        figured.push(questions.len());
                         questions.push(format!(
                             "`{}`: where `{host}` sits on its part's {} is `?` along {}{when} (`:at`)",
                             k.name,
@@ -2252,11 +2320,32 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 }
             }
             if said.turn.as_ref().is_some_and(Turn::open) {
+                figured.push(questions.len());
                 questions.push(format!(
                     "`{}`: how far it is turned is `?`{when} (`:turned`)",
                     k.name
                 ));
             }
+        }
+    }
+    // a limit's bound written `?` (receipt cad-core-078, answer 2, point 4;
+    // rulings on it, open question 5): by its measure, state and bound
+    for d in drafts.iter().filter(|d| d.verb == "limit") {
+        if let Some((b, None)) = d.bound {
+            let when = d
+                .when
+                .as_ref()
+                .map(|w| format!(" when {w}"))
+                .unwrap_or_default();
+            let key = match b {
+                Bound::AtMost => "at-most",
+                Bound::AtLeast => "at-least",
+            };
+            figured.push(questions.len());
+            questions.push(format!(
+                "`{}`: its bound is `?`{when} (`:{key}`)",
+                d.subject
+            ));
         }
     }
     // a private choice not made: one line for each assembly
@@ -2345,7 +2434,17 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             ));
         }
     }
-    c.questions = questions;
+    if c.domain {
+        for (i, q) in questions.into_iter().enumerate() {
+            if figured.contains(&i) {
+                c.figures.push(q);
+            } else {
+                c.questions.push(q);
+            }
+        }
+    } else {
+        c.questions = questions;
+    }
     c.arrangements = boxes::arrange(&c, drafts);
     Some(c)
 }
@@ -3132,6 +3231,7 @@ fn read_statement(
         verb,
         subject: subject.clone(),
         product: false,
+        domain: false,
         from: None,
         to: None,
         bound: None,
@@ -3285,6 +3385,11 @@ fn read_statement(
                 ));
             }
             (Ty::NounKind, Some(TokenKind::Word(n))) if n == "product" => d.product = true,
+            // a domain stands in the product's place (cad-core-079)
+            (Ty::NounKind, Some(TokenKind::Word(n))) if n == "domain" => {
+                d.product = true;
+                d.domain = true;
+            }
             (Ty::NounKind, Some(TokenKind::Word(n))) if Kind::parse(n).is_some() => {
                 d.node = Kind::parse(n);
             }

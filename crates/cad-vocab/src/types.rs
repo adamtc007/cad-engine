@@ -139,7 +139,8 @@ pub enum Ty {
     Travel,
     /// A material's density, `7850 kg/m3` (T7.3): a part's nominal.
     Density,
-    /// What a brief's `define` names: the product (T8.10), or a node of its
+    /// What a brief's `define` names: the product (T8.10), or the domain in
+    /// its place (cad-core-079), or a node of its
     /// tree, an assembly, a part, an alternative or a state (T8.8,
     /// cad-core-047), or an interface of a part (cad-core-070): only as a
     /// named value.
@@ -351,6 +352,7 @@ impl Ty {
             Ty::Item => Some(&["auto"]),
             Ty::NounKind => Some(&[
                 "product",
+                "domain",
                 "module",
                 "assembly",
                 "part",
