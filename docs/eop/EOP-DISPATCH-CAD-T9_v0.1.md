@@ -103,3 +103,5 @@ One thing the ruler adds to the proposal: **`:offers` may be left unsaid.** Earl
 - **cad-core-071:** the match, interfaces on assemblies, `realise`, and the documents (S4 to S7).
 
 Row added: a part inside a part several off, counted for each copy (entry first).
+
+**Owner, 2026-12-15, to the form above: "yes".** The form stands as put. "No other side" stays as ruled (a report, not a gap); he did not rule otherwise. cad-core-070 is issued.
