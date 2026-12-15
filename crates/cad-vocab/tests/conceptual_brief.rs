@@ -3392,10 +3392,7 @@ fn a_stated_interface_is_placed_on_its_host_whatever_is_behind_it() {
         [
             (
                 "boat.flange",
-                Closure::NotPlaced(
-                    "`boat.drive` has a `?` in its envelope; its own box stands on `boat.hull`"
-                        .to_owned()
-                )
+                Closure::NotPlaced("`boat.drive` has a `?` in its envelope".to_owned())
             ),
             (
                 "boat.shaft",
@@ -3411,11 +3408,17 @@ fn a_stated_interface_is_placed_on_its_host_whatever_is_behind_it() {
     let printed = a.to_string();
     for line in [
         "  not placed        boat.drive: `boat.drive` has a `?` in its envelope\n",
+        "  interface         boat.flange: placed, on `boat.hull`; its part `boat.drive` is not: `boat.drive` has a `?` in its envelope\n",
         "  not placed        boat.prop: no connection with a landing reaches it from `boat.hull`\n",
         "  envelope          so far 4000 mm 1000 mm 700 mm; not yet in: `boat.drive`, `boat.prop`\n",
     ] {
         assert!(printed.contains(line), "{line}\n{printed}");
     }
+    // the interface line takes the place of the closure's (cad-core-070)
+    assert!(
+        !printed.contains("  not placed        boat.flange"),
+        "{printed}"
+    );
     assert_eq!(
         a.verdicts(),
         [(

@@ -14,7 +14,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::Concept,
+    brief::{Arrangement, Closure, Concept, sheets},
     check::{Report, check},
     lexicon::Lexicon,
 };
@@ -407,4 +407,269 @@ define kit.mast.cap :kind interface :on top :envelope 100 mm 100 mm 10 mm
         "{base}connect kit.mast :to kit.hull :as step :on top :from bottom :at 1000 mm 0 mm\n"
     ));
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
+}
+
+// ---------------------------------------------------------------------------
+// The boxes (slice 3): each side's box stands on its own part's face, at its
+// place, outward, and moves and turns with that part; the click places what
+// comes by its first pair and checks the rest; a side is placed through the
+// click while its part is not.
+// ---------------------------------------------------------------------------
+
+fn arrangement<'a>(c: &'a Concept, state: &str) -> &'a Arrangement {
+    c.arrangements()
+        .iter()
+        .find(|a| a.state() == state)
+        .unwrap_or_else(|| panic!("no arrangement in {state}"))
+}
+
+type Span = (&'static str, [f64; 3], [f64; 3]);
+
+const KIT_BOXES: [Span; 11] = [
+    ("kit.hull", [0.0, 0.0, 0.0], [8000.0, 1000.0, 800.0]),
+    (
+        "kit.hull.seat[1]",
+        [2400.0, 400.0, 800.0],
+        [2600.0, 600.0, 820.0],
+    ),
+    (
+        "kit.hull.seat[2]",
+        [3400.0, 400.0, 800.0],
+        [3600.0, 600.0, 820.0],
+    ),
+    (
+        "kit.hull.seat[3]",
+        [4400.0, 400.0, 800.0],
+        [4600.0, 600.0, 820.0],
+    ),
+    (
+        "kit.hull.seat[4]",
+        [5400.0, 400.0, 800.0],
+        [5600.0, 600.0, 820.0],
+    ),
+    (
+        "kit.beam[1]",
+        [2250.0, -1500.0, 920.0],
+        [3750.0, 2500.0, 1220.0],
+    ),
+    (
+        "kit.beam[2]",
+        [4250.0, -1500.0, 920.0],
+        [5750.0, 2500.0, 1220.0],
+    ),
+    (
+        "kit.beam[1].socket[1]",
+        [2400.0, 400.0, 820.0],
+        [2600.0, 600.0, 920.0],
+    ),
+    (
+        "kit.beam[1].socket[2]",
+        [3400.0, 400.0, 820.0],
+        [3600.0, 600.0, 920.0],
+    ),
+    (
+        "kit.beam[2].socket[1]",
+        [4400.0, 400.0, 820.0],
+        [4600.0, 600.0, 920.0],
+    ),
+    (
+        "kit.beam[2].socket[2]",
+        [5400.0, 400.0, 820.0],
+        [5600.0, 600.0, 920.0],
+    ),
+];
+
+/// The kit's four seats, four sockets and two beams placed: beam copy 1 by
+/// its first socket on seat 1, checked on seat 2; copy 2 on seats 3 and 4.
+/// The predicted boxes of answer 2.
+#[test]
+fn the_kit_s_seats_sockets_and_beams_are_placed() {
+    let r = checked(&kit());
+    let c = concept(&r);
+    println!("{c}");
+    let a = arrangement(c, "");
+    assert_eq!(a.boxes(), KIT_BOXES);
+    assert_eq!(
+        a.closures(),
+        [("kit.beam-seats", Closure::Places("kit.beam".to_owned()))]
+    );
+    assert!(a.overlaps().is_empty(), "{:?}", a.overlaps());
+    assert_eq!(a.envelope(), Some([8000.0, 4000.0, 1220.0]));
+    // a side's box is marked as one on the sheet
+    let svg = &sheets(c)[0].1;
+    assert!(
+        svg.contains("<rect data-box=\"kit.hull.seat[1]\"") && svg.contains(" data-interface=\"\""),
+        "{svg}"
+    );
+}
+
+/// A pair after the first that does not meet is a gap, as a connection
+/// that does not close: the sockets 900 apart, the seats 1000.
+#[test]
+fn a_later_pair_that_does_not_meet_is_a_gap() {
+    let r = checked(&kit().replace(
+        ":on bottom :off 2 :spaced 1000 mm",
+        ":on bottom :off 2 :spaced 900 mm",
+    ));
+    let a = arrangement(concept(&r), "");
+    assert_eq!(
+        a.closures(),
+        [("kit.beam-seats", Closure::Gap([-100.0, 0.0, 0.0]))]
+    );
+}
+
+/// The drive's flange: the mount placed on the hull's underside by the
+/// click's position line, the flange on the mount, the drive not placed;
+/// the report says the flange is placed and its part is not.
+#[test]
+fn the_flange_is_placed_while_the_drive_is_not() {
+    let r = checked(DRIVE);
+    let c = concept(&r);
+    println!("{c}");
+    let a = arrangement(c, "");
+    assert_eq!(
+        a.boxes(),
+        [
+            ("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 600.0]),
+            (
+                "boat.hull.drive-mount",
+                [2850.0, 350.0, -20.0],
+                [3150.0, 650.0, 0.0]
+            ),
+            (
+                "boat.drive.flange",
+                [2850.0, 350.0, -70.0],
+                [3150.0, 650.0, -20.0]
+            ),
+        ]
+    );
+    assert_eq!(
+        a.closures(),
+        [(
+            "boat.drive-mount",
+            Closure::NotPlaced("`boat.drive` has a `?` in its envelope".to_owned())
+        )]
+    );
+    let printed = a.to_string();
+    for line in [
+        "  boat.hull.drive-mount  x 2850..3150  y 350..650  z -20..0\n",
+        "  boat.drive.flange  x 2850..3150  y 350..650  z -70..-20\n",
+        "  not placed        boat.drive: `boat.drive` has a `?` in its envelope\n",
+        "  interface         boat.drive.flange: placed, on `boat.hull.drive-mount`; its part `boat.drive` is not: `boat.drive` has a `?` in its envelope\n",
+        "  envelope          so far 4000 mm 1000 mm 670 mm; not yet in: `boat.drive`\n",
+    ] {
+        assert!(printed.contains(line), "{line}\n{printed}");
+    }
+    assert!(
+        !printed.contains("  not placed        boat.drive-mount"),
+        "{printed}"
+    );
+}
+
+/// The flange moved by the click's position line alone; the drive's lines
+/// are untouched.
+#[test]
+fn the_flange_moves_by_the_click_s_position_alone() {
+    let moved = DRIVE.replace(":at 1000 mm 0 mm", ":at -500 mm 200 mm");
+    let drive = |b: &str| -> Vec<String> {
+        b.lines()
+            .filter(|l| l.contains("boat.drive ") || l.contains("boat.drive.flange :kind"))
+            .map(str::to_owned)
+            .collect()
+    };
+    assert_eq!(drive(&moved), drive(DRIVE));
+    let r = checked(&moved);
+    let a = arrangement(concept(&r), "");
+    assert_eq!(
+        a.boxes(),
+        [
+            ("boat.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 600.0]),
+            (
+                "boat.hull.drive-mount",
+                [1350.0, 550.0, -20.0],
+                [1650.0, 850.0, 0.0]
+            ),
+            (
+                "boat.drive.flange",
+                [1350.0, 550.0, -70.0],
+                [1650.0, 850.0, -20.0]
+            ),
+        ]
+    );
+}
+
+/// The kit's beams with a `?` across: the sockets are placed on the seats
+/// all the same, each said placed while its beam is not.
+#[test]
+fn each_side_is_placed_while_its_part_is_not() {
+    let r = checked(&kit().replace(
+        ":kind part :envelope 1500 mm 4000 mm 300 mm",
+        ":kind part :envelope 1500 mm ? 300 mm",
+    ));
+    let a = arrangement(concept(&r), "");
+    let labels: Vec<&str> = a.boxes().iter().map(|(l, ..)| *l).collect();
+    assert_eq!(
+        labels[5..],
+        [
+            "kit.beam[1].socket[1]",
+            "kit.beam[1].socket[2]",
+            "kit.beam[2].socket[1]",
+            "kit.beam[2].socket[2]"
+        ]
+    );
+    let printed = a.to_string();
+    for line in [
+        "  not placed        kit.beam: `kit.beam` has a `?` in its envelope\n",
+        "  interface         kit.beam[1].socket[1]: placed, on `kit.hull.seat[1]`; its part `kit.beam[1]` is not: `kit.beam` has a `?` in its envelope\n",
+        "  interface         kit.beam[2].socket[2]: placed, on `kit.hull.seat[4]`; its part `kit.beam[2]` is not: `kit.beam` has a `?` in its envelope\n",
+    ] {
+        assert!(printed.contains(line), "{line}\n{printed}");
+    }
+}
+
+/// A side stands with its part as the part stands: a deck turned a
+/// quarter-turn about z carries its cleat round with it, the cleat's place
+/// and box turned with the deck.
+#[test]
+fn a_side_turns_with_its_part() {
+    let brief = "define k :kind product
+define k.hull :kind part :envelope 4000 mm 1000 mm 600 mm
+define k.deck :kind part :envelope 1000 mm 400 mm 100 mm
+define k.deck.cleat :kind interface :on top :at 100 mm 0 mm :envelope 200 mm 50 mm 10 mm
+connect k.deck :to k.hull :as deck-step :on top :from bottom :turned 90 deg :about z
+";
+    let r = checked(brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let a = arrangement(concept(&r), "");
+    assert_eq!(
+        a.boxes(),
+        [
+            ("k.hull", [0.0, 0.0, 0.0], [4000.0, 1000.0, 600.0]),
+            ("k.deck", [1800.0, 0.0, 600.0], [2200.0, 1000.0, 700.0]),
+            (
+                "k.deck.cleat",
+                [1975.0, 500.0, 700.0],
+                [2025.0, 700.0, 710.0]
+            ),
+        ]
+    );
+}
+
+/// Two sides that, as their parts stand, do not face each other place
+/// nothing, and say why; nothing is turned over to make them meet.
+#[test]
+fn sides_that_do_not_face_each_other_place_nothing() {
+    let r = checked(&kit().replace(":offers face :on bottom", ":offers face :on top"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let a = arrangement(concept(&r), "");
+    assert_eq!(
+        a.closures(),
+        [(
+            "kit.beam-seats",
+            Closure::NotPlaced(
+                "`kit.beam.socket` faces top and `kit.hull.seat` faces top as their parts stand: the two sides do not meet face to face"
+                    .to_owned()
+            )
+        )]
+    );
 }

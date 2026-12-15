@@ -365,9 +365,12 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
         }
         for (p, l, h) in &boxes {
             let [x, y, w, hh] = v.rect(*l, *h);
-            // a connection's own box is marked as one (cad-core-060)
+            // a connection's own box is marked as one (cad-core-060), and
+            // an interface's (cad-core-070)
             let joint = if a.is_joint(p) {
                 " data-connection=\"\""
+            } else if a.is_side(p) {
+                " data-interface=\"\""
             } else {
                 ""
             };

@@ -34,6 +34,16 @@
 //! whatever is behind it (cad-core-068; V&S Q16, ruled 2026-12-15): where the
 //! part it comes from has no box, its own box is drawn on its host all the
 //! same, and that part, and what hangs beyond it, is not placed.
+//!
+//! A part declares its interfaces; a design clicks them together (T9.2,
+//! cad-core-070; the owner's "yes" of 2026-12-15 to the form of
+//! cad-core-069). Each copy of an interface stands on its own part's face,
+//! at its place, its box outward from that face, and moves and turns with
+//! its part: placing either places the other. A click joins two sides face
+//! to face; its sides several off are paired in copy order, and each copy of
+//! the part that comes is placed by its first pair and checked by the rest,
+//! a pair that does not meet a gap. A side is placed through its click while
+//! its part is not, and the report says so of the side.
 
 use super::{Bound, Concept, Connection, Draft, Face, Holding, Mark, Spacing, extent_of, under};
 use std::fmt;
@@ -132,6 +142,12 @@ pub struct Arrangement {
     /// Each connection with a size whose box is not drawn here, by label:
     /// not yet in, as a part not placed is.
     undrawn: Vec<String>,
+    /// The label of each box that is an interface's (cad-core-070).
+    sides: Vec<String>,
+    /// Each interface placed while its part is not (cad-core-070): the
+    /// connection, the interface's label, what it is placed on, and its
+    /// part, by label; the report says it in the connection's place.
+    afloat: Vec<(String, String, String, String)>,
 }
 
 impl Arrangement {
@@ -280,6 +296,11 @@ impl Arrangement {
         self.joints.iter().any(|j| j == label)
     }
 
+    /// Whether the box of `label` is an interface's (cad-core-070).
+    pub(super) fn is_side(&self, label: &str) -> bool {
+        self.sides.iter().any(|j| j == label)
+    }
+
     /// Each part, or copy of one, not placed, and why.
     pub(super) fn unplaced(&self) -> &[(String, String)] {
         &self.unplaced
@@ -371,6 +392,19 @@ struct Boxed<'a> {
     part: bool,
     extent: Result<[f64; 3], String>,
     row: Option<(u32, f64, usize)>,
+    /// An interface (cad-core-070): the part it stands on.
+    side: Option<SideOf>,
+}
+
+/// What an interface's box stands on: the node of its part, each copy of
+/// it by label (the interface is counted once for each), the face and the
+/// place on it from its centre, and whether it has a box of its own.
+struct SideOf {
+    part: usize,
+    parts: Vec<String>,
+    face: Face,
+    at: [f64; 2],
+    sized: bool,
 }
 
 /// One box of an arrangement: a node, and which copy of its row (0 for a
@@ -381,15 +415,89 @@ struct Instance {
     copy: u32,
 }
 
-/// Where a box stands: its centre, and which of its own axes lies along x, y
-/// and z (a quarter-turn swaps two).
+/// Where a box stands: its centre, which of its own axes lies along x, y
+/// and z (a quarter-turn swaps two), and the turn itself, signed, from its
+/// own frame to the brief's: what carries an interface's place and face
+/// round with its part (cad-core-070).
 #[derive(Clone, Copy)]
 struct Standing {
     centre: [f64; 3],
     axes: [usize; 3],
+    rot: Rot,
 }
 
 const UPRIGHT: [usize; 3] = [0, 1, 2];
+
+/// A turn by quarter-turns, as a matrix from a box's own frame to the
+/// brief's, rows x, y, z; each figure 0, 1 or -1.
+type Rot = [[f64; 3]; 3];
+
+const IDENTITY: Rot = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+
+/// The turn a connection says, signed (right-handed about its axis); none
+/// where it says none or `?` (a turn of `?` places nothing, read first).
+fn turned(t: Option<&super::Turn>) -> Rot {
+    let Some((degrees, about)) = t.and_then(|t| t.degrees.map(|d| (d, t.about.as_str()))) else {
+        return IDENTITY;
+    };
+    let q = (degrees / 90.0).round().rem_euclid(4.0);
+    let (c, s) = if q < 0.5 {
+        (1.0, 0.0)
+    } else if q < 1.5 {
+        (0.0, 1.0)
+    } else if q < 2.5 {
+        (-1.0, 0.0)
+    } else {
+        (0.0, -1.0)
+    };
+    match about {
+        "x" => [[1.0, 0.0, 0.0], [0.0, c, -s], [0.0, s, c]],
+        "y" => [[c, 0.0, s], [0.0, 1.0, 0.0], [-s, 0.0, c]],
+        _ => [[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]],
+    }
+}
+
+fn row(r: Rot, i: usize) -> [f64; 3] {
+    let [r0, r1, r2] = r;
+    match i {
+        0 => r0,
+        1 => r1,
+        _ => r2,
+    }
+}
+
+fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+    let ([a0, a1, a2], [b0, b1, b2]) = (a, b);
+    a0 * b0 + a1 * b1 + a2 * b2
+}
+
+fn transpose(r: Rot) -> Rot {
+    [0, 1, 2].map(|i| [0, 1, 2].map(|j| pick(row(r, j), i)))
+}
+
+fn mul(a: Rot, b: Rot) -> Rot {
+    let bt = transpose(b);
+    [0, 1, 2].map(|i| [0, 1, 2].map(|j| dot(row(a, i), row(bt, j))))
+}
+
+fn apply(r: Rot, v: [f64; 3]) -> [f64; 3] {
+    [0, 1, 2].map(|i| dot(row(r, i), v))
+}
+
+/// The face of the brief's frame a direction is, as the report names it.
+fn facing(n: [f64; 3]) -> &'static str {
+    [
+        Face::Top,
+        Face::Bottom,
+        Face::Back,
+        Face::Front,
+        Face::Right,
+        Face::Left,
+    ]
+    .into_iter()
+    .find(|f| length(sub(normal(*f), n)) < TOLERANCE)
+    .map_or("no face", Face::name)
+}
 
 fn pick(v: [f64; 3], i: usize) -> f64 {
     let [v0, v1, v2] = v;
@@ -453,7 +561,21 @@ fn row_of(n: &super::Node) -> Option<(u32, f64, usize)> {
 
 impl Boxed<'_> {
     fn count(&self) -> u32 {
-        self.row.map_or(1, |(n, ..)| n)
+        let own = self.row.map_or(1, |(n, ..)| n);
+        match &self.side {
+            Some(x) => u32::try_from(x.parts.len()).map_or(0, |m| own.saturating_mul(m)),
+            None => own,
+        }
+    }
+
+    /// An interface's copy `i`: which copy of its part, and which of its own
+    /// row on that copy.
+    fn split(&self, i: u32) -> (u32, u32) {
+        let own = self.row.map_or(1, |(n, ..)| n).max(1);
+        (
+            i.checked_div(own).unwrap_or_default(),
+            i.checked_rem(own).unwrap_or_default(),
+        )
     }
 
     /// Where copy `i` stands from where the row's landing puts it: the
@@ -467,6 +589,18 @@ impl Boxed<'_> {
     }
 
     fn label(&self, i: u32) -> String {
+        if let Some(x) = &self.side {
+            let (p, j) = self.split(i);
+            let part = usize::try_from(p)
+                .ok()
+                .and_then(|p| x.parts.get(p))
+                .map_or("", String::as_str);
+            let name = self.path.rsplit('.').next().unwrap_or_default();
+            return match self.row {
+                Some(_) => format!("{part}.{name}[{}]", j.saturating_add(1)),
+                None => format!("{part}.{name}"),
+            };
+        }
         if self.row.is_some() {
             format!("{}[{}]", self.path, i.saturating_add(1))
         } else {
@@ -597,14 +731,26 @@ impl Edge {
 
 fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) -> Arrangement {
     let when = (!state.is_empty()).then_some(state);
-    let nodes: Vec<Boxed<'_>> = c
-        .nodes
+    // each connection holding, its carried end put as the carrier taken
+    // (cad-core-054-R1), or why nothing carries it here
+    let held: Vec<(Connection, Option<String>)> = c
+        .connections
         .iter()
-        .filter(|n| (n.kind == "part" || n.kind == "assembly") && included(c, &n.path, &taking))
-        .map(|n| Boxed {
-            path: &n.path,
-            part: n.kind == "part",
-            extent: match (n.envelope, n.kind, n.row) {
+        .filter(|k| {
+            k.holds_in(when) && included(c, &k.ends.0, &taking) && included(c, &k.ends.1, &taking)
+        })
+        .map(|k| match k.carried(&taking) {
+            Ok(k) => (k, None),
+            Err(why) => (k.clone(), Some(why)),
+        })
+        .collect();
+    let active: Vec<&Connection> = held.iter().map(|(k, _)| k).collect();
+    // each node in the tree's order, each interface after its part
+    // (cad-core-070)
+    let mut nodes: Vec<Boxed<'_>> = Vec::new();
+    for n in c.nodes.iter().filter(|n| included(c, &n.path, &taking)) {
+        if n.kind == "part" || n.kind == "assembly" {
+            let extent = match (n.envelope, n.kind, n.row) {
                 // nothing guessed (cad-core-056-R2): a count of `?` is not
                 // one, a spacing of `?` is not zero
                 (_, _, Some(super::Row { count: None, .. })) => {
@@ -636,10 +782,106 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                     "`{}` is an assembly with no envelope of its own",
                     n.path
                 )),
-            },
+            };
+            nodes.push(Boxed {
+                path: &n.path,
+                part: n.kind == "part",
+                extent,
+                row: row_of(n),
+                side: None,
+            });
+            continue;
+        }
+        let Some(spec) = n.interface.as_ref().filter(|_| n.kind == "interface") else {
+            continue;
+        };
+        let parent = super::parent_of(&n.path);
+        let Some((pi, pb)) = nodes
+            .iter()
+            .enumerate()
+            .find(|(_, b)| b.path == parent && b.side.is_none())
+        else {
+            continue;
+        };
+        let parent_row = c
+            .nodes
+            .iter()
+            .find(|p| p.path == parent)
+            .and_then(|p| p.row);
+        // where on its part's face: its own `:at`, else the click's that
+        // brings a side to it (its position), else the face's centre
+        let place: Result<[f64; 2], String> = match spec.at {
+            Some([Some(u), Some(v)]) => Ok([u, v]),
+            Some(_) => Err(format!("`{}`: {}", n.path, spec.open().unwrap_or_default())),
+            None => active
+                .iter()
+                .filter(|k| k.sides.as_ref().is_some_and(|(_, b)| *b == n.path))
+                .find_map(|k| k.landing_in(when).and_then(|l| l.at).map(|at| (k, at)))
+                .map_or(Ok([0.0, 0.0]), |(k, at)| match at {
+                    [Some(u), Some(v)] => Ok([u, v]),
+                    [_, _] => Err(format!(
+                        "`{}`: where `{}` sits on its part is `?` (`:at`)",
+                        k.name, n.path
+                    )),
+                }),
+        };
+        let extent = match (
+            parent_row,
+            pb.row,
+            &pb.extent,
+            spec.on,
+            place.clone(),
+            n.envelope,
+            n.row,
+        ) {
+            // nothing guessed: how many there are is how many its part is
+            (Some(_), None, Err(why), ..) => Err(why.clone()),
+            (_, _, _, None, ..) => Err(format!(
+                "where `{}` sits on its part is not said yet (`:on`)",
+                n.path
+            )),
+            (_, _, _, _, Err(why), ..) => Err(why),
+            (.., Some(super::Row { count: None, .. })) => {
+                Err(format!("`{}`: how many off is `?`", n.path))
+            }
+            (
+                ..,
+                Some(super::Row {
+                    count: Some(count),
+                    spacing: Spacing::NotSaid,
+                }),
+            ) => Err(format!(
+                "`{}` is {count} off: its spacing is not said yet",
+                n.path
+            )),
+            (
+                ..,
+                Some(super::Row {
+                    count: Some(count),
+                    spacing: Spacing::Open(_),
+                }),
+            ) => Err(format!("`{}` is {count} off: its spacing is `?`", n.path)),
+            (.., Some([Some(l), Some(w), Some(h)]), _) => Ok([l, w, h]),
+            (.., Some(_), _) => Err(format!("`{}` has a `?` in its envelope", n.path)),
+            (.., None, _) => Ok([0.0; 3]),
+        };
+        let parts: Vec<String> = (0..pb.count()).map(|i| pb.label(i)).collect();
+        nodes.push(Boxed {
+            path: &n.path,
+            part: false,
+            extent,
             row: row_of(n),
-        })
-        .collect();
+            side: Some(SideOf {
+                part: pi,
+                parts,
+                // where `:on` is not said its extent says why, and the face
+                // is never read
+                face: spec.on.unwrap_or(Face::Top),
+                at: place.unwrap_or_default(),
+                sized: n.envelope.is_some(),
+            }),
+        });
+    }
     let node_of = |p: &str| nodes.iter().position(|b| b.path == p);
     let mut instances: Vec<Instance> = Vec::new();
     for (i, b) in nodes.iter().enumerate() {
@@ -661,27 +903,14 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             .and_then(|b| b.extent.as_ref().ok().copied())
             .unwrap_or_default()
     };
-    // each connection holding, its carried end put as the carrier taken
-    // (cad-core-054-R1), or why nothing carries it here
-    let held: Vec<(Connection, Option<String>)> = c
-        .connections
-        .iter()
-        .filter(|k| {
-            k.holds_in(when) && included(c, &k.ends.0, &taking) && included(c, &k.ends.1, &taking)
-        })
-        .map(|k| match k.carried(&taking) {
-            Ok(k) => (k, None),
-            Err(why) => (k.clone(), Some(why)),
-        })
-        .collect();
-    let active: Vec<&Connection> = held.iter().map(|(k, _)| k).collect();
     let uncarried = |ki: usize| held.get(ki).and_then(|(_, why)| why.clone());
     // each connection's edges, box to box
     let edges: Vec<Vec<Edge>> = active
         .iter()
         .enumerate()
         .map(|(ki, k)| {
-            if uncarried(ki).is_some() {
+            // a click's are its sides', paired below (cad-core-070)
+            if uncarried(ki).is_some() || k.sides.is_some() {
                 return Vec::new();
             }
             let (Some(na), Some(nb)) = (node_of(&k.ends.0), node_of(&k.ends.1)) else {
@@ -744,6 +973,53 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             out
         })
         .collect();
+    // each click's pairs of sides, in copy order along their rows
+    // (cad-core-070): the side it comes from, then the one it goes to
+    let clicks: Vec<Vec<(usize, usize)>> = active
+        .iter()
+        .map(|k| {
+            let Some((sa, sb)) = &k.sides else {
+                return Vec::new();
+            };
+            let (Some(na), Some(nb)) = (node_of(sa), node_of(sb)) else {
+                return Vec::new();
+            };
+            let (Some(ba), Some(bb)) = (nodes.get(na), nodes.get(nb)) else {
+                return Vec::new();
+            };
+            if ba.extent.is_err() || bb.extent.is_err() {
+                return Vec::new();
+            }
+            (0..ba.count().min(bb.count()))
+                .filter_map(|i| inst(na, i).zip(inst(nb, i)))
+                .collect()
+        })
+        .collect();
+    // each interface's copy tied to its part's copy, rigid: where it stands
+    // from the part's centre in the part's own frame, on its face at its
+    // place, its box outward, its own row about that place (cad-core-070)
+    let mut mounts: Vec<(usize, usize, [f64; 3])> = Vec::new();
+    for (ni, b) in nodes.iter().enumerate() {
+        let (Some(x), Ok(e)) = (&b.side, &b.extent) else {
+            continue;
+        };
+        let Some(Ok(pe)) = nodes.get(x.part).map(|p| p.extent.as_ref()) else {
+            continue;
+        };
+        let n = normal(x.face);
+        let (u, v) = plane(x.face);
+        let [au, av] = x.at;
+        let place = add(
+            scale(n, (along(n, *pe) + along(n, *e)) / 2.0),
+            add(scale(u, au), scale(v, av)),
+        );
+        for copy in 0..b.count() {
+            let (p, j) = b.split(copy);
+            if let (Some(si), Some(pi)) = (inst(ni, copy), inst(x.part, p)) {
+                mounts.push((si, pi, add(place, b.copy_at(j))));
+            }
+        }
+    }
     let turn = |k: &Connection| k.turn_in(when).map_or(UPRIGHT, super::Turn::axes);
     // the landing's offset, cA − cB, with A and B standing as given
     let landed = |k: &Connection, e: &Edge, axes_a: [usize; 3], axes_b: [usize; 3]| {
@@ -762,13 +1038,78 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             .map_or(0.0, |size| along(normal(on), standing_extent(axes_a, size)));
         Some(e.expected(offset(on, at, ea, eb, between)))
     };
+    let face_of = |i: usize| {
+        instances
+            .get(i)
+            .and_then(|x| nodes.get(x.node))
+            .and_then(|n| n.side.as_ref())
+            .map(|x| x.face)
+    };
+    // two sides of a click face to face (cad-core-070): where the one not
+    // yet placed stands from `from`, the one that is (the side gone to,
+    // where `from_b`), as the part that comes stands turned on the other;
+    // or why they do not meet
+    let meet = |k: &Connection,
+                (a, b): (usize, usize),
+                from_b: bool,
+                from: Standing|
+     -> Result<Standing, String> {
+        let (Some(fa), Some(fb)) = (face_of(a), face_of(b)) else {
+            return Err("a click joins two sides".to_owned());
+        };
+        let r = turned(k.turn_in(when));
+        let t = turn(k);
+        let (ra, rb, axes_a, axes_b) = if from_b {
+            (mul(from.rot, r), from.rot, compose(from.axes, t), from.axes)
+        } else {
+            (
+                from.rot,
+                mul(from.rot, transpose(r)),
+                from.axes,
+                compose(from.axes, inverse(t)),
+            )
+        };
+        let (na, nb) = (apply(ra, normal(fa)), apply(rb, normal(fb)));
+        if length(add(na, nb)) > TOLERANCE {
+            let (pa, pb) = k
+                .sides
+                .as_ref()
+                .map(|(x, y)| (x.as_str(), y.as_str()))
+                .unwrap_or_default();
+            return Err(format!(
+                "`{pa}` faces {} and `{pb}` faces {} as their parts stand: the two sides do not meet face to face",
+                facing(na),
+                facing(nb)
+            ));
+        }
+        let (ea, eb) = (
+            standing_extent(axes_a, extent(a)),
+            standing_extent(axes_b, extent(b)),
+        );
+        let d = scale(nb, (along(nb, eb) + along(nb, ea)) / 2.0);
+        Ok(if from_b {
+            Standing {
+                centre: add(from.centre, d),
+                axes: axes_a,
+                rot: ra,
+            }
+        } else {
+            Standing {
+                centre: sub(from.centre, d),
+                axes: axes_b,
+                rot: rb,
+            }
+        })
+    };
 
     // breadth first from the tree's first box
     let mut placed: Vec<Option<Standing>> = vec![None; instances.len()];
     let mut order: Vec<usize> = Vec::new();
     // (connection, edge, the box it placed)
     let mut placed_by: Vec<(usize, usize, usize)> = Vec::new();
-    let root = nodes.iter().position(|b| b.extent.is_ok());
+    let root = nodes
+        .iter()
+        .position(|b| b.extent.is_ok() && b.side.is_none());
     let root_name = root.and_then(|r| nodes.get(r)).map_or("", |b| b.path);
     if let Some((r, b)) = root.and_then(|r| nodes.get(r).map(|b| (r, b))) {
         let half = scale(b.extent.as_ref().ok().copied().unwrap_or_default(), 0.5);
@@ -779,8 +1120,10 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 *slot = Some(Standing {
                     centre: add(half, b.copy_at(copy)),
                     axes: UPRIGHT,
+                    rot: IDENTITY,
                 });
                 order.push(i);
+                flood(i, &mut placed, &mut order, &mounts);
             }
         }
     }
@@ -814,15 +1157,18 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 let Some(d) = landed(k, e, axes_a, axes_b) else {
                     continue;
                 };
+                let r = turned(k.turn_in(when));
                 let standing = if other == e.a {
                     Standing {
                         centre: add(from.centre, d),
                         axes: axes_a,
+                        rot: mul(from.rot, r),
                     }
                 } else {
                     Standing {
                         centre: sub(from.centre, d),
                         axes: axes_b,
+                        rot: mul(from.rot, transpose(r)),
                     }
                 };
                 if let Some(slot) = placed.get_mut(other) {
@@ -830,17 +1176,57 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 }
                 order.push(other);
                 placed_by.push((ki, ei, other));
+                flood(other, &mut placed, &mut order, &mounts);
+            }
+            // a click: its pairs of sides, face to face (cad-core-070)
+            for (pi, (a, b)) in clicks.get(ki).into_iter().flatten().copied().enumerate() {
+                let other = if a == u {
+                    b
+                } else if b == u {
+                    a
+                } else {
+                    continue;
+                };
+                if placed.get(other).copied().flatten().is_some() {
+                    continue;
+                }
+                let Some(from) = placed.get(u).copied().flatten() else {
+                    continue;
+                };
+                let Ok(standing) = meet(k, (a, b), u == b, from) else {
+                    continue;
+                };
+                if let Some(slot) = placed.get_mut(other) {
+                    *slot = Some(standing);
+                }
+                order.push(other);
+                placed_by.push((ki, pi, other));
+                flood(other, &mut placed, &mut order, &mounts);
             }
         }
     }
     let at = |i: usize| placed.get(i).copied().flatten();
     let named_states: Vec<&str> = states_of(c);
+    // what is joined to what, each by its connection and whether it moves
+    // in this state; an interface tied to its part, rigid (cad-core-070)
+    let mut joins: Vec<(usize, bool, usize, usize)> = Vec::new();
+    for (ki, k) in active.iter().enumerate() {
+        if k.released_in(when) || uncarried(ki).is_some() {
+            continue;
+        }
+        let moves = k.moves_in(when).is_some() && !k.moves_in_every(&named_states);
+        for e in edges.get(ki).into_iter().flatten() {
+            joins.push((ki, moves, e.a, e.b));
+        }
+        for (a, b) in clicks.get(ki).into_iter().flatten().copied() {
+            joins.push((ki, moves, a, b));
+        }
+    }
+    joins.extend(mounts.iter().map(|(si, pi, _)| (0, false, *si, *pi)));
     let free_at = free_to_move(
         &active,
-        &edges,
+        &joins,
         when,
-        &named_states,
-        |ki| uncarried(ki).is_some(),
         root.map(|r| {
             (0..nodes.get(r).map_or(0, Boxed::count)).filter_map(move |copy| inst(r, copy))
         })
@@ -858,6 +1244,111 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         })
         .collect();
 
+    // a side that cannot stand, the side gone to first: why
+    let side_why = |k: &Connection| -> Option<String> {
+        let (sa, sb) = k.sides.as_ref()?;
+        [sb, sa].into_iter().find_map(|p| {
+            node_of(p)
+                .and_then(|i| nodes.get(i))
+                .and_then(|b| b.extent.clone().err())
+        })
+    };
+    // the part a side's instance stands on, by path and by label
+    let part_of = |i: usize| -> Option<(&str, String)> {
+        let x = instances.get(i)?;
+        let b = nodes.get(x.node)?;
+        let side = b.side.as_ref()?;
+        let (p, _) = b.split(x.copy);
+        let label = side.parts.get(usize::try_from(p).ok()?)?.clone();
+        Some((nodes.get(side.part)?.path, label))
+    };
+    let label_of = |i: usize| {
+        instances
+            .get(i)
+            .and_then(|x| Some(nodes.get(x.node)?.label(x.copy)))
+            .unwrap_or_default()
+    };
+    // what a click does (cad-core-070): its first pair places what comes,
+    // the rest are checked, face to face; a side that cannot stand, or a
+    // part with no box, places nothing across it
+    let click_closure = |ki: usize,
+                         k: &Connection,
+                         unreached: &mut Vec<(String, String)>,
+                         gaps: &mut Vec<(String, [f64; 3], [f64; 3])>|
+     -> Closure {
+        if let Some(why) = side_why(k) {
+            return Closure::NotPlaced(why);
+        }
+        let end = |p: &str| node_of(p).and_then(|n| nodes.get(n)).map(|b| &b.extent);
+        match (end(&k.ends.0), end(&k.ends.1)) {
+            (Some(Err(why)), _) | (_, Some(Err(why))) => return Closure::NotPlaced(why.clone()),
+            (Some(Ok(_)), Some(Ok(_))) => {}
+            (_, _) => return Closure::NotPlaced("an end is not in this arrangement".to_owned()),
+        }
+        let mut places: Option<String> = None;
+        let mut found: Option<Closure> = None;
+        for (pi, (a, b)) in clicks.get(ki).into_iter().flatten().copied().enumerate() {
+            if let Some((.., i)) = placed_by.iter().find(|(j, f, _)| (*j, *f) == (ki, pi)) {
+                places = places.or_else(|| part_of(*i).map(|(p, _)| p.to_owned()));
+                continue;
+            }
+            match (at(a), at(b)) {
+                (Some(sa), Some(sb)) => match meet(k, (a, b), true, sb) {
+                    Err(why) => {
+                        found = found.or(Some(Closure::Misaligned(why)));
+                    }
+                    Ok(expected) => {
+                        let same = (0..3)
+                            .all(|i| length(sub(row(sa.rot, i), row(expected.rot, i))) < TOLERANCE);
+                        if !same {
+                            let said = k
+                                .turn_in(when)
+                                .map_or_else(|| "not turned".to_owned(), ToString::to_string);
+                            found = found.or(Some(Closure::Misaligned(format!(
+                                "it says `{}` stands {said} on `{}`, and the boxes another connection placed stand otherwise",
+                                k.ends.0, k.ends.1
+                            ))));
+                            continue;
+                        }
+                        let [g0, g1, g2] = sub(sa.centre, expected.centre);
+                        if [g0, g1, g2].iter().any(|g| g.abs() > TOLERANCE) && found.is_none() {
+                            gaps.push((
+                                k.name.clone(),
+                                expected.centre.map(clean),
+                                sa.centre.map(clean),
+                            ));
+                            found = Some(Closure::Gap([clean(g0), clean(g1), clean(g2)]));
+                        }
+                    }
+                },
+                (Some(placed_side), None) | (None, Some(placed_side)) => {
+                    // why the other did not follow: the two do not meet, or
+                    // nothing reaches it
+                    let why = meet(k, (a, b), at(b).is_some(), placed_side).err();
+                    if found.is_none() && why.is_none() {
+                        let short = if at(a).is_none() { a } else { b };
+                        if let Some((_, l)) = part_of(short) {
+                            unreached.push((k.name.clone(), l));
+                        }
+                    }
+                    found = found.or(Some(Closure::NotPlaced(why.unwrap_or_else(|| {
+                        format!("no connection with a landing reaches it from `{root_name}`")
+                    }))));
+                }
+                (None, None) => {
+                    if found.is_none()
+                        && let Some((_, l)) = part_of(a)
+                    {
+                        unreached.push((k.name.clone(), l));
+                    }
+                    found = found.or(Some(Closure::NotPlaced(format!(
+                        "no connection with a landing reaches it from `{root_name}`"
+                    ))));
+                }
+            }
+        }
+        found.unwrap_or_else(|| places.map_or(Closure::Closes, Closure::Places))
+    };
     let mut closures = Vec::new();
     let mut gaps = Vec::new();
     // each connection not reached, by name, and the end it does not reach
@@ -875,6 +1366,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             Closure::Released
         } else if let Some(why) = k.open_in(when) {
             Closure::NotPlaced(why)
+        } else if k.sides.is_some() {
+            click_closure(ki, k, &mut unreached, &mut gaps)
         } else if k.landing_in(when).and_then(|l| l.faces()).is_none() {
             Closure::NotPlaced("where it lands is not said yet".to_owned())
         } else {
@@ -952,7 +1445,42 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     let mut of: Vec<&str> = Vec::new();
     let mut unplaced = Vec::new();
     let mut clearances = Vec::new();
+    let mut side_boxes: Vec<String> = Vec::new();
+    let part_placed = |p: usize| {
+        (0..nodes.get(p).map_or(0, Boxed::count)).any(|i| inst(p, i).and_then(at).is_some())
+    };
     for (ni, b) in nodes.iter().enumerate() {
+        // an interface (cad-core-070): each copy placed, drawn where it has
+        // a box; where it cannot stand while its part is placed, said so
+        if let Some(x) = &b.side {
+            match &b.extent {
+                Err(why) => {
+                    if part_placed(x.part) {
+                        unplaced.push((b.path.to_owned(), why.clone()));
+                    }
+                }
+                Ok(e) => {
+                    for copy in 0..b.count() {
+                        let Some(st) = inst(ni, copy).and_then(at) else {
+                            continue;
+                        };
+                        if !x.sized {
+                            continue;
+                        }
+                        let half = scale(standing_extent(st.axes, *e), 0.5);
+                        let label = b.label(copy);
+                        boxes.push((
+                            label.clone(),
+                            sub(st.centre, half).map(clean),
+                            add(st.centre, half).map(clean),
+                        ));
+                        of.push(b.path);
+                        side_boxes.push(label);
+                    }
+                }
+            }
+            continue;
+        }
         let Ok(e) = &b.extent else {
             if b.part
                 && let Err(why) = &b.extent
@@ -979,7 +1507,11 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                     active
                         .iter()
                         .filter(|k| k.ends.0 == b.path || k.ends.1 == b.path)
-                        .find_map(|k| k.open_in(when).map(|why| format!("`{}`: {why}", k.name)))
+                        .find_map(|k| {
+                            k.open_in(when)
+                                .or_else(|| side_why(k))
+                                .map(|why| format!("`{}`: {why}", k.name))
+                        })
                         .unwrap_or_else(|| {
                             format!("no connection with a landing reaches it from `{root_name}`")
                         }),
@@ -1008,6 +1540,28 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     // lands on is
     let mut joints: Vec<String> = Vec::new();
     let mut undrawn: Vec<String> = Vec::new();
+    // each side a click places while its part is not (cad-core-070)
+    let mut afloat: Vec<(String, String, String, String)> = Vec::new();
+    for (ki, k) in active.iter().enumerate() {
+        if !matches!(closures.get(ki), Some((_, Closure::NotPlaced(_)))) {
+            continue;
+        }
+        for (a, b) in clicks.get(ki).into_iter().flatten().copied() {
+            for (side, other) in [(a, b), (b, a)] {
+                let Some((_, part)) = part_of(side) else {
+                    continue;
+                };
+                let part_stands = instances
+                    .get(side)
+                    .and_then(|x| nodes.get(x.node))
+                    .and_then(|n| n.side.as_ref())
+                    .is_some_and(|x| part_placed(x.part));
+                if at(side).is_some() && !part_stands {
+                    afloat.push((k.name.clone(), label_of(side), label_of(other), part));
+                }
+            }
+        }
+    }
     for (ki, k) in active.iter().enumerate() {
         let Some(size) = k.envelope() else {
             continue;
@@ -1034,7 +1588,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             continue;
         }
         let several = pairs.len() > 1;
-        let mut drawn_on_host = false;
+        let mut drawn_on_host: Vec<(String, String)> = Vec::new();
         for (ei, (eb_i, foot)) in pairs.iter().copied().enumerate() {
             let label = if several {
                 format!("{}[{}]", k.name, ei.saturating_add(1))
@@ -1072,12 +1626,22 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 add(centre, half).map(clean),
             ));
             of.push(k.name.as_str());
+            if on_host {
+                let host = instances
+                    .get(eb_i)
+                    .and_then(|x| Some(nodes.get(x.node)?.label(x.copy)))
+                    .unwrap_or_default();
+                drawn_on_host.push((label.clone(), host));
+            }
             joints.push(label);
-            drawn_on_host |= on_host;
         }
-        // placed on its host, it places nothing across it: said so
-        if drawn_on_host && let Some((_, Closure::NotPlaced(why))) = closures.get_mut(ki) {
-            *why = format!("{why}; its own box stands on `{}`", k.ends.1);
+        // placed on its host while the part it comes from is not: said of
+        // it, in the closure's place (cad-core-070, deviation 1 of
+        // cad-core-068)
+        if let Some((_, Closure::NotPlaced(_))) = closures.get(ki) {
+            for (label, host) in drawn_on_host {
+                afloat.push((k.name.clone(), label, host, k.ends.0.clone()));
+            }
         }
     }
     let mut overlaps = Vec::new();
@@ -1168,6 +1732,46 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         free,
         joints,
         undrawn,
+        sides: side_boxes,
+        afloat,
+    }
+}
+
+/// Placing a part places each copy of its interfaces, and placing an
+/// interface places its part and so its other interfaces (cad-core-070):
+/// rigid, and at once, so a click's pairs after the first are checked, not
+/// placed.
+fn flood(
+    start: usize,
+    placed: &mut [Option<Standing>],
+    order: &mut Vec<usize>,
+    mounts: &[(usize, usize, [f64; 3])],
+) {
+    let mut stack = vec![start];
+    while let Some(i) = stack.pop() {
+        let Some(st) = placed.get(i).copied().flatten() else {
+            continue;
+        };
+        for (si, pi, local) in mounts.iter().copied() {
+            let (other, centre) = if pi == i {
+                (si, add(st.centre, apply(st.rot, local)))
+            } else if si == i {
+                (pi, sub(st.centre, apply(st.rot, local)))
+            } else {
+                continue;
+            };
+            if let Some(slot) = placed.get_mut(other)
+                && slot.is_none()
+            {
+                *slot = Some(Standing {
+                    centre,
+                    axes: st.axes,
+                    rot: st.rot,
+                });
+                order.push(other);
+                stack.push(other);
+            }
+        }
     }
 }
 
@@ -1579,16 +2183,16 @@ fn states_of(c: &Concept) -> Vec<&str> {
 /// state (ruling 1 on cad-core-058), by instance, with why: what holds still
 /// is what the first box reaches through connections holding still, not
 /// let go; anything else reached is free to move, named by the moving
-/// connection nearest it on the way out from what holds still. A movement
-/// allowed in every one of the product's `states` is no state's own: it
-/// holds still here, what it carries drawn at the station its landing says
-/// (the owner's ruling of 2026-12-05, cad-core-060).
+/// connection nearest it on the way out from what holds still. `joins` are
+/// each pair of instances joined, by the connection joining them and
+/// whether it moves here (the caller's: a movement allowed in every one of
+/// the product's states is no state's own and holds still, what it carries
+/// drawn at the station its landing says, the owner's ruling of 2026-12-05,
+/// cad-core-060); an interface tied to its part holds still (cad-core-070).
 fn free_to_move(
     active: &[&Connection],
-    edges: &[Vec<Edge>],
+    joins: &[(usize, bool, usize, usize)],
     when: Option<&str>,
-    states: &[&str],
-    uncarried: impl Fn(usize) -> bool,
     root: Vec<usize>,
     count: usize,
 ) -> Vec<(usize, String)> {
@@ -1599,29 +2203,18 @@ fn free_to_move(
             *slot = Some(None);
         }
     }
-    let joins: Vec<(usize, bool, &Edge)> = active
-        .iter()
-        .enumerate()
-        .filter(|(ki, k)| !k.released_in(when) && !uncarried(*ki))
-        .flat_map(|(ki, k)| {
-            let moves = k.moves_in(when).is_some() && !k.moves_in_every(states);
-            edges
-                .get(ki)
-                .into_iter()
-                .flatten()
-                .map(move |e| (ki, moves, e))
-        })
-        .collect();
     // still first, then free, each to a fixed point
     for still_only in [true, false] {
         let mut changed = true;
         while changed {
             changed = false;
-            for (ki, moves, e) in &joins {
+            // a join that holds still names no connection (`moves` false):
+            // what it reaches is still, or free as what it comes from is
+            for (ki, moves, a, b) in joins {
                 if still_only && *moves {
                     continue;
                 }
-                for (from, to) in [(e.a, e.b), (e.b, e.a)] {
+                for (from, to) in [(*a, *b), (*b, *a)] {
                     let (Some(Some(was)), Some(None)) =
                         (via.get(from).copied(), via.get(to).copied())
                     else {
@@ -1684,6 +2277,17 @@ impl fmt::Display for Arrangement {
                     mm(*g),
                     length(*g)
                 )?,
+                // an interface placed while its part is not: said of it
+                // (cad-core-070)
+                Closure::NotPlaced(why) if self.afloat.iter().any(|(n, ..)| n == k) => {
+                    for (_, side, on, part) in self.afloat.iter().filter(|(n, ..)| n == k) {
+                        writeln!(
+                            f,
+                            "  {:16}  {side}: placed, on `{on}`; its part `{part}` is not: {why}",
+                            "interface"
+                        )?;
+                    }
+                }
                 Closure::NotPlaced(why) => writeln!(f, "  {:16}  {k}: {why}", "not placed")?,
                 Closure::Released => writeln!(f, "  {:16}  {k}", "released")?,
                 Closure::Misaligned(why) => writeln!(f, "  {:16}  {k}: {why}", "misaligned")?,
