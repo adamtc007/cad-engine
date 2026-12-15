@@ -105,3 +105,7 @@ One thing the ruler adds to the proposal: **`:offers` may be left unsaid.** Earl
 Row added: a part inside a part several off, counted for each copy (entry first).
 
 **Owner, 2026-12-15, to the form above: "yes".** The form stands as put. "No other side" stays as ruled (a report, not a gap); he did not rule otherwise. cad-core-070 is issued.
+
+## Owner (2026-12-15): a public-surface audit
+
+"can we instruct a pub audit - a bad code smell if they are littered all over the place - and often an indication that we are missing a crate?" Where it stands: `public-api/budgets.txt` holds 805 public functions over nine crates (cad-board 362, board-core 167, cad-vocab 128, cad-engine 66, cad-lower 24, cad-freecad 20, cad-fusion 19, cad-mcp 16, cad-inspect 3). The ratchet stops the number growing; nothing has asked whether the number is right, or what its shape says about where the crate boundaries are. **cad-core-072, entry: measure and propose, build nothing.** It runs after cad-core-070 returns and before cad-core-071, because 071 would make cad-board's mate table public for cad-vocab to use, and a thing two crates both need is the smell the owner names.
