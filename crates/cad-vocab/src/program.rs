@@ -36,6 +36,7 @@ impl SketchItem {
     }
 
     /// The offset of its plane, `:at`, in mm.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn offset(&self) -> f64 {
         self.offset
     }

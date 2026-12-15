@@ -194,6 +194,7 @@ impl Arrangement {
     /// clear space between neighbouring copies along its row, in mm (the
     /// least, where there are more than two; less than 0 where they
     /// overlap).
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn clearances(&self) -> Vec<(&str, f64)> {
         self.clearances
             .iter()
@@ -219,6 +220,7 @@ impl Arrangement {
 
     /// The external envelope, along x, across y and up z, in mm: `None`
     /// until every part is placed.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn envelope(&self) -> Option<[f64; 3]> {
         self.envelope
     }

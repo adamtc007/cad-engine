@@ -16,7 +16,9 @@ dsl-parser.workspace = true
 
 [features]
 # What only tests read of the checker's report: what is left on the stack
-# (Report::stack, solids) and the problems as dsl-diagnostics.
+# (Report::stack, solids), the problems as dsl-diagnostics, and the readers
+# of the brief's concept, its connections and arrangements, of a sketch's
+# offset and of the reader's problems (cad-core-074).
 test-fixtures = []
 
 [dev-dependencies]

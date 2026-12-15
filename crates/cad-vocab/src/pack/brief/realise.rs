@@ -81,6 +81,7 @@ pub struct Realised {
 impl Realised {
     /// The line as written, its words one space apart: what its verdict
     /// names.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn text(&self) -> &str {
         &self.text
     }

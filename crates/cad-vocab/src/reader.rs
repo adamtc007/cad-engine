@@ -67,6 +67,7 @@ impl Read {
         &self.tokens
     }
 
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn problems(&self) -> &[Problem] {
         &self.problems
     }

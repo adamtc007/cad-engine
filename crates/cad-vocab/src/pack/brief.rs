@@ -683,6 +683,7 @@ fn said_in<'a>(
 
 impl Connection {
     /// Its path, the product then its name.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn name(&self) -> &str {
         &self.name
     }
@@ -866,11 +867,13 @@ impl Connection {
     }
 
     /// The two nodes, by path, as the first line of the pair writes them.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn ends(&self) -> (&str, &str) {
         (&self.ends.0, &self.ends.1)
     }
 
     /// Whether it is fixed, considered or set aside.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn holding(&self) -> Holding {
         self.holding
     }
@@ -1205,6 +1208,7 @@ impl Concept {
     }
 
     /// Each connection, in the order written.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn connections(&self) -> &[Connection] {
         &self.connections
     }
@@ -1212,6 +1216,7 @@ impl Concept {
     /// The boxes placed from the brief alone, for each state and each
     /// combination of the alternatives taken (cad-core-048): empty where the
     /// brief defines no part or assembly.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn arrangements(&self) -> &[Arrangement] {
         &self.arrangements
     }
@@ -1362,6 +1367,7 @@ impl Concept {
 
     /// The open questions (Law 12): each part, not set aside, with no
     /// envelope or a `?` in it.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn questions(&self) -> &[String] {
         &self.questions
     }
