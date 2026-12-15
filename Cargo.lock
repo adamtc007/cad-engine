@@ -73,6 +73,7 @@ name = "cad-engine"
 version = "0.2.0"
 dependencies = [
  "cad-board",
+ "cad-engine",
  "cad-freecad",
  "cad-fusion",
  "cad-inspect",
@@ -96,6 +97,7 @@ name = "cad-fusion"
 version = "0.2.0"
 dependencies = [
  "cad-board",
+ "cad-fusion",
  "cad-inspect",
  "cad-lower",
  "cad-vocab",

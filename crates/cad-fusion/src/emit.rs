@@ -57,6 +57,7 @@ pub struct SheetNotEmitted {
 
 impl SheetNotEmitted {
     /// The sheet's name.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn sheet(&self) -> &str {
         &self.sheet
     }

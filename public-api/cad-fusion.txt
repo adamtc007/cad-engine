@@ -36,9 +36,6 @@ pub fn cad_fusion::api::ScriptError::fmt(&self, &mut core::fmt::Formatter<'_>) -
 impl core::fmt::Display for cad_fusion::api::ScriptError
 pub fn cad_fusion::api::ScriptError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_fusion::api::Fusion
-impl cad_fusion::api::Fusion
-pub fn cad_fusion::api::Fusion::new(cad_fusion::api::Worker, &std::path::Path) -> cad_fusion::api::Fusion
-pub fn cad_fusion::api::Fusion::reply(&self) -> core::option::Option<&cad_fusion::api::Reply>
 impl board_core::oracle::Oracle<cad_board::table::Cad, cad_board::board::Board> for cad_fusion::api::Fusion
 pub type cad_fusion::api::Fusion::Error = cad_fusion::api::RealiseError
 pub type cad_fusion::api::Fusion::Input = cad_fusion::api::Plan
@@ -58,8 +55,6 @@ pub fn cad_fusion::api::FusionKernel::step_file(&self, &std::path::Path, &str) -
 impl core::ops::drop::Drop for cad_fusion::api::FusionKernel
 pub fn cad_fusion::api::FusionKernel::drop(&mut self)
 pub struct cad_fusion::api::Plan
-impl cad_fusion::api::Plan
-pub fn cad_fusion::api::Plan::new(cad_lower::model::Body, alloc::vec::Vec<alloc::string::String>) -> cad_fusion::api::Plan
 pub struct cad_fusion::api::Reply
 impl cad_fusion::api::Reply
 pub fn cad_fusion::api::Reply::error(&self) -> core::option::Option<&cad_fusion::api::ScriptError>
@@ -76,8 +71,6 @@ pub fn cad_fusion::api::Reply::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_fusion::api::Reply
 pub fn cad_fusion::api::Reply::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub struct cad_fusion::api::SheetNotEmitted
-impl cad_fusion::api::SheetNotEmitted
-pub fn cad_fusion::api::SheetNotEmitted::sheet(&self) -> &str
 impl core::clone::Clone for cad_fusion::api::SheetNotEmitted
 pub fn cad_fusion::api::SheetNotEmitted::clone(&self) -> Self
 impl core::cmp::Eq for cad_fusion::api::SheetNotEmitted

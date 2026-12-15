@@ -14,7 +14,14 @@ cad-lower = { workspace = true }
 # the add-in's replies are JSON lines (the workspace's own, as cad-freecad's probe)
 serde_json = { workspace = true }
 
+[features]
+# What only this crate's own tests read: the oracle's constructors and reply,
+# a plan's constructor and the sheet a notice names (cad-core-074).
+test-fixtures = []
+
 [dev-dependencies]
+# its own integration tests read those through test-fixtures
+cad-fusion = { path = ".", features = ["test-fixtures"] }
 cad-inspect = { workspace = true }
 cad-vocab = { workspace = true }
 

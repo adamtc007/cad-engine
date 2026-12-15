@@ -35,6 +35,7 @@ pub struct Plan {
 }
 
 impl Plan {
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn new(body: Body, labels: Vec<String>) -> Plan {
         Plan { body, labels }
     }
@@ -69,6 +70,7 @@ pub struct Fusion {
 }
 
 impl Fusion {
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn new(worker: Worker, out_dir: &Path) -> Fusion {
         Fusion {
             worker,
@@ -78,6 +80,7 @@ impl Fusion {
     }
 
     /// The reply the last realise read its facts from.
+    #[cfg(any(test, feature = "test-fixtures"))]
     pub fn reply(&self) -> Option<&Reply> {
         self.reply.as_ref()
     }
