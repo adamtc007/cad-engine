@@ -48,6 +48,9 @@ define  proa.raft    :kind state :rests-on "4, 4.4b"
 \ The common foil and drive socket (ruled 16:09Z) will carry power as well
 \ as load; said so on the hull's side, the foil's leg, carrying load only,
 \ does not match, so both sides say load until that is settled.
+\ The foil sockets are tapers (owner, 2026-12-15 19:47Z): R8-like deep
+\ cones, not the beam sockets' camlock faceplates; the cone's size and
+\ angle open (V&S 3.4, point 17).
 \
 \ The skins: the main hull's skin and form, and the lee collar on it.
 define  proa.skins  :kind module :provides "the hull's skin and form, landed on the skeleton's frames; floats and carries the crew, their stores and the helm" :rests-on "3, 4.1, 4.3"
@@ -163,14 +166,14 @@ connect proa.ama-board-cassette :released :when raft :rests-on "4, 4.4b"
 \ socket against a set preload. Each box is the foil with its leg.
 define  proa.foils  :kind module :provides "lifts part of the hull's weight and steadies its pitch" :rests-on "4.4, 5"
 define  proa.foils.lifting-foil :kind part :envelope 390 mm 1200 mm 1000 mm :rests-on "3, 3.1, 4.4" :chosen "0.47 m2 as 390 chord by 1200 span, a guess; 1000 of leg."
-define  proa.skins.main-hull.lifting-foil-socket :kind interface :offers face :on bottom :at 0 mm -510 mm :allows turn :about z :crosses load :rests-on "3.1, 4.4"
-define  proa.foils.lifting-foil.lifting-foil-socket :kind interface :offers face :on top :allows turn :about z :crosses load :rests-on "3.1, 4.4"
+define  proa.skins.main-hull.lifting-foil-socket :kind interface :offers taper :on bottom :at 0 mm -510 mm :allows turn :about z :crosses load :rests-on "3.1, 4.4"
+define  proa.foils.lifting-foil.lifting-foil-socket :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "3.1, 4.4"
 connect proa.foils.lifting-foil.lifting-foil-socket :to proa.skins.main-hull.lifting-foil-socket :as lifting-foil-socket :allows turn :about z :rests-on "3.1, 4.4" :chosen "amidships, on the hull's centreline; the leg turning in the socket so that the foil trails."
 connect proa.lifting-foil-socket :released :when aground :rests-on "4"
 connect proa.lifting-foil-socket :released :when raft :rests-on "4, 4.4b"
 define  proa.foils.end-foil :kind part :envelope 250 mm 600 mm 1000 mm :off 2 :spaced 5800 mm :along length :rests-on "3, 3.1, 4.4" :chosen "0.15 m2 as 250 chord by 600 span, a guess; 1000 of leg."
-define  proa.skins.main-hull.end-foil-sockets :kind interface :offers face :on bottom :at 0 mm -920 mm :off 2 :spaced 5800 mm :along length :crosses load :rests-on "3.1, 4.4"
-define  proa.foils.end-foil.end-foil-sockets :kind interface :offers face :on top :crosses load :rests-on "3.1, 4.4"
+define  proa.skins.main-hull.end-foil-sockets :kind interface :offers taper :on bottom :at 0 mm -920 mm :off 2 :spaced 5800 mm :along length :crosses load :rests-on "3.1, 4.4"
+define  proa.foils.end-foil.end-foil-sockets :kind interface :offers taper :on top :crosses load :rests-on "3.1, 4.4"
 connect proa.foils.end-foil.end-foil-sockets :to proa.skins.main-hull.end-foil-sockets :as end-foil-sockets :rests-on "3.1, 4.4" :chosen "on the lee side, 300 from it, clear of the dagger rudders."
 connect proa.lifting-foil-socket :considered "a pair of sockets, one each side of the hull, ruled 2026-12-15 16:09Z: on the centreline as drawn it would cut the keel band and the web (V&S 3.4, points 2 and 16)" :rests-on "3, 4.4"
 connect proa.end-foil-sockets :considered "whether an end foil works one way and is swapped at a shunt, or turns on its leg as the lifting foil does; and the pair of sockets at each end station, one each side of the hull, ruled 2026-12-15 16:09Z, drawn here one a station until the pair's spacing is set (V&S 3.4, point 2; Q68)"  :rests-on "4.4"
