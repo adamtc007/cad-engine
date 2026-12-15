@@ -5,7 +5,7 @@ Opened 2026-12-15 on the T8 exit (cad-core-067, receipt `t8-exit.md`, `ebeb4a9`;
 | Row | What | Status |
 |---|---|---|
 | **T9.1 — the known unknown** (V&S Q16, ruled 2026-12-15: option (b)). **Closed by cad-core-068, 2026-12-15; rulings below.** | An interface is a specification and belongs to its part; its position, where it attaches to the rest of the product, is free. A stated interface is placed on its host whatever is behind it; its specification and its position are separate statements; its box stands with the part that brings it | **open, cad-core-068** |
-| **T9.2 — a part declares its interfaces; a design clicks them together** (owner, 2026-12-15, the Lego picture; below) | An interface said once on the part it belongs to, fixed on it and reusable (four beam sockets of one kind; one flange wherever the drive goes); `connect` joining one part's interface to another's. Entry first: it bears on the ruling of 2026-12-02 that the brief's noun is the named connection | candidate, after T9.1; entry first |
+| **T9.2 — a part declares its interfaces; a design clicks them together** (owner, 2026-12-15, the Lego picture; below). **Closed by cad-core-070 and 071, 2026-12-15; rulings below.** | An interface said once on the part it belongs to, fixed on it and reusable (four beam sockets of one kind; one flange wherever the drive goes); `connect` joining one part's interface to another's. Entry first: it bears on the ruling of 2026-12-02 that the brief's noun is the named connection | candidate, after T9.1; entry first |
 | Findings (2) to (6) of the proa's first run at 39 ft (V&S, "The known unknown") | an unknown part reserving a volume; how many and what crosses, read by the engine; a wire between two points, a part inside another, a fold that is not a quarter-turn; one of several copies standing differently in a state; a measure between two sides from boxes | each for the owner to rule, with the design that uses it |
 | `require` judged on a drawn design (rulings on cad-core-065, point 2) | T8.7's hand-written tests replaced by statements in the proof's brief; adds rows to the platform's facts on both kernels | carried |
 | The draughting pack (V&S Q14) | purpose-named words with standards data and checks, for one process; entry first | waits on the owner naming a part of the 39 ft boat settled enough to draw |
@@ -197,3 +197,31 @@ Accepted as built: d31cdb2, 5a81926, 591e86b, 4fb508c, 7590268, 92bd756, receipt
 1. *The twelve names only their own file's tests call.* A function nothing but its own test calls is not in the product, and a test of it pins nothing the product does. In cad-core-074 each is deleted with the tests of it, and listed in the receipt by name, unless the session can name the rule of the V&S it states: then it is kept, listed, and the ruler decides.
 
 **Next:** cad-core-071, the match.
+
+## Rulings on cad-core-071 (2026-12-15): T9.2 closes
+
+Accepted as built: 59db370, 1abff7c, 45ff4ac, b64b30c, receipt 996654d, pushed under rule 19. Gate green once: 1,258 tests, 0 failed; 120 corpus designs, 0 facts differing; the four briefs read byte for byte as before; the 8 m platform's verdicts unchanged. No stop condition met. cad-board's public functions 321, by the one method ruled.
+
+**Scoreboard, the owner's words of 2026-12-15 against what is built**
+
+| Intent | Stands |
+|---|---|
+| The interface is a specification, fixed on its part | Built (068, 070) |
+| Its position is free; the part moves as a unit | Built (068, 070) |
+| A part not yet designed is still placed by its interface | Built (068, 070) |
+| Clicked together to form the design | Built (070) |
+| The other side has to match | Built (071): kind, footprint, how many, movement, what crosses; no other side; reported, never refused |
+| Bridgeable down to the drawn part (2026-12-03) | Built for a part not yet made; not yet shown on a made part with its interface drawn (question 3) |
+
+**Deviations.** All ten accepted. On 1: the `design` line does not count mismatches, as it does not count limits not met; the match's own line says it. On 7: a click's copies are its pairs of sides.
+
+**Open questions**
+
+1. *A click turned in one state only.* Matched through its every-state turn for now. A state's own turn matched in that state lands with the brief that needs it. Row.
+2. *The axis of a movement.* Each side's axis is its own part's and turns with its part, as its box does (cad-core-068, item 3). Right as built for an upright host; a host itself turned is the same row as 1.
+3. *Where a drawn interface is judged.* It should be where each state's build puts it, as an instance's box is. Not built, and tested only on a part not yet made, because no fixture has a made part with its interface drawn. It lands with the first part of the 39 ft boat that is drawn (the draughting pack's row, waiting on the owner naming that part). Said in the V&S as not yet.
+4. *A side joined only in an alternative set aside.* Not right as built: set aside is not in the design, so that side has no other side, and the line should say which alternative would have joined it. Row, with 1 and 2: one small item.
+
+**The V&S, by the ruler** (the same commit): "Connections" restated (an interface is said at two levels; the connection is what crosses); the known unknown marked built; a paragraph "A part declares its interfaces; a design clicks them together" in "The design brief"; Q16's row marked built. Appendix checks all current.
+
+**Next:** cad-core-074 (the test-only names); then the kernel's document as a crate, entry first. The trial now has the form to say the 39 ft boat's interfaces in (its V&S v0.24, section 3).
