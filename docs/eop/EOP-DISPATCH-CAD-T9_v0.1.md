@@ -276,3 +276,40 @@ Taken from it: (1) the domain's intent is the generic part of the product's V&S;
 **Owner, 2026-12-15 20:19, to the ruler's "honest limit" on T9.3:** "design is interfaces, envelopes, and assemblies and parts can be undefined: that is fine. And yes, fully draughting a gpu mask: massive job. This as it stands is upstream of that. But no reason why that part / sub-part level design cannot be behind the DSL: if it can be CAD, then it has, by definition, a standard lexicon, or it can't be drawn."
 
 Taken from it, and correcting the ruler: (1) a domain and a design are complete as interfaces and envelopes, with assemblies and parts undefined; that is the design level and not a shortfall of it. (2) What lies below the brief for a kind of product the engine cannot yet draught is not out of reach: it is a lexicon pack not yet written. Anything that can be drawn has a standard vocabulary, and that vocabulary goes behind the DSL as the mechanical one has. So the domain's extensibility has two parts: the domain itself, defined in the brief's words by anyone; and, below it, a draughting pack for its kind of thing (V&S Q14 is the first of these). cad-core-078's answer 9 is read in that sense.
+
+## Rulings on cad-core-078 (2026-12-15): T9.3's entry; the form, put to the owner
+
+An entry item: nothing built, the receipt alone. Accepted; its four deviations are right and declared. No stop condition met.
+
+**What it measured.** The 8 m and 39 ft briefs share their states, their capabilities word for word, the same three bounded measures and the same kinds of joint; they differ in figures, counts, positions, choices and in kinds one has and the other lacks. A brief with every figure `?` checks cleanly, its clicks read "matched so far", and a requirement that is about structure (the ama locked to the hull when sailing) reads met with no figure at all. So a domain's structural verdicts hold for every design that keeps its connections.
+
+**The form, accepted by the ruler and put to the owner for his word before any build**
+
+- A domain is a brief that says it is one: `define proa :kind domain`, in `domains/<name>_v<n>.cad`. Its `?` reads "each design gives it", not as an open question. No boxes.
+- A design names the domain it was made from: `:domain "<file>"` on its product line. It holds every statement it has and reads by itself; the domain is only ever compared against. Nothing is inherited.
+- A design's assembly or part is the domain's where their paths under the root are the same, and by nothing else.
+- Reported, never refused, and not a gap: what a design leaves out, what is its own, and where it departs (the domain says a value and the design says another).
+- A domain changes as a V&S does: a new version beside the old, a delta each design is worked through, and only then does the design name the new version.
+- One V&S for the product: generic sections the domain rests on, and a section for each design.
+- The session: `conduct` lists the project's domains; one new tool, `domain`, gives a domain's nouns, the designs made from it and where each stands, and the starting text of a new design. The server holds no current domain and writes no file.
+- No new verb.
+
+**Open questions**
+
+1. *The kind's spelling.* `:kind domain`: the owner's word.
+2. *A design's own sections of the V&S.* `:rests-on` on a design's product line, read as on a module. No new word. The refusal "the product rests on nothing" stays for a product with no domain and for a domain.
+3. *The domain's version.* In the file name, as the V&S has it, so a change can be shown as what changed.
+4. *The proa V&S's shape.* The owner's and the trial's: the 39 footer's own details set out as a section of its own, as section 11 is for the 20 footer.
+5. *A limit whose bound is `?` is not listed among the open questions.* A defect; fixed in the first build item, under the stop clause that no frozen brief reads differently.
+
+**Answer 9, corrected by the owner's words of 20:19.** The receipt says a new thing crossing a joint, a new kind of joint, a new unit or a new measure each needs an engine change, so "anyone, with no change to the engine" holds only for names. That is a fault in what is built, not a limit of the intent, and the ruler made part of it: `:crosses` was accepted as a closed list of two (cad-core-069, question 4). Ruled now:
+
+- **What crosses a joint is a name, and the domain's to say.** `:crosses` takes any names; the match holds the two sides to the same names; a design using one its domain does not is a departure, reported. The closed list goes, and `Ty::Crossing` with it. In the first build item.
+- **A kind of joint that is not mechanical** (a connector, a pin header), **and a figure in a unit that is not a length or an angle** (a current, a frequency): these are the draughting pack below the domain, by the owner's rule that what can be drawn has a vocabulary. Rows, with Q14; not this build. Until then such a side leaves `:offers` unsaid and reads "matched so far", and such a figure is recorded with `:says`.
+
+**The build, on the owner's word, as three items, then the proa's own domain**
+
+- **cad-core-079:** a domain read and reported; a design names its domain, and what it leaves out, adds and departs in; `:crosses` as names; the limit's `?` listed.
+- **cad-core-080:** a domain's change as a delta; a design's own sections of the V&S.
+- **cad-core-081:** the session: `conduct` and the `domain` tool.
+- Then `domains/proa_v1.cad` and the two designs, by the owner in the app.
