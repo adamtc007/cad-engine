@@ -9,7 +9,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)] // AGENTS rule 7: test code
 
-use cad_vocab::api::{brief::delta, check::check, lexicon::Lexicon};
+use cad_vocab::api::{brief::print::delta, check::check, lexicon::Lexicon};
 
 const BRIEF: &str = "define  boat :kind product :vision-and-scope \"boat-vs-v1.md\"
 define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm :rests-on \"2\"
@@ -212,14 +212,14 @@ fn a_section_number_may_end_in_a_letter_and_a_statement_may_rest_on_it() {
 #[test]
 fn a_rests_on_a_section_takes_in_its_lettered_sibling_as_it_takes_in_a_child() {
     let r = check(LETTERED_BRIEF, &Lexicon::base().unwrap());
-    let got = cad_vocab::api::brief::listed(
+    let got = cad_vocab::api::brief::print::listed(
         &r,
-        &cad_vocab::api::brief::Asking::RestsOn("2.1".to_owned()),
+        &cad_vocab::api::brief::print::Asking::RestsOn("2.1".to_owned()),
     )
     .unwrap();
     assert!(got.contains("define boat.motor"), "{got}");
     // and a V&S with 2.1a has the section, so it is no open question
-    let with = cad_vocab::api::brief::printed(&r, Some(L1)).unwrap();
+    let with = cad_vocab::api::brief::print::printed(&r, Some(L1)).unwrap();
     assert!(!with.contains("2.1a"), "{with}");
 }
 

@@ -13,10 +13,13 @@
 //! to the cad-board word whose contract decides its legality, :labels marks a
 //! word that takes an optional `:as <name>`, :op says what it does. A word's
 //! pack is its domain, the one `vocabulary` serves it under.
+//!
+//! The brief's words are a pack here (`pack/brief.dsl`); what they do is the
+//! brief's own module, `crate::brief`, a capability with its own door
+//! (cad-core-084).
 
 mod assembly;
 mod boolean;
-mod brief;
 mod datum;
 mod drawing;
 mod feature;
@@ -26,12 +29,6 @@ mod library;
 mod reference;
 mod sketch;
 
-pub use brief::{
-    Arrangement, Asking, Bound, Closure, Concept, Connection, Delta, FromBoxes, Holding, Judged,
-    Realised, Required, Standing, Statement, delta, designs_of, domain_delta, drawn_under, judged,
-    later_version, listed, nouns, printed, printed_beside, printed_beside_later, sheets, started,
-};
-pub(crate) use brief::{Brought, Written, as_brief, copies_read};
 pub(crate) use library::with_lets;
 pub(crate) use sketch::Turn;
 

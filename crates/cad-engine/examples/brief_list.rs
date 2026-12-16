@@ -21,7 +21,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use cad_engine::api::build::{brief_delta, brief_list};
-use cad_vocab::api::brief::Asking;
+use cad_vocab::api::brief::print::Asking;
 
 const USAGE: &str = "usage: brief_list <design.cad> --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full]";
 

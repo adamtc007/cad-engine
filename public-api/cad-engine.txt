@@ -5,7 +5,7 @@ pub use cad_engine::api::build::Headless
 pub use cad_engine::api::build::Kernel
 pub use cad_engine::api::build::Persistent
 pub fn cad_engine::api::build::brief_delta(&std::path::Path, &std::path::Path, bool) -> core::result::Result<alloc::string::String, alloc::string::String>
-pub fn cad_engine::api::build::brief_list(&std::path::Path, &cad_vocab::pack::brief::Asking) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn cad_engine::api::build::brief_list(&std::path::Path, &cad_vocab::brief::print::Asking) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_engine::api::build::build(&str, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_file_kept(&std::path::Path, &dyn cad_document::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_document::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome

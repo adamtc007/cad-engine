@@ -49,7 +49,11 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use cad_vocab::api::{
-    brief::{Asking, delta, domain_delta, later_version, listed, printed_beside_later, sheets},
+    brief::{
+        domain::{domain_delta, later_version},
+        print::{Asking, delta, listed, printed_beside_later},
+        sheet::sheets,
+    },
     check::check,
     lexicon::Lexicon,
 };

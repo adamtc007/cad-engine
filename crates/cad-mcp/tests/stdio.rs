@@ -611,9 +611,11 @@ async fn check_of_a_brief_answers_with_the_report_the_command_prints() {
         .await;
     assert_eq!(r["ok"], true, "{r}");
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
-    let printed =
-        cad_vocab::api::brief::printed(&cad_vocab::api::check::check(SMALL_BRIEF, &lexicon), None)
-            .unwrap();
+    let printed = cad_vocab::api::brief::print::printed(
+        &cad_vocab::api::check::check(SMALL_BRIEF, &lexicon),
+        None,
+    )
+    .unwrap();
     assert_eq!(r["brief"], json!(printed), "{r}");
     assert!(
         printed.contains("not met           limit boat.external-envelope.width"),
@@ -632,7 +634,7 @@ async fn check_of_a_brief_answers_with_the_report_the_command_prints() {
 /// A conversation reads the report on every turn and shows one sheet at a
 /// time (cad-core-052): `check` on a brief names its sheets under
 /// `brief_sheets`, small enough to be read inline, and `render` with one of
-/// those names returns that SVG, the bytes `api::brief::sheets` draws. A name
+/// those names returns that SVG, the bytes `api::brief::sheet::sheets` draws. A name
 /// the brief does not have is refused with the names it has. A refused brief
 /// and a design that is no brief have no `brief_sheets`.
 #[tokio::test]
@@ -653,7 +655,7 @@ async fn a_briefs_sheets_are_named_by_check_and_drawn_by_render() {
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let source = std::fs::read_to_string(&proa).unwrap();
     let report = cad_vocab::api::check::check(&source, &lexicon);
-    let drawn = cad_vocab::api::brief::sheets(report.concept().unwrap());
+    let drawn = cad_vocab::api::brief::sheet::sheets(report.concept().unwrap());
     let names: Vec<&str> = drawn.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(names.len(), 6, "{names:?}");
     assert_eq!(answer["brief_sheets"], json!(names), "{answer}");
@@ -1835,7 +1837,7 @@ async fn check_of_a_brief_says_what_its_statements_rest_on() {
     );
     let lexicon = cad_vocab::api::lexicon::Lexicon::base().unwrap();
     let checked = cad_vocab::api::check::check(SOURCED_BRIEF, &lexicon);
-    use cad_vocab::api::brief::{Asking, listed};
+    use cad_vocab::api::brief::print::{Asking, listed};
     for (args, asking) in [
         (
             json!({ "path": brief, "rests_on": "2" }),
@@ -1904,7 +1906,7 @@ async fn check_of_a_drawn_design_says_what_is_drawn_under_a_section() {
     let list = r["list"].as_str().unwrap();
     let want = cad_engine::api::build::brief_list(
         std::path::Path::new(&platform),
-        &cad_vocab::api::brief::Asking::RestsOn("4.2".to_owned()),
+        &cad_vocab::api::brief::print::Asking::RestsOn("4.2".to_owned()),
     )
     .unwrap();
     assert_eq!(list, want);

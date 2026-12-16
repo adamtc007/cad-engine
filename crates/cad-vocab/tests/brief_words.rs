@@ -13,7 +13,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::Bound,
+    brief::brief::Bound,
     check::{Report, check},
     lexicon::Lexicon,
 };

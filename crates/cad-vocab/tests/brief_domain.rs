@@ -17,8 +17,10 @@
 
 use cad_vocab::api::{
     brief::{
-        Asking, Concept, designs_of, domain_delta, later_version, listed, printed, printed_beside,
-        printed_beside_later, sheets,
+        brief::Concept,
+        domain::{designs_of, domain_delta, later_version},
+        print::{Asking, listed, printed, printed_beside, printed_beside_later},
+        sheet::sheets,
     },
     check::{Report, check},
     lexicon::Lexicon,

@@ -103,14 +103,14 @@ pub struct Report {
     pub(crate) density: Option<f64>,
     /// The statements of the brief the design brings in (T8.10), checked
     /// against it, in the order written; the product's own not among them.
-    pub(crate) brief: Vec<crate::pack::Statement>,
+    pub(crate) brief: Vec<crate::brief::Statement>,
     /// The brief's conceptual level (T8.8): the tree, its connections, where
     /// the design stands and its open questions; `None` where no brief is
     /// checked or brought in, or it states no product.
-    pub(crate) concept: Option<crate::pack::Concept>,
+    pub(crate) concept: Option<crate::brief::Concept>,
     /// The paths of the brief the design realises, as its `realise` lines
     /// say (cad-core-058), each checked.
-    pub(crate) realised: Vec<crate::pack::Realised>,
+    pub(crate) realised: Vec<crate::brief::realise::Realised>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -302,20 +302,20 @@ impl Report {
 
     /// The statements of the brief the design brings in (`brief`, T8.10),
     /// checked against it: what the build gives a verdict.
-    pub fn brief(&self) -> &[crate::pack::Statement] {
+    pub fn brief(&self) -> &[crate::brief::Statement] {
         &self.brief
     }
 
     /// The conceptual level of the brief checked, or brought in (T8.8,
     /// cad-core-047): reported with no kernel.
-    pub fn concept(&self) -> Option<&crate::pack::Concept> {
+    pub fn concept(&self) -> Option<&crate::brief::Concept> {
         self.concept.as_ref()
     }
 
     /// The paths of the brief the design realises (`realise`, cad-core-058),
     /// each with the box each of its instances stands in: what the build
     /// judges.
-    pub fn realised(&self) -> &[crate::pack::Realised] {
+    pub fn realised(&self) -> &[crate::brief::realise::Realised] {
         &self.realised
     }
 
@@ -577,13 +577,13 @@ fn run_all<'a>(
     m.problems = read.problems;
     // each library's named values in place, where they are read (T7.0)
     // a brief checked alone: its statements' form (T8.10)
-    let tokens = match crate::pack::as_brief(&read.tokens, src, m.lex, &mut m.problems) {
+    let tokens = match crate::brief::as_brief(&read.tokens, src, m.lex, &mut m.problems) {
         Some((rest, concept)) => {
             m.concept = concept;
             rest
         }
         None => {
-            let tokens = crate::pack::copies_read(read.tokens, src, &mut m.problems);
+            let tokens = crate::brief::copies_read(read.tokens, src, &mut m.problems);
             crate::pack::with_lets(tokens, m.lex, &mut m.problems)
         }
     };
@@ -1716,16 +1716,16 @@ pub(crate) struct Machine<'a> {
     /// The part's density in kg/m³ (`density`, or `adopt :density`).
     pub(crate) density: Option<f64>,
     /// The brief the design brings in, as read (`brief`, T8.10).
-    pub(crate) brief: Option<crate::pack::Brought>,
+    pub(crate) brief: Option<crate::brief::Brought>,
     /// Its statements checked against the design, once it is read whole.
-    pub(crate) statements: Vec<crate::pack::Statement>,
+    pub(crate) statements: Vec<crate::brief::Statement>,
     /// The brief's conceptual level, as its statements state it (T8.8).
-    pub(crate) concept: Option<crate::pack::Concept>,
+    pub(crate) concept: Option<crate::brief::Concept>,
     /// Each `realise` line as written (cad-core-058), checked once the
     /// design is read whole.
-    pub(crate) realises: Vec<crate::pack::Written>,
+    pub(crate) realises: Vec<crate::brief::Written>,
     /// The `realise` lines checked: what each realises, its instances' boxes.
-    pub(crate) realised: Vec<crate::pack::Realised>,
+    pub(crate) realised: Vec<crate::brief::realise::Realised>,
     /// Each `frame-at` as written, resolved once the mates have placed the
     /// instances (T7.3): the name, the axis and the face (an instance and the
     /// name of its interface each), the offset and where.

@@ -22,6 +22,7 @@
     )
 )]
 
+mod brief;
 mod check;
 mod choice;
 mod dressed;
@@ -35,7 +36,7 @@ mod types;
 
 pub mod api {
     //! The vocabulary's surface, grouped (AGENTS rule 14, clusters): reading
-    //! source, the lexicon, the checked program, and the check.
+    //! source, the lexicon, the checked program, the check, and the brief.
 
     /// Source read into tokens, and the types and literals it is checked in.
     pub mod read {
@@ -67,16 +68,49 @@ pub mod api {
         pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
     }
 
-    /// A design brief's statements (T8.10), as the check of the design that
-    /// brings them in gives them: what the build gives a verdict; and its
-    /// conceptual level (T8.8), the tree and its connections, as the check
-    /// reports it with no kernel.
+    /// A design brief (T8.10): its statements and its conceptual level
+    /// (T8.8), the tree and its connections, as the check of the design
+    /// that brings them in reports them with no kernel; what is printed of
+    /// it, the boxes its landings place, what the build realises and
+    /// judges, the domain it was made from, and its sheets. Grouped by what
+    /// a reader asks (cad-core-084): this module is the brief's only door.
     pub mod brief {
-        pub use crate::pack::{
-            Arrangement, Asking, Bound, Closure, Concept, Connection, Delta, FromBoxes, Holding,
-            Judged, Realised, Required, Standing, Statement, delta, designs_of, domain_delta,
-            drawn_under, judged, later_version, listed, nouns, printed, printed_beside,
-            printed_beside_later, sheets, started,
-        };
+        /// The brief's nouns: its statements, its concept and connections.
+        // the group's name is the ruled one (cad-core-082, answer 3); a
+        // better name is an open question on cad-core-084
+        #[allow(clippy::module_inception)]
+        pub mod brief {
+            pub use crate::brief::{Bound, Concept, Connection, Holding, Standing, Statement};
+        }
+
+        /// The brief as the check prints it, the list alone of what it rests
+        /// on, and the delta between the V&S it names and another version.
+        pub mod print {
+            pub use crate::brief::print::{
+                Asking, Delta, delta, listed, printed, printed_beside, printed_beside_later,
+            };
+        }
+
+        /// The boxes the landings place, state by state, and their verdicts.
+        pub mod boxes {
+            pub use crate::brief::boxes::{Arrangement, Closure, FromBoxes, Required};
+        }
+
+        /// What the build realises of the brief, and how it is judged.
+        pub mod realise {
+            pub use crate::brief::realise::{Judged, Realised, drawn_under, judged};
+        }
+
+        /// The domain a design was made from, beside the design.
+        pub mod domain {
+            pub use crate::brief::domain::{
+                designs_of, domain_delta, later_version, nouns, started,
+            };
+        }
+
+        /// The brief's boxes drawn, one sheet per state and alternative.
+        pub mod sheet {
+            pub use crate::brief::sheet::sheets;
+        }
     }
 }

@@ -16,7 +16,11 @@ use cad_engine::api::outcome::{
     InterfaceFacts, Move, Outcome, SketchDof, Source, Status, StepRecord, Verdict,
 };
 use cad_vocab::api::{
-    brief::{delta, domain_delta, printed, printed_beside_later, sheets as drawn_sheets},
+    brief::{
+        domain::domain_delta,
+        print::{delta, printed, printed_beside_later},
+        sheet::sheets as drawn_sheets,
+    },
     check::{ErroredSketch, Problem, QUERY_CODE, QueryItem, Report},
     lexicon::Vocab,
     program::Item,

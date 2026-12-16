@@ -18,7 +18,10 @@ use cad_document::api::part::{Body, Feature};
 use cad_lower::api::lower::{lower_prefix, object_name};
 use cad_lower::api::report::{Frame, datum_frame, dimension_value, frame, topology, view_geometry};
 use cad_vocab::api::{
-    brief::{Bound, FromBoxes, Statement},
+    brief::{
+        boxes::FromBoxes,
+        brief::{Bound, Statement},
+    },
     check::{Choose, Known, Oracle, Problem, ProblemKind, QueryItem, Report, Views, check_on},
     lexicon::Lexicon,
     program::Item,
@@ -115,8 +118,11 @@ pub(crate) fn base_of(path: &Path) -> &Path {
 /// beside it that brings one of those part files in. `Err` with the
 /// refusal where the design, in any state, does not check, or brings in no
 /// brief.
-pub fn brief_list(path: &Path, asking: &cad_vocab::api::brief::Asking) -> Result<String, String> {
-    use cad_vocab::api::brief::{Asking, listed};
+pub fn brief_list(
+    path: &Path,
+    asking: &cad_vocab::api::brief::print::Asking,
+) -> Result<String, String> {
+    use cad_vocab::api::brief::print::{Asking, listed};
     let d = Designed::checked(path)?;
     let mut out = listed(d.first()?, asking)?;
     let Asking::RestsOn(section) = asking else {
@@ -164,7 +170,7 @@ pub fn brief_delta(path: &Path, against: &Path, in_full: bool) -> Result<String,
     };
     let against_text = std::fs::read_to_string(against)
         .map_err(|e| format!("no delta\n  {}: {e}\n", against.display()))?;
-    let delta = cad_vocab::api::brief::delta(
+    let delta = cad_vocab::api::brief::print::delta(
         first,
         named_text.as_deref().unwrap_or(""),
         &against_text,
@@ -189,7 +195,7 @@ impl Designed {
     /// `Err` with the refusal where the design, in any state, does not
     /// check, or brings in no brief.
     fn checked(path: &Path) -> Result<Self, String> {
-        use cad_vocab::api::brief::printed;
+        use cad_vocab::api::brief::print::printed;
         let source = std::fs::read_to_string(path)
             .map_err(|e| format!("refused\n  {}: {e}\n", path.display()))?;
         let base = base_of(path).to_path_buf();
@@ -246,7 +252,7 @@ impl Designed {
     /// Each line drawn under a section, in the order written: its number, its
     /// text, the part files it is made from and the states it is drawn in.
     fn lines_under(&self, section: &str) -> Vec<(u32, String, Vec<String>, Vec<String>)> {
-        use cad_vocab::api::brief::drawn_under;
+        use cad_vocab::api::brief::realise::drawn_under;
         let mut drawn: Vec<(u32, String, Vec<String>, Vec<String>)> = Vec::new();
         for (state, r) in &self.reports {
             for (line, text, files) in drawn_under(r, section) {
@@ -698,7 +704,7 @@ fn alternative(
         .iter()
         .filter_map(|i| i.bbox.map(|b| (i.name.as_str(), b.min, b.max)))
         .collect();
-    o.judged = cad_vocab::api::brief::judged(&first, state, &boxes);
+    o.judged = cad_vocab::api::brief::realise::judged(&first, state, &boxes);
     if budget.exceeded()
         && !o
             .failures

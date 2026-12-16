@@ -204,7 +204,7 @@ impl Arrangement {
 
     /// How many connections holding in this state neither place their box
     /// nor close, and how many are released.
-    pub(crate) fn every_one_closes(&self) -> (usize, usize) {
+    pub(super) fn every_one_closes(&self) -> (usize, usize) {
         let released = self
             .closures
             .iter()

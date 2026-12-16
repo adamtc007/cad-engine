@@ -95,7 +95,7 @@ impl Realised {
     /// Whether it realises a connection: its instances are the connection's
     /// fittings, which have a box of their own in the brief only where the
     /// connection says its envelope (cad-core-060).
-    pub(crate) fn is_connection(&self) -> bool {
+    pub(super) fn is_connection(&self) -> bool {
         self.kind == Realisable::Connection
     }
 }
@@ -207,7 +207,7 @@ impl Machine<'_> {
     /// Each `realise` line against the brief and the design read whole:
     /// what it realises, the box each of its instances stands in, or the
     /// refusal, at its line.
-    pub(crate) fn resolve_realised(&mut self) {
+    pub(super) fn resolve_realised(&mut self) {
         let written = std::mem::take(&mut self.realises);
         if written.is_empty() {
             return;

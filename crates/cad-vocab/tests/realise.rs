@@ -327,7 +327,7 @@ fn realise_without_a_brief_is_refused() {
 // first box; the alternative drawn; not drawn; answering to no path.
 // ---------------------------------------------------------------------------
 
-use cad_vocab::api::brief::{FromBoxes, judged};
+use cad_vocab::api::brief::{boxes::FromBoxes, realise::judged};
 
 /// The instances' boxes as a build in `open` would give them, in the
 /// drawing's frame (the body's middle at the origin): the pod and half a
@@ -422,7 +422,7 @@ fn a_state_the_brief_lacks_is_not_yet_testable() {
 /// first end.
 #[test]
 fn what_is_drawn_under_a_section_rests_on_its_line_or_one_above_it() {
-    use cad_vocab::api::brief::drawn_under;
+    use cad_vocab::api::brief::realise::drawn_under;
     let brief = BRIEF
         .replace(
             "define p.beam.twin :kind alternative",

@@ -12,7 +12,10 @@ use cad_board::api::core::Cursor;
 use cad_board::api::ledger::KernelProfile;
 use cad_engine::api::build::{brief_delta, brief_list, check_design, check_design_on};
 use cad_vocab::api::{
-    brief::{Asking, designs_of, later_version, listed, nouns, started},
+    brief::{
+        domain::{designs_of, later_version, nouns, started},
+        print::{Asking, listed},
+    },
     check::check as check_source,
     lexicon::Lexicon,
 };

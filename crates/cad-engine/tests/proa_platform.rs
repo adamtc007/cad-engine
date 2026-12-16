@@ -887,7 +887,7 @@ fn the_platform_is_breached_by_each_part_outside_its_box() {
 #[test]
 fn what_rests_on_4_2_is_drawn_in_the_platform_and_named_to_rebuild() {
     use cad_engine::api::build::brief_list;
-    use cad_vocab::api::brief::Asking;
+    use cad_vocab::api::brief::print::Asking;
     let list = brief_list(
         &examples().join("proa/platform.cad"),
         &Asking::RestsOn("4.2".to_owned()),

@@ -14,7 +14,7 @@
     clippy::shadow_unrelated
 )] // AGENTS rule 7: test code
 
-use cad_vocab::api::{brief::sheets, check::check, lexicon::Lexicon};
+use cad_vocab::api::{brief::sheet::sheets, check::check, lexicon::Lexicon};
 
 /// Three boxes: a hull, a float clamped beside it, and a deck on the hull
 /// that the brace says should stand on the float, which it does not: the

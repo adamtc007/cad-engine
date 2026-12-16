@@ -14,7 +14,11 @@
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::{Arrangement, Closure, Concept, sheets},
+    brief::{
+        boxes::{Arrangement, Closure},
+        brief::Concept,
+        sheet::sheets,
+    },
     check::{Report, check},
     lexicon::Lexicon,
 };

@@ -64,7 +64,7 @@
 //! questions are the three kinds of gap: a `?`, a private choice not made,
 //! an interface not decided.
 
-use crate::check::{Machine, Report, file_refusal};
+use crate::check::{Machine, file_refusal};
 use crate::lexicon::Lexicon;
 use crate::problem::{Problem, ProblemKind};
 use crate::reader;
@@ -75,16 +75,25 @@ use cad_board::api::board::PartId;
 use cad_board::api::core::{Hash, Ops};
 use std::fmt;
 
-mod boxes;
-mod domain;
-mod realise;
-mod sheet;
+pub(crate) mod boxes;
+pub(crate) mod domain;
+pub(crate) mod print;
+pub(crate) mod realise;
+pub(crate) mod sheet;
 mod sides;
-pub use boxes::{Arrangement, Closure, FromBoxes, Required};
-pub use domain::{designs_of, domain_delta, later_version, nouns, started};
-pub use realise::{Judged, Realised, drawn_under, judged};
+
+// The check's door into the brief (cad-core-084), and the whole of it: the
+// check reads the brief through these and nothing else. `as_brief` reads a
+// brief's file into its statements and `Brought` is what it brings into
+// the design; `copies_read` and `Written` are the `realise` lines read and
+// held for the build; the Machine's words are `brief` and `resolve_brief`
+// (here) and `realise` (realise.rs). The nouns the check's report carries
+// (`Statement`, `Concept`, `Realised`) are api::brief's own. Everything
+// else of the brief is the brief's alone.
 pub(crate) use realise::{Written, copies_read};
-pub use sheet::sheets;
+
+use boxes::{Arrangement, Closure, FromBoxes, Required};
+use print::{Asking, printed};
 
 /// The brief's verbs, each a statement's first word.
 const VERBS: [&str; 6] = ["define", "limit", "require", "connect", "prefer", "choose"];
@@ -112,7 +121,7 @@ pub enum Bound {
 /// A statement as read from its line: the brief's own form checked, the
 /// design not yet.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Draft {
+struct Draft {
     /// As written, its words one space apart, less what it rests on and
     /// what it holds chosen (cad-core-056): a limit's verdict names the
     /// limit, not its source.
@@ -222,7 +231,7 @@ impl Draft {
 
 /// A face of a box, in the brief's frame: x along, y across, z up.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Face {
+enum Face {
     Top,
     Bottom,
     Front,
@@ -244,7 +253,7 @@ impl Face {
         }
     }
 
-    pub(crate) fn name(self) -> &'static str {
+    fn name(self) -> &'static str {
         match self {
             Face::Top => "top",
             Face::Bottom => "bottom",
@@ -266,7 +275,7 @@ impl Face {
     }
 
     /// The axis the face is square to: 0 x, 1 y, 2 z.
-    pub(crate) fn axis(self) -> usize {
+    fn axis(self) -> usize {
         match self {
             Face::Right | Face::Left => 0,
             Face::Back | Face::Front => 1,
@@ -275,12 +284,12 @@ impl Face {
     }
 
     /// Whether it faces along its axis (+x, +y, +z) or against it.
-    pub(crate) fn positive(self) -> bool {
+    fn positive(self) -> bool {
         matches!(self, Face::Right | Face::Back | Face::Top)
     }
 
     /// The face across the box from this one.
-    pub(crate) fn opposite(self) -> Face {
+    fn opposite(self) -> Face {
         match self {
             Face::Top => Face::Bottom,
             Face::Bottom => Face::Top,
@@ -295,7 +304,7 @@ impl Face {
 /// Where a connection lands, as written: either face may be left to the
 /// other, which it faces; the place is from the face's centre.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Landing {
+struct Landing {
     on: Option<Face>,
     from: Option<Face>,
     at: Option<[Option<f64>; 2]>,
@@ -316,7 +325,7 @@ impl Landing {
     /// The two faces and the place: the place at the face's centre where
     /// `:at` is left out; `None` where no face is said, or a figure of the
     /// place is `?` (`open` says which).
-    pub(crate) fn faces(self) -> Option<(Face, Face, [f64; 2])> {
+    fn faces(self) -> Option<(Face, Face, [f64; 2])> {
         let (on, from) = self.sides()?;
         match self.at {
             None => Some((on, from, [0.0, 0.0])),
@@ -327,7 +336,7 @@ impl Landing {
 
     /// Where a figure of the place is `?`: where it lands, on which face,
     /// and along which of its axes (cad-core-056-R2).
-    pub(crate) fn open(self) -> Option<String> {
+    fn open(self) -> Option<String> {
         let (on, _) = self.sides()?;
         let at = self.at?;
         let open: Vec<&str> = on
@@ -372,7 +381,7 @@ impl fmt::Display for Landing {
 
 /// A node's kind in the product's tree, the product's own aside.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Kind {
+enum Kind {
     Module,
     Assembly,
     Part,
@@ -581,7 +590,7 @@ impl fmt::Display for Movement {
 /// What one line says of a connection: rigid or the movement it allows,
 /// or turned by quarter-turns, or let go; and where it lands, if said.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Said {
+struct Said {
     movement: Option<Movement>,
     landing: Option<Landing>,
     turn: Option<Turn>,
@@ -594,7 +603,7 @@ pub(crate) struct Said {
 /// A turn a connection stands at, in quarter-turns (cad-core-049): the
 /// degrees as written and the axis, x, y or z.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Turn {
+struct Turn {
     /// `None` where written `?` (cad-core-056-R2).
     degrees: Option<f64>,
     about: String,
@@ -602,7 +611,7 @@ pub(crate) struct Turn {
 
 impl Turn {
     /// Whether how far it is turned is `?`.
-    pub(crate) fn open(&self) -> bool {
+    fn open(&self) -> bool {
         self.degrees.is_none()
     }
 
@@ -611,7 +620,7 @@ impl Turn {
     /// one it is about; an even number swaps nothing. A turn of `?` places
     /// nothing (`open`, read first by the boxes), so its axes are never
     /// read; they are given as none swapped.
-    pub(crate) fn axes(&self) -> [usize; 3] {
+    fn axes(&self) -> [usize; 3] {
         let Some(degrees) = self.degrees else {
             return [0, 1, 2];
         };
@@ -672,7 +681,7 @@ pub struct Connection {
 /// assembly, and its own lines: where it lands and how it stands, in every
 /// state and in each state its own line names. Private to the assembly.
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Carrier {
+struct Carrier {
     part: String,
     assembly: String,
     alternative: String,
@@ -698,13 +707,13 @@ impl Connection {
     }
 
     /// Whether it holds in `state` (every state where `state` is `None`).
-    pub(crate) fn holds_in(&self, state: Option<&str>) -> bool {
+    fn holds_in(&self, state: Option<&str>) -> bool {
         self.every.is_some() || state.is_some_and(|s| self.exceptions.iter().any(|(w, _)| w == s))
     }
 
     /// Where it lands in `state`: the state's own line's landing, else the
     /// one it has in every state.
-    pub(crate) fn landing_in(&self, state: Option<&str>) -> Option<Landing> {
+    fn landing_in(&self, state: Option<&str>) -> Option<Landing> {
         let (own, every) = match &self.by {
             Some(c) => said_in(c.every.as_ref(), &c.exceptions, state),
             None => said_in(self.every.as_ref(), &self.exceptions, state),
@@ -723,7 +732,7 @@ impl Connection {
     /// click's own lines, its position line included (cad-core-068,
     /// cad-core-070), never by a carrier's: a carrier says where the side
     /// of the assembly it carries sits on its own part (cad-core-071).
-    pub(crate) fn host_at(&self, state: Option<&str>) -> Option<[Option<f64>; 2]> {
+    fn host_at(&self, state: Option<&str>) -> Option<[Option<f64>; 2]> {
         let (own, every) = said_in(self.every.as_ref(), &self.exceptions, state);
         own.and_then(|said| said.landing)
             .or_else(|| every.and_then(|said| said.landing))
@@ -732,7 +741,7 @@ impl Connection {
     }
 
     /// Whether it is let go in `state`.
-    pub(crate) fn released_in(&self, state: Option<&str>) -> bool {
+    fn released_in(&self, state: Option<&str>) -> bool {
         state
             .and_then(|s| self.exceptions.iter().find(|(w, _)| w == s))
             .is_some_and(|(_, said)| said.released)
@@ -740,7 +749,7 @@ impl Connection {
 
     /// The turn it stands at in `state`: the state's own line's, else the
     /// one it has in every state.
-    pub(crate) fn turn_in(&self, state: Option<&str>) -> Option<&Turn> {
+    fn turn_in(&self, state: Option<&str>) -> Option<&Turn> {
         let (own, every) = match &self.by {
             Some(c) => said_in(c.every.as_ref(), &c.exceptions, state),
             None => said_in(self.every.as_ref(), &self.exceptions, state),
@@ -753,7 +762,7 @@ impl Connection {
     /// (`turn about z`): the state's own line's, else the one in every
     /// state; its carrier's lines read the same way. `None` where it holds
     /// still (ruling 1 on cad-core-058).
-    pub(crate) fn moves_in(&self, state: Option<&str>) -> Option<String> {
+    fn moves_in(&self, state: Option<&str>) -> Option<String> {
         let mine = said_in(self.every.as_ref(), &self.exceptions, state);
         let carried = self
             .by
@@ -773,7 +782,7 @@ impl Connection {
     /// then it is no state's own movement, and what it carries is drawn at
     /// the station its landing says and judged there (the owner's ruling of
     /// 2026-12-05, cad-core-060).
-    pub(crate) fn moves_in_every(&self, states: &[&str]) -> bool {
+    fn moves_in_every(&self, states: &[&str]) -> bool {
         if states.is_empty() {
             return self.moves_in(None).is_some();
         }
@@ -782,7 +791,7 @@ impl Connection {
 
     /// The figure written `?` that keeps it from placing in `state`, as the
     /// closure says it (cad-core-056-R2): its landing's place, or its turn.
-    pub(crate) fn open_in(&self, state: Option<&str>) -> Option<String> {
+    fn open_in(&self, state: Option<&str>) -> Option<String> {
         if let Some(why) = self.landing_in(state).and_then(Landing::open) {
             return Some(why);
         }
@@ -797,7 +806,7 @@ impl Connection {
     /// Its own box, along, across and up as the part that brings it stands,
     /// in mm (cad-core-060; cad-core-068): `None` where it has no size; `Some(None)` where a
     /// side is `?`.
-    pub(crate) fn envelope(&self) -> Option<Option<[f64; 3]>> {
+    fn envelope(&self) -> Option<Option<[f64; 3]>> {
         self.envelope.map(|e| match e {
             [Some(l), Some(w), Some(h)] => Some([l, w, h]),
             _ => None,
@@ -844,7 +853,7 @@ impl Connection {
     /// connection with its carried end put as the carrier taken, which lands
     /// it and stands it; itself where nothing carries it; or why it places
     /// nothing, the alternative taken not carrying it.
-    pub(crate) fn carried(&self, taking: &[String]) -> Result<Connection, String> {
+    fn carried(&self, taking: &[String]) -> Result<Connection, String> {
         let Some(first) = self.carriers.first() else {
             return Ok(self.clone());
         };
@@ -920,7 +929,7 @@ struct Node {
 /// it sits on its own part, the movement it permits and what crosses it.
 /// The match holds each to its other side's (cad-core-071, `sides`).
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Spec {
+struct Spec {
     offers: Option<&'static str>,
     on: Option<Face>,
     at: Option<[Option<f64>; 2]>,
@@ -1009,19 +1018,6 @@ impl Source {
             .iter()
             .any(|s| s == section || under(s, section))
     }
-}
-
-/// What the check is asked to list of a brief (cad-core-056).
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Asking {
-    /// The statements resting on the section numbered (and on the sections
-    /// under it), and the modules whose capability does.
-    RestsOn(String),
-    /// The statements that say neither what they rest on nor what was
-    /// chosen.
-    Nothing,
-    /// Each thing chosen, with its text.
-    Chosen,
 }
 
 /// What the check reports of a brief's conceptual level, with no kernel
@@ -2058,141 +2054,6 @@ impl fmt::Display for Shown<'_> {
         }
         Ok(())
     }
-}
-
-/// A brief standing by itself, as the command prints it and cad-mcp's
-/// `check` gives it (T8.8, cad-core-050): `Ok` with the report — the tree,
-/// the connections, where the design stands, the boxes and the verdicts in
-/// each state with each combination of alternatives, side by side where
-/// more than one is weighed, and the open questions — a limit not met
-/// included, since a breach is a report and not an error; `Err` with each
-/// refusal at its line, or where the source states no product and so is no
-/// brief. Warnings follow the report.
-///
-/// `vs` is the text of the V&S the product names (`Concept::vision_and_scope`,
-/// read from the brief's file by the caller), `None` where it is not read:
-/// each section a statement rests on that is no numbered heading of it, or
-/// a V&S not found, is an open question by name, not a refusal (cad-core-056).
-pub fn printed(report: &Report, vs: Option<&str>) -> Result<String, String> {
-    let line = |p: &Problem| {
-        format!(
-            "  line {}  {} {}\n",
-            p.loc.line,
-            p.kind.code(),
-            p.kind.message()
-        )
-    };
-    let (errors, warnings): (Vec<&Problem>, Vec<&Problem>) =
-        report.problems().iter().partition(|p| p.is_error());
-    if !errors.is_empty() {
-        let mut out = "refused\n".to_owned();
-        out.extend(errors.into_iter().map(line));
-        return Err(out);
-    }
-    let Some(c) = report.concept() else {
-        return Err(
-            "refused\n  not a brief: it states no product (`define <product> :kind product`)\n"
-                .to_owned(),
-        );
-    };
-    let more = c.unfound(vs);
-    let mut out = Shown {
-        c,
-        more: &more,
-        domain: None,
-    }
-    .to_string();
-    if !warnings.is_empty() {
-        out.push_str("warnings\n");
-        out.extend(warnings.into_iter().map(line));
-    }
-    Ok(out)
-}
-
-/// A brief as `printed` gives it, and where its product names the domain it
-/// was made from (`:domain`, cad-core-079), beside that domain: one section
-/// more, after `sources`, of how many of the domain's kinds are here, those
-/// left out, its own and where it departs, each with both values, matched by
-/// path under the root alone. Reported, never refused; where the design
-/// stands does not change, and every other line is the design's own.
-///
-/// `domain` is the domain's file checked (`check`), read by the caller from
-/// beside the brief's file and within the project; `None` where it was not
-/// read. A design naming a domain not read, refused, or not a domain is
-/// refused, at its product's line. A brief naming none is `printed`.
-pub fn printed_beside(
-    report: &Report,
-    vs: Option<&str>,
-    domain: Option<&Report>,
-) -> Result<String, String> {
-    printed_beside_later(report, vs, domain, None)
-}
-
-/// A brief as `printed_beside` gives it, and where a later version of the
-/// domain it names is beside that domain (`later`, its path as the design
-/// would name it; `later_version` finds it), one line more in the domain
-/// section saying so (cad-core-080). `None` is `printed_beside`.
-pub fn printed_beside_later(
-    report: &Report,
-    vs: Option<&str>,
-    domain: Option<&Report>,
-    later: Option<&str>,
-) -> Result<String, String> {
-    let alone = printed(report, vs)?;
-    let Some((c, (file, at))) = report
-        .concept()
-        .and_then(|c| c.made_from.as_ref().map(|m| (c, m)))
-    else {
-        return Ok(alone);
-    };
-    let refused = |why: String| {
-        let k = ProblemKind::Brief {
-            file: String::new(),
-            why: format!("line {at}: `:domain \"{file}\"`: {why}"),
-        };
-        format!("refused\n  line {at}  {} {}\n", k.code(), k.message())
-    };
-    let Some(other) = domain else {
-        return Err(refused(
-            "it was not read: a domain is read relative to the brief that names it, within the project".to_owned(),
-        ));
-    };
-    let theirs = match other.concept() {
-        _ if other.problems().iter().any(Problem::is_error) => {
-            return Err(refused("it is refused: check it by itself".to_owned()));
-        }
-        Some(t) if t.domain => t,
-        Some(_) | None => {
-            return Err(refused(
-                "it is no domain: a domain says so in its product's place (`define <name> :kind domain`)"
-                    .to_owned(),
-            ));
-        }
-    };
-    let section = domain::compared(c, theirs, file).later(later);
-    let more = c.unfound(vs);
-    let mut out = Shown {
-        c,
-        more: &more,
-        domain: Some(&section),
-    }
-    .to_string();
-    // the warnings follow, as `printed` gives them
-    if let Some(i) = alone.find("warnings\n") {
-        out.push_str(alone.get(i..).unwrap_or_default());
-    }
-    Ok(out)
-}
-
-/// What a brief rests on, as asked (cad-core-056): `Ok` with the list
-/// alone, each statement by its line; `Err` with the refusal `printed`
-/// gives, where the brief is refused or is no brief.
-pub fn listed(report: &Report, asking: &Asking) -> Result<String, String> {
-    printed(report, None)?;
-    report
-        .concept()
-        .map(|c| c.listed(asking))
-        .ok_or_else(|| "refused\n  not a brief\n".to_owned())
 }
 
 /// The concept a brief's statements, as read, state: `None` where the
@@ -3274,204 +3135,6 @@ struct Section {
     text: Vec<String>,
 }
 
-/// The delta between the V&S a brief names and another version of it
-/// (cad-core-061; the owner's ruling of 2026-12-05): section by section, by
-/// number, the sections that read differently, those gone, those new, and
-/// how many read the same; with the brief's statements on each.
-pub struct Delta<'a> {
-    concept: &'a Concept,
-    named: String,
-    against: String,
-    /// By number and title (the version given's).
-    changed: Vec<(String, String)>,
-    /// By number and title (the named version's).
-    gone: Vec<(String, String)>,
-    new: Vec<(String, String)>,
-    /// By number and title (the version given's).
-    same: Vec<(String, String)>,
-    /// The version given's sections in the order written, and then the
-    /// named version's that are gone.
-    order: Vec<String>,
-}
-
-/// What is drawn under a section: how many lines, and their text.
-type Drawn<'a> = &'a dyn Fn(&str) -> (usize, String);
-
-impl Delta<'_> {
-    /// The delta as the check prints it (cad-core-062): the counts, then
-    /// one line for each section, by number and heading: how it reads
-    /// (differently, gone, new, the same), how many statements rest on it
-    /// and, where `drawn` is given (a design's), how many are drawn under
-    /// it. `drawn` gives, for a section, how many lines are drawn under it
-    /// and what is drawn (the part files and designs to rebuild). `in_full`
-    /// prints, as before, each section that reads differently with the
-    /// statements resting on it and what is drawn under it, each section
-    /// gone with the statements left resting on nothing that exists, each
-    /// section new, and the count of those that read the same.
-    pub fn printed(&self, drawn: Option<Drawn<'_>>, in_full: bool) -> String {
-        let one =
-            |n: usize, one: &str, more: &str| format!("{n} {}", if n == 1 { one } else { more });
-        let mut out = format!(
-            "delta  {}, the V&S the brief names, against {}\n",
-            self.named, self.against
-        );
-        out.push_str(&format!(
-            "sections  {}, {} gone, {} new, {}\n",
-            one(self.changed.len(), "reads differently", "read differently"),
-            self.gone.len(),
-            self.new.len(),
-            one(self.same.len(), "reads the same", "read the same"),
-        ));
-        if !in_full {
-            out.push_str(&self.summary(drawn));
-            return out;
-        }
-        let drawn_text = |n: &str| drawn.map_or_else(String::new, |f| f(n).1);
-        let indented = |text: &str, by: &str| -> String {
-            text.lines().map(|l| format!("{by}{l}\n")).collect()
-        };
-        if !self.changed.is_empty() {
-            out.push_str("reads differently\n");
-        }
-        for (n, title) in &self.changed {
-            out.push_str(&format!("  {n}  {title}\n"));
-            out.push_str(&indented(
-                &self.concept.listed(&Asking::RestsOn(n.clone())),
-                "    ",
-            ));
-            out.push_str(&indented(&drawn_text(n), "    "));
-        }
-        if !self.gone.is_empty() {
-            out.push_str("gone\n");
-        }
-        for (n, title) in &self.gone {
-            out.push_str(&format!("  {n}  {title}\n"));
-            out.push_str("    left resting on nothing that exists\n");
-            let left: Vec<&Source> = self
-                .concept
-                .sources
-                .iter()
-                .filter(|x| x.rests_on.iter().any(|s| s == n))
-                .collect();
-            if left.is_empty() {
-                out.push_str("      none\n");
-            }
-            for x in left {
-                out.push_str(&format!(
-                    "      line {}  {}\n",
-                    x.line,
-                    self.concept.shown(x)
-                ));
-            }
-        }
-        if !self.new.is_empty() {
-            out.push_str("new\n");
-        }
-        for (n, title) in &self.new {
-            out.push_str(&format!("  {n}  {title}: nothing rests on it yet\n"));
-        }
-        if !self.same.is_empty() {
-            out.push_str("reads the same\n");
-            out.push_str(&format!(
-                "  {}: what rests on {} stands\n",
-                one(self.same.len(), "section", "sections"),
-                if self.same.len() == 1 { "it" } else { "them" }
-            ));
-        }
-        out
-    }
-
-    /// One line for each section (cad-core-062).
-    fn summary(&self, drawn: Option<Drawn<'_>>) -> String {
-        let reads = |n: &str| -> (&str, &str) {
-            let ways = [
-                (&self.changed, "reads differently"),
-                (&self.gone, "gone"),
-                (&self.new, "new"),
-                (&self.same, "the same"),
-            ];
-            ways.iter()
-                .find_map(|(v, how)| {
-                    v.iter()
-                        .find(|(m, _)| m == n)
-                        .map(|(_, t)| (t.as_str(), *how))
-                })
-                .unwrap_or(("", "the same"))
-        };
-        let mut out = String::new();
-        for n in &self.order {
-            let (title, how) = reads(n);
-            let resting = self.concept.resting_on(n);
-            out.push_str(&format!(
-                "  {n}  {title}: {how}, {resting} {} on it",
-                if resting == 1 {
-                    "statement rests"
-                } else {
-                    "statements rest"
-                },
-            ));
-            if let Some(f) = drawn {
-                out.push_str(&format!(", {} drawn under it", f(n).0));
-            }
-            out.push('\n');
-        }
-        out.push_str(
-            "a section's statements: ask for them by the section (rests_on, --rests-on); the whole delta: in_full, --in-full\n",
-        );
-        out
-    }
-}
-
-/// The delta between the V&S a brief names (`named`, its text) and another
-/// version of it (`against`, its text; `against_path` its name as the
-/// caller was given it), cad-core-061. `Err` with the refusal `printed`
-/// gives where the brief is refused or is no brief, or why there is no
-/// delta where it names no V&S. api::brief is given text, never a path to
-/// open.
-pub fn delta<'a>(
-    report: &'a Report,
-    named: &str,
-    against: &str,
-    against_path: &str,
-) -> Result<Delta<'a>, String> {
-    printed(report, None)?;
-    let concept = report
-        .concept()
-        .ok_or_else(|| "refused\n  not a brief\n".to_owned())?;
-    let Some(named_path) = concept.vision_and_scope() else {
-        return Err(format!(
-            "no delta\n  `{}` names no V&S (`:vision-and-scope`): there is nothing to compare\n",
-            concept.product
-        ));
-    };
-    let (was, is) = (sections_of(named), sections_of(against));
-    let mut d = Delta {
-        concept,
-        named: named_path.to_owned(),
-        against: against_path.to_owned(),
-        changed: Vec::new(),
-        gone: Vec::new(),
-        new: Vec::new(),
-        same: Vec::new(),
-        order: Vec::new(),
-    };
-    for w in &was {
-        match is.iter().find(|s| s.number == w.number) {
-            None => d.gone.push((w.number.clone(), w.title.clone())),
-            Some(s) if s.text == w.text => d.same.push((s.number.clone(), s.title.clone())),
-            Some(s) => d.changed.push((s.number.clone(), s.title.clone())),
-        }
-    }
-    for s in &is {
-        if !was.iter().any(|w| w.number == s.number) {
-            d.new.push((s.number.clone(), s.title.clone()));
-        }
-    }
-    d.order = is.iter().map(|s| s.number.clone()).collect();
-    d.order.extend(d.gone.iter().map(|(n, _)| n.clone()));
-    Ok(d)
-}
-
 /// A token's text as written, for a number the reader found no unit after.
 fn as_written(lines: &[&str], t: &Token) -> String {
     written(lines, &[t])
@@ -4277,7 +3940,7 @@ fn row_refusal(d: &Draft) -> Result<(), String> {
 
 /// One row of the alternatives side by side: the state, the limit as
 /// written, and each combination of alternatives taken with its verdict.
-pub(crate) type Compared<'a> = (&'a str, &'a str, Vec<(&'a [String], FromBoxes)>);
+type Compared<'a> = (&'a str, &'a str, Vec<(&'a [String], FromBoxes)>);
 
 /// A row as a node's line says it; `None` for a node one off.
 fn row_of(d: &Draft) -> Option<Row> {
@@ -4299,7 +3962,7 @@ fn row_of(d: &Draft) -> Option<Row> {
 /// said yet; how many `None` where written `?`, which may be several
 /// (cad-core-056-R2).
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Row {
+struct Row {
     count: Option<u32>,
     spacing: Spacing,
 }
@@ -4307,7 +3970,7 @@ pub(crate) struct Row {
 /// A row's spacing: not said, written `?` (its side, where said), or a
 /// figure in mm along an axis.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Spacing {
+enum Spacing {
     NotSaid,
     Open(Option<usize>),
     Said(f64, usize),

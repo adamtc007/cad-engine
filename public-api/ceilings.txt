@@ -4,7 +4,6 @@
 # line is lowered, a count above it fails, a line for a module at or below 12 fails.
 cad-document model 36 # one module for the kernel's document; split by layer in cad-core-087
 cad-engine outcome 32 # one module for every outcome; split by what it describes in cad-core-087
-cad-vocab pack 27 # the brief's words and readers; becomes the brief's grouped seam in cad-core-084
 cad-board assembly 19 # the assembly layer's nodes, facts and sites; split in cad-core-086
 cad-vocab check 18 # the check's seven entries and given types; the given types move in cad-core-088
 cad-board board_core::api 17 # board-core's re-export, flat; grouped in cad-core-088

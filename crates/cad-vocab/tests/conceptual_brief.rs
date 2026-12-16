@@ -16,7 +16,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::{Concept, Holding, Standing},
+    brief::brief::{Concept, Holding, Standing},
     check::{Report, check},
     lexicon::Lexicon,
 };
@@ -284,7 +284,7 @@ fn more_than_sixteen_combinations_are_refused() {
 // the owner's ruling of 2026-12-02, "named connection is the interface").
 // ---------------------------------------------------------------------------
 
-use cad_vocab::api::brief::{Closure, FromBoxes};
+use cad_vocab::api::brief::boxes::{Closure, FromBoxes};
 
 /// The proa in boxes. Figures from EOP-VS-PROA-001 v0.19 where it gives them
 /// (length 8000, ama width 550, the one-piece beam about 3500, the folded
@@ -332,7 +332,7 @@ const BEAM: Span = (
     [4100.0, 5500.0, 1000.0],
 );
 
-fn arrangement<'a>(c: &'a Concept, state: &str) -> &'a cad_vocab::api::brief::Arrangement {
+fn arrangement<'a>(c: &'a Concept, state: &str) -> &'a cad_vocab::api::brief::boxes::Arrangement {
     c.arrangements()
         .iter()
         .find(|a| a.state() == state)
@@ -765,7 +765,11 @@ limit   proa.external-envelope.width :at-most 2550 mm :when folded
 const ONE_PIECE: &str = "proa.main-beam.one-piece";
 const TWIN: &str = "proa.main-beam.twin-jointed";
 
-fn taking<'a>(c: &'a Concept, state: &str, alt: &str) -> &'a cad_vocab::api::brief::Arrangement {
+fn taking<'a>(
+    c: &'a Concept,
+    state: &str,
+    alt: &str,
+) -> &'a cad_vocab::api::brief::boxes::Arrangement {
     c.arrangements()
         .iter()
         .find(|a| a.state() == state && a.taking() == [alt.to_owned()])
@@ -1210,7 +1214,7 @@ open questions
 #[test]
 fn the_command_prints_a_brief_s_report_and_a_limit_not_met_is_not_an_error() {
     let r = checked(SMALL);
-    let printed = cad_vocab::api::brief::printed(&r, None);
+    let printed = cad_vocab::api::brief::print::printed(&r, None);
     assert_eq!(printed.as_deref(), Ok(SMALL_PRINTED));
 }
 
@@ -1224,14 +1228,14 @@ fn the_command_refuses_a_refused_brief_and_a_source_that_is_no_brief() {
     );
     let r = checked(&bad);
     assert_eq!(
-        cad_vocab::api::brief::printed(&r, None),
+        cad_vocab::api::brief::print::printed(&r, None),
         Err("refused
   line 5  C0097 brief: line 5: `boat.mast` is not defined above it: `connect` joins two nodes the brief defines
 "
         .to_owned())
     );
     let r = checked("define  boat.hull :kind part :envelope 4000 mm 1000 mm 500 mm\n");
-    let got = cad_vocab::api::brief::printed(&r, None);
+    let got = cad_vocab::api::brief::print::printed(&r, None);
     assert!(got.is_err(), "{got:?}");
 }
 
@@ -1248,7 +1252,7 @@ fn the_proa_s_brief_file_checks_and_reports() {
     let source = std::fs::read_to_string(&path).expect("examples/proa/proa-brief.cad");
     let r = checked(&source);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     println!("{printed}");
     let c = concept(&r);
     let got: Vec<(&str, Vec<String>)> = c
@@ -1803,7 +1807,7 @@ fn a_product_reads_by_its_modules_and_what_crosses_between_them() {
     let r = checked(CART);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
     let c = concept(&r);
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     println!("{printed}");
     let modules = "modules
   body  provides \"carries the load\"
@@ -1842,7 +1846,7 @@ tree
 #[test]
 fn a_brief_with_no_module_has_no_modules_section() {
     let r = checked(PROA);
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     assert!(printed.starts_with("tree\n"), "{printed}");
     assert!(!printed.contains("modules"), "{printed}");
 }
@@ -2015,7 +2019,7 @@ fn a_connection_to_an_assembly_no_alternative_carries_is_an_open_question() {
 fn the_proa_reads_by_its_modules() {
     let r = checked(&brief_file("proa.cad"));
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     println!("{printed}");
     let modules = "modules
   hulls  provides \"floats and carries the crew, their stores and the helm\"
@@ -2068,7 +2072,7 @@ limit   boat.external-envelope.width :at-most 1200 mm :when folded :rests-on \"2
 fn the_report_says_how_many_statements_rest_on_the_v_and_s() {
     let r = checked(SOURCED);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     assert!(
         printed.contains(
             "design  outline\nsources  of 6 statements, 4 rest on the V&S, 2 hold something chosen, 1 says neither\n"
@@ -2081,7 +2085,7 @@ fn the_report_says_how_many_statements_rest_on_the_v_and_s() {
 /// sections under it), and the modules whose capability does.
 #[test]
 fn the_statements_resting_on_a_section_are_listed() {
-    use cad_vocab::api::brief::{Asking, listed};
+    use cad_vocab::api::brief::print::{Asking, listed};
     let r = checked(SOURCED);
     assert_eq!(
         listed(&r, &Asking::RestsOn("4.1".to_owned())).as_deref(),
@@ -2129,10 +2133,10 @@ choose  boat.beam.two :because \"it folds\" :rests-on \"4\"
 /// listed, a choice's `:because` being what it holds chosen.
 #[test]
 fn prefer_and_choose_say_where_they_come_from() {
-    use cad_vocab::api::brief::{Asking, listed};
+    use cad_vocab::api::brief::print::{Asking, listed};
     let r = checked(WEIGHED);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     assert!(
         printed.contains(
             "sources  of 5 statements, 2 rest on the V&S, 2 hold something chosen, 3 say neither\n"
@@ -2160,14 +2164,14 @@ modules whose capability rests on 4
 /// The proa's preference rests on V&S 4.1, and a change to it reaches it.
 #[test]
 fn the_proas_preference_rests_on_its_section() {
-    use cad_vocab::api::brief::{Asking, listed};
+    use cad_vocab::api::brief::print::{Asking, listed};
     let r = checked(&brief_file("proa.cad"));
     let list = listed(&r, &Asking::RestsOn("4.1".to_owned())).expect("the brief checks");
     assert!(
         list.contains("  prefer proa.beams.main-beam.twin-jointed\n"),
         "{list}"
     );
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     assert!(
         printed.contains("sources  of 41 statements, 41 rest on the V&S, 18 hold something chosen, 0 say neither\n"),
         "{printed}"
@@ -2178,7 +2182,7 @@ fn the_proas_preference_rests_on_its_section() {
 #[test]
 fn a_brief_that_says_neither_reads_as_before_but_for_the_line() {
     let r = checked(SMALL);
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     assert_eq!(printed, SMALL_PRINTED);
     let before: String = SMALL_PRINTED
         .lines()
@@ -2254,7 +2258,8 @@ fn each_section_rested_on_is_a_numbered_heading_of_the_v_and_s() {
     let r = checked(NAMED);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
     assert_eq!(concept(&r).vision_and_scope(), Some("boat-vs.md"));
-    let printed = cad_vocab::api::brief::printed(&r, Some(BOAT_VS)).expect("the brief checks");
+    let printed =
+        cad_vocab::api::brief::print::printed(&r, Some(BOAT_VS)).expect("the brief checks");
     assert!(
         printed.ends_with(
             "open questions\n  `7` is no numbered heading of `boat-vs.md` (line 2, line 3)\n"
@@ -2264,7 +2269,8 @@ fn each_section_rested_on_is_a_numbered_heading_of_the_v_and_s() {
     // every section found: no question
     let all = NAMED.replace(", 7\"", "\"");
     let r = checked(&all);
-    let printed = cad_vocab::api::brief::printed(&r, Some(BOAT_VS)).expect("the brief checks");
+    let printed =
+        cad_vocab::api::brief::print::printed(&r, Some(BOAT_VS)).expect("the brief checks");
     assert!(printed.ends_with("open questions\n  none\n"), "{printed}");
 }
 
@@ -2273,7 +2279,7 @@ fn each_section_rested_on_is_a_numbered_heading_of_the_v_and_s() {
 #[test]
 fn a_v_and_s_not_found_or_not_named_is_said() {
     let r = checked(NAMED);
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     assert!(
         printed.ends_with(
             "open questions\n  `boat-vs.md`, the V&S `boat` names, is not found: the sections its statements rest on are not checked\n"
@@ -2281,7 +2287,7 @@ fn a_v_and_s_not_found_or_not_named_is_said() {
         "{printed}"
     );
     let r = checked(&NAMED.replace(" :vision-and-scope \"boat-vs.md\"", ""));
-    let printed = cad_vocab::api::brief::printed(&r, None).expect("the brief checks");
+    let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     assert!(
         printed.ends_with(
             "open questions\n  `boat` names no V&S (`:vision-and-scope`): the sections its statements rest on are not checked\n"
@@ -2291,7 +2297,7 @@ fn a_v_and_s_not_found_or_not_named_is_said() {
     // a brief resting on nothing names no V&S and is asked nothing of it
     let r = checked(SMALL);
     assert_eq!(
-        cad_vocab::api::brief::printed(&r, None).as_deref(),
+        cad_vocab::api::brief::print::printed(&r, None).as_deref(),
         Ok(SMALL_PRINTED)
     );
 }
@@ -2345,7 +2351,10 @@ fn a_figure_not_known_is_an_open_question_and_places_nothing_that_wants_it() {
     let r = checked(GAPS);
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
     let c = concept(&r);
-    println!("{}", cad_vocab::api::brief::printed(&r, None).unwrap());
+    println!(
+        "{}",
+        cad_vocab::api::brief::print::printed(&r, None).unwrap()
+    );
     for q in [
         "`boat.stud`: how many off is `?` (`:off`)",
         "`boat.pad` is 2 off: its spacing is `?` (`:spaced`)",
@@ -2386,7 +2395,7 @@ fn a_figure_not_known_is_an_open_question_and_places_nothing_that_wants_it() {
     assert_eq!(placed, ["boat.hull", "boat.float"]);
     assert!(matches!(a.verdicts()[0].1, FromBoxes::NotYetTestable(_)));
     // each part not placed says the `?` it waits on
-    let printed = cad_vocab::api::brief::printed(&r, None).unwrap();
+    let printed = cad_vocab::api::brief::print::printed(&r, None).unwrap();
     for line in [
         "not placed        boat.cleat: `boat.cleat-fix`: where it lands on the top face is `?` along x\n",
         "not placed        boat.fin: `boat.fin-mount`: how far it is turned is `?`\n",
@@ -2411,7 +2420,7 @@ fn a_figure_not_known_is_an_open_question_and_places_nothing_that_wants_it() {
 /// The tree says `?` where it was written.
 #[test]
 fn the_tree_shows_a_count_and_a_spacing_not_known() {
-    let printed = cad_vocab::api::brief::printed(&checked(GAPS), None).unwrap();
+    let printed = cad_vocab::api::brief::print::printed(&checked(GAPS), None).unwrap();
     assert!(
         printed.contains("  stud  part, ? off, envelope 50 mm 50 mm 50 mm\n"),
         "{printed}"
@@ -2768,7 +2777,10 @@ connect boat.plinth :allows turn :about z :when afloat :envelope 400 mm 200 mm 1
 // judged is never met.
 // ---------------------------------------------------------------------------
 
-use cad_vocab::api::brief::{Asking, Required, listed, printed};
+use cad_vocab::api::brief::{
+    boxes::Required,
+    print::{Asking, listed, printed},
+};
 
 /// A small brief: a hull in two states, one requirement that needs loads,
 /// one that needs a trial.
@@ -2848,7 +2860,7 @@ fn a_requirement_is_listed_by_what_it_rests_on_and_by_the_delta() {
         said.contains(&format!("  line 5  {NEEDS_LOADS}\n")),
         "{said}"
     );
-    let d = cad_vocab::api::brief::delta(
+    let d = cad_vocab::api::brief::print::delta(
         &r,
         "## 6. Uses\nit dries out\n",
         "## 6. Uses\nit dries out and is beached\n",
@@ -3546,7 +3558,7 @@ fn a_position_moved_moves_the_box_and_leaves_the_interface_untouched() {
         line(ci, "position").as_deref(),
         Some("              position in every state, on its bottom from the top at -1000 mm 0 mm")
     );
-    let d = cad_vocab::api::brief::delta(&is, FLANGE_V1, FLANGE_V2, "vs-next.md").unwrap();
+    let d = cad_vocab::api::brief::print::delta(&is, FLANGE_V1, FLANGE_V2, "vs-next.md").unwrap();
     let summary = d.printed(None, false);
     assert!(
         summary.contains("  4  The drive: the same, 1 statement rests on it\n"),
