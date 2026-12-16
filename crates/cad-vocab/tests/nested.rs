@@ -107,7 +107,6 @@ fn sorted(report: &str) -> Vec<String> {
 /// Each nested fixture checks with no problem, and its report says what its
 /// flat twin's says: every line the same, the lines it cites aside.
 #[test]
-#[ignore = "red until S2 reads the nested form"]
 fn each_nested_twin_reads_as_its_flat_fixture() {
     for (name, flat, nested) in TWINS {
         let (f, n) = (report(name, flat), report(name, nested));
@@ -116,28 +115,145 @@ fn each_nested_twin_reads_as_its_flat_fixture() {
 }
 
 /// The verdicts, section by section, in the same order: the movement and
-/// the boxes of each state are the same report in both forms.
+/// the boxes of each state are the same in both forms. Within a section the
+/// requirements are listed in the order written, and a requirement nested
+/// under its freedom may be listed later (F6's `require box.select.drive
+/// :carried`, after `travel`'s); so a section's lines are compared as a set,
+/// and the sections in order.
 #[test]
-#[ignore = "red until S2 reads the nested form"]
 fn the_verdicts_are_the_same_in_order() {
     for (name, flat, nested) in TWINS {
         let (f, n) = (report(name, flat), report(name, nested));
-        let verdicts = |r: &str| -> String {
-            let mut out = String::new();
-            let mut inside = false;
+        let verdicts = |r: &str| -> Vec<(String, Vec<String>)> {
+            let mut out: Vec<(String, Vec<String>)> = Vec::new();
             for line in unlined(r).lines() {
                 if !line.starts_with(' ') {
-                    inside = line.starts_with("movement") || line.starts_with("boxes");
+                    out.push((line.to_owned(), Vec::new()));
+                } else if let Some((_, lines)) = out.last_mut() {
+                    lines.push(line.to_owned());
                 }
-                if inside {
-                    out.push_str(line);
-                    out.push('\n');
-                }
+            }
+            out.retain(|(h, _)| h.starts_with("movement") || h.starts_with("boxes"));
+            for (_, lines) in &mut out {
+                lines.sort();
             }
             out
         };
         assert_eq!(verdicts(&f), verdicts(&n), "{name}");
     }
+}
+
+/// F6 nested lists `require box.select.drive :carried` after `travel`'s
+/// requirements, where its freedom sits; flat, where it is written.
+#[test]
+fn a_requirement_moved_into_its_freedom_is_listed_where_it_sits() {
+    let (_, flat, nested) = TWINS[5];
+    let order = |r: &str| -> Vec<String> {
+        r.lines()
+            .filter(|l| l.contains("met         require box.select"))
+            .take(2)
+            .map(str::to_owned)
+            .collect()
+    };
+    let (f, n) = (order(&report("F6", flat)), order(&report("F6", nested)));
+    assert!(f[0].contains("drive") && f[1].contains("travel"), "{f:?}");
+    assert!(n[0].contains("travel") && n[1].contains("drive"), "{n:?}");
+}
+
+/// The refusals of answer 4: one form to a file; the indent and the
+/// brackets agree; at most five deep; a subject named from its encloser; a
+/// connection that joins two things at the product's level, its ends in
+/// full; every bracket closed; a statement on its own line; a group closes
+/// on its line and holds no group.
+#[test]
+fn the_nested_form_refuses_what_it_cannot_place() {
+    let refused = |brief: &str, why: &str| {
+        let p = problems(&checked(brief));
+        assert!(
+            p.iter().any(|m| m.contains(why)),
+            "{why}\nnot in {p:#?}\nfor\n{brief}"
+        );
+    };
+    let head = "define kit :kind product\n(define base :kind part :envelope 100 mm 100 mm 10 mm)\n";
+    refused(
+        &format!("{head}define kit.arm :kind part :envelope 10 mm 10 mm 10 mm\n"),
+        "a nested brief is nested throughout",
+    );
+    refused(
+        "define kit :kind product\ndefine kit.base :kind part :envelope 100 mm 100 mm 10 mm\n(define arm :kind part :envelope 10 mm 10 mm 10 mm)\n",
+        "brackets are the nested form's",
+    );
+    refused(
+        "define kit :kind product\ndefine kit.base :kind part :envelope 100 mm 100 mm 10 mm (on top :at 0 mm 0 mm)\n",
+        "brackets are the nested form's",
+    );
+    refused(
+        &format!(
+            "{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm\n(define pin :kind interface :offers journal))\n"
+        ),
+        "indented 0 spaces and sits inside 1 statement",
+    );
+    refused(
+        &format!("{head}  (define arm :kind part :envelope 10 mm 10 mm 10 mm)\n"),
+        "indented 2 spaces and sits inside 0 statements",
+    );
+    refused(
+        &format!("{head}(define kit.arm :kind part :envelope 10 mm 10 mm 10 mm)\n"),
+        "is written in full inside `kit`",
+    );
+    refused(
+        &format!(
+            "{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm\n  (connect kit.arm :to kit.base :as swing))\n"
+        ),
+        "sits at the product's level",
+    );
+    refused(
+        &format!(
+            "{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm)\n(connect arm :to kit.base :as swing)\n"
+        ),
+        "written in full from the product",
+    );
+    refused(
+        &format!("{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm\n"),
+        "is not closed",
+    );
+    refused(
+        &format!(
+            "{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm) (define leg :kind part)\n"
+        ),
+        "a statement begins on its own line",
+    );
+    refused(
+        &format!("{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm)\n)\n"),
+        "never on a line of its own",
+    );
+    refused(
+        &format!("{head}(about height)\n"),
+        "opens a value inside a statement",
+    );
+    refused(
+        &format!("{head}(define arm :kind part (envelope 10 mm 10 mm 10 mm (on top)))\n"),
+        "no other group",
+    );
+    refused(
+        &format!("{head}(define arm :kind part (envelope 10 mm 10 mm 10 mm\n"),
+        "closes on its own line",
+    );
+    // six deep: a module, an assembly, an alternative, an assembly, a part, an interface
+    refused(
+        "define kit :kind product\n(define m :kind module :provides \"x\"\n  (define a :kind assembly\n    (define b :kind alternative\n      (define c :kind assembly\n        (define d :kind alternative\n          (define e :kind part :envelope 1 mm 1 mm 1 mm)))))))\n",
+        "at most 5 deep",
+    );
+}
+
+/// A refused line's place is kept: the statements after it are read where
+/// they sit, and only the line at fault is refused.
+#[test]
+fn a_refused_line_leaves_the_rest_in_place() {
+    let brief = "define kit :kind product\n(define base :kind part :envelope 100 mm 100 mm 10 mm\n  (define kit.pin :kind interface :offers journal :on top))\n(define arm :kind part :envelope 10 mm 10 mm 10 mm)\n";
+    let p = problems(&checked(brief));
+    assert_eq!(p.len(), 1, "{p:#?}");
+    assert!(p[0].contains("line 3"), "{p:#?}");
 }
 
 // ---------------------------------------------------------------------------

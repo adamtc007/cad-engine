@@ -78,6 +78,7 @@ use std::fmt;
 pub(crate) mod boxes;
 pub(crate) mod domain;
 mod movement;
+mod nested;
 pub(crate) mod print;
 pub(crate) mod realise;
 pub(crate) mod sheet;
@@ -3608,10 +3609,29 @@ fn accepted(p: &Problem, bare: &[Loc]) -> bool {
     matches!(p.kind, ProblemKind::BareNumber) && bare.contains(&p.loc)
 }
 
-/// A brief's statements, one to a line, read and their form checked:
-/// each as read, each refusal by its line, and where a number with no unit
-/// was read as the brief allows (`:off 2`, `:envelope … ?`).
+/// A brief's statements, read and their form checked: each as read, each
+/// refusal by its line, and where a number with no unit was read as the
+/// brief allows (`:off 2`, `:envelope … ?`). A brief written nested is
+/// expanded first, line for line, into the flat statements it says
+/// (cad-core-103), and read as a flat one is.
 fn statements(
+    tokens: &[Token],
+    source: &str,
+    lex: &Lexicon,
+) -> (Vec<Draft>, Vec<(u32, String)>, Vec<Loc>) {
+    let Some(x) = nested::expand(tokens, source) else {
+        return flat_statements(tokens, source, lex);
+    };
+    let read = reader::read(&x.source);
+    let (drafts, mut refusals, bare) = flat_statements(&read.tokens, &x.source, lex);
+    refusals.extend(x.refusals.iter().cloned());
+    refusals.sort_by_key(|(line, _)| *line);
+    let bare = bare.into_iter().map(|l| x.written_at(l)).collect();
+    (drafts, refusals, bare)
+}
+
+/// A flat brief's statements, one to a line, read and their form checked.
+fn flat_statements(
     tokens: &[Token],
     source: &str,
     lex: &Lexicon,
@@ -3635,6 +3655,16 @@ fn statements(
         }
         let toks = words.get(i..end).unwrap_or_default();
         i = end.max(i.saturating_add(1));
+        if toks
+            .iter()
+            .any(|t| matches!(t.kind, TokenKind::Open(_) | TokenKind::Close))
+        {
+            refusals.push((
+                line,
+                "brackets are the nested form's, and this brief is written flat (its second statement begins with its verb): one form to a file".to_owned(),
+            ));
+            continue;
+        }
         let mut read_bare = Vec::new();
         match read_statement(
             toks,
