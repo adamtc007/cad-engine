@@ -745,3 +745,13 @@ Accepted as built: five slice commits and the receipt 8e7999b; not pushed by the
 
 **What follows.** (i) The two designs are restated by the design conversation: the skeleton's parts under the main hull, the interfaces on the main hull. No domain change is needed for this. (ii) Carried to the build: whether a design can say which inner part carries an interface of its assembly (the load path, "all the loads are in the skeleton"), in the lexicon as it stands or by a word to be ruled. Not added to cad-core-092.
 
+## The owner on the foils (2026-12-16 14:16 to 14:22)
+
+Worked through with the ruler, the owner deciding: "t - make it so."
+
+**Ruled.** One foil for each socket, an inverted T, wholly under water, on the sprung stanchion of the proa's V&S 27.10. The elastomer sets the foil's tilt by itself ("the elastomeric sprung stanchion auto adjusts the foil tilt"). Each stanchion is turned 180 degrees at the shunt ("we still need 180 deg stanchion rotation on shunt"), so the lifting part always meets the water nose first and may be asymmetric front to back, and cambered. The stanchion's own section is the same on both faces. Section, chord, span and area are not yet given.
+
+**Set aside, with the reason.** A continuous C held in two sockets: it cannot turn, so it would need a section the same at both edges and its tilt set by hand at each shunt, at a cost in drag and in reserve before the stall. A split C on turning stanchions: its tips point in on one tack and out on the other, and each half bends and twists its stanchion; its self-adjustment comes from crossing the surface, which a foil under the hull does not do while the hull is in the water, and the spring already does that work. The C is the one to return to if the hull is ever meant to fly.
+
+**What follows.** The design conversation restates the foils in both designs and writes the V&S's next version on the owner's word. The stanchion's turn at the shunt is a position that changes by design (two positions, one for each bow): a case for the row "positions that move by design".
+
