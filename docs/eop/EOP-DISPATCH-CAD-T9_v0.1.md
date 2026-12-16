@@ -1001,3 +1001,10 @@ The owner asked what T9's exit is; none was written. The ruler's proposal, and t
 
 **The `:allows` refactor, planned (one build item, after the nested form is settled so nothing is written twice).** (a) The rule of rewriting, stated and tested: each use, on a connection or on an interface's side, to a joint's `:freedoms` and its freedom, the world's x, y, z turned into the length, width and height of the part moved against. (b) The tests and the corpus's briefs rewritten by that rule; reports compared, only movement's lines differing. (c) The two frozen briefs' eleven lines rewritten, on the owner's word here ("that closes it"), their before and after and their reports' before and after in the receipt, and the frozen record re-taken. (d) The word removed from the pack; a brief that says it is refused with the form to use. (e) The owner's files (both proa designs, the lathe's brief, the proa's domains) rewritten by the same rule by the design conversation, a change of notation and not of meaning, so the domains' earlier versions are rewritten in place and say so. A use that does not map (a taper said to turn, now a contradiction) is listed for the owner, not forced.
 
+**The owner, 21:35, on four questions put to him:**
+
+1. *What the nesting shows, where a thing has two parents* (an interface is on a part and serves a joint): **the joint it serves.** The nesting carries the intent, why the thing is there; which part it is on is said by name. cad-core-102 designs to this, and says what it does to a path's meaning.
+2. *The two frozen briefs' eleven lines:* **rewritten, and shown after.** The session rewrites them; the receipt shows every line and each report before and after.
+3. *The word for a freedom the joint takes and passes on:* **`:driven`**, in place of the ruler's `:carried` (`require <freedom> :driven`). cad-core-101 builds `:carried`; the word is changed in the next build item.
+4. *The proa's earlier domain versions:* **rewritten in place, marked** as a change of notation and not of meaning.
+
