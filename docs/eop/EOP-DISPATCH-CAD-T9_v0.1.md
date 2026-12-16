@@ -898,3 +898,5 @@ Asked what `:allows` was meant to say, the owner worked it through; his words in
 
 **Row T9.6, opened: a joint's movement, intent then means.** Entry cad-core-098, design only. Fixtures: the proa's folding beam; the azimuth drive (intent with no means); the Huron head (two rotary joints in series, one face inclined); the proa's mast halyards (the owner's test). Standing for every new word from here: the receipt shows real lines read aloud as sentences. `domains/proa_v3.cad` stays the design conversation's draft until this is built.
 
+**The owner, 19:02:** "universal joints - sliding dog clutch on a gear shaft … any design with any movement parts needs to specify this intent." Two fixtures added to cad-core-098: F5, a universal joint between two shafts (two freedoms left, the turn carried through); F6, a dog clutch sliding on a gear shaft (one slide between positions, turning with the shaft; the gear free on the shaft in neutral, locked to it when the dogs engage: the interface engaged in a state deciding the movement, as the proa's sockets do).
+
