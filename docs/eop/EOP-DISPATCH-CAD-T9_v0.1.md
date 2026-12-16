@@ -607,3 +607,5 @@ An entry item: nothing built, the receipt alone; accepted, with its method (ever
 - **cad-core-087** (smaller model): cad-engine's `outcome` and cad-document's `model` split by what they describe.
 - **cad-core-088** (smaller model): board-core's surface grouped; the check's given types.
 - Same names used for different types are renamed as each item touches them.
+
+**Owner (2026-12-16 11:35), on the brief:** "seam now". Ruled: the brief becomes a top-level module of cad-vocab with a grouped surface (cad-core-084). Whether its nouns and judging later become a crate below the check is a row, entry first, taken up only on the owner's word once the seam is in and can be looked at.
