@@ -2687,3 +2687,98 @@ async fn conduct_says_the_shape_a_products_vs_takes() {
     assert_eq!(said.matches("THE V&S. ").count(), 1, "{said}");
     let _ = std::fs::remove_dir_all(&built);
 }
+
+/// A domain whose beam capability has two variations, `fixed` and
+/// `folding`, the folding beam with two positions (cad-core-091's kit).
+const VARIED: &str = "define kit :kind domain
+define kit.sailing :kind state
+define kit.hull :kind module :provides \"floats the crew\"
+define kit.hull.hull :kind part :envelope ? ? ?
+define kit.beam :kind module :provides \"joins the float to the hull\"
+define kit.beam.beam :kind assembly
+connect kit.beam.beam :to kit.hull.hull :as beam-root
+define kit.beam.beam.fixed :kind alternative
+define kit.beam.beam.fixed.bar :kind part :envelope ? ? ?
+connect kit.beam-root :carried-by kit.beam.beam.fixed.bar :on back :from front
+define kit.beam.beam.folding :kind alternative
+define kit.beam.beam.folding.deployed :kind state
+define kit.beam.beam.folding.folded :kind state
+define kit.beam.beam.folding.inner :kind part :envelope ? ? ?
+connect kit.beam-root :carried-by kit.beam.beam.folding.inner :on back :from front
+limit kit.external-envelope.width :at-most ? mm :when folded
+";
+
+/// The `domain` tool on a domain with variations (cad-core-092): its nouns
+/// name each capability's variations and their positions, which variation
+/// is each design's to choose, not an open question; a design that chose
+/// the fixed beam counts nothing of the folding beam; the start text has
+/// every variation, none chosen; and the tool's description says so.
+#[tokio::test]
+async fn domain_names_a_capabilitys_variations_and_counts_a_design_by_its_choice() {
+    let dir = project("domain-variations", &[".git"]);
+    for d in ["domains", "briefs"] {
+        std::fs::create_dir_all(dir.join(d)).unwrap();
+    }
+    let design = VARIED
+        .replace("kit.", "skiff.")
+        .replacen(
+            "define kit :kind domain",
+            "define skiff :kind product :domain \"../domains/kit_v1.cad\"",
+            1,
+        )
+        .lines()
+        .filter(|l| !l.contains("folding") && !l.contains(":when folded"))
+        .map(|l| format!("{l}\n"))
+        .collect::<String>()
+        + "choose skiff.beam.beam.fixed :because \"it is simplest\"\n";
+    std::fs::write(dir.join("domains/kit_v1.cad"), VARIED).unwrap();
+    std::fs::write(dir.join("briefs/skiff.cad"), design).unwrap();
+    let mut c = Client::start().await;
+    let path = dir
+        .join("domains/kit_v1.cad")
+        .to_string_lossy()
+        .into_owned();
+    let r = c
+        .call("domain", json!({ "path": path, "start": "dory" }))
+        .await;
+    let nouns = r["nouns"].as_str().unwrap();
+    for said in [
+        "variations\n  kit.beam.beam, of beam: each design chooses one\n    fixed  no positions\n    folding  positions deployed, folded\nrests on\n",
+        "  `kit.beam.beam`: which variation, each design chooses it (kit.beam.beam.fixed; kit.beam.beam.folding)\n",
+        "open questions\n  none\n",
+    ] {
+        assert!(nouns.contains(said), "{said}\n---\n{nouns}");
+    }
+    let designs = r["designs"].as_str().unwrap();
+    assert!(
+        designs.contains(
+            "  skiff  briefs/skiff.cad, on ../domains/kit_v1.cad: outline; 0 left out, 0 its own, 0 depart\n"
+        ),
+        "{designs}"
+    );
+    let start = r["start"]["text"].as_str().unwrap_or_default();
+    assert!(
+        start.contains("define dory.beam.beam.folding.folded :kind state\n")
+            && !start.contains("choose"),
+        "{r}"
+    );
+    let tools = c.request("tools/list", json!({})).await;
+    let d = tools["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "domain")
+        .and_then(|t| t["description"].as_str())
+        .unwrap()
+        .to_owned();
+    for said in [
+        "under `variations`",
+        "each design chooses it",
+        "judged each alone",
+        "compared with the variations it takes",
+        "every variation, none chosen",
+    ] {
+        assert!(d.contains(said), "{said}\n---\n{d}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
