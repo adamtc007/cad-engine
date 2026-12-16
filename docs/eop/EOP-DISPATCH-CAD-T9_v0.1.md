@@ -347,3 +347,29 @@ Accepted as built: fef0105, dbe1496, 727f597, b4731ca, receipt 290a7da, pushed u
 5. *The count of departures.* By path, not by line.
 6. *Where `check_brief` takes the project to end.* As built.
 7. As designed: 080's.
+
+## Rulings on cad-core-080 (2026-12-16): T9.3, 2 of 3
+
+Accepted as built: a38555d, 8f686eb, 765209c, 03c353f, receipt 0c20b18, pushed under rule 19. Gate green once; 0 facts differing; the four existing briefs read byte for byte as before; the 8 m platform's verdicts unchanged. No stop condition met. cad-vocab's public functions 119.
+
+**Scoreboard, the owner's words of 2026-12-15 (evening)**
+
+| Intent | Stands |
+|---|---|
+| A domain is defined in the vocabulary | Built (079); its measures, limits and requirements listed (080) |
+| A design is made from a domain, and reads by itself | Built (079); limits and requirements compared too (080) |
+| The generic part of the V&S, and each design's own | Built (080): `:rests-on` on a design's product line |
+| A domain changes, and each design is worked through it | Built (080): the delta against another version; "a later version is beside it" |
+| Declare the domain, see its designs, open one or start one | Not built: cad-core-081 |
+| The proa's own domain, the 39 and the 20 | Not written: the owner's, in the app, after 081 |
+
+**Deviations.** All five accepted. On 5: the session started before the note store was moved aside; a new, empty `memory` folder was made by the harness at 22:24 and nothing has been written in it.
+
+**Open questions**
+
+1. *A design's statement resting on another design's section.* Reported too. It needs the other designs of the domain in hand, which is 081's.
+2. *The `sources` line.* A design's statements count as resting on its own part of the V&S, as what lies under a module rests on its capability. In 081, under the stop clause that no existing brief reads differently.
+3. *The delta's closing line.* It gives the path as the design would write it, from the design's own file.
+4. *`--rests-on <section>`* names the design whose own part the section is. In 081.
+
+**The ratchet's review line.** cad-vocab's `pack` now puts 24 names into `api` against a review mark of 12, and the crate's public functions have gone 114, 116, 119 over two items. Each addition was needed and justified; the shape is what wants looking at. Row, with `Ty`: the brief's readers given a seam of their own, one small item after 081.
