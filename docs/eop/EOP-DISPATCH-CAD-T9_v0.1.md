@@ -556,3 +556,15 @@ Accepted as built: 970f6f3, receipt 7a36671, pushed under rule 19. `crates/cad-d
 **Owner (2026-12-16 10:25), on boards:** "Boards are lateral plane and steerable foils (rudders); a cassette is a design decision. A proa needs lateral plane and rudders; it does not have to choose to mount or house them in a cassette; the cassette housing is an implementation choice." Ruled, and with his statement of 10:19 taken as the ruling on the whole: **the domain is the proa as such.** What it needs is the domain's (a main hull, an ama, the beam joining them, a rig, lateral plane and rudders working from either end, buoyancy to leeward, lying as a raft). How a design answers a need, and what it adds beyond, is the design's: the fold with its pod beam, forked beam, sockets and linkage; boards housed in cassettes; foils and their sockets; the spine-first structure; the lee collar. The pattern, in his terms: the domain states the need; a design chooses the implementation. v0.30 of the proa's V&S is to be written so, by the design conversation, by whole paragraphs and with no word changed, and checked by the ruler.
 
 **Owner (2026-12-16 10:25, again):** "a beam does not have to fold - folding is a design implementation choice." Confirmed in his own words: the beam is the proa's; that it folds is a design's.
+
+## Rulings on cad-core-077 (2026-12-16): the kernel's document becomes a crate, 2 of 2
+
+Accepted as built: eed9e62, fa6c9a5, ef618d5, receipt 3ad36fe, pushed under rule 19. Every consumer names the document from `cad-document`; cad-lower's re-exports are gone and its surface is the lowering and the report's readers (13 names, 11 functions, from 64 names). Budgets as ruled (cad-document 15, cad-lower 11, cad-board 319). Test count 1,300 before and after; the emitters' golden tests pass; 0 facts differing. No stop condition met.
+
+**What the compiler now enforces** (`cargo tree -e normal`): cad-freecad's library depends on cad-document and nothing else of the workspace, so it cannot name the board, the lexicon or the lowering. cad-fusion keeps the board, its oracle being a board oracle, as measured and said in cad-core-075.
+
+**Deviations.** All four accepted. The first step gate ran no tests because zsh did not split the path list; the session saw it and ran it again (AGENTS rule 20 gains a clause). `api::report` stands as the name of the report's readers.
+
+**By the ruler, the same commit:** Law 13's sentence and the architecture's line now name `cad-document` as where the typed document model is; the V&S's status says the crate is made and what it buys; the owner's rule "the domain states the need, and a design chooses the implementation" is in the domain's paragraph.
+
+**Where the review marks stand after it:** cad-lower is off the list. Still past 12: cad-document `model` 36 (moved whole, as measured); cad-engine `outcome` 32; cad-vocab `pack` 27 and `check` 18; cad-board `assembly` 19, its re-export of board-core 17, `kinds` 16. **Next in Zed: the second audit (T9.4, step 3), entry.**
