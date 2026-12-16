@@ -768,3 +768,13 @@ Accepted as built: four slice commits and the receipt 4233c0f; not pushed by the
 
 **Next.** The proa's domain rewritten with variations (`domains/proa_v2.cad`, with the delta against v1), by the design conversation with the owner: the beam's variations first, since three of each design's four departures are the one beam of v1 against the two beams the designs hold.
 
+## The owner on the foils, restated (2026-12-16 14:26 to 14:31): replaces the inverted T of 14:22
+
+The owner: "I am thinking t foil connected between the 2 stanchions - where the t wing tips are in a rotating housing / bearing / flat socket - such that they can flip 180"; then "yes - also the stanchions are wing shaped fore and aft - less drag - and I am thinking pulley at the wing tip with cable around - running up the stanchion - to provide the force to alter the wing pitch and the 180 flip - this leads the possibility of stress gauge related feedback up the (dyneema) cables and dynamic control ... a passive self adjusting one simply doesn't give me the performance - and as long as I can retract them or leave them in neutral when I can't monitor them - then I think that's the compromise."
+
+**Ruled.** At each station one wing across the boat between a pair of stanchions, wholly under water. The stanchions are fixed in their sockets and do not turn; their section is the same at both edges, a wing shape fore and aft. The wing turns in a bearing at each tip, about the athwartships axis: a small turn sets its pitch, and a turn of about half a circle at the shunt points its nose at the new bow. Because that flip puts the top underneath, the wing's section is the same top and bottom, nose first, without camber; lift comes from its pitch. A pulley at the wing's tip and a cable (Dyneema) up the stanchion drive both the pitch and the flip. The pitch is controlled, not left to a spring: the load read from the cables, and the pitch set from it. When the foils cannot be watched they are retracted or left in neutral. Sizes, sections and the control are not yet given.
+
+**Set aside, with the reason.** The inverted T on a turning sprung stanchion (14:22): six turning spindles, and a passive spring "simply doesn't give me the performance". The sprung stanchion of the proa's V&S 27.10 as the thing that sets the tilt: the same reason. Whether an elastomer stays in the cable's run to take shocks is not said.
+
+**What follows.** The sockets no longer allow a turn; the joint that moves is the wing in its tip bearings, about the width, with positions that change by design (one for each bow, and neutral). The design conversation restates the foils from this, not from the T.
+
