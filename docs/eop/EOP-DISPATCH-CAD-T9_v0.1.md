@@ -634,3 +634,11 @@ Accepted as built: four slice commits and the receipt, pushed at 984a819 under r
 2. *The methods after the renames.* `Concept::stage()` and `Report::realisations()`, in cad-core-085.
 
 **Next:** cad-core-085, the behaviour ruled and waiting.
+
+## The proa's domain, first cut in the app (2026-12-16 12:13): what the engine said, and two findings
+
+The design conversation wrote `domains/proa_v1.cad` (the proa as such) and renamed the 39 footer's modules to the domain's (`skins` to `main-hull`, `ama-assembly` to `ama`, `boards` to `lateral-plane`, and the two beam interfaces). Compared: 18 of the domain's 24 kinds here, 6 left out, 41 its own, 4 depart. Left out: the beam and its part, its two joints' sides, buoyancy to leeward, the stays. Its own: the fold's states and parts, the skeleton, the cassettes, the foils and sockets, the lee collar, the folded width. That reads as the owner described the model: the domain states the need and the design's choices show as its own.
+
+**Finding 1, a fault.** The ama's fold requirements read as a **departure** on `ama.ama`, not as the design's own. A requirement is matched to the domain's by verb and path alone, so a design's further requirement of the same thing in another state (clear of the hull when folded) collides with the domain's (locked to the hull when sailing). It should be matched also by its condition and its state, as a limit is by its measure and state; a further one is the design's own. Into cad-core-085 if it has not started, else the item after.
+
+**Finding 2, the case the owner named at 09:34.** The stays read "left out". The 39 footer has not chosen to have none; its V&S says their fittings are open. Silent and chosen-to-leave-out read the same. Already a row (undefined said for a choice); this is its first real instance.
