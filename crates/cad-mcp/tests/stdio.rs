@@ -196,7 +196,8 @@ async fn it_lists_exactly_its_thirteen_tools() {
 /// cad-core-056-R2; replaced, word for word, by cad-core-061's); the
 /// paragraph on the build, replaced word for word by cad-core-063's; the
 /// paragraph on domains, cad-core-078's answer 7 brought up to the rulings
-/// since (cad-core-081).
+/// since (cad-core-081); the paragraph on the V&S, word for word as ruled
+/// (cad-core-085).
 const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
@@ -234,6 +235,21 @@ Before a first reading or a delta, call `conduct` and read what it says
 of the build. If it says a newer build is on disk, or that the server is
 behind its source, say so and stop until the designer has done what it
 says.
+
+THE V&S. A product's V&S is the designer's document; never change a
+figure in it. It is in three parts: the kind (what it is and must do,
+then how it breaks down, interfaces first, with no figures); the
+designs (each its mission, limits and sizes, what it adds and what it
+leaves out, with what several designs choose alike said once between
+the kind and the designs); and working material. The domain states the
+need; a design chooses how to meet it: a proa needs a beam joining its
+hulls, and that the beam folds is a design's choice. A domain does not
+prescribe: a design may leave something out, be silent on it, or add
+what it likes, and still be one of the kind. A statement rests on the
+passage that holds the sentence it answers, on the kind for the need
+and on the design for the choice, and may rest on both. Asked to
+restructure a V&S, move whole paragraphs, add no word, make it a
+version of its own, and show that nothing was lost.
 
 DOMAINS. A domain is the template for a kind of product (a proa, a lathe,
 an induction heater): its kinds of assembly and part, its modules and what
@@ -2553,4 +2569,21 @@ whose own part  raft  briefs/raft.cad: its product's line (line 1) names 2 as it
     );
     assert_eq!(files(&dir), before);
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `conduct` serves the paragraph on the V&S word for word (cad-core-085;
+/// the owner's lines of 2026-12-16 09:34 and 10:19 to 10:25), between the
+/// paragraph on the build and the paragraph on domains.
+#[tokio::test]
+async fn conduct_says_the_shape_a_products_vs_takes() {
+    let mut c = Client::start().await;
+    let said = c.call_text("conduct", json!({})).await;
+    let para = "THE V&S. A product's V&S is the designer's document; never change a\nfigure in it. It is in three parts: the kind (what it is and must do,\nthen how it breaks down, interfaces first, with no figures); the\ndesigns (each its mission, limits and sizes, what it adds and what it\nleaves out, with what several designs choose alike said once between\nthe kind and the designs); and working material. The domain states the\nneed; a design chooses how to meet it: a proa needs a beam joining its\nhulls, and that the beam folds is a design's choice. A domain does not\nprescribe: a design may leave something out, be silent on it, or add\nwhat it likes, and still be one of the kind. A statement rests on the\npassage that holds the sentence it answers, on the kind for the need\nand on the design for the choice, and may rest on both. Asked to\nrestructure a V&S, move whole paragraphs, add no word, make it a\nversion of its own, and show that nothing was lost.\n";
+    assert!(
+        said.contains(&format!(
+            "says.\n\n{para}\nDOMAINS. A domain is the template"
+        )),
+        "{said}"
+    );
+    assert_eq!(said.matches("THE V&S. ").count(), 1, "{said}");
 }

@@ -1190,7 +1190,8 @@ fn conducted(standing: &Standing) -> String {
 /// first-reading paragraph as ruled on cad-core-056-R1, cad-core-056-R2;
 /// the paragraph on a V&S change after the numbered turns, ruling 2 on
 /// cad-core-056-R2, replaced by cad-core-061's; the paragraph on domains,
-/// cad-core-078's answer 7 brought up to the rulings since, cad-core-081).
+/// cad-core-078's answer 7 brought up to the rulings since, cad-core-081;
+/// the paragraph on the V&S, word for word as ruled, cad-core-085).
 const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
@@ -1228,6 +1229,21 @@ Before a first reading or a delta, call `conduct` and read what it says
 of the build. If it says a newer build is on disk, or that the server is
 behind its source, say so and stop until the designer has done what it
 says.
+
+THE V&S. A product's V&S is the designer's document; never change a
+figure in it. It is in three parts: the kind (what it is and must do,
+then how it breaks down, interfaces first, with no figures); the
+designs (each its mission, limits and sizes, what it adds and what it
+leaves out, with what several designs choose alike said once between
+the kind and the designs); and working material. The domain states the
+need; a design chooses how to meet it: a proa needs a beam joining its
+hulls, and that the beam folds is a design's choice. A domain does not
+prescribe: a design may leave something out, be silent on it, or add
+what it likes, and still be one of the kind. A statement rests on the
+passage that holds the sentence it answers, on the kind for the need
+and on the design for the choice, and may rest on both. Asked to
+restructure a V&S, move whole paragraphs, add no word, make it a
+version of its own, and show that nothing was lost.
 
 DOMAINS. A domain is the template for a kind of product (a proa, a lathe,
 an induction heater): its kinds of assembly and part, its modules and what
