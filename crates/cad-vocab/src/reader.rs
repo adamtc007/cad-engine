@@ -3,7 +3,11 @@
 //! Tokens are whitespace-separated. `\ ...` runs to the end of the line;
 //! `( ... -- ... )` is a stack comment; `10 mm`, `5 deg` and `Ø10 mm` are unit
 //! literals (a bare number is an error with a span); `"text"` is a line of text,
-//! closed on its own line; `5 mm :or 3 mm` is a choice point, two or three
+//! closed on its own line; `(head` hugging its head opens a brief's nested
+//! expression and `)` closing a word, a unit or a text closes one (cad-core-103;
+//! the design of cad-core-102, answer 4), where `( ` with a blank after it
+//! stays the stack comment;
+//! `5 mm :or 3 mm` is a choice point, two or three
 //! literals of one unit (V&S: Limits on rehearsal); `:at` is a named value
 //! key; `:` and `;` open and close a definition. The reader knows no words:
 //! which word a token names is the checker's business.
@@ -33,6 +37,13 @@ pub enum TokenKind {
     /// `\ text`, without the backslash, trimmed.
     Comment(String),
     Stack(StackComment),
+    /// `(head`, the bracket hugging its head, without the bracket: a
+    /// brief's nested statement, or a value and its companions
+    /// (cad-core-103). `(` with a blank after it is a stack comment.
+    Open(String),
+    /// `)` after a word, a unit, a text or another `)`: what the last
+    /// `Open` opened is closed (cad-core-103).
+    Close,
     /// `:` on its own.
     DefStart,
     /// `;`
@@ -119,17 +130,29 @@ impl Scan {
         }
     }
 
-    /// A run of non-whitespace characters.
+    /// A run of non-whitespace characters, less the `)`s that close it
+    /// (cad-core-103): a `)` with nothing but `)`s after it to the next
+    /// blank is left to be read as a `Close`.
     fn run(&mut self) -> String {
         let mut s = String::new();
         while let Some(c) = self.peek() {
-            if c.is_whitespace() {
+            if c.is_whitespace() || (c == ')' && self.closes()) {
                 break;
             }
             s.push(c);
             self.bump();
         }
         s
+    }
+
+    /// Whether the characters from here to the next blank are all `)`.
+    fn closes(&self) -> bool {
+        self.chars
+            .get(self.i..)
+            .unwrap_or_default()
+            .iter()
+            .take_while(|c| !c.is_whitespace())
+            .all(|c| *c == ')')
     }
 
     fn skip_blanks(&mut self) {
@@ -215,6 +238,24 @@ pub fn read(src: &str) -> Read {
                     loc,
                 ));
             }
+        } else if c == ')' {
+            sc.bump();
+            out.tokens.push(Token {
+                kind: TokenKind::Close,
+                loc: sc.loc_from(start),
+            });
+        } else if c == '(' && !is_blank_or_end(sc.peek_next()) {
+            sc.bump();
+            let head = sc.run();
+            let loc = sc.loc_from(start);
+            // a head that is no name (`(:at`, `(("`) is a word as before,
+            // refused where it is read
+            let kind = if head.is_empty() || head.starts_with(['(', ':', '"']) {
+                TokenKind::Word(format!("({head}"))
+            } else {
+                TokenKind::Open(head)
+            };
+            out.tokens.push(Token { kind, loc });
         } else if c == '(' && is_blank_or_end(sc.peek_next()) {
             sc.bump();
             let mut text = String::new();
@@ -512,6 +553,39 @@ fn split_effect(text: &str) -> Result<StackComment, String> {
 mod tests {
     use super::*;
 
+    /// A bracket hugging its head opens; a `)` after a word, a unit, a text
+    /// or another `)` closes (cad-core-103).
+    #[test]
+    fn a_bracket_hugging_its_head_opens_and_a_trailing_one_closes() {
+        let r = read("(define a :kind part (about length 90 deg))");
+        assert!(r.problems.is_empty(), "{:?}", r.problems);
+        let k: Vec<TokenKind> = r.tokens.into_iter().map(|t| t.kind).collect();
+        assert_eq!(k[0], TokenKind::Open("define".into()));
+        assert_eq!(k[1], TokenKind::Word("a".into()));
+        assert_eq!(k[4], TokenKind::Open("about".into()));
+        assert_eq!(k[5], TokenKind::Word("length".into()));
+        assert!(matches!(&k[6], TokenKind::Literal(l) if l.unit == Unit::Deg));
+        assert_eq!(k[7..], [TokenKind::Close, TokenKind::Close]);
+        // a text, a word, a `?` closed
+        let k = kinds("(c :considered \"a b\") (d e) (f :envelope ? ? ?)");
+        assert_eq!(k[2], TokenKind::Text("a b".into()));
+        assert_eq!(k[3], TokenKind::Close);
+        assert_eq!(k[5..7], [TokenKind::Word("e".into()), TokenKind::Close]);
+        assert_eq!(k[k.len() - 2..], [TokenKind::BareNumber, TokenKind::Close]);
+    }
+
+    /// `( a -- b )`, a blank after the bracket, is the stack comment it was;
+    /// a `)` inside a word is the word's.
+    #[test]
+    fn a_stack_comment_and_a_word_holding_a_bracket_read_as_before() {
+        assert!(matches!(
+            &kinds("( a -- b )")[..],
+            [TokenKind::Stack(sc)] if sc.inputs == ["a"] && sc.outputs == ["b"]
+        ));
+        assert_eq!(kinds("a)b"), [TokenKind::Word("a)b".into())]);
+        assert_eq!(kinds("(:at"), [TokenKind::Word("(:at".into())]);
+    }
+
     #[test]
     fn a_drawing_scale_is_a_literal_of_its_own_unit() {
         let r = read("1:2 1:1 2:1");
@@ -528,6 +602,8 @@ mod tests {
                 | TokenKind::Comment(_)
                 | TokenKind::Text(_)
                 | TokenKind::Stack(_)
+                | TokenKind::Open(_)
+                | TokenKind::Close
                 | TokenKind::DefStart
                 | TokenKind::DefEnd) => panic!("{other:?}"),
             })

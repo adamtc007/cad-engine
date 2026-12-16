@@ -54,6 +54,8 @@ fn the_example_reads_without_a_problem() {
             | TokenKind::Comment(_)
             | TokenKind::Text(_)
             | TokenKind::Stack(_)
+            | TokenKind::Open(_)
+            | TokenKind::Close
             | TokenKind::DefStart
             | TokenKind::DefEnd => None,
         })
@@ -93,6 +95,8 @@ fn the_example_reads_without_a_problem() {
             | TokenKind::Named(_)
             | TokenKind::Comment(_)
             | TokenKind::Text(_)
+            | TokenKind::Open(_)
+            | TokenKind::Close
             | TokenKind::DefStart
             | TokenKind::DefEnd => None,
         })

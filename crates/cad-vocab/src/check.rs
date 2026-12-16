@@ -1586,6 +1586,8 @@ fn bound(
         | TokenKind::Text(_)
         | TokenKind::Comment(_)
         | TokenKind::Stack(_)
+        | TokenKind::Open(_)
+        | TokenKind::Close
         | TokenKind::DefStart
         | TokenKind::DefEnd => None,
     };
@@ -2253,6 +2255,16 @@ impl<'a> Machine<'a> {
                     i = after(i, 1);
                 }
                 TokenKind::Word(_) => i = self.word(toks, i),
+                // a bracket is a brief's nested form, no word of a program
+                // (cad-core-103)
+                TokenKind::Open(head) => {
+                    self.problem(ProblemKind::UnknownWord(format!("({head}")), t.loc);
+                    i = after(i, 1);
+                }
+                TokenKind::Close => {
+                    self.problem(ProblemKind::UnknownWord(")".to_owned()), t.loc);
+                    i = after(i, 1);
+                }
             }
         }
     }
@@ -3726,6 +3738,8 @@ impl<'a> Machine<'a> {
                 | TokenKind::Named(_)
                 | TokenKind::Text(_)
                 | TokenKind::Stack(_)
+                | TokenKind::Open(_)
+                | TokenKind::Close
                 | TokenKind::DefEnd => body.push(t.clone()),
             }
         }

@@ -3885,6 +3885,8 @@ fn leg_distance(
         | TokenKind::Text(_)
         | TokenKind::Comment(_)
         | TokenKind::Stack(_)
+        | TokenKind::Open(_)
+        | TokenKind::Close
         | TokenKind::DefStart
         | TokenKind::DefEnd => Ok(None),
     }

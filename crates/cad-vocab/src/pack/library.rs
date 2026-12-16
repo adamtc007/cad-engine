@@ -109,6 +109,8 @@ impl Machine<'_> {
                 | TokenKind::Named(_)
                 | TokenKind::Text(_)
                 | TokenKind::Stack(_)
+                | TokenKind::Open(_)
+                | TokenKind::Close
                 | TokenKind::Choice(_)
                 | TokenKind::DefEnd => {
                     refuse(
@@ -213,6 +215,8 @@ pub(crate) fn lets_of(tokens: &[Token]) -> Result<Vec<Let>, (u32, String)> {
             | TokenKind::Text(_)
             | TokenKind::Comment(_)
             | TokenKind::Stack(_)
+            | TokenKind::Open(_)
+            | TokenKind::Close
             | TokenKind::DefStart
             | TokenKind::DefEnd => continue,
         }
@@ -319,6 +323,8 @@ pub(crate) fn with_lets(
             | TokenKind::Named(_)
             | TokenKind::Comment(_)
             | TokenKind::Stack(_)
+            | TokenKind::Open(_)
+            | TokenKind::Close
             | TokenKind::DefStart
             | TokenKind::DefEnd => {}
         }
@@ -353,6 +359,8 @@ fn as_library(tokens: &[Token], problems: &mut Vec<crate::problem::Problem>) -> 
             | TokenKind::Named(_)
             | TokenKind::Text(_)
             | TokenKind::Stack(_)
+            | TokenKind::Open(_)
+            | TokenKind::Close
                 if depth > 0 => {}
             TokenKind::Word(_)
             | TokenKind::Literal(_)
@@ -360,7 +368,9 @@ fn as_library(tokens: &[Token], problems: &mut Vec<crate::problem::Problem>) -> 
             | TokenKind::BareNumber
             | TokenKind::Named(_)
             | TokenKind::Text(_)
-            | TokenKind::Stack(_) => return None,
+            | TokenKind::Stack(_)
+            | TokenKind::Open(_)
+            | TokenKind::Close => return None,
         }
         rest.push(t.clone());
         i = i.saturating_add(1);

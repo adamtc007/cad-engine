@@ -74,6 +74,8 @@ fn the_reader_makes_a_choice_of_the_alternatives_written() {
             | TokenKind::Text(_)
             | TokenKind::Comment(_)
             | TokenKind::Stack(_)
+            | TokenKind::Open(_)
+            | TokenKind::Close
             | TokenKind::DefStart
             | TokenKind::DefEnd) => panic!("{other:?}"),
         })

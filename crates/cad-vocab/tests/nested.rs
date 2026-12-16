@@ -139,3 +139,61 @@ fn the_verdicts_are_the_same_in_order() {
         assert_eq!(verdicts(&f), verdicts(&n), "{name}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// S1: the tokens
+// ---------------------------------------------------------------------------
+
+/// The `.cad` files under `dir`, every level down, but `skip`'s.
+fn cad_files(dir: &std::path::Path, skip: &[&std::path::Path], out: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let p = e.path();
+        if skip.iter().any(|s| p.starts_with(s)) {
+            continue;
+        }
+        if p.is_dir() {
+            cad_files(&p, skip, out);
+        } else if p.extension().is_some_and(|x| x == "cad") {
+            out.push(p);
+        }
+    }
+}
+
+/// Every brief, domain, design and fixture of the repository reads to the
+/// tokens it read to before the brackets: no `Open` and no `Close` in any of
+/// them, the nested twins aside (cad-core-102 answer 7, S1; a stop condition
+/// of cad-core-103). A file read no `Open` or `Close` reads as before: only
+/// a run beginning `(` with no blank after it, or ending in `)`, reads
+/// differently.
+#[test]
+fn no_committed_cad_file_reads_a_bracket() {
+    use cad_vocab::api::read::{TokenKind, read};
+    let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let root = here.join("../..").canonicalize().unwrap();
+    let nested = here.join("tests/nested").canonicalize().unwrap();
+    let mut files = Vec::new();
+    for dir in ["examples", "briefs", "domains"] {
+        cad_files(&root.join(dir), &[], &mut files);
+    }
+    for krate in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
+        cad_files(
+            &krate.path().join("tests"),
+            &[nested.as_path(), krate.path().join("tests/fuzz").as_path()],
+            &mut files,
+        );
+    }
+    assert!(files.len() > 100, "{} files", files.len());
+    let mut found = Vec::new();
+    for f in &files {
+        let src = std::fs::read_to_string(f).unwrap();
+        for t in read(&src).tokens() {
+            if matches!(t.kind(), TokenKind::Open(_) | TokenKind::Close) {
+                found.push(format!("{}:{}", f.display(), t.loc().line));
+            }
+        }
+    }
+    assert!(found.is_empty(), "{found:#?}");
+}

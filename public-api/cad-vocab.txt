@@ -796,11 +796,13 @@ impl core::marker::Copy for cad_vocab::api::read::Plane
 pub enum cad_vocab::api::read::TokenKind
 pub cad_vocab::api::read::TokenKind::BareNumber
 pub cad_vocab::api::read::TokenKind::Choice(alloc::vec::Vec<cad_vocab::api::read::Literal>)
+pub cad_vocab::api::read::TokenKind::Close
 pub cad_vocab::api::read::TokenKind::Comment(alloc::string::String)
 pub cad_vocab::api::read::TokenKind::DefEnd
 pub cad_vocab::api::read::TokenKind::DefStart
 pub cad_vocab::api::read::TokenKind::Literal(cad_vocab::api::read::Literal)
 pub cad_vocab::api::read::TokenKind::Named(alloc::string::String)
+pub cad_vocab::api::read::TokenKind::Open(alloc::string::String)
 pub cad_vocab::api::read::TokenKind::Stack(cad_vocab::api::read::StackComment)
 pub cad_vocab::api::read::TokenKind::Text(alloc::string::String)
 pub cad_vocab::api::read::TokenKind::Word(alloc::string::String)

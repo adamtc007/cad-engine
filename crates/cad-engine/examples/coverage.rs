@@ -104,7 +104,11 @@ fn main() {
                     | TokenKind::Choice(_)
                     | TokenKind::BareNumber
                     | TokenKind::Text(_) => key = None,
-                    TokenKind::Comment(_) | TokenKind::Stack(_) | TokenKind::DefEnd => {}
+                    TokenKind::Comment(_)
+                    | TokenKind::Stack(_)
+                    | TokenKind::Open(_)
+                    | TokenKind::Close
+                    | TokenKind::DefEnd => {}
                 }
             }
             // the mates, as the check of the design reads them
