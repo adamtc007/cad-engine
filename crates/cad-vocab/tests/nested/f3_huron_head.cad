@@ -1,0 +1,52 @@
+\ F3, a Huron milling head, nested (cad-core-102, answer 1; build cad-core-103): the twin of movement/f3_huron_head.cad
+define head :kind product
+(define ram :kind part :envelope 400 mm 400 mm 800 mm
+  (define seat :kind interface :offers bore :on bottom :about height)
+  (define seat-face :kind interface :offers face :on bottom)
+  (define retainer :kind interface :offers face :on bottom)
+  (define clamp :kind interface :offers clamp :on bottom :about height))
+(define body :kind part :envelope 350 mm 350 mm 300 mm
+  (define spigot :kind interface :offers journal :on top :about height)
+  (define shoulder :kind interface :offers shoulder :on top)
+  (define retainer :kind interface :offers shoulder :on top)
+  (define clamp :kind interface :offers clamp :on top :about height)
+  \ the inclined face, which no :on can name
+  (define seat :kind interface :offers bore (about height :tilted 45 deg :toward length))
+  (define seat-face :kind interface :offers face (about height :tilted 45 deg :toward length))
+  (define retainer-face :kind interface :offers face (about height :tilted 45 deg :toward length))
+  (define second-clamp :kind interface :offers clamp (about height :tilted 45 deg :toward length)))
+(define spindle-carrier :kind part :envelope 300 mm 300 mm 350 mm
+  (define spigot :kind interface :offers journal :about height)
+  (define shoulder :kind interface :offers shoulder :about height)
+  (define retainer :kind interface :offers shoulder :about height)
+  (define clamp :kind interface :offers clamp :about height))
+(define orienting :kind state)
+(define vertical :kind state)
+(define horizontal :kind state)
+(define compound :kind state)
+
+\ intent
+(connect head.body :to head.ram :as first-swivel :freedoms 1
+  (define a :kind freedom (about height :all-round)
+    (require (held :at 0 deg) :when vertical)
+    (require (held :at 0 deg) :when horizontal)
+    (require (held :at 30 deg) :when compound)))
+(connect head.spindle-carrier :to head.body :as second-swivel :freedoms 1
+  (define b :kind freedom (about height :tilted 45 deg :toward length :all-round)
+    (require (held :at 0 deg) :when vertical)
+    (require (held :at 180 deg) :when horizontal)
+    (require (held :at 90 deg) :when compound)))
+
+\ means, first swivel
+(connect head.body.spigot :to head.ram.seat :as first-ring)
+(connect head.body.shoulder :to head.ram.seat-face :as first-seat)
+(connect head.body.retainer :to head.ram.retainer :as first-retainer)
+(connect head.body.clamp :to head.ram.clamp :as first-clamp
+  (connect :released :when orienting))
+
+\ means, second swivel
+(connect head.spindle-carrier.spigot :to head.body.seat :as second-ring)
+(connect head.spindle-carrier.shoulder :to head.body.seat-face :as second-seat)
+(connect head.spindle-carrier.retainer :to head.body.retainer-face :as second-retainer)
+(connect head.spindle-carrier.clamp :to head.body.second-clamp :as second-clamp
+  (connect :released :when orienting))

@@ -1,0 +1,6 @@
+\ F2, an azimuth drive, nested (cad-core-102, answer 1; build cad-core-103): the twin of movement/f2_azimuth.cad
+define drive :kind product
+(define pod :kind part :envelope 600 mm 600 mm 900 mm)
+(define duct :kind part :envelope 1200 mm 1200 mm 700 mm)
+(connect drive.duct :to drive.pod :as azimuth :freedoms 1 (on bottom :from top) :chosen "360 rotation of the ducted prop around the drive shaft; the interface not specified (owner, 2026-12-16)"
+  (define steer :kind freedom (about height :all-round)))

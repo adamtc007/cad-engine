@@ -1,0 +1,50 @@
+\ F6, a dog clutch sliding on a gear shaft between two gears, nested (cad-core-102, answer 1; build cad-core-103): the twin of movement/f6_dog_clutch.cad
+define box :kind product
+(define shaft :kind part :envelope 300 mm 40 mm 40 mm
+  (define splines :kind interface :offers spline :about length)
+  (define first-seat :kind interface :offers journal :about length)
+  (define second-seat :kind interface :offers journal :about length)
+  (define first-shoulders :kind interface :offers shoulder :off 2 :about length)
+  (define second-shoulders :kind interface :offers shoulder :off 2 :about length))
+(define first-gear :kind part :envelope 20 mm 120 mm 120 mm
+  (define bore :kind interface :offers bore :about length)
+  (define faces :kind interface :offers face :off 2 :about length)
+  (define dogs :kind interface :offers dog :on right))
+(define clutch :kind part :envelope 40 mm 70 mm 70 mm
+  (define splines :kind interface :offers spline :about length)
+  (define first-dogs :kind interface :offers dog :on left)
+  (define second-dogs :kind interface :offers dog :on right))
+(define second-gear :kind part :envelope 20 mm 100 mm 100 mm
+  (define bore :kind interface :offers bore :about length)
+  (define faces :kind interface :offers face :off 2 :about length)
+  (define dogs :kind interface :offers dog :on left))
+(define first :kind state)
+(define neutral :kind state)
+(define second :kind state)
+
+\ intent; the joints are clicks, so each is also one of its own means
+(connect box.clutch.splines :to box.shaft.splines :as select :freedoms 1
+  (define travel :kind freedom (along length :in-steps)
+    (limit :at-least -8 mm)
+    (limit :at-most 8 mm)
+    (require :at -8 mm :when first)
+    (require :at 0 mm :when neutral)
+    (require :at 8 mm :when second))
+  (define drive :kind freedom :about length
+    (require :carried)))
+(connect box.first-gear.bore :to box.shaft.first-seat :as first-on-shaft :freedoms 1
+  (define turn :kind freedom (about length :all-round)
+    (require :held :when first)))
+(connect box.second-gear.bore :to box.shaft.second-seat :as second-on-shaft :freedoms 1
+  (define turn :kind freedom (about length :all-round)
+    (require :held :when second)))
+
+\ the rest of the means
+(connect box.first-gear.faces :to box.shaft.first-shoulders :as first-shoulders)
+(connect box.clutch.first-dogs :to box.first-gear.dogs :as first-dogs
+  (connect :released :when neutral)
+  (connect :released :when second))
+(connect box.second-gear.faces :to box.shaft.second-shoulders :as second-shoulders)
+(connect box.clutch.second-dogs :to box.second-gear.dogs :as second-dogs
+  (connect :released :when first)
+  (connect :released :when neutral))

@@ -1,0 +1,29 @@
+\ F4, the proa's mast halyard, nested (cad-core-102, answer 1; build cad-core-103): the twin of movement/f4_halyard.cad
+define rig :kind product
+(define mast :kind part :envelope 150 mm 150 mm 7000 mm
+  (define track :kind interface :offers slideway (on back :at 0 mm -100 mm) :about height :envelope 20 mm 30 mm 5800 mm)
+  (define sheave :kind interface :offers sheave :on top)
+  (define cleat :kind interface :offers cleat (on front :at 0 mm -2500 mm)))
+(define sail :kind part :envelope 2500 mm 10 mm 5800 mm
+  (define luff :kind interface :offers slideway :on front :about height)
+  (define head :kind interface :offers eye :on top))
+(define halyard :kind part :envelope 14000 mm 8 mm 8 mm
+  (define head-end :kind interface :offers rope-end)
+  (define run :kind interface :offers rope)
+  (define tail :kind interface :offers rope))
+(define hoisted :kind state)
+(define lowered :kind state)
+
+\ intent
+(connect rig.sail :to rig.mast :as hoist :freedoms 1
+  \ the sail rests where it is drawn, hoisted, its luff in the track; lowered, it comes down the track's length
+  (define luff :kind freedom (along height -5800 mm)
+    (require (held :at 0 mm) :when hoisted)
+    (require :at -5800 mm :when lowered)))
+
+\ means
+(connect rig.sail.luff :to rig.mast.track :as luff-track)
+(connect rig.halyard.head-end :to rig.sail.head :as halyard-shackle)
+(connect rig.halyard.run :to rig.mast.sheave :as halyard-sheave)
+(connect rig.halyard.tail :to rig.mast.cleat :as halyard-cleat
+  (connect :released :when lowered))

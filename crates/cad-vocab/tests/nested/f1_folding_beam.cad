@@ -1,0 +1,30 @@
+\ F1, the proa's folding beam, nested (cad-core-102, answer 1; build cad-core-103): the twin of movement/f1_folding_beam.cad
+define proa :kind product
+(define beam :kind module :provides "holds the ama to the hull"
+  (define folding :kind alternative
+    (define pod-beam :kind part :envelope 2400 mm 300 mm 250 mm
+      (define sockets :kind interface :offers bore :on right :off 4 :about length)
+      (define clamps :kind interface :offers clamp :on right :off 4))
+    (define ama-beam :kind part :envelope 2400 mm 300 mm 250 mm
+      (define spigots :kind interface :offers journal :on left :off 4 :about length)
+      (define clamps :kind interface :offers clamp :on left :off 4))
+    (define deployed :kind state)
+    (define folding :kind state)
+    (define folded :kind state)))
+
+\ intent
+(connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as beam-fold :freedoms 1 (on right :from left)
+  (define fold :kind freedom (about length 90 deg) (along length -2400 mm) (along height 275 mm)
+    (require (held :at 0 deg) :when deployed)
+    (require (held :at 90 deg) :when folded)))
+
+\ means
+(connect proa.beam.folding.ama-beam.spigots :to proa.beam.folding.pod-beam.sockets :as fold-sockets
+  (connect :released :when folding)
+  (connect :released :when folded))
+(connect proa.beam.folding.ama-beam.clamps :to proa.beam.folding.pod-beam.clamps :as fold-clamps
+  (connect :released :when folding)
+  (connect :released :when folded))
+(connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as fold-linkage
+  (connect :considered "a linkage whose path turns the ama on its side as it swings over the pod")
+  (connect :released :when deployed))
