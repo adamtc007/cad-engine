@@ -786,3 +786,15 @@ Asked: "Bowden cable?", then "pull pull and also dynamic strain gauges - to give
 
 **Set aside, with the reason.** A Bowden cable for the measured run: friction in the sheath makes the tension at the top differ from the tension at the wing, and small corrections lag; kept as a possibility only for a hand override led to the helm. Lift read from the cables: the cable feels the wing's twisting moment, not its lift.
 
+## The owner on where a variation sits (2026-12-16 14:52 to 15:02, with the design conversation): reverses cad-core-090's question 1
+
+As the design conversation reports his words: "so beam.folding or beam.fixed - i see it as a taxonomy" (15:00); and at 15:02, change the engine first, so that a capability's variations sit directly under its module. For the proa's domain, to be written once that is built: one beam, two variations, fixed or folding (14:52); the folding variation's parts are a pod beam and an ama beam (14:53); folding has two positions, folded and deployed, each design keeping its own state for the beam in transit (14:54).
+
+**What this reverses.** cad-core-090's question 1 was ruled as a variation being an alternative of the capability's assembly (`proa.beam.beam.folding`), and 091 and 092 built that. The owner's reading is the taxonomy: capability, then variation (`proa.beam.folding`). The ruler's ruling was by the engine's existing shape, not by the owner's nouns; the owner's stands.
+
+**What the engine refuses today** (build c72ed58, the design conversation's trial): "an alternative is an assembly's: `kit.beam` is a module"; and "`connect` joins an assembly or a part, and `kit.beam` is a module: a module has no connections of its own, its public side is what crosses it".
+
+**The questions this opens, for an entry (cad-core-093, design only).** (1) An alternative directly under a module, with its positions, parts and limits. (2) Where the capability's joints live when its parts differ by variation: the roots are the capability's, common to every variation, each carried by a part of the variation taken. This is the same need as the row carried at 13:59 (which inner part of the main hull carries its interface): one answer should serve both. (3) What becomes of an alternative under an assembly, which the frozen briefs and today's designs use. (4) The glosses.
+
+**Row T9.5 reopened** for this; the proa's `domains/proa_v2.cad` waits on it.
+
