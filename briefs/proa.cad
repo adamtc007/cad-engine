@@ -1,5 +1,5 @@
 \ The proa's conceptual brief (T8.8, cad-core-050), the 39 footer, after
-\ EOP-VS-PROA-001 v0.33 (first drawn from v0.24 sections 1 to 6, the delta
+\ EOP-VS-PROA-001 v0.34 (first drawn from v0.24 sections 1 to 6, the delta
 \ from v0.19 worked through with the owner, 2026-12-15; the main assemblies,
 \ their interfaces and parts, owner, 2026-12-15 18:06Z, now in 27.2 and 24). Checked by itself, with no kernel:
 \     scripts/check-brief.sh briefs/proa.cad
@@ -11,7 +11,7 @@
 \ that the V&S does not give, and why. Ask what rests on a section:
 \     scripts/check-brief.sh briefs/proa.cad --rests-on 27.8
 
-define  proa :kind product :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.33.md" :domain "../domains/proa_v2.cad" :rests-on "27, 28"
+define  proa :kind product :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.34.md" :domain "../domains/proa_v2.cad" :rests-on "27, 28"
 
 \ Sailing (the ama's beam down on its four sockets on the pod beam, locked),
 \ folding (the sockets let go, the fold linkage carrying the ama's beam up
