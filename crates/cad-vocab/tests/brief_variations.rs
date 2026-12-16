@@ -19,7 +19,7 @@ use cad_vocab::api::{
     brief::{
         boxes::FromBoxes,
         concept::Concept,
-        domain::designs_of,
+        domain::{designs_of, nouns, started},
         print::{printed, printed_beside},
         realise::judged,
         sheet::sheets,
@@ -170,22 +170,46 @@ fn a_last_name_two_states_share_is_refused_and_the_path_then_taken() {
     );
 }
 
-/// A product state and a position sharing a last name: the same refusal,
-/// naming both.
+/// A product state and a position sharing a last name (rulings on
+/// cad-core-091, open question 1; cad-core-092): the product's state keeps
+/// its bare name, and the position is named by its path under the root.
 #[test]
-fn a_product_state_and_a_position_sharing_a_last_name_are_refused_at_the_when() {
-    let r = checked(&KIT.replacen(
+fn a_product_state_keeps_its_bare_name_where_a_position_shares_it() {
+    let shared = KIT.replacen(
         "define kit.sailing :kind state",
         "define kit.sailing :kind state\ndefine kit.folded :kind state",
         1,
-    ));
-    let all = problems(&r).join("\n");
-    assert!(
-        all.contains(
-            "`:when folded` is the last name of two states, `kit.folded` and `kit.beam.beam.folding.folded`"
-        ),
-        "{all}"
     );
+    let r = checked(&shared);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    // `:when folded` names the product's state; the position, its path
+    let states: Vec<String> = arranged(&r).into_iter().map(|(s, _)| s).collect();
+    assert_eq!(
+        states,
+        [
+            "sailing",
+            "sailing",
+            "folded",
+            "folded",
+            "deployed",
+            "beam.beam.folding.folded"
+        ]
+    );
+    let by_path = shared.replace(":when folded", ":when beam.beam.folding.folded");
+    let r = checked(&by_path);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    // the position declared first and named `:when folded` above: a product
+    // state of that name declared after would change what the line names
+    let r = checked(&format!("{KIT}define kit.folded :kind state\n"));
+    assert_eq!(
+        problems(&r),
+        vec!["brief: line 26: `kit.folded` shares its last name with `kit.beam.beam.folding.folded`, and a line above names it `:when folded`: declare both before any line names either".to_owned()]
+    );
+    // the product's state declared first and named above: a position of
+    // that name declared after changes nothing it names
+    let first = "define kit :kind domain\ndefine kit.folded :kind state\nlimit kit.external-envelope.length :at-most ? mm :when folded\n";
+    let r = checked(&KIT.replacen("define kit :kind domain\n", first, 1));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
 }
 
 /// A state declared after a line has named its last name would change what
@@ -320,9 +344,11 @@ fn a_design_that_chose_the_folding_beam_is_judged_in_each_position() {
 
 /// A design that chose the fixed beam is not judged in `folded`: no
 /// arrangement in either of the folding beam's positions, and each
-/// statement said only `:when folded` reads, in one line, which variation it
-/// holds with and which the design takes. Its folded-width limit is no
-/// longer "not met".
+/// statement outside the folding beam said only `:when folded` reads, in one
+/// line, which variation it holds with and which the design takes; the
+/// folding beam's own lines (its hinge) are left unsaid (rulings on
+/// cad-core-091, open question 2). Its folded-width limit is no longer "not
+/// met".
 #[test]
 fn a_design_that_chose_the_fixed_beam_is_not_judged_in_folded() {
     let r = checked(&format!("{BOAT}{FIXED}"));
@@ -334,7 +360,6 @@ fn a_design_that_chose_the_fixed_beam_is_not_judged_in_folded() {
         section(&report, "not judged"),
         Some(
             "not judged
-  connect boat.hinge :turned 180 deg :about x :on top :from bottom :when folded: held only with boat.beam.beam.folding; this design takes boat.beam.beam.fixed
   limit boat.external-envelope.width :at-most 2500 mm :when folded: held only with boat.beam.beam.folding; this design takes boat.beam.beam.fixed
 "
         ),
@@ -857,4 +882,50 @@ fn a_designs_unchosen_alternatives_stay_crossed_and_capped() {
     ));
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
     assert_eq!(arranged(&r).len(), 16);
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-092, slice 3: the start text is unchanged, every variation, none
+// chosen; `nouns` shows each capability's variations and each variation's
+// positions.
+// ---------------------------------------------------------------------------
+
+/// A design started from the kit has every variation, none chosen, and its
+/// positions under the variation whose they are.
+#[test]
+fn the_start_text_has_every_variation_none_chosen() {
+    let text = started(&checked(KIT), "skiff", KIT_FILE, None).unwrap();
+    assert_eq!(text, made("skiff").replace("limit   ", "limit "));
+    assert!(!text.contains("choose"), "{text}");
+    let r = checked(&text);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+}
+
+/// A domain's nouns name each capability's variations, each with its
+/// positions, as `:when` takes them; a domain with none has no such section.
+#[test]
+fn nouns_show_each_capabilitys_variations_and_their_positions() {
+    let said = nouns(&checked(KIT), None).unwrap();
+    assert_eq!(
+        section(&said, "variations"),
+        Some(
+            "variations
+  kit.beam.beam, of beam: each design chooses one
+    fixed  no positions
+    folding  positions deployed, folded
+"
+        ),
+        "{said}"
+    );
+    // before what each statement rests on
+    assert!(
+        said.contains("    folding  positions deployed, folded\nrests on\n"),
+        "{said}"
+    );
+    let plain = without(
+        KIT,
+        &["alternative", "beam.beam.f", "hinge", ":when folded"],
+    );
+    let said = nouns(&checked(&plain), None).unwrap();
+    assert!(section(&said, "variations").is_none(), "{said}");
 }

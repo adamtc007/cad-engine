@@ -1224,7 +1224,7 @@ pub fn judged(
             .unwrap_or_default();
         let position = state.and_then(|s| named.iter().find(|(n, _)| n == s)?.1);
         let why = match state {
-            Some(s) if sharing.len() > 1 => format!(
+            Some(s) if sharing.len() > 1 && !states.contains(&s) => format!(
                 "the brief has two states whose last name is `{s}`, {}: a drawn state is matched by its last name, and this one names neither alone",
                 sharing
                     .iter()

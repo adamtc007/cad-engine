@@ -1341,12 +1341,15 @@ fn the_domain(r: &Report) -> Result<&Concept, String> {
 /// modules and what each provides, its tree with each interface's offer,
 /// face, movement and crossings, its measures and limits, its clicks, its
 /// structural verdicts and the figures each design gives), then what each
-/// statement rests on, by its line, as written in the domain. `vs` is the
+/// statement rests on, by its line, as written in the domain; between them,
+/// where it has any, each capability's variations, each with its positions
+/// (cad-core-092). `vs` is the
 /// text of the V&S it names, where the caller read it. `Err` with the
 /// refusal where it is refused, no brief, or no domain.
 pub fn nouns(domain: &Report, vs: Option<&str>) -> Result<String, String> {
     let c = the_domain(domain)?;
     let mut out = printed(domain, vs)?;
+    out.push_str(&variations(c));
     out.push_str("rests on\n");
     if c.sources.is_empty() {
         out.push_str("  none\n");
@@ -1361,6 +1364,51 @@ pub fn nouns(domain: &Report, vs: Option<&str>) -> Result<String, String> {
         out.push_str(&format!("  line {}  {what}: {on}\n", x.line));
     }
     Ok(out)
+}
+
+/// A domain's variations, as `nouns` gives them (cad-core-092): each
+/// assembly with alternatives, its module's name, each design choosing one;
+/// under it each variation by its last name, with its positions by the
+/// names `:when` takes them by. Empty where the domain has none.
+fn variations(c: &Concept) -> String {
+    let mut assemblies: Vec<&str> = Vec::new();
+    for n in c.nodes.iter().filter(|n| n.kind == "alternative") {
+        let a = parent_of(&n.path);
+        if !assemblies.contains(&a) {
+            assemblies.push(a);
+        }
+    }
+    if assemblies.is_empty() {
+        return String::new();
+    }
+    let states = c.states();
+    let last = |p: &str| p.rsplit('.').next().unwrap_or(p).to_owned();
+    let mut out = "variations\n".to_owned();
+    for a in assemblies {
+        let of = c
+            .module_of(a)
+            .map(|m| format!(", of {}", last(m)))
+            .unwrap_or_default();
+        out.push_str(&format!("  {a}{of}: each design chooses one\n"));
+        for n in c
+            .nodes
+            .iter()
+            .filter(|n| n.kind == "alternative" && parent_of(&n.path) == a)
+        {
+            let positions: Vec<&str> = states
+                .iter()
+                .filter(|(_, alt)| *alt == Some(n.path.as_str()))
+                .map(|(w, _)| w.as_str())
+                .collect();
+            let said = if positions.is_empty() {
+                "no positions".to_owned()
+            } else {
+                format!("positions {}", positions.join(", "))
+            };
+            out.push_str(&format!("    {}  {said}\n", last(&n.path)));
+        }
+    }
+    out
 }
 
 /// Whether a design's name is one: a lowercase letter, then lowercase

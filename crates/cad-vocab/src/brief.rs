@@ -1467,20 +1467,25 @@ impl Concept {
     /// Each state by the name `:when` takes it by, in the order declared,
     /// with the alternative it is a position of, `None` for the product's
     /// (cad-core-091): its last name, or where another state shares that,
-    /// its path under the root.
+    /// a position's path under the root; the product's state keeps its bare
+    /// name (rulings on cad-core-091, open question 1).
     pub(super) fn states(&self) -> Vec<(String, Option<&str>)> {
         let all: Vec<&Node> = self.nodes.iter().filter(|n| n.kind == "state").collect();
         all.iter()
             .map(|n| {
                 let last = last_name(&n.path);
                 let shared = all.iter().filter(|o| last_name(&o.path) == last).count() > 1;
-                let name = if shared { below_root(&n.path) } else { last };
                 let parent = parent_of(&n.path);
                 let position = self
                     .nodes
                     .iter()
                     .find(|p| p.path == parent && p.kind == "alternative")
                     .map(|p| p.path.as_str());
+                let name = if shared && position.is_some() {
+                    below_root(&n.path)
+                } else {
+                    last
+                };
                 (name.to_owned(), position)
             })
             .collect()
@@ -2651,6 +2656,9 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
 /// arrangement takes (cad-core-091; receipt cad-core-090, answer 2 (d)):
 /// not judged, and said so in one line, the variation it holds with and the
 /// alternatives of that assembly the design takes. Not a gap, not a fault.
+/// A statement wholly inside that variation (its subject there, or a
+/// connection both of whose ends are) is left unsaid: the line is for
+/// statements outside it (rulings on cad-core-091, open question 2).
 fn not_judged(c: &Concept, drafts: &[Draft]) -> Vec<String> {
     if c.arrangements.is_empty() {
         return Vec::new();
@@ -2668,6 +2676,15 @@ fn not_judged(c: &Concept, drafts: &[Draft]) -> Vec<String> {
             let w = d.when.as_deref()?;
             let alt = states.iter().find(|(s, _)| s == w)?.1?;
             if taken.contains(&alt) {
+                return None;
+            }
+            let inside = |p: &str| p == alt || under(p, alt);
+            let wholly = inside(&d.subject)
+                || c.connections
+                    .iter()
+                    .find(|k| k.name == d.subject)
+                    .is_some_and(|k| inside(&k.ends.0) && inside(&k.ends.1));
+            if wholly {
                 return None;
             }
             let assembly = parent_of(alt);
@@ -4624,7 +4641,8 @@ fn last_name(path: &str) -> &str {
 
 /// A state declared after a line above has named its last name with
 /// `:when`, where another state already has that last name, would change
-/// what that line names: refused (cad-core-091).
+/// what that line names: refused (cad-core-091). Not where the one above is
+/// the product's, which keeps its bare name (cad-core-092).
 fn position_named_above(s: &str, before: &[Draft]) -> Result<(), String> {
     let last = last_name(s);
     let Some(other) = before
@@ -4633,6 +4651,9 @@ fn position_named_above(s: &str, before: &[Draft]) -> Result<(), String> {
     else {
         return Ok(());
     };
+    if !below_root(&other.subject).contains('.') {
+        return Ok(());
+    }
     if before.iter().any(|b| b.when.as_deref() == Some(last)) {
         return Err(format!(
             "`{s}` shares its last name with `{}`, and a line above names it `:when {last}`: declare both before any line names either",
@@ -4644,7 +4665,8 @@ fn position_named_above(s: &str, before: &[Draft]) -> Result<(), String> {
 
 /// `:when <state>` against the states declared above it, the product's and
 /// the variations' (cad-core-091): by its last name, refused where two
-/// states share it, naming both; then by its path under the root, which is
+/// states share it, naming both, unless one is the product's, which keeps
+/// its bare name (cad-core-092); then by its path under the root, which is
 /// taken only there.
 fn state_declared(w: &str, before: &[Draft]) -> Result<(), String> {
     let states: Vec<&str> = before
@@ -4671,6 +4693,7 @@ fn state_declared(w: &str, before: &[Draft]) -> Result<(), String> {
     }
     match sharing(w).as_slice() {
         [_] => return Ok(()),
+        all if all.iter().any(|s| below_root(s) == w) => return Ok(()),
         [a, b, ..] => {
             let path = [a, b]
                 .into_iter()
