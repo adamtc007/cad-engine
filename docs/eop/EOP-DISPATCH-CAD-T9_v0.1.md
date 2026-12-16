@@ -609,3 +609,11 @@ An entry item: nothing built, the receipt alone; accepted, with its method (ever
 - Same names used for different types are renamed as each item touches them.
 
 **Owner (2026-12-16 11:35), on the brief:** "seam now". Ruled: the brief becomes a top-level module of cad-vocab with a grouped surface (cad-core-084). Whether its nouns and judging later become a crate below the check is a row, entry first, taken up only on the owner's word once the seam is in and can be looked at.
+
+## Rulings on cad-core-083 (2026-12-16): the review line becomes a ratchet
+
+Accepted as built: a33a72b, receipt 5a62076, pushed under rule 19. `public-api/ceilings.txt` holds seven ceilings at today's counts (36, 32, 27, 19, 18, 17, 16) and `scripts/public-api-clusters.py` fails on a module past 12 with no line, a count above its ceiling, a count below it, and a line for a module no longer past the mark; its self-test runs from the step gate. AGENTS rule 14 says a ceiling may fall and may not rise without a ruling. The ratchet is green on the tree. No stop condition met.
+
+**Deviations.** Accepted. The item commit failed silently on an untracked file and the receipt went up first; seen and put right by the session, the log showing the receipt before the item. The reasons on the ceiling lines name the plan's items, which is what they are for.
+
+**Next:** cad-core-084, the brief's seam.
