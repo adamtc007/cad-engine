@@ -38,9 +38,9 @@
 //! names its domain: the delta between that domain, read from beside the
 //! brief within the project, and the version given, statement by statement
 //! by verb and path, each with the design's statements at that path: the
-//! design's domain as it is, the version given as it was. Asked of a
-//! domain, the delta between it, as it is, and the version given, as it
-//! was (cad-core-096). A
+//! later version by its file's name as it is, the earlier as it was,
+//! whichever is asked (cad-core-097). Asked of a domain, the delta between
+//! it and the version given, read the same way (cad-core-096). A
 //! design whose domain has a later version beside it (`<name>_v<n>.cad`,
 //! by the version in the name) says so in one line of its report.
 //!
@@ -311,6 +311,7 @@ fn against_domain(path: &str, other: &str) -> ExitCode {
     };
     let answer = domain_delta(
         &checked,
+        path,
         &check(&named_text, &lexicon),
         &check(&given, &lexicon),
         other,

@@ -16,9 +16,9 @@
 # .cad file, answers a design with the delta between the domain it names (read from beside it,
 # within the project) and the version given, statement by statement by verb and path under the
 # root: each that reads differently (was, is), is gone (was) or is new (is), with the design's
-# statements at that path (here) or "none here", then how many read the same. The design's domain
-# is "is" and the version given "was"; asked of a domain, the domain itself is "is", with no
-# design's lines (cad-core-096). A regrouping reads as gone and new, never re-bound. The whole is
+# statements at that path (here) or "none here", then how many read the same. The later version
+# by its file's name is "is" and the earlier "was", whichever is asked against which (cad-core-097);
+# asked of a domain, there are no design's lines (cad-core-096). A regrouping reads as gone and new, never re-bound. The whole is
 # always given; --in-full changes nothing. Its closing line names the version as the design would
 # write it, from its own file (cad-core-081), and is not given where that version is the earlier
 # by its file's name (cad-core-096). A design

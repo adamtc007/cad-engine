@@ -838,9 +838,20 @@ require kit.hulls.hull :needs trials :says \"it floats level with two aboard\"
 
 const V1: &str = "../domains/kit_v1.cad";
 const V2: &str = "../domains/kit_v2.cad";
+/// Where a design asked is, as the caller has it.
+const DESIGN: &str = "designs/raft.cad";
+/// The second version asked alone, as the caller has it.
+const V2_ASKED: &str = "domains/kit_v2.cad";
 
 fn against_v2(design: &str) -> String {
-    domain_delta(&checked(design), &checked(KIT), &checked(KIT_V2), V2).unwrap()
+    domain_delta(
+        &checked(design),
+        DESIGN,
+        &checked(KIT),
+        &checked(KIT_V2),
+        V2,
+    )
+    .unwrap()
 }
 
 #[test]
@@ -851,39 +862,39 @@ fn the_second_version_checks_by_itself() {
 
 #[test]
 fn a_design_against_a_later_version_of_its_domain_is_answered_with_the_delta() {
-    // cad-core-096, A1: the design's domain (v1) is "is", the version given
-    // (v2) "was"; before, the other way about
+    // cad-core-097, S0: the later version by its file's name (v2, given) is
+    // "is", the design's domain (v1) "was": a delta reads forward in time
     assert_eq!(
         against_v2(RAFT),
         "delta  ../domains/kit_v1.cad, the domain the design names, against ../domains/kit_v2.cad
-statements  2 read differently, 3 gone, 2 new, 11 read the same
+statements  2 read differently, 2 gone, 3 new, 11 read the same
 reads differently
   define hulls.hull.seat
-    was   define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load :allows turn :about z
-    is    define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load
+    was   define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load
+    is    define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load :allows turn :about z
     here  define raft.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load
   connect float-mount
-    was   connect kit.hulls.float :to kit.beams.beam :as float-mount :on bottom :from top
-    is    connect kit.beams.float :to kit.beams.beam :as float-mount :on bottom :from top
+    was   connect kit.beams.float :to kit.beams.beam :as float-mount :on bottom :from top
+    is    connect kit.hulls.float :to kit.beams.beam :as float-mount :on bottom :from top
     here  connect raft.beams.float :to raft.beams.beam :as float-mount :on bottom :from top
     here  connect raft.float-mount :allows turn :about y :when folding
 gone
-  define hulls.float
-    was   define kit.hulls.float :kind part :envelope ? ? ?
-    here  none here
-  require hulls.float
-    was   require kit.hulls.float :locked-to kit.hulls.hull :when sailing
-    here  none here
-  require hulls.hull
-    was   require kit.hulls.hull :needs trials :says \"it floats level with two aboard\"
-    here  none here
-new
   define beams.float
-    is    define kit.beams.float :kind part :envelope ? ? ?
+    was   define kit.beams.float :kind part :envelope ? ? ?
     here  define raft.beams.float :kind part :envelope 3000 mm 400 mm 400 mm
   require beams.float
-    is    require kit.beams.float :locked-to kit.hulls.hull :when sailing
+    was   require kit.beams.float :locked-to kit.hulls.hull :when sailing
     here  require raft.beams.float :locked-to raft.hulls.hull :when sailing
+new
+  define hulls.float
+    is    define kit.hulls.float :kind part :envelope ? ? ?
+    here  none here
+  require hulls.float
+    is    require kit.hulls.float :locked-to kit.hulls.hull :when sailing
+    here  none here
+  require hulls.hull
+    is    require kit.hulls.hull :needs trials :says \"it floats level with two aboard\"
+    here  none here
 reads the same
   11 statements: the design's at them stand
 each is changed or said to stand; only then does the design name ../domains/kit_v2.cad
@@ -897,11 +908,11 @@ each is changed or said to stand; only then does the design name ../domains/kit_
 fn a_design_that_left_a_part_out_has_none_here_where_it_goes() {
     let delta = against_v2(BOAT);
     assert!(
-        delta.contains("  define beams.float\n    is    define kit.beams.float :kind part :envelope ? ? ?\n    here  none here\n"),
+        delta.contains("  define beams.float\n    was   define kit.beams.float :kind part :envelope ? ? ?\n    here  none here\n"),
         "{delta}"
     );
     assert!(
-        delta.contains("  define hulls.hull.seat\n    was   define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load :allows turn :about z\n    is    define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load\n    here  define boat.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load\n"),
+        delta.contains("  define hulls.hull.seat\n    was   define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load\n    is    define kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load :allows turn :about z\n    here  define boat.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load\n"),
         "{delta}"
     );
 }
@@ -909,7 +920,7 @@ fn a_design_that_left_a_part_out_has_none_here_where_it_goes() {
 /// A version with nothing changed: every statement reads the same.
 #[test]
 fn a_domain_against_itself_reads_the_same() {
-    let delta = domain_delta(&checked(RAFT), &checked(KIT), &checked(KIT), V1).unwrap();
+    let delta = domain_delta(&checked(RAFT), DESIGN, &checked(KIT), &checked(KIT), V1).unwrap();
     assert!(
         delta.contains("statements  0 read differently, 0 gone, 0 new, 15 read the same\n"),
         "{delta}"
@@ -919,13 +930,13 @@ fn a_domain_against_itself_reads_the_same() {
 #[test]
 fn a_delta_needs_a_design_naming_a_domain_and_two_domains() {
     let bare = checked(&RAFT.replacen(" :domain \"../domains/kit_v1.cad\"", "", 1));
-    let no = domain_delta(&bare, &checked(KIT), &checked(KIT_V2), V2).unwrap_err();
+    let no = domain_delta(&bare, DESIGN, &checked(KIT), &checked(KIT_V2), V2).unwrap_err();
     assert_eq!(
         no,
         "no delta\n  `raft` names no domain (`:domain`): there is nothing to compare\n"
     );
     let product = checked(&KIT_V2.replacen(":kind domain", ":kind product", 1));
-    let no = domain_delta(&checked(RAFT), &checked(KIT), &product, V2).unwrap_err();
+    let no = domain_delta(&checked(RAFT), DESIGN, &checked(KIT), &product, V2).unwrap_err();
     assert!(no.contains("`../domains/kit_v2.cad` is no domain"), "{no}");
 }
 
@@ -940,7 +951,7 @@ fn a_delta_needs_a_design_naming_a_domain_and_two_domains() {
 /// was; no design, so no line of one and nothing for one to name.
 #[test]
 fn a_domain_asked_alone_is_compared_with_another_version_of_itself() {
-    let delta = domain_delta(&checked(KIT_V2), &checked(""), &checked(KIT), V1).unwrap();
+    let delta = domain_delta(&checked(KIT_V2), V2_ASKED, &checked(""), &checked(KIT), V1).unwrap();
     assert_eq!(
         delta,
         "delta  `kit`, the domain asked, against ../domains/kit_v1.cad
@@ -968,7 +979,7 @@ new
     );
     // the version given must be a domain and check, as through a design
     let product = checked(&KIT.replacen(":kind domain", ":kind product", 1));
-    let no = domain_delta(&checked(KIT_V2), &checked(""), &product, V1).unwrap_err();
+    let no = domain_delta(&checked(KIT_V2), V2_ASKED, &checked(""), &product, V1).unwrap_err();
     assert!(no.contains("`../domains/kit_v1.cad` is no domain"), "{no}");
 }
 
@@ -978,8 +989,9 @@ new
 #[test]
 fn through_a_design_its_domain_is_as_it_is_and_the_version_given_as_it_was() {
     let raft = RAFT.replacen("kit_v1.cad", "kit_v2.cad", 1);
-    let through = domain_delta(&checked(&raft), &checked(KIT_V2), &checked(KIT), V1).unwrap();
-    let alone = domain_delta(&checked(KIT_V2), &checked(""), &checked(KIT), V1).unwrap();
+    let through =
+        domain_delta(&checked(&raft), DESIGN, &checked(KIT_V2), &checked(KIT), V1).unwrap();
+    let alone = domain_delta(&checked(KIT_V2), V2_ASKED, &checked(""), &checked(KIT), V1).unwrap();
     let body = |d: &str| -> String {
         d.lines()
             .skip(1)
@@ -1003,6 +1015,62 @@ fn through_a_design_its_domain_is_as_it_is_and_the_version_given_as_it_was() {
     assert!(
         !through.contains("only then does the design name"),
         "{through}"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-097, S0 (rulings on cad-core-096, question 2): in a delta the
+// later version by its file's name is "is" and the earlier "was", whichever
+// is asked against which.
+// ---------------------------------------------------------------------------
+
+/// The first version asked alone against the second reads as the second
+/// asked against the first: forward in time, v2 "is", v1 "was".
+#[test]
+fn a_domain_asked_against_a_later_version_reads_forward_in_time() {
+    let forward =
+        domain_delta(&checked(KIT_V2), V2_ASKED, &checked(""), &checked(KIT), V1).unwrap();
+    let backward = domain_delta(
+        &checked(KIT),
+        "domains/kit_v1.cad",
+        &checked(""),
+        &checked(KIT_V2),
+        V2,
+    )
+    .unwrap();
+    let body = |d: &str| -> String { d.lines().skip(1).map(|l| format!("{l}\n")).collect() };
+    assert_eq!(body(&backward), body(&forward), "{backward}");
+    assert!(
+        backward.starts_with("delta  `kit`, the domain asked, against ../domains/kit_v2.cad\n"),
+        "{backward}"
+    );
+}
+
+/// Through a design, the same: the design on v1 asked against v2 and the
+/// design on v2 asked against v1 give one body.
+#[test]
+fn through_a_design_the_later_version_is_as_it_is_whichever_is_asked() {
+    let on_v2 = RAFT.replacen("kit_v1.cad", "kit_v2.cad", 1);
+    let up = domain_delta(&checked(RAFT), DESIGN, &checked(KIT), &checked(KIT_V2), V2).unwrap();
+    let down = domain_delta(
+        &checked(&on_v2),
+        DESIGN,
+        &checked(KIT_V2),
+        &checked(KIT),
+        V1,
+    )
+    .unwrap();
+    let body = |d: &str| -> String {
+        d.lines()
+            .skip(1)
+            .filter(|l| !l.starts_with("    here") && !l.starts_with("each is changed"))
+            .map(|l| format!("{l}\n"))
+            .collect()
+    };
+    assert_eq!(body(&up), body(&down), "{up}");
+    assert!(
+        up.contains("  connect float-mount\n    was   connect kit.beams.float :to kit.beams.beam :as float-mount :on bottom :from top\n    is    connect kit.hulls.float :to kit.beams.beam :as float-mount :on bottom :from top\n"),
+        "{up}"
     );
 }
 
@@ -1241,6 +1309,7 @@ fn rests_on_a_designs_own_section_names_the_design() {
 fn the_deltas_closing_line_gives_the_path_from_the_designs_file() {
     let delta = domain_delta(
         &checked(RAFT),
+        DESIGN,
         &checked(KIT),
         &checked(KIT_V2),
         "domains/kit_v2.cad",

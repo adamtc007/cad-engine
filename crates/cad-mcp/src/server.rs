@@ -599,6 +599,7 @@ impl CadServer {
                     let named = self.domain_of(&report, &path)?;
                     let list = answer::domain_delta_of(
                         &report,
+                        &path.display().to_string(),
                         named.as_ref(),
                         &check_source(&against_text, &lexicon()?),
                         &other.display().to_string(),

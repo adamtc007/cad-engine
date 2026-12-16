@@ -31,8 +31,8 @@
 //! A domain checked against another version of itself, or a design against
 //! another version of its domain, is answered with the delta, statement by
 //! statement by verb and path under the root: each that reads differently,
-//! is gone or is new, the domain asked (or the design's) as it is and the
-//! version given as it was (cad-core-096), a design's with its statements
+//! is gone or is new, the later version by its file's name as it is and the
+//! earlier as it was, whichever is asked (cad-core-097), a design's with its statements
 //! at that path or "none here". A regrouping reads as gone and new, never
 //! re-bound (Law 10).
 
@@ -972,10 +972,12 @@ fn a_domain<'a>(r: &'a Report, path: &str) -> Result<&'a Concept, String> {
 /// checked; `against_path` its path as the caller was given it), cad-core-080
 /// and cad-core-096: statement by statement by verb and path under the root,
 /// each that reads differently (`was`, `is`), is gone (`was`) or is new
-/// (`is`), then how many read the same. The domain asked is "is" and the
-/// version given "was", asked alone or through a design (cad-core-096, A1).
-/// Asked of a domain (`design` is one; `named` is not read), the domain
-/// itself. Asked of a design, the domain it names (`named`, checked), each
+/// (`is`), then how many read the same. The later version by its file's
+/// name is "is" and the earlier "was", whichever is asked against which
+/// (cad-core-097, S0); where neither is later by its name, the domain asked
+/// is "is" (cad-core-096, A1). `design_path` is where the design or domain
+/// asked is, as the caller has it. Asked of a domain (`design` is one;
+/// `named` is not read), the domain itself. Asked of a design, the domain it names (`named`, checked), each
 /// line with the design's statements at that path (`here`) or "none here",
 /// and, where the version given is a later one by its file's name or either
 /// carries no version, what the design must do to name it. `Err` with the
@@ -985,6 +987,7 @@ fn a_domain<'a>(r: &'a Report, path: &str) -> Result<&'a Concept, String> {
 /// never a path to open.
 pub fn domain_delta(
     design: &Report,
+    design_path: &str,
     named: &Report,
     against: &Report,
     against_path: &str,
@@ -994,12 +997,13 @@ pub fn domain_delta(
         .concept()
         .ok_or_else(|| "refused\n  not a brief\n".to_owned())?;
     if c.domain {
-        let was = a_domain(against, against_path)?;
+        let given = a_domain(against, against_path)?;
         let head = format!(
             "delta  `{}`, the domain asked, against {against_path}\n",
             c.product
         );
-        return Ok(delta(c, was, &head, None, None));
+        let (is, was) = forward(c, design_path, given, against_path);
+        return Ok(delta(is, was, &head, None, None));
     }
     let Some(file) = c.domain() else {
         return Err(format!(
@@ -1007,10 +1011,27 @@ pub fn domain_delta(
             c.product
         ));
     };
-    let (is, was) = (a_domain(named, file)?, a_domain(against, against_path)?);
+    let (asked, given) = (a_domain(named, file)?, a_domain(against, against_path)?);
+    let (is, was) = forward(asked, file, given, against_path);
     let head = format!("delta  {file}, the domain the design names, against {against_path}\n");
     let closing = (!earlier(against_path, file)).then(|| as_the_design_names(file, against_path));
     Ok(delta(is, was, &head, Some(c), closing))
+}
+
+/// The two versions as a delta reads them, forward in time: `(is, was)`,
+/// the version given "is" where the one asked is the earlier by its file's
+/// name, else the one asked (cad-core-097, S0).
+fn forward<'a>(
+    asked: &'a Concept,
+    asked_path: &str,
+    given: &'a Concept,
+    given_path: &str,
+) -> (&'a Concept, &'a Concept) {
+    if earlier(asked_path, given_path) {
+        (given, asked)
+    } else {
+        (asked, given)
+    }
 }
 
 /// Whether the version at `this` is earlier than the one at `that`, both

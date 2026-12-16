@@ -246,10 +246,13 @@ pub(crate) fn brief_delta(
 /// names (cad-core-080), as `scripts/check-brief.sh --against <domain.cad>`
 /// prints it: `named` the domain it names, read and checked by the server
 /// where it was found, `against` the version given, checked, and
-/// `against_name` its path. A design whose domain was not read has no delta,
+/// `against_name` its path; `path` is where the design or domain asked is
+/// (cad-core-097: the later version by its file's name reads as it is). A
+/// design whose domain was not read has no delta,
 /// and says so; a refused design answers its refusal.
 pub(crate) fn domain_delta_of(
     report: &Report,
+    path: &str,
     named: Option<&Report>,
     against: &Report,
     against_name: &str,
@@ -260,8 +263,10 @@ pub(crate) fn domain_delta_of(
             format!("no delta\n  `{d}`, the domain the design names, is not found beside it\n")
         }
         // a design naming no domain is answered why there is no delta
-        (_, Some(n)) => domain_delta(report, n, against, against_name).unwrap_or_else(|r| r),
-        (None, None) => domain_delta(report, against, against, against_name).unwrap_or_else(|r| r),
+        (_, Some(n)) => domain_delta(report, path, n, against, against_name).unwrap_or_else(|r| r),
+        (None, None) => {
+            domain_delta(report, path, against, against, against_name).unwrap_or_else(|r| r)
+        }
     }
 }
 
