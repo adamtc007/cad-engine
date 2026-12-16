@@ -830,3 +830,20 @@ Accepted as built: five slice commits and the receipt 2789d1f; not pushed by the
 
 **Next.** The design conversation writes `domains/proa_v2.cad` in the new form: the beam a capability with `fixed` and `folding`; the main hull an assembly.
 
+## The owner on pushing (2026-12-16 16:28)
+
+"after review of the receipt - if the code report comes back clean - then you should push as a matter of course." So: when the ruler accepts a build session's receipt clean (gate green, no stop condition met, rulings committed), the ruler pushes `main` without waiting for the word. Never a force, a tag or another branch. A halted item waits until settled. The design conversation's commits on `main` go with such a push.
+
+## The proa's domain v2 and both designs on it (the design conversation, 34f372d, 2026-12-16)
+
+`domains/proa_v2.cad`: the beam a capability with `fixed` and `folding`, folding's parts a pod beam and an ama beam, positions folded and deployed; the main hull an assembly. Both designs take `folding`. As the engine reads them: the 39 footer 27 of the domain's 29 kinds here, 2 left out, 2 depart (before: 19 of 24, 4 depart); the 20 footer 28 of 29, 1 left out, 2 depart (before: 20 of 24, 4). The beam's root, the ama's root and the ama-side shrouds no longer depart. What departs: the mast step on the pod beam's root (the owner's "for now", a true departure), and the fold, which the domain states rigid in every state and the designs hold by a linkage only in transit and when folded, the sockets holding it when deployed.
+
+**Findings from use, for the build** (note `receipts/inbox/proa-domain-v2.md`):
+
+1. *A part inside another has no landing.* The spine cannot be placed in the skin, so what it carries (the beam, and through it the ama and the mast) is not placed in either design. With the ama out of the picture the 39 footer's folded-width limit reads "met so far 2440 mm", where before it showed the ama's root not closing: true by the letter, misleading to read.
+2. *A domain cannot be compared with another version of itself* asked alone; asked through a design the direction reads reversed.
+3. *A wording:* an interface of a capability is told "its part `proa-20.beam` is not", naming the module as a part.
+4. *Known:* a carried side is still asked for its own `:on`.
+
+1 is the row "a part inside a part" met for real; it goes to an entry. 2 to 4 are small and go to a build item with it.
+
