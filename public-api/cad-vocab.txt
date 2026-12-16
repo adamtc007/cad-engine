@@ -138,6 +138,7 @@ pub fn cad_vocab::api::brief::concept::Statement::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::concept::Statement
 pub fn cad_vocab::api::brief::concept::Statement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub mod cad_vocab::api::brief::domain
+pub fn cad_vocab::api::brief::domain::designs_made_from(&std::path::Path, &std::path::Path, &cad_vocab::api::lexicon::Lexicon) -> alloc::vec::Vec<(alloc::string::String, cad_vocab::api::check::Report, core::option::Option<cad_vocab::api::check::Report>)>
 pub fn cad_vocab::api::brief::domain::designs_of(&[(&str, &cad_vocab::api::check::Report, core::option::Option<&cad_vocab::api::check::Report>)], &[alloc::string::String]) -> alloc::string::String
 pub fn cad_vocab::api::brief::domain::domain_delta(&cad_vocab::api::check::Report, &cad_vocab::api::check::Report, &cad_vocab::api::check::Report, &str) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::domain::later_version(&str, &[alloc::string::String]) -> core::option::Option<alloc::string::String>

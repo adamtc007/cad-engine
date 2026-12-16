@@ -13,7 +13,9 @@ use cad_board::api::ledger::KernelProfile;
 use cad_engine::api::build::{brief_delta, brief_list, check_design, check_design_on};
 use cad_vocab::api::{
     brief::{
-        domain::{designs_of, later_version, listed_with_designs, nouns, started},
+        domain::{
+            designs_made_from, designs_of, later_version, listed_with_designs, nouns, started,
+        },
         print::Asking,
     },
     check::check as check_source,
@@ -908,35 +910,6 @@ impl CadServer {
     }
 }
 
-/// Each `.cad` file under the project root, in no order: hidden directories
-/// and `target/` left out (cad-core-081). Reads; writes nothing.
-fn cad_files(root: &Path) -> Vec<PathBuf> {
-    let mut out = Vec::new();
-    let mut stack = vec![root.to_path_buf()];
-    while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for e in entries.flatten() {
-            let p = e.path();
-            let name = e.file_name().to_string_lossy().into_owned();
-            if name.starts_with('.') {
-                continue;
-            }
-            match e.file_type() {
-                Ok(t) if t.is_dir() => {
-                    if name != "target" {
-                        stack.push(p);
-                    }
-                }
-                Ok(t) if t.is_file() && name.ends_with(".cad") => out.push(p),
-                Ok(_) | Err(_) => {}
-            }
-        }
-    }
-    out
-}
-
 /// The project's domains, as `conduct` lists them (cad-core-081; receipt
 /// cad-core-078, answer 7): under `heading`, which says whose they are
 /// (cad-core-089), each `.cad` file under `domains/` whose product line is
@@ -1030,16 +1003,6 @@ fn family(file: &Path) -> Option<String> {
     })
 }
 
-/// Whether a design's named domain (`named`, the path it gives, from its
-/// file) is the domain at `domain` or a version of it beside it: the same
-/// directory and the same name less its version (ruled on cad-core-078: a
-/// new version beside the old, its version in its name).
-fn one_domain(named: &Path, domain: &Path) -> bool {
-    let dir = |p: &Path| p.parent().and_then(normalised);
-    dir(named).is_some_and(|d| Some(d) == dir(domain))
-        && family(named).is_some_and(|f| Some(f) == family(domain))
-}
-
 /// `p` by its path from the project root `root`, as the tools name files;
 /// as given where it lies outside.
 fn from_root(p: &Path, root: &Path) -> String {
@@ -1049,44 +1012,6 @@ fn from_root(p: &Path, root: &Path) -> String {
     );
     p.strip_prefix(&r)
         .map_or_else(|_| p.display().to_string(), |q| q.display().to_string())
-}
-
-/// The designs made from the domain at `domain` in the project at `root`
-/// (cad-core-081): each brief whose own product line names this domain, or
-/// a version of it beside it, by its file from the root, checked, with the
-/// version it names, checked, where read; in the order of their files.
-fn designs_made_from(
-    domain: &Path,
-    root: &Path,
-    lexicon: &Lexicon,
-) -> Vec<(
-    String,
-    cad_vocab::api::check::Report,
-    Option<cad_vocab::api::check::Report>,
-)> {
-    let mut found = Vec::new();
-    for file in cad_files(root) {
-        let Ok(text) = std::fs::read_to_string(&file) else {
-            continue;
-        };
-        if !text.contains(":domain") {
-            continue;
-        }
-        let design = check_source(&text, lexicon);
-        let Some(named) = design.concept().and_then(|c| c.domain()) else {
-            continue;
-        };
-        let at = file.parent().unwrap_or_else(|| Path::new(".")).join(named);
-        if !one_domain(&at, domain) {
-            continue;
-        }
-        let theirs = normalised(&at)
-            .and_then(|a| std::fs::read_to_string(a).ok())
-            .map(|t| check_source(&t, lexicon));
-        found.push((from_root(&file, root), design, theirs));
-    }
-    found.sort_by(|a, b| a.0.cmp(&b.0));
-    found
 }
 
 /// Names joined as a sentence says them: `a`, `a and b`, `a, b and c`.

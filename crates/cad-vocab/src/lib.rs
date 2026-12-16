@@ -110,7 +110,8 @@ pub mod api {
         /// The domain a design was made from, beside the design.
         pub mod domain {
             pub use crate::brief::domain::{
-                designs_of, domain_delta, later_version, listed_with_designs, nouns, started,
+                designs_made_from, designs_of, domain_delta, later_version, listed_with_designs,
+                nouns, started,
             };
         }
 

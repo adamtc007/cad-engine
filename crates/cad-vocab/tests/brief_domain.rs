@@ -18,7 +18,7 @@
 use cad_vocab::api::{
     brief::{
         concept::Concept,
-        domain::{designs_of, domain_delta, later_version, listed_with_designs},
+        domain::{designs_made_from, designs_of, domain_delta, later_version, listed_with_designs},
         print::{Asking, delta, listed, printed, printed_beside, printed_beside_later},
         sheet::sheets,
     },
@@ -385,16 +385,14 @@ fn a_domain_named_that_is_none_is_refused() {
 }
 
 /// Every brief that names no domain prints as before, beside a domain or
-/// not: the briefs of the repository that name none, byte for byte.
-/// `briefs/proa.cad` names its domain since b70ccfe (the 39 footer made a
-/// design from `domains/proa_v1.cad`), so it is out of this test's premise
-/// (cad-core-085); the premise is checked of each brief here, not assumed.
+/// not: the frozen briefs, which name none, byte for byte. No file under
+/// `briefs/` is read (cad-core-089): the owner's; the lathe's is its copy
+/// beside the tests. The premise is checked of each brief here, not assumed.
 #[test]
 fn a_brief_naming_no_domain_is_printed_as_before() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
     let kit = checked(KIT);
     for file in [
-        "briefs/toolroom-lathe.cad",
         "crates/cad-vocab/tests/toolroom-lathe-brief.cad",
         "examples/proa/proa-brief.cad",
     ] {
@@ -1418,4 +1416,149 @@ fn a_requirement_in_another_state_or_condition_is_not_the_domains() {
             "{report}"
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-089, item 3: no test reads a file under briefs/ or domains/; those
+// are the owner's and the app's. A test that needs such a brief keeps its own
+// copy beside the tests.
+// ---------------------------------------------------------------------------
+
+/// No test's code names a file under the repository's `briefs/` or
+/// `domains/` (comments aside): the directories' names are listed, never a
+/// file in them opened.
+#[test]
+fn no_test_names_a_file_under_briefs_or_domains() {
+    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let mut owners: Vec<String> = Vec::new();
+    for dir in ["briefs", "domains"] {
+        for e in std::fs::read_dir(root.join(dir))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            owners.push(format!("{dir}/{}", e.file_name().to_string_lossy()));
+        }
+    }
+    let mut hits = Vec::new();
+    for c in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
+        let mut stack = vec![c.path().join("tests")];
+        while let Some(d) = stack.pop() {
+            for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+                let p = e.path();
+                if p.is_dir() {
+                    stack.push(p);
+                    continue;
+                }
+                if p.extension().is_none_or(|x| x != "rs") {
+                    continue;
+                }
+                let text = std::fs::read_to_string(&p).unwrap();
+                for (n, line) in text.lines().enumerate() {
+                    if line.trim_start().starts_with("//") {
+                        continue;
+                    }
+                    if let Some(o) = owners.iter().find(|o| line.contains(o.as_str())) {
+                        hits.push(format!("{}:{}: {o}", p.display(), n + 1));
+                    }
+                }
+            }
+        }
+    }
+    assert!(
+        hits.is_empty(),
+        "a test names the owner's file:\n{}",
+        hits.join("\n")
+    );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-089, item 4: the scan for a domain's designs, one implementation,
+// used by the server's `domain` and `check` and by the check-brief example.
+// ---------------------------------------------------------------------------
+
+/// The designs made from a domain in a scratch project: each `.cad` file
+/// whose product line names it or a version of it beside it, by its path
+/// from the root, in that order, each with the version it names checked;
+/// hidden directories and `target/` left out, another domain's designs and a
+/// brief naming none not listed. The scan reads; it writes nothing.
+#[test]
+fn the_scan_for_a_domains_designs_finds_each_by_its_product_line() {
+    let root = std::env::temp_dir().join(format!("cad-vocab-scan-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    for d in [
+        ".git",
+        "domains",
+        "briefs",
+        "sub/deeper",
+        ".hidden",
+        "target",
+    ] {
+        std::fs::create_dir_all(root.join(d)).unwrap();
+    }
+    let v2 = KIT.replacen("require kit.beams.float", "require kit.beams.beam", 1);
+    let on = |text: &str, from: &str| text.replacen("../domains/kit_v1.cad", from, 1);
+    for (file, text) in [
+        ("domains/kit_v1.cad", KIT.to_owned()),
+        ("domains/kit_v2.cad", v2),
+        ("domains/other_v1.cad", KIT.replace("kit", "other")),
+        ("briefs/raft.cad", RAFT.to_owned()),
+        ("briefs/boat.cad", on(BOAT, "../domains/kit_v2.cad")),
+        ("briefs/skiff.cad", on(RAFT, "../domains/other_v1.cad")),
+        (
+            "briefs/plain.cad",
+            RAFT.replacen(" :domain \"../domains/kit_v1.cad\"", "", 1),
+        ),
+        ("sub/deeper/far.cad", on(RAFT, "../../domains/kit_v1.cad")),
+        (".hidden/raft.cad", on(RAFT, "../domains/kit_v1.cad")),
+        ("target/raft.cad", on(RAFT, "../domains/kit_v1.cad")),
+    ] {
+        std::fs::write(root.join(file), text).unwrap();
+    }
+    let lexicon = Lexicon::base().unwrap();
+    let found = designs_made_from(&root.join("domains/kit_v1.cad"), &root, &lexicon);
+    let said: Vec<(&str, &str, Option<&str>)> = found
+        .iter()
+        .map(|(f, r, d)| {
+            (
+                f.as_str(),
+                concept(r).domain().unwrap(),
+                d.as_ref()
+                    .and_then(|d| d.concept())
+                    .map(|c| c.domain().unwrap_or("its own domain")),
+            )
+        })
+        .collect();
+    assert_eq!(
+        said,
+        [
+            (
+                "briefs/boat.cad",
+                "../domains/kit_v2.cad",
+                Some("its own domain")
+            ),
+            (
+                "briefs/raft.cad",
+                "../domains/kit_v1.cad",
+                Some("its own domain")
+            ),
+            (
+                "sub/deeper/far.cad",
+                "../../domains/kit_v1.cad",
+                Some("its own domain")
+            ),
+        ]
+    );
+    // the version each names, checked: the boat's is v2
+    let boat = found[0].2.as_ref().unwrap();
+    assert!(
+        printed(boat, None)
+            .unwrap()
+            .contains("require kit.beams.beam"),
+        "{:?}",
+        printed(boat, None)
+    );
+    // a domain not there: none
+    assert!(designs_made_from(&root.join("domains/none_v1.cad"), &root, &lexicon).is_empty());
+    let _ = std::fs::remove_dir_all(&root);
 }

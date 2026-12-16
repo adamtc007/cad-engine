@@ -36,8 +36,10 @@
 
 use super::print::{Asking, listed};
 use super::{Concept, Connection, Draft, Landing, Node, Said, Spacing, limit_said, printed, under};
-use crate::check::Report;
+use crate::check::{Report, check};
+use crate::lexicon::Lexicon;
 use std::fmt;
+use std::path::{Path, PathBuf};
 
 /// The report's domain section: the domain by its name and its file as the
 /// design names it, and what the comparison found.
@@ -1003,6 +1005,93 @@ pub fn designs_of(each: &[(&str, &Report, Option<&Report>)], beside: &[String]) 
         }
     }
     out
+}
+
+/// A domain's file's family: its name less its version (`kit_v2.cad` →
+/// `kit`), or its whole name where it carries none.
+fn family(file: &Path) -> Option<String> {
+    let name = file.file_name()?.to_str()?.strip_suffix(".cad")?;
+    Some(match name.rsplit_once("_v") {
+        Some((stem, n)) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => {
+            stem.to_owned()
+        }
+        Some(_) | None => name.to_owned(),
+    })
+}
+
+/// Each `.cad` file under `root`, in no order: hidden directories and
+/// `target/` left out.
+fn cad_files(root: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            let (p, name) = (e.path(), e.file_name().to_string_lossy().into_owned());
+            if name.starts_with('.') {
+                continue;
+            }
+            match e.file_type() {
+                Ok(t) if t.is_dir() && name != "target" => stack.push(p),
+                Ok(t) if t.is_file() && name.ends_with(".cad") => out.push(p),
+                Ok(_) | Err(_) => {}
+            }
+        }
+    }
+    out
+}
+
+/// The designs made from the domain at `domain` in the project at `root`
+/// (cad-core-081; one scan, cad-core-089, for the server's `domain` and
+/// `check` and the check-brief example): each `.cad` file under the root,
+/// hidden directories and `target/` left out, whose own product line names
+/// this domain, or a version of it beside it (the same directory, the same
+/// name less its version; ruled on cad-core-078), by its path from the root;
+/// each checked, with the version it names, checked, where read; in the
+/// order of their paths. Unlike the rest of api::brief, this reads files:
+/// the caller says where the project is and how the root was found. It
+/// writes nothing.
+pub fn designs_made_from(
+    domain: &Path,
+    root: &Path,
+    lexicon: &Lexicon,
+) -> Vec<(String, Report, Option<Report>)> {
+    let canonical = |p: &Path| std::fs::canonicalize(p).ok();
+    let (Some(here), Some(top)) = (canonical(domain), canonical(root)) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    for file in cad_files(&top) {
+        let Ok(text) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        if !text.contains(":domain") {
+            continue;
+        }
+        let design = check(&text, lexicon);
+        let Some(named) = design.concept().and_then(|c| c.domain()) else {
+            continue;
+        };
+        let at = file.parent().unwrap_or(&top).join(named);
+        let same_dir = at
+            .parent()
+            .and_then(canonical)
+            .is_some_and(|d| Some(d.as_path()) == here.parent());
+        if !same_dir || family(&at).is_none() || family(&at) != family(&here) {
+            continue;
+        }
+        let theirs = canonical(&at)
+            .and_then(|a| std::fs::read_to_string(a).ok())
+            .map(|t| check(&t, lexicon));
+        let by = file
+            .strip_prefix(&top)
+            .map_or_else(|_| file.display().to_string(), |q| q.display().to_string());
+        found.push((by, design, theirs));
+    }
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    found
 }
 
 /// Names joined as a sentence says them: `a`, `a and b`, `a, b and c`.

@@ -53,7 +53,7 @@ use std::time::Instant;
 
 use cad_vocab::api::{
     brief::{
-        domain::{domain_delta, later_version, listed_with_designs, nouns},
+        domain::{designs_made_from, domain_delta, later_version, listed_with_designs, nouns},
         print::{Asking, delta, printed_beside_later},
         sheet::sheets,
     },
@@ -103,12 +103,12 @@ fn main() -> ExitCode {
     if let Some(asking) = asking {
         // asked of a domain, the designs made from it (cad-core-085)
         let found = if nouns(&checked, None).is_ok() {
-            designs_made_from(&path, &lexicon)
+            designs_in_project(&path, &lexicon)
         } else {
             Vec::new()
         };
         let designs: Vec<(&str, &cad_vocab::api::check::Report)> =
-            found.iter().map(|(f, r)| (f.as_str(), r)).collect();
+            found.iter().map(|(f, r, _)| (f.as_str(), r)).collect();
         let list = listed_with_designs(&checked, &asking, &designs);
         eprintln!(
             "check_brief: {path} checked in {:.2} ms",
@@ -343,24 +343,17 @@ fn within_project(brief: &str, named: &str) -> Option<std::path::PathBuf> {
 }
 
 /// The designs made from the domain at `domain` in the project (the nearest
-/// directory above it holding `.git`, else the current directory): each
-/// `.cad` file whose product line names this domain, or a version of it
-/// beside it (the same directory, the same name less its version), by its
-/// path from the project, checked; in the order of their paths.
-fn designs_made_from(
+/// directory above it holding `.git`, else the current directory), as
+/// `designs_made_from` finds them (cad-core-089: the scan, one
+/// implementation, the server's too).
+fn designs_in_project(
     domain: &str,
     lexicon: &Lexicon,
-) -> Vec<(String, cad_vocab::api::check::Report)> {
-    use std::path::{Path, PathBuf};
-    let family = |p: &Path| -> Option<String> {
-        let name = p.file_name()?.to_str()?.strip_suffix(".cad")?;
-        Some(match name.rsplit_once("_v") {
-            Some((stem, n)) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => {
-                stem.to_owned()
-            }
-            Some(_) | None => name.to_owned(),
-        })
-    };
+) -> Vec<(
+    String,
+    cad_vocab::api::check::Report,
+    Option<cad_vocab::api::check::Report>,
+)> {
     let Ok(here) = std::fs::canonicalize(domain) else {
         return Vec::new();
     };
@@ -368,54 +361,10 @@ fn designs_made_from(
         .ancestors()
         .skip(1)
         .find(|d| d.join(".git").exists())
-        .map(Path::to_path_buf)
+        .map(std::path::Path::to_path_buf)
         .or_else(|| std::env::current_dir().ok())
     else {
         return Vec::new();
     };
-    let mut files: Vec<PathBuf> = Vec::new();
-    let mut stack = vec![root.clone()];
-    while let Some(dir) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for e in entries.flatten() {
-            let (p, name) = (e.path(), e.file_name().to_string_lossy().into_owned());
-            if name.starts_with('.') {
-                continue;
-            }
-            match e.file_type() {
-                Ok(t) if t.is_dir() && name != "target" => stack.push(p),
-                Ok(t) if t.is_file() && name.ends_with(".cad") => files.push(p),
-                Ok(_) | Err(_) => {}
-            }
-        }
-    }
-    let mut found = Vec::new();
-    for file in files {
-        let Ok(text) = std::fs::read_to_string(&file) else {
-            continue;
-        };
-        if !text.contains(":domain") {
-            continue;
-        }
-        let design = check(&text, lexicon);
-        let Some(named) = design.concept().and_then(|c| c.domain()) else {
-            continue;
-        };
-        let at = file.parent().unwrap_or(&root).join(named);
-        let same_dir = at
-            .parent()
-            .and_then(|d| std::fs::canonicalize(d).ok())
-            .is_some_and(|d| Some(d.as_path()) == here.parent());
-        if !same_dir || family(&at).is_none() || family(&at) != family(&here) {
-            continue;
-        }
-        let by = file
-            .strip_prefix(&root)
-            .map_or_else(|_| file.display().to_string(), |q| q.display().to_string());
-        found.push((by, design));
-    }
-    found.sort_by(|a, b| a.0.cmp(&b.0));
-    found
+    designs_made_from(&here, &root, lexicon)
 }
