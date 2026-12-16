@@ -4,7 +4,7 @@
 # history is in the commit messages. Past a budget,
 # scripts/check-public-api-ratchet.sh fails; raising a line is a reviewed change.
 board-core 127 # cad-core-073 slice 2: 7 names to pub(crate), Entry::name and Order::before removed, used nowhere
-cad-board 319 # cad-core-076: KernelProfile::name and ::verified moved to cad-document with the type (ruled (i) on cad-core-075); re-exported at api::ledger
+cad-board 325 # cad-core-100 S2: the table of causes, Mating::freedoms and MateFreedoms::leaves, one_way, tie, ruled, counted
 cad-document 15 # cad-core-076: the kernel's document as a crate: Placement::xy, Feature::name, counts, Counts::genus, Kernel's 9, KernelProfile::name and ::verified
 cad-engine 62 # cad-core-074 slice 2: build_file, build_file_from_step, build_file_within and Outcome::shapes behind test-fixtures
 cad-freecad 6 # cad-core-074 slice 4: body_to_python behind test-fixtures; run stays, kernel.rs calls it

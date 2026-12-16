@@ -139,6 +139,8 @@ pub cad_board::api::assembly::Mating::Pressed
 pub cad_board::api::assembly::Mating::Tapers
 pub cad_board::api::assembly::Mating::Threaded
 impl cad_board::api::assembly::Mating
+pub fn cad_board::api::assembly::Mating::freedoms(self) -> cad_board::api::assembly::MateFreedoms
+impl cad_board::api::assembly::Mating
 pub fn cad_board::api::assembly::Mating::joint(self) -> cad_board::api::ledger::MateKind
 pub fn cad_board::api::assembly::Mating::name(self) -> &'static str
 impl core::clone::Clone for cad_board::api::assembly::Mating
@@ -155,6 +157,20 @@ pub fn cad_board::api::assembly::Mating::fmt(&self, &mut core::fmt::Formatter<'_
 impl core::hash::Hash for cad_board::api::assembly::Mating
 pub fn cad_board::api::assembly::Mating::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::assembly::Mating
+pub enum cad_board::api::assembly::Motion
+pub cad_board::api::assembly::Motion::Screw
+pub cad_board::api::assembly::Motion::SlideAlong
+pub cad_board::api::assembly::Motion::SlidesAcross
+pub cad_board::api::assembly::Motion::TurnAbout
+pub cad_board::api::assembly::Motion::TurnsAcross
+impl core::clone::Clone for cad_board::api::assembly::Motion
+pub fn cad_board::api::assembly::Motion::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::assembly::Motion
+impl core::cmp::PartialEq for cad_board::api::assembly::Motion
+pub fn cad_board::api::assembly::Motion::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::assembly::Motion
+pub fn cad_board::api::assembly::Motion::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::assembly::Motion
 pub enum cad_board::api::assembly::PartSource
 pub cad_board::api::assembly::PartSource::Made
 pub cad_board::api::assembly::PartSource::Made::facts: core::option::Option<cad_board::api::assembly::PartFacts>
@@ -479,6 +495,21 @@ impl core::cmp::PartialEq for cad_board::api::assembly::MateEnd
 pub fn cad_board::api::assembly::MateEnd::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::assembly::MateEnd
 pub fn cad_board::api::assembly::MateEnd::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub struct cad_board::api::assembly::MateFreedoms
+impl cad_board::api::assembly::MateFreedoms
+pub fn cad_board::api::assembly::MateFreedoms::counted(&self) -> bool
+pub fn cad_board::api::assembly::MateFreedoms::leaves(&self) -> &'static [cad_board::api::assembly::Motion]
+pub fn cad_board::api::assembly::MateFreedoms::one_way(&self) -> core::option::Option<&'static str>
+pub fn cad_board::api::assembly::MateFreedoms::ruled(&self) -> core::option::Option<&'static str>
+pub fn cad_board::api::assembly::MateFreedoms::tie(&self) -> core::option::Option<&'static str>
+impl core::clone::Clone for cad_board::api::assembly::MateFreedoms
+pub fn cad_board::api::assembly::MateFreedoms::clone(&self) -> Self
+impl core::cmp::Eq for cad_board::api::assembly::MateFreedoms
+impl core::cmp::PartialEq for cad_board::api::assembly::MateFreedoms
+pub fn cad_board::api::assembly::MateFreedoms::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_board::api::assembly::MateFreedoms
+pub fn cad_board::api::assembly::MateFreedoms::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_board::api::assembly::MateFreedoms
 pub struct cad_board::api::assembly::MateId(_)
 impl board_core::handle::Handle<cad_board::api::board::Cad> for cad_board::api::assembly::MateId
 pub type cad_board::api::assembly::MateId::Fact = never

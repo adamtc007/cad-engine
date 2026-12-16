@@ -38,6 +38,7 @@ mod expansion;
 mod footprint;
 mod frame;
 mod framing;
+mod freedom;
 mod interface;
 mod iso286;
 mod kinds;
@@ -135,6 +136,8 @@ pub mod api {
             PartSource, Placement, PlaneSite, Prediction, SubAssemblyFacts,
         };
         pub use crate::bom::{Bom, BomId, BomItemFacts, TABLE_SCALE};
+        /// What a pairing leaves free: the table of causes (cad-core-100).
+        pub use crate::freedom::{MateFreedoms, Motion};
         pub use crate::interface::{
             FIT_CLASSES, Fit, Interface, InterfaceId, InterfaceKind, Layout, Mismatch, Thread,
         };
