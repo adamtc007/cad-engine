@@ -34,8 +34,8 @@ use cad_board::api::{
 use cad_document::api::assembly::{Assembly, BODY, CONTAINER, LinkTarget, PartDocument};
 use cad_document::api::kernel::NOT_EMITTED;
 use cad_document::api::kernel::{Report, RunError};
-use cad_lower::api::assembly::lower_assembly;
-use cad_lower::api::kernel::{dimension_value, view_geometry};
+use cad_lower::api::lower::lower_assembly;
+use cad_lower::api::report::{dimension_value, view_geometry};
 use cad_vocab::api::{
     check::{
         Choose, Known, Offers, Parts, Problem, ProblemKind, Report as Checked, Views, check,
@@ -255,7 +255,7 @@ pub(crate) fn build(
                 .drawing
                 .options
                 .iter()
-                .map(|o| cad_lower::api::drawing::options_table(o, options))
+                .map(|o| cad_lower::api::lower::options_table(o, options))
                 .collect();
             asm.drawing.tables.extend(tables);
             let report = counted.run_assembly(&asm, out_dir).map_err(|e| match e {

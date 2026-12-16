@@ -10,7 +10,7 @@ publish.workspace = true
 [dependencies]
 cad-board.workspace = true
 cad-vocab.workspace = true
-# the kernel's document the lowering makes (cad-core-076; its names re-exported here until cad-core-077)
+# the kernel's document the lowering makes (cad-core-076)
 cad-document.workspace = true
 
 [dev-dependencies]
@@ -19,7 +19,7 @@ cad-board = { workspace = true, features = ["test-fixtures"] }
 
 [features]
 # Sketch::rectangle and Sketch::circle, documents built by hand for the
-# executor's tests only: cad-document's, through the re-exports.
+# executor's tests only: cad-document's.
 test-fixtures = ["cad-document/test-fixtures"]
 
 [lints]

@@ -1,62 +1,5 @@
 pub mod cad_lower
 pub mod cad_lower::api
-pub mod cad_lower::api::assembly
-pub use cad_lower::api::assembly::Assembly
-pub use cad_lower::api::assembly::BODY
-pub use cad_lower::api::assembly::CONTAINER
-pub use cad_lower::api::assembly::Link
-pub use cad_lower::api::assembly::LinkTarget
-pub use cad_lower::api::assembly::NestedPair
-pub use cad_lower::api::assembly::PartDocument
-pub use cad_lower::api::assembly::Placeholder
-pub use cad_lower::api::assembly::PlaceholderShape
-pub fn cad_lower::api::assembly::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_document::assembly::PartDocument>) -> core::result::Result<cad_document::assembly::Assembly, cad_lower::api::lower::LowerError>
-pub mod cad_lower::api::drawing
-pub use cad_lower::api::drawing::Dim
-pub use cad_lower::api::drawing::DimKind
-pub use cad_lower::api::drawing::DimText
-pub use cad_lower::api::drawing::Drawing
-pub use cad_lower::api::drawing::ExportKind
-pub use cad_lower::api::drawing::GroupItem
-pub use cad_lower::api::drawing::ItemKind
-pub use cad_lower::api::drawing::Looking
-pub use cad_lower::api::drawing::MarkShape
-pub use cad_lower::api::drawing::Measured
-pub use cad_lower::api::drawing::OwnDrawing
-pub use cad_lower::api::drawing::Page
-pub use cad_lower::api::drawing::PageBalloon
-pub use cad_lower::api::drawing::PageExport
-pub use cad_lower::api::drawing::PageMark
-pub use cad_lower::api::drawing::PageOptions
-pub use cad_lower::api::drawing::PageSize
-pub use cad_lower::api::drawing::PageTable
-pub use cad_lower::api::drawing::PartView
-pub use cad_lower::api::drawing::ProjGroup
-pub use cad_lower::api::drawing::SectionCut
-pub fn cad_lower::api::drawing::options_table(&cad_document::model::PageOptions, &[[alloc::string::String; 4]]) -> cad_document::model::PageTable
-pub mod cad_lower::api::kernel
-pub use cad_lower::api::kernel::Counts
-pub use cad_lower::api::kernel::Kernel
-pub use cad_lower::api::kernel::NOT_EMITTED
-pub use cad_lower::api::kernel::Report
-pub use cad_lower::api::kernel::RunError
-pub use cad_lower::api::kernel::counts
-pub struct cad_lower::api::kernel::Frame
-pub cad_lower::api::kernel::Frame::origin: cad_board::topology::Vec3
-pub cad_lower::api::kernel::Frame::x: cad_board::topology::Vec3
-pub cad_lower::api::kernel::Frame::y: cad_board::topology::Vec3
-impl core::clone::Clone for cad_lower::api::kernel::Frame
-pub fn cad_lower::api::kernel::Frame::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::kernel::Frame
-pub fn cad_lower::api::kernel::Frame::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::kernel::Frame
-pub fn cad_lower::api::kernel::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::kernel::Frame
-pub fn cad_lower::api::kernel::datum_frame(&cad_document::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
-pub fn cad_lower::api::kernel::dimension_value(&cad_document::kernel::Report, &str) -> core::option::Option<f64>
-pub fn cad_lower::api::kernel::frame(&cad_document::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
-pub fn cad_lower::api::kernel::topology(&cad_document::kernel::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
-pub fn cad_lower::api::kernel::view_geometry(&cad_document::kernel::Report, &str) -> core::option::Option<cad_board::drawing::in_view::ViewGeometry>
 pub mod cad_lower::api::lower
 pub enum cad_lower::api::lower::LowerError
 pub cad_lower::api::lower::LowerError::FeatureNotBuilt
@@ -103,21 +46,24 @@ impl core::fmt::Debug for cad_lower::api::lower::LowerError
 pub fn cad_lower::api::lower::LowerError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_lower::api::lower::finished_body(&cad_vocab::program::Program) -> alloc::string::String
 pub fn cad_lower::api::lower::lower(&cad_board::board::Board, &cad_vocab::program::Program) -> core::result::Result<cad_document::model::Body, cad_lower::api::lower::LowerError>
+pub fn cad_lower::api::lower::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_document::assembly::PartDocument>) -> core::result::Result<cad_document::assembly::Assembly, cad_lower::api::lower::LowerError>
 pub fn cad_lower::api::lower::lower_prefix(&cad_board::board::Board, &cad_vocab::program::Program, usize) -> core::result::Result<cad_document::model::Body, cad_lower::api::lower::LowerError>
 pub fn cad_lower::api::lower::object_name(&str) -> alloc::string::String
-pub mod cad_lower::api::part
-pub use cad_lower::api::part::Along
-pub use cad_lower::api::part::Body
-pub use cad_lower::api::part::BodyStart
-pub use cad_lower::api::part::Cons
-pub use cad_lower::api::part::Datum
-pub use cad_lower::api::part::DatumShape
-pub use cad_lower::api::part::Feature
-pub use cad_lower::api::part::Geom
-pub use cad_lower::api::part::Mm
-pub use cad_lower::api::part::Placement
-pub use cad_lower::api::part::Pos
-pub use cad_lower::api::part::Row
-pub use cad_lower::api::part::Sketch
-pub use cad_lower::api::part::SolidExport
-pub use cad_lower::api::part::SolidFormat
+pub fn cad_lower::api::lower::options_table(&cad_document::model::PageOptions, &[[alloc::string::String; 4]]) -> cad_document::model::PageTable
+pub mod cad_lower::api::report
+pub struct cad_lower::api::report::Frame
+pub cad_lower::api::report::Frame::origin: cad_board::topology::Vec3
+pub cad_lower::api::report::Frame::x: cad_board::topology::Vec3
+pub cad_lower::api::report::Frame::y: cad_board::topology::Vec3
+impl core::clone::Clone for cad_lower::api::report::Frame
+pub fn cad_lower::api::report::Frame::clone(&self) -> Self
+impl core::cmp::PartialEq for cad_lower::api::report::Frame
+pub fn cad_lower::api::report::Frame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for cad_lower::api::report::Frame
+pub fn cad_lower::api::report::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for cad_lower::api::report::Frame
+pub fn cad_lower::api::report::datum_frame(&cad_document::kernel::Report, &str) -> core::option::Option<cad_lower::api::report::Frame>
+pub fn cad_lower::api::report::dimension_value(&cad_document::kernel::Report, &str) -> core::option::Option<f64>
+pub fn cad_lower::api::report::frame(&cad_document::kernel::Report, &str) -> core::option::Option<cad_lower::api::report::Frame>
+pub fn cad_lower::api::report::topology(&cad_document::kernel::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
+pub fn cad_lower::api::report::view_geometry(&cad_document::kernel::Report, &str) -> core::option::Option<cad_board::drawing::in_view::ViewGeometry>

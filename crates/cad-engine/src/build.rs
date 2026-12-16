@@ -15,8 +15,8 @@ use cad_board::api::{
 };
 use cad_document::api::kernel::{NOT_EMITTED, Report as KernelReport, RunError, counts};
 use cad_document::api::part::{Body, Feature};
-use cad_lower::api::kernel::{Frame, datum_frame, dimension_value, frame, topology, view_geometry};
 use cad_lower::api::lower::{lower_prefix, object_name};
+use cad_lower::api::report::{Frame, datum_frame, dimension_value, frame, topology, view_geometry};
 use cad_vocab::api::{
     brief::{Bound, FromBoxes, Statement},
     check::{Choose, Known, Oracle, Problem, ProblemKind, QueryItem, Report, Views, check_on},

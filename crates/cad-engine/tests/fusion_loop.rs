@@ -303,7 +303,7 @@ fn datum_planes_on_their_own_design() {
             ("beside", [-5.0, 40.0, 30.0], [1.0, 0.0, 0.0]),
             ("centre_plane", [60.0, 40.0, 30.0], [0.0, 1.0, 0.0]),
         ] {
-            let frame = cad_lower::api::kernel::datum_frame(&report, name)
+            let frame = cad_lower::api::report::datum_frame(&report, name)
                 .unwrap_or_else(|| panic!("no frame of {name}"));
             let near =
                 |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(p, q)| (p - q).abs() < 1e-6);
