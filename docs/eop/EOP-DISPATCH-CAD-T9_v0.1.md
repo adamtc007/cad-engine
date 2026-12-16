@@ -863,3 +863,5 @@ Finding 4 (a carried side asked for its own `:on`): not asked where every carrie
 
 Pushed by the ruler on this acceptance, with the design conversation's 34f372d (the owner's ruling of 16:28).
 
+**The owner, 16:56, on question 3: "yes".** `:inside` is passed as cad-core-096's B1 has it: a flag on a connection's landing, the part it comes from lying inside the box of the part it goes to. cad-core-097 builds it.
+
