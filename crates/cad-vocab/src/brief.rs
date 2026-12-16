@@ -763,6 +763,12 @@ impl Connection {
             .and_then(|l| l.at)
     }
 
+    /// Whether it lands inside the part it goes to in `state`
+    /// (cad-core-097).
+    fn inside_in(&self, state: Option<&str>) -> bool {
+        self.landing_in(state).is_some_and(|l| l.inside)
+    }
+
     /// Whether it is let go in `state`.
     fn released_in(&self, state: Option<&str>) -> bool {
         state

@@ -157,6 +157,10 @@ pub struct Arrangement {
     /// other than its own `:spaced` (cad-core-071): its path, its spacing
     /// and the axis it is along, and where they put its copies apart, in mm.
     spacing: Vec<(String, f64, usize, f64)>,
+    /// Each box landed inside another and not wholly within it (cad-core-096,
+    /// B2; cad-core-097): its label, the other's, and each face of the other
+    /// it is past, by how much in mm.
+    outside: Vec<(String, String, Past)>,
 }
 
 impl Arrangement {
@@ -387,6 +391,52 @@ fn offset(
         (along(n, to_extent) + along(n, from_extent)) / 2.0 + between,
     );
     add(across, add(scale(u, au), scale(v, av)))
+}
+
+/// Where the centre of a part landed inside another stands from that
+/// one's centre (cad-core-096, B2; cad-core-097): its like face flush on the
+/// face it goes to, from within, then along that face by `:at`; `between`,
+/// the connection's own size across the face, stands it further in.
+fn inward(
+    on: Face,
+    at: [f64; 2],
+    from_extent: [f64; 3],
+    to_extent: [f64; 3],
+    between: f64,
+) -> [f64; 3] {
+    let n = normal(on);
+    let (u, v) = plane(on);
+    let [au, av] = at;
+    let across = scale(
+        n,
+        (along(n, to_extent) - along(n, from_extent)) / 2.0 - between,
+    );
+    add(across, add(scale(u, au), scale(v, av)))
+}
+
+/// Each face of a box a box inside it is past, and by how much, in mm.
+type Past = Vec<(Face, f64)>;
+
+/// Where a box past another it lies inside stands past it: each of that
+/// one's faces it crosses, by how much, in mm (cad-core-096, B2).
+fn past(inner: ([f64; 3], [f64; 3]), outer: ([f64; 3], [f64; 3])) -> Past {
+    let ((lo, hi), (olo, ohi)) = (inner, outer);
+    let mut out = Vec::new();
+    for (axis, (low, high)) in [
+        (0, (Face::Left, Face::Right)),
+        (1, (Face::Front, Face::Back)),
+        (2, (Face::Bottom, Face::Top)),
+    ] {
+        let below = pick(olo, axis) - pick(lo, axis);
+        let above = pick(hi, axis) - pick(ohi, axis);
+        if below > TOLERANCE {
+            out.push((low, clean(below)));
+        }
+        if above > TOLERANCE {
+            out.push((high, clean(above)));
+        }
+    }
+    out
 }
 
 /// A figure for the report: to the thousandth of a mm, and no negative
@@ -1112,7 +1162,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         if k.open_in(when).is_some() {
             return None;
         }
-        let (on, _from, at) = k.landing_in(when).and_then(|l| l.faces())?;
+        let landing = k.landing_in(when)?;
+        let (on, _from, at) = landing.faces()?;
         let ea = standing_extent(axes_a, extent(e.a));
         let eb = standing_extent(axes_b, extent(e.b));
         // the connection's own size, standing as the part that brings it
@@ -1121,6 +1172,10 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             .envelope()
             .flatten()
             .map_or(0.0, |size| along(normal(on), standing_extent(axes_a, size)));
+        // inside the part it goes to (cad-core-097)
+        if landing.inside {
+            return Some(e.expected(inward(on, at, ea, eb, between)));
+        }
         Some(e.expected(offset(on, at, ea, eb, between)))
     };
     let face_of = |i: usize| {
@@ -1506,7 +1561,13 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             // the middle of the face the part comes from
                             // lands with, where it should be and where it is
                             if let Some((on, ..)) = k.landing_in(when).and_then(|l| l.faces()) {
-                                let n = normal(on);
+                                // inside, the face it lands with faces as
+                                // the face it lands on does (cad-core-097)
+                                let n = if k.inside_in(when) {
+                                    scale(normal(on), -1.0)
+                                } else {
+                                    normal(on)
+                                };
                                 let foot =
                                     scale(n, along(n, standing_extent(sa.axes, extent(e.a))) / 2.0);
                                 gaps.push((
@@ -1741,12 +1802,15 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             // standing with the part that brings it, turned with it
             // (cad-core-068): as its host stands, then by the turn
             let ec = standing_extent(compose(sb.axes, turn(k)), joint);
+            // inside, it stands on the face from within (cad-core-097)
+            let across = if k.inside_in(when) {
+                (along(n, eb) - along(n, ec)) / 2.0
+            } else {
+                (along(n, eb) + along(n, ec)) / 2.0
+            };
             let centre = add(
                 add(sb.centre, foot),
-                add(
-                    scale(n, (along(n, eb) + along(n, ec)) / 2.0),
-                    add(scale(u, au), scale(v, av)),
-                ),
+                add(scale(n, across), add(scale(u, au), scale(v, av))),
             );
             let half = scale(ec, 0.5);
             if let Some((_, why)) = free_at.iter().find(|(i, _)| *i == eb_i) {
@@ -1782,10 +1846,42 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             }
         }
     }
+    // each box landed inside another (cad-core-096, B2; cad-core-097): the
+    // pair exempt from overlap, and each face of the other it is past
+    let mut within: Vec<(String, String)> = Vec::new();
+    let mut outside: Vec<(String, String, Past)> = Vec::new();
+    for (ki, k) in active.iter().enumerate() {
+        if !k.inside_in(when) || k.released_in(when) || uncarried(ki).is_some() {
+            continue;
+        }
+        for e in edges.get(ki).into_iter().flatten() {
+            let (Some(sa), Some(sb)) = (at(e.a), at(e.b)) else {
+                continue;
+            };
+            let span = |st: Standing, i: usize| {
+                let half = scale(standing_extent(st.axes, extent(i)), 0.5);
+                (
+                    sub(st.centre, half).map(clean),
+                    add(st.centre, half).map(clean),
+                )
+            };
+            let (inner, outer) = (label_of(e.a), label_of(e.b));
+            let by = past(span(sa, e.a), span(sb, e.b));
+            if !by.is_empty() {
+                outside.push((inner.clone(), outer.clone(), by));
+            }
+            within.push((inner, outer));
+        }
+    }
+    let exempt = |p: &str, q: &str| {
+        within
+            .iter()
+            .any(|(a, b)| (a == p && b == q) || (a == q && b == p))
+    };
     let mut overlaps = Vec::new();
     for (i, ((p, lo, hi), pp)) in boxes.iter().zip(&of).enumerate() {
         for ((q, lo2, hi2), qq) in boxes.iter().zip(&of).skip(i.saturating_add(1)) {
-            if under(pp, qq) || under(qq, pp) {
+            if under(pp, qq) || under(qq, pp) || exempt(p, q) {
                 continue;
             }
             let ([l0, l1, l2], [h0, h1, h2]) = (*lo, *hi);
@@ -1873,6 +1969,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         sides: side_boxes,
         afloat,
         spacing,
+        outside,
     }
 }
 
@@ -2450,6 +2547,18 @@ impl fmt::Display for Arrangement {
         }
         for (a, b) in &self.overlaps {
             writeln!(f, "  {:16}  {a} and {b}", "overlap")?;
+        }
+        for (inner, outer, by) in &self.outside {
+            let faces: Vec<String> = by
+                .iter()
+                .map(|(face, x)| format!("{x} mm along its {}", face.name()))
+                .collect();
+            writeln!(
+                f,
+                "  {:16}  {inner}: past {outer} by {}",
+                "outside",
+                faces.join(" and ")
+            )?;
         }
         match self.envelope {
             Some(e) => writeln!(f, "  {:16}  {}", "envelope", mm(e))?,
