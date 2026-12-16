@@ -820,3 +820,13 @@ The session stopped on its fourth stop condition: S1 changes seven existing asse
 
 Added to the build: a click from a capability's interface to one inside that capability is refused, as a plain connection is (the gap the receipt's notes name). cad-core-095 resumes from S1.
 
+## Rulings on cad-core-095 (2026-12-16): a capability's variations under its module; a joint carried by a part
+
+Accepted as built: five slice commits and the receipt 2789d1f; not pushed by the session, the ruler's commits lying under its own (rule 19). An alternative and an interface may sit under a module; a module may be a connection's end, crossing it only; a capability's joint is written once and carried by a part, through the variation taken or directly; a click may be carried at both ends; a capability's joint no part carries is an open question; in a domain a requirement through a capability with no variation taken reads "each design's"; a domain's summary line says its variations are each design's to choose. Gate green once, 1,362 tests, no fact differing; the two frozen briefs, both proa designs, the lathe's brief and the proa's domain byte for byte as before; the seven ruled assertions and no others changed; no new word. The five designs and the renamed-part design read as cad-core-093 predicted. No stop condition met. **Row T9.5 closed again**, in the owner's form.
+
+**Deviations.** All accepted. 4: the public verdict `Required::EachDesigns` is the ruled line's own; the function budget is unchanged at 121.
+
+**Open questions.** None. Carried from its notes as rows: a carried side is still asked for its own `:on` where its carrier gives one (cad-core-071's behaviour; the proa's beam will show it); a requirement of another kind (`:clear-of`, `:bears-on`) through a capability with no variation taken in a domain reads "not placed".
+
+**Next.** The design conversation writes `domains/proa_v2.cad` in the new form: the beam a capability with `fixed` and `folding`; the main hull an assembly.
+
