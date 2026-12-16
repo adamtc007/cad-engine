@@ -1034,3 +1034,10 @@ Accepted as built: slices S5a to S8 and the receipt f8ad027; not pushed by the s
 
 Pushed by the ruler on this acceptance.
 
+**The owner, 22:06, on cad-core-101's questions 2 and 3:**
+
+3. *About what a turn turns:* **about where the joint is.** A turn is about the line, in the direction said, through the place where the two parts meet (the joint's landing), as a door turns about its hinge; not about the part's own centre. A simple hinge then needs no legs along.
+2. *Where a slide rests on a slideway:* **a slider says where it rests.** A click on a slideway can say its place along the track, so the halyard rests lowered and is hoisted `:along height 5800 mm`, as the owner wrote it.
+
+cad-core-104 builds both, with question 6 ("held more than once" only where a freedom is held), before the nested reader (cad-core-103).
+
