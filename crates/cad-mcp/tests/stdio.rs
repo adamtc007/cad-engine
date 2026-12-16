@@ -194,7 +194,9 @@ async fn it_lists_exactly_its_thirteen_tools() {
 /// How an AI conducts a design from a brief (cad-core-053), as ruled; the
 /// paragraph on a V&S change after the numbered turns (ruling 2 on
 /// cad-core-056-R2; replaced, word for word, by cad-core-061's); the
-/// paragraph on the build, replaced word for word by cad-core-063's.
+/// paragraph on the build, replaced word for word by cad-core-063's; the
+/// paragraph on domains, cad-core-078's answer 7 brought up to the rulings
+/// since (cad-core-081).
 const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
@@ -233,6 +235,25 @@ of the build. If it says a newer build is on disk, or that the server is
 behind its source, say so and stop until the designer has done what it
 says.
 
+DOMAINS. A domain is the template for a kind of product (a proa, a lathe,
+an induction heater): its kinds of assembly and part, its modules and what
+each provides, its interfaces and how they click, its states, its
+measures, limits and requirements, with few figures or none. A design is
+made from one and names it (:domain), and names its own sections of the
+V&S on its product line (:rests-on). `conduct` lists the project's
+domains. At the start, ask the designer which domain; call `domain` with
+its file, and say back its designs by name and where each stands; open
+one (check its brief) or start one: ask its name, call `domain` with
+start, write what it gives to briefs/<name>.cad, then fill its figures
+from the designer and from the design's own section of the V&S, never
+from another design. Use the domain's names for things. A design may
+leave out a kind, a limit or a requirement of its domain, add its own, or
+depart from it: say so, it is not a fault. Do not edit the domain while
+working on a design; a change the domain needs is put to the designer,
+and made in a new version of it. When a later version of the domain is
+beside a design, ask the check for the delta against it, and work
+through it as for a V&S.
+
 Where a V&S disagrees with itself, say where, and have it corrected
 before any statement of the brief is moved.
 
@@ -267,12 +288,16 @@ async fn a_client_is_told_how_to_design_from_a_brief() {
         .map(|t| t["name"].as_str().unwrap())
         .filter(|n| words.iter().any(|w| w == n))
         .collect();
-    // the text names three tools, `check`, `render` and `conduct`, and says
-    // "build" as a noun (cad-core-063's paragraph, word for word, which is
-    // also a tool's name): one renamed or dropped leaves fewer
-    assert_eq!(named.len(), 4, "{named:?}");
+    // the text names four tools, `check`, `render`, `conduct` and `domain`
+    // (cad-core-081), and says "build" (cad-core-063's paragraph, word for
+    // word) and "interfaces" (the paragraph on domains) as nouns, each also
+    // a tool's name: one renamed or dropped leaves fewer
+    assert_eq!(named.len(), 6, "{named:?}");
     assert!(
-        named.contains(&"check") && named.contains(&"render") && named.contains(&"conduct"),
+        named.contains(&"check")
+            && named.contains(&"render")
+            && named.contains(&"conduct")
+            && named.contains(&"domain"),
         "{named:?}"
     );
 }
@@ -322,7 +347,9 @@ fn each_named_value_the_instructions_use_is_the_lexicons() {
             ":considered",
             ":rests-on",
             ":chosen",
-            ":because"
+            ":because",
+            ":domain",
+            ":rests-on"
         ]
     );
     for v in used {
@@ -2023,9 +2050,14 @@ async fn the_conduct_is_a_tool_and_each_tool_that_reads_a_brief_sends_to_it() {
         .strip_prefix(&format!("{build}\n"))
         .and_then(|s| s.split_once('\n'))
         .unwrap_or_else(|| panic!("{said}"));
-    assert_eq!(after, rest);
+    // the instructions, then the project's domains (cad-core-081): this
+    // repository's, whatever domains/ holds when the test runs
+    assert!(
+        after.starts_with(&format!("{rest}\n\nDOMAINS IN THIS PROJECT\n  ")),
+        "{after}"
+    );
     assert!(said.starts_with("Build: commit "), "{said}");
-    assert!(said.ends_with(DESIGNING), "{said}");
+    assert!(said.contains(&format!("\n\n{DESIGNING}\n\n")), "{said}");
     // one of the four, whichever this test's own build is
     let how = standing
         .strip_prefix("The running server: ")
@@ -2328,6 +2360,80 @@ async fn domain_with_start_gives_a_new_designs_text_that_checks_as_a_design() {
     assert!(
         e["error"].is_object() || e["result"]["isError"] == json!(true),
         "{e}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `conduct` lists the project's domains, by name and file, the latest
+/// version marked (cad-core-081): the project the server's paths resolve in.
+#[tokio::test]
+async fn conduct_lists_the_projects_domains() {
+    let dir = kit_project("conduct-domains");
+    std::fs::write(dir.join("domains/notes.cad"), SMALL_BRIEF).unwrap();
+    std::fs::write(
+        dir.join("domains/bad_v1.cad"),
+        "define  bad :kind domain\ndefine  bad.x :kind nonesuch\n",
+    )
+    .unwrap();
+    let mut c = Client::start_in(dir.clone()).await;
+    let said = c.call_text("conduct", json!({})).await;
+    eprintln!(
+        "conduct, its domains:\n{}",
+        said.rsplit("\n\n").next().unwrap()
+    );
+    assert!(
+        said.ends_with(
+            "\n\nDOMAINS IN THIS PROJECT\n  bad  domains/bad_v1.cad, the latest, refused: check it by itself\n  kit  domains/kit_v1.cad\n  kit  domains/kit_v2.cad, the latest\n"
+        ),
+        "{said}"
+    );
+    // none, where domains/ holds no domain
+    let bare = project("conduct-none", &[".git"]);
+    let mut c = Client::start_in(bare.clone()).await;
+    let said = c.call_text("conduct", json!({})).await;
+    assert!(
+        said.ends_with(
+            "\n\nDOMAINS IN THIS PROJECT\n  none: no file under domains/ says `:kind domain`\n"
+        ),
+        "{said}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&bare);
+}
+
+/// A design whose domain has a later version beside it says so in its
+/// report (cad-core-080, cad-core-081); one naming the latest does not.
+#[tokio::test]
+async fn check_says_a_later_version_of_the_designs_domain_is_beside_it() {
+    let dir = kit_project("check-later");
+    let mut c = Client::start().await;
+    let raft = dir.join("briefs/raft.cad").to_string_lossy().into_owned();
+    let r = c.call("check", json!({ "path": raft })).await;
+    let report = r["brief"].as_str().unwrap();
+    assert!(
+        report.contains(
+            "\ndomain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs\n  a later version of its domain is beside it: ../domains/kit_v2.cad\n"
+        ),
+        "{report}"
+    );
+    let raft_b = dir.join("briefs/raft-b.cad").to_string_lossy().into_owned();
+    let r = c.call("check", json!({ "path": raft_b })).await;
+    let report = r["brief"].as_str().unwrap();
+    assert!(!report.contains("a later version"), "{report}");
+    // and against it, the delta's closing line names it as the design would
+    let v2 = dir
+        .join("domains/kit_v2.cad")
+        .to_string_lossy()
+        .into_owned();
+    let r = c
+        .call("check", json!({ "path": raft, "against": v2 }))
+        .await;
+    assert!(
+        r["list"]
+            .as_str()
+            .unwrap()
+            .ends_with("only then does the design name ../domains/kit_v2.cad\n"),
+        "{r}"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

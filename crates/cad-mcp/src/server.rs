@@ -12,7 +12,7 @@ use cad_board::api::core::Cursor;
 use cad_board::api::ledger::KernelProfile;
 use cad_engine::api::build::{brief_delta, brief_list, check_design, check_design_on};
 use cad_vocab::api::{
-    brief::{Asking, designs_of, listed, nouns, started},
+    brief::{Asking, designs_of, later_version, listed, nouns, started},
     check::check as check_source,
     lexicon::Lexicon,
 };
@@ -64,7 +64,9 @@ pub(crate) struct CheckArgs {
     /// On a brief, or a drawn design that brings one in: the path of another version of the
     /// V&S its product names. Answered with the delta alone: one line for each section (its
     /// number and heading, how it reads, how many statements rest on it and, of a design, how
-    /// many are drawn under it); the whole, with `in_full`.
+    /// many are drawn under it); the whole, with `in_full`. On a design made from a domain, it
+    /// also takes the path of another version of that domain (a `.cad` file): answered with
+    /// the domain's delta, statement by statement, with the design's statements at each path.
     #[serde(default)]
     pub(crate) against: Option<String>,
     /// With `against`: the whole delta (each section that reads differently with the
@@ -210,6 +212,16 @@ fn normalised(path: &Path) -> Option<PathBuf> {
 }
 
 impl Paths {
+    /// The project root the session's paths resolve in: the root once an
+    /// absolute path has fixed it, else the working directory's own, else
+    /// the working directory.
+    fn base(&self) -> PathBuf {
+        let root = self.root.lock().unwrap_or_else(PoisonError::into_inner);
+        root.clone()
+            .or_else(|| within(&self.cwd))
+            .unwrap_or_else(|| self.cwd.clone())
+    }
+
     fn resolve(&self, given: &str) -> Result<PathBuf, McpError> {
         let path = Path::new(given);
         let mut root = self.root.lock().unwrap_or_else(PoisonError::into_inner);
@@ -370,13 +382,17 @@ fn lexicon() -> Result<Lexicon, McpError> {
 #[tool_router]
 impl CadServer {
     #[tool(
-        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running and how it stands: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head and, on the line after it, whether the running server is current, a newer build is on disk, it is behind its source, or that it cannot tell and why. Takes nothing."
+        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running and how it stands: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head and, on the line after it, whether the running server is current, a newer build is on disk, it is behind its source, or that it cannot tell and why; then the project's domains, each file under domains/ whose product line is `:kind domain`, by name and file, the latest version of each marked. Takes nothing."
     )]
     async fn conduct(&self) -> Result<String, McpError> {
         let standing = tokio::task::spawn_blocking(standing_now)
             .await
             .map_err(|e| fault(format!("conduct task: {e}")))?;
-        Ok(conducted(&standing))
+        Ok(format!(
+            "{}\n\n{}",
+            conducted(&standing),
+            domains_in(&self.paths.base(), &lexicon()?)
+        ))
     }
 
     #[tool(
@@ -498,7 +514,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Before your first use of a brief in a conversation, call `conduct` and follow it. Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it; so is a drawn design that brings its brief in (`brief \"…\"`, its paths realised by `realise`), and asked a section it adds what is drawn under it (each realise line whose path rests on it, its own line or one above it), the part files those instances are made from, and the designs to rebuild. Asked against (the path of another version of the V&S the brief names), a brief or a drawn design that brings one in is answered with the delta alone, as scripts/check-brief.sh --against prints it: one line for each section (its number and heading, how it reads: differently, gone, new or the same, how many statements rest on it and, of a design, how many are drawn under it); a section's statements are asked for with rests_on. With in_full, the whole: the sections that read differently, each with the statements resting on it (and, of a design, what is drawn under it, the part files and the designs to rebuild), the sections gone with the statements left resting on nothing that exists, the sections new, and how many read the same. Runs no kernel."
+        description = "Before your first use of a brief in a conversation, call `conduct` and follow it. Check a .cad file: diagnostics with line and column (each hole in the design, a `?` or a `tbd`, as an info diagnostic at its span, code Q0001), the queries list, and the degrees of freedom of each sketch. Optional profile: the kernel profile a part's board predicts on (occt, the default, or unseamed), and then each feature's predicted counts. An assembly's mates are checked against the interfaces its parts' own files (beside it) declare: the fit and the DoF ledger (a mate closing a loop is verified once the parts are built). A brief standing by itself (`define <product> :kind product` …) is answered with its report under `brief`, as scripts/check-brief.sh prints it: the tree, the connections, where the design stands, the boxes and verdicts for each state and alternative, and the open questions; a limit not met is in the report, not an error. A brief that checks has its sheets named under `brief_sheets`, one per state and alternative (the names scripts/check-brief.sh --sheets gives its files); render draws the one named. The V&S the brief's product names (`:vision-and-scope`) is read from beside the brief, and each section a statement rests on that it does not have is an open question. Asked rests_on (a section, or `nothing`) or chosen, a brief is answered with that list alone, as scripts/check-brief.sh --rests-on and --chosen print it; so is a drawn design that brings its brief in (`brief \"…\"`, its paths realised by `realise`), and asked a section it adds what is drawn under it (each realise line whose path rests on it, its own line or one above it), the part files those instances are made from, and the designs to rebuild. Asked against (the path of another version of the V&S the brief names), a brief or a drawn design that brings one in is answered with the delta alone, as scripts/check-brief.sh --against prints it: one line for each section (its number and heading, how it reads: differently, gone, new or the same, how many statements rest on it and, of a design, how many are drawn under it); a section's statements are asked for with rests_on. With in_full, the whole: the sections that read differently, each with the statements resting on it (and, of a design, what is drawn under it, the part files and the designs to rebuild), the sections gone with the statements left resting on nothing that exists, the sections new, and how many read the same. A domain (`define <name> :kind domain`) is reported as a domain: its tree, clicks and structural verdicts, each `?` each design's to give, no boxes; `domain` gives its nouns and its designs. A design made from a domain (`:domain`, read from beside it) is reported beside it: how many of its kinds are here, those left out, its own, where it departs, its limits and requirements compared, and, where a later version of the domain is beside it, one line saying so. Asked against the path of another version of its domain (a .cad file), a design is answered with the domain's delta: each statement that reads differently, is gone or is new, with the design's statements at that path. Runs no kernel."
     )]
     async fn check(&self, Parameters(args): Parameters<CheckArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -621,6 +637,7 @@ impl CadServer {
             &report,
             self.vision_and_scope(&report, &path).as_deref(),
             self.domain_of(&report, &path)?.as_ref(),
+            self.later_of(&report, &path).as_deref(),
         );
         Ok(text(&match asked {
             Some(profile) => answer::on_profile(answer, profile, &report),
@@ -845,6 +862,86 @@ fn cad_files(root: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// The project's domains, as `conduct` lists them (cad-core-081; receipt
+/// cad-core-078, answer 7): each `.cad` file under `domains/` whose product
+/// line is `:kind domain`, by its name and its file from the project root,
+/// in the order of their names and versions, the latest version of each
+/// marked. A domain refused is listed and said to be so.
+fn domains_in(root: &Path, lexicon: &Lexicon) -> String {
+    // each: its family, its version, its name, its file, and whether refused
+    let mut found: Vec<(String, u64, String, String, bool)> = Vec::new();
+    let dir = root.join("domains");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
+        .map(|es| {
+            es.flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_file() && p.extension().is_some_and(|e| e == "cad"))
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    for file in files {
+        let Ok(text) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        let report = check_source(&text, lexicon);
+        let (name, refused) = match nouns(&report, None) {
+            Ok(_) => (
+                report
+                    .concept()
+                    .and_then(|c| c.nodes().first().map(|(n, _)| (*n).to_owned()))
+                    .unwrap_or_default(),
+                false,
+            ),
+            // refused: its product line, as written, says whether it is one
+            Err(_) => match text
+                .lines()
+                .map(str::split_whitespace)
+                .find_map(|mut w| (w.next() == Some("define")).then(|| w.collect::<Vec<_>>()))
+            {
+                Some(w) if w.windows(2).any(|p| p == [":kind", "domain"]) => {
+                    (w.first().copied().unwrap_or_default().to_owned(), true)
+                }
+                Some(_) | None => continue,
+            },
+        };
+        let file_name = file
+            .file_name()
+            .map(|f| f.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let version = file_name
+            .strip_suffix(".cad")
+            .and_then(|n| n.rsplit_once("_v"))
+            .and_then(|(_, n)| n.parse::<u64>().ok())
+            .unwrap_or(0);
+        found.push((
+            family(&file).unwrap_or_default(),
+            version,
+            name,
+            format!("domains/{file_name}"),
+            refused,
+        ));
+    }
+    found.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
+    let mut out = "DOMAINS IN THIS PROJECT\n".to_owned();
+    if found.is_empty() {
+        out.push_str("  none: no file under domains/ says `:kind domain`\n");
+    }
+    for (i, (fam, _, name, file, refused)) in found.iter().enumerate() {
+        let latest = found.get(i.saturating_add(1)).is_none_or(|n| n.0 != *fam);
+        out.push_str(&format!(
+            "  {name}  {file}{}{}\n",
+            if latest { ", the latest" } else { "" },
+            if *refused {
+                ", refused: check it by itself"
+            } else {
+                ""
+            }
+        ));
+    }
+    out
+}
+
 /// A domain's file's family: its name less its version (`kit_v2.cad` →
 /// `kit`), or its whole name where it carries none.
 fn family(file: &Path) -> Option<String> {
@@ -870,6 +967,7 @@ fn one_domain(named: &Path, domain: &Path) -> bool {
 /// What a client is told on connecting: the tools.
 const TOOLS: &str = "Tools over .cad source files, which they never write. Call vocabulary first to learn \
     the words and outline first on any design, then check, build, interfaces, bom, queries and legal_moves with a file path; inspect reads a STEP file; \
+    domain gives a domain's nouns, the designs made from it and the text of a new one; \
     export writes the design to the file named by to, and render draws a sheet or a \
     view as a PNG, or one of a brief's sheets as SVG.";
 
@@ -1010,7 +1108,8 @@ fn conducted(standing: &Standing) -> String {
 /// And how to design from a brief (cad-core-053, the text as ruled; its
 /// first-reading paragraph as ruled on cad-core-056-R1, cad-core-056-R2;
 /// the paragraph on a V&S change after the numbered turns, ruling 2 on
-/// cad-core-056-R2, replaced by cad-core-061's).
+/// cad-core-056-R2, replaced by cad-core-061's; the paragraph on domains,
+/// cad-core-078's answer 7 brought up to the rulings since, cad-core-081).
 const DESIGNING: &str = r#"DESIGNING FROM A BRIEF, IN CONVERSATION WITH A DESIGNER
 
 The product's own Vision & Scope (prose) is the bible. You never change a
@@ -1048,6 +1147,25 @@ Before a first reading or a delta, call `conduct` and read what it says
 of the build. If it says a newer build is on disk, or that the server is
 behind its source, say so and stop until the designer has done what it
 says.
+
+DOMAINS. A domain is the template for a kind of product (a proa, a lathe,
+an induction heater): its kinds of assembly and part, its modules and what
+each provides, its interfaces and how they click, its states, its
+measures, limits and requirements, with few figures or none. A design is
+made from one and names it (:domain), and names its own sections of the
+V&S on its product line (:rests-on). `conduct` lists the project's
+domains. At the start, ask the designer which domain; call `domain` with
+its file, and say back its designs by name and where each stands; open
+one (check its brief) or start one: ask its name, call `domain` with
+start, write what it gives to briefs/<name>.cad, then fill its figures
+from the designer and from the design's own section of the V&S, never
+from another design. Use the domain's names for things. A design may
+leave out a kind, a limit or a requirement of its domain, add its own, or
+depart from it: say so, it is not a fault. Do not edit the domain while
+working on a design; a change the domain needs is put to the designer,
+and made in a new version of it. When a later version of the domain is
+beside a design, ask the check for the delta against it, and work
+through it as for a V&S.
 
 Where a V&S disagrees with itself, say where, and have it corrected
 before any statement of the brief is moved.
@@ -1096,6 +1214,23 @@ impl CadServer {
             return Ok(None);
         };
         Ok(Some(check_source(&text, &lexicon()?)))
+    }
+}
+
+impl CadServer {
+    /// A later version of the domain a design names, beside that domain, as
+    /// the design would name it (cad-core-080, cad-core-081): `None` where it
+    /// names none, the domain is not found, or none is later.
+    fn later_of(&self, report: &cad_vocab::api::check::Report, brief: &Path) -> Option<String> {
+        let named = report.concept()?.domain()?;
+        let at = brief.parent().unwrap_or_else(|| Path::new(".")).join(named);
+        let file = self.paths.resolve(&at.to_string_lossy()).ok()?;
+        let beside: Vec<String> = std::fs::read_dir(file.parent()?)
+            .ok()?
+            .flatten()
+            .filter_map(|e| e.file_name().into_string().ok())
+            .collect();
+        later_version(named, &beside)
     }
 }
 
