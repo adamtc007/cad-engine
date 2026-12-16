@@ -923,3 +923,21 @@ cad-core-099 restates the form, design only.
 3. A freedom found that no stated intent covers keeps the design from standing fixed, and is listed as an open question.
 4. The two frozen briefs: the build reads the old word until its last slice; the owner sees their before and after and decides then.
 
+## Rulings on cad-core-099 (2026-12-16): entry, how a joint moves, function then noun
+
+Accepted as the design (receipt 4ea8dd2, no code). Nothing of cad-core-098 needed a new verb; no stop. The form: `connect … :freedoms <0..6|?>` on the connection that is the joint; `define <joint>.<name> :kind freedom`, going `:about` a direction (a turn), `:along` one (a slide) or `:along path`, with `:tilted … :toward`, `:all-round`, `:in-steps`; `limit` on a freedom and on the joint's two measures; `require` on a freedom, in a state.
+
+**The owner, 20:23, on its five questions:** "1 agree 2 - yes 3 agree 4 agree 5 yep - lets start there."
+
+1. The form is passed provisionally, with 2 and 3 as changed below.
+2. Set and held are one line: `require <freedom> :held :at <figure> :when <state>`; `:held` alone where no figure is given; `:at` alone where it is set and not held.
+3. A freedom the joint takes and passes on has its own word, not `:held`: `require <freedom> :carried`. `:held` means held in place. The word is the ruler's, provisional; the build's receipt shows its lines read aloud for the owner.
+4. The check for a freedom no stated intent covers runs only in a brief that states a joint, until the owner has seen the before and after.
+5. The joint's two measures are `distance` and `angle`, to start.
+
+**The ruler's case against, put to the owner and left open:** intent and means are both `connect`, told apart only by `:freedoms`; `:along path` is a keyword in a direction's place; position lines still say the world's x where freedoms say the part's length. Not answered: whether intent should have a word of its own. The build keeps `connect … :freedoms`.
+
+**On the table and the board.** The owner's rulings of 20:11 (a taper driven home fixed; a bolted joint rigid) differ from cad-board's `Mating::joint` on those two pairings. The board is not changed in this row: the brief's table reads the two as ruled, the test names them as the two differences, and aligning the board is carried.
+
+**The build is two items.** cad-core-100: 098's slices S0 to S4 in 099's form (the fixtures red, the form read, the table, the passed kinds, the derivation with its causes). cad-core-101: S5 to S8 (limits and notes, the boxes from the intent, the old words, the frozen briefs for the owner's before and after, the uncovered freedom).
+
