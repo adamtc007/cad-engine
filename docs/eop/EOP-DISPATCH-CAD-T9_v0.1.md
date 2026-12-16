@@ -902,3 +902,17 @@ Asked what `:allows` was meant to say, the owner worked it through; his words in
 
 **The owner, 19:08:** "joint motion intent is one of the most critical aspects of any non static design - and tolerance needs to be added (later)." Carried as a row under T9.6: tolerance, the fit and play of a joint, after the intent, means and verdict are built. Not in cad-core-098.
 
+## Rulings on cad-core-098 (2026-12-16): entry, how a joint moves
+
+The design is accepted in substance (receipt committed by the session, no code): the three layers hold, all six fixtures are stated, the table of causes and the derivation with its cause on every line stand, and the nine slices are the plan's basis. Its surface is not passed. It proposed two verbs, `moves` and `axis`.
+
+**The owner on the words (20:06 to 20:08):** "axis follows a path - its a path follows an axis"; "function noun - this is the way"; "s-expressions .... i think like that function argument". An axis is a line a movement goes about or along; it is not the movement, and a linkage's movement has none. And a line of the lexicon is a function applied to its arguments: a noun does not stand in the function's place.
+
+**Read as** (the ruler's reading, put to the owner at 20:07 and answered by the last line above): one freedom of a joint is a noun, with a path, declared like any other; the functions over it are those the lexicon has. `connect` joins two parts as a named joint and says how many freedoms it leaves; `define … :kind freedom` declares one and how it goes; `limit` bounds it ("degrees of freedom - then limits by axis"); `require` says it is held, or where it is set, in a state, and returns the verdict. No `moves`, no `axis`. A connection that says nothing leaves no freedom, as today.
+
+**Still the owner's, not yet answered:** the table of causes and its seven kinds; a seated taper read as fixed; a bolted joint read as rigid; whether a moving part with no stated intent keeps a design from standing fixed; the two frozen briefs' eleven lines.
+
+**Ruled by the ruler:** a plain connection with no interfaces reads "no means said" for movement; `:about` on an interface is said in the part's own length, width and height; the board's reading of dogs and gears and the verdict's stand side by side.
+
+cad-core-099 restates the form, design only.
+
