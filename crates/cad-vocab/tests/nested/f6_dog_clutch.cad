@@ -22,6 +22,7 @@ define box :kind product
 (define neutral :kind state)
 (define second :kind state)
 
+
 \ intent; the joints are clicks, so each is also one of its own means
 (connect box.clutch.splines :to box.shaft.splines :as select :freedoms 1
   (define travel :kind freedom (along length :in-steps)
@@ -32,9 +33,11 @@ define box :kind product
     (require :at 8 mm :when second))
   (define drive :kind freedom :about length
     (require :carried)))
+
 (connect box.first-gear.bore :to box.shaft.first-seat :as first-on-shaft :freedoms 1
   (define turn :kind freedom (about length :all-round)
     (require :held :when first)))
+
 (connect box.second-gear.bore :to box.shaft.second-seat :as second-on-shaft :freedoms 1
   (define turn :kind freedom (about length :all-round)
     (require :held :when second)))

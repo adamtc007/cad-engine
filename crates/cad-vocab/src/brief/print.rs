@@ -2,11 +2,32 @@
 //! report a brief standing by itself gives (`printed`, and beside the
 //! domain it names, `printed_beside` and `printed_beside_later`), the list
 //! alone of what it rests on (`listed`, as `Asking` asks), and the delta
-//! between the V&S it names and another version (`VsDelta`, `delta`).
+//! between the V&S it names and another version (`VsDelta`, `delta`); and
+//! the brief printed in the other form, nested or flat (`in_nested_form`,
+//! `in_flat_form`, cad-core-103).
 
 use super::{Concept, Shown, Source, domain, sections_of};
 use crate::check::Report;
+use crate::lexicon::Lexicon;
 use crate::problem::{Problem, ProblemKind};
+
+/// A brief printed nested (`--print nested`, cad-core-103; the design of
+/// cad-core-102, answer 4): the text, every statement and path as the brief
+/// says them, each statement inside the thing its path is under; and each
+/// statement the print moved from its written place, its verb and subject,
+/// so nothing moves silently. A nested brief prints as the printer writes
+/// it. The brief's own refusals are the check's: print one that checks.
+pub fn in_nested_form(source: &str, lex: &Lexicon) -> (String, Vec<String>) {
+    let p = super::nested::nested(source, lex);
+    (p.text, p.moved)
+}
+
+/// A brief printed flat (`--print flat`, cad-core-103): a nested brief's
+/// statements as it expands them, one to a line in the order written, with
+/// their full paths, the comments in place; a flat brief as it is.
+pub fn in_flat_form(source: &str, lex: &Lexicon) -> String {
+    super::nested::flat(source, lex)
+}
 
 /// What the check is asked to list of a brief (cad-core-056).
 #[derive(Clone, Debug, PartialEq, Eq)]

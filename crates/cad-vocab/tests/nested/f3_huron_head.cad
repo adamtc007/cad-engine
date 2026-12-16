@@ -10,7 +10,6 @@ define head :kind product
   (define shoulder :kind interface :offers shoulder :on top)
   (define retainer :kind interface :offers shoulder :on top)
   (define clamp :kind interface :offers clamp :on top :about height)
-  \ the inclined face, which no :on can name
   (define seat :kind interface :offers bore (about height :tilted 45 deg :toward length))
   (define seat-face :kind interface :offers face (about height :tilted 45 deg :toward length))
   (define retainer-face :kind interface :offers face (about height :tilted 45 deg :toward length))
@@ -31,6 +30,7 @@ define head :kind product
     (require (held :at 0 deg) :when vertical)
     (require (held :at 0 deg) :when horizontal)
     (require (held :at 30 deg) :when compound)))
+
 (connect head.spindle-carrier :to head.body :as second-swivel :freedoms 1
   (define b :kind freedom (about height :tilted 45 deg :toward length :all-round)
     (require (held :at 0 deg) :when vertical)
@@ -44,7 +44,7 @@ define head :kind product
 (connect head.body.clamp :to head.ram.clamp :as first-clamp
   (connect :released :when orienting))
 
-\ means, second swivel
+\ means, second swivel, on the body's inclined face, which no :on can name
 (connect head.spindle-carrier.spigot :to head.body.seat :as second-ring)
 (connect head.spindle-carrier.shoulder :to head.body.seat-face :as second-seat)
 (connect head.spindle-carrier.retainer :to head.body.retainer-face :as second-retainer)

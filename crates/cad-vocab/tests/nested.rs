@@ -278,9 +278,9 @@ fn cad_files(dir: &std::path::Path, skip: &[&std::path::Path], out: &mut Vec<std
     }
 }
 
-/// Every brief, domain, design and fixture of the repository reads to the
-/// tokens it read to before the brackets: no `Open` and no `Close` in any of
-/// them, the nested twins aside (cad-core-102 answer 7, S1; a stop condition
+/// Every design, brief and fixture under `examples/` and the crates' tests
+/// reads to the tokens it read to before the brackets: no `Open` and no
+/// `Close` in any of them, the nested twins aside (cad-core-102 answer 7, S1; a stop condition
 /// of cad-core-103). A file read no `Open` or `Close` reads as before: only
 /// a run beginning `(` with no blank after it, or ending in `)`, reads
 /// differently.
@@ -291,9 +291,9 @@ fn no_committed_cad_file_reads_a_bracket() {
     let root = here.join("../..").canonicalize().unwrap();
     let nested = here.join("tests/nested").canonicalize().unwrap();
     let mut files = Vec::new();
-    for dir in ["examples", "briefs", "domains"] {
-        cad_files(&root.join(dir), &[], &mut files);
-    }
+    // not briefs/ or domains/: no test reads the owner's files (cad-core-089,
+    // item 3); those were measured by the session (receipt cad-core-103)
+    cad_files(&root.join("examples"), &[], &mut files);
     for krate in std::fs::read_dir(root.join("crates")).unwrap().flatten() {
         cad_files(
             &krate.path().join("tests"),
@@ -373,4 +373,114 @@ fn the_signature_shows_the_groups() {
         "( -- ) groups (on :from :at :inside) (turned :about) (allows :about)"
     );
     assert_eq!(sig("limit"), "( -- )");
+}
+
+// ---------------------------------------------------------------------------
+// S4: the printer, `--print nested|flat`
+// ---------------------------------------------------------------------------
+
+use cad_vocab::api::brief::print::{in_flat_form, in_nested_form};
+
+/// A brief's text less its first line, the comment that names the file.
+fn after_header(text: &str) -> &str {
+    text.split_once('\n').map_or("", |(_, rest)| rest)
+}
+
+/// The statement lines of a flat brief, their words one space apart.
+fn statement_lines(flat: &str) -> Vec<String> {
+    flat.lines()
+        .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|l| !l.is_empty() && !l.starts_with('\\'))
+        .collect()
+}
+
+/// Each nested twin is the printer's own print of its flat fixture, and
+/// prints as itself: nested to flat to nested is the identity.
+#[test]
+fn the_printer_writes_each_twin_and_reads_it_back() {
+    let lex = Lexicon::base().unwrap();
+    for (name, flat, nested) in TWINS {
+        let (printed, _) = in_nested_form(flat, &lex);
+        assert_eq!(after_header(&printed), after_header(nested), "{name}");
+        let (again, moved) = in_nested_form(&in_flat_form(nested, &lex), &lex);
+        assert_eq!(again, nested, "{name}");
+        assert!(moved.is_empty(), "{name}: {moved:?}");
+    }
+}
+
+/// Flat to nested to flat gives the flat brief's statements, each the same,
+/// in the order of the tree; the statements moved are listed, as many as
+/// cad-core-102 measured (answer 1: 5, 0, 16, 8, 8, 16).
+#[test]
+fn flat_to_nested_to_flat_keeps_every_statement() {
+    let lex = Lexicon::base().unwrap();
+    for ((name, flat, _), count) in TWINS.iter().zip([5, 0, 16, 8, 8, 16]) {
+        let (nested, moved) = in_nested_form(flat, &lex);
+        assert_eq!(moved.len(), count, "{name}: {moved:#?}");
+        let mut a = statement_lines(flat);
+        let mut b = statement_lines(&in_flat_form(&nested, &lex));
+        assert_eq!(a.len(), b.len(), "{name}");
+        a.sort();
+        b.sort();
+        assert_eq!(a, b, "{name}");
+    }
+}
+
+/// A flat brief prints flat as it is; a flat print of a nested brief is
+/// read back to the same report.
+#[test]
+fn a_flat_print_reads_as_the_nested_brief() {
+    let lex = Lexicon::base().unwrap();
+    for (name, flat, nested) in TWINS {
+        assert_eq!(in_flat_form(flat, &lex), flat, "{name}");
+        let back = in_flat_form(nested, &lex);
+        assert_eq!(
+            sorted(&report(name, &back)),
+            sorted(&report(name, nested)),
+            "{name}"
+        );
+    }
+}
+
+/// The repository's file at `path`, read in place and never written.
+fn committed(path: &str) -> String {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    std::fs::read_to_string(root.join(path)).unwrap()
+}
+
+/// Both frozen briefs, each printed nested and read back: no problem, the
+/// same statements, the same report but for the lines it cites and the
+/// order of the statements moved, every verdict the same (stop conditions
+/// of cad-core-103: a verdict that differs; a reference before its maker,
+/// which the reader refuses). The designs and domains under `briefs/` and
+/// `domains/` are the owner's, never read by a test (cad-core-089, item
+/// 3): the session measured them with `--print nested` (receipt
+/// cad-core-103, where the two proa designs halt it).
+#[test]
+fn the_frozen_briefs_read_the_same_nested() {
+    let lex = Lexicon::base().unwrap();
+    for path in [
+        "examples/proa/proa-brief.cad",
+        "crates/cad-vocab/tests/toolroom-lathe-brief.cad",
+    ] {
+        let flat = committed(path);
+        let (nested, _) = in_nested_form(&flat, &lex);
+        let n = checked(&nested);
+        assert!(n.problems().is_empty(), "{path}: {:?}", problems(&n));
+        let mut a = statement_lines(&flat);
+        let mut b = statement_lines(&in_flat_form(&nested, &lex));
+        a.sort();
+        b.sort();
+        assert_eq!(a, b, "{path}");
+        let f = cad_vocab::api::brief::print::printed(&checked(&flat), None);
+        let n = cad_vocab::api::brief::print::printed(&n, None);
+        match (f, n) {
+            (Ok(f), Ok(n)) => assert_eq!(sorted(&f), sorted(&n), "{path}"),
+            (f, n) => assert_eq!(f.is_ok(), n.is_ok(), "{path}"),
+        }
+        // and back: the nested print's flat print is read as the brief
+        let (again, moved) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
+        assert_eq!(again, nested, "{path}");
+        assert!(moved.is_empty(), "{path}");
+    }
 }

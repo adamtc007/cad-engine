@@ -57,17 +57,22 @@ use std::time::Instant;
 use cad_vocab::api::{
     brief::{
         domain::{designs_made_from, domain_delta, later_version, listed_with_designs, nouns},
-        print::{Asking, delta, printed_beside_later},
+        print::{Asking, delta, in_flat_form, in_nested_form, printed_beside_later},
         sheet::sheets,
     },
     check::check,
     lexicon::Lexicon,
 };
 
-const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full] | --against <domain.cad>]";
+const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full] | --against <domain.cad> | --print nested|flat]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let [path, flag, form] = args.as_slice()
+        && flag == "--print"
+    {
+        return print(path, form);
+    }
     let in_full = args.last().is_some_and(|a| a == "--in-full");
     let said: Vec<&String> = args.iter().filter(|a| *a != "--in-full").collect();
     if let [path, flag, other] = said.as_slice()
@@ -372,4 +377,41 @@ fn designs_in_project(
         return Vec::new();
     };
     designs_made_from(&here, &root, lexicon)
+}
+
+/// `--print nested|flat` (cad-core-103): the brief in that form, to standard
+/// output, never in place; each statement the nested print moved from its
+/// written place to standard error. A brief that does not check is refused
+/// as the report refuses it, and nothing is printed.
+fn print(path: &str, form: &str) -> ExitCode {
+    if form != "nested" && form != "flat" {
+        eprintln!("{USAGE}");
+        return ExitCode::from(2);
+    }
+    let source = match std::fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("check_brief: {path}: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let lexicon = Lexicon::base().expect("the base lexicon");
+    let checked = check(&source, &lexicon);
+    if !checked.problems().is_empty() {
+        println!("refused");
+        for p in checked.problems() {
+            println!("  {}", p.kind.message());
+        }
+        return ExitCode::from(1);
+    }
+    if form == "flat" {
+        print!("{}", in_flat_form(&source, &lexicon));
+        return ExitCode::SUCCESS;
+    }
+    let (text, moved) = in_nested_form(&source, &lexicon);
+    print!("{text}");
+    for m in &moved {
+        eprintln!("check_brief: moved from its written place: {m}");
+    }
+    ExitCode::SUCCESS
 }

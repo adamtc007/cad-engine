@@ -162,6 +162,8 @@ pub struct cad_vocab::api::brief::print::VsDelta<'a>
 impl cad_vocab::api::brief::print::VsDelta<'_>
 pub fn cad_vocab::api::brief::print::VsDelta<'_>::printed(&self, core::option::Option<&'_ dyn core::ops::function::Fn(&str) -> (usize, alloc::string::String)>, bool) -> alloc::string::String
 pub fn cad_vocab::api::brief::print::delta<'a>(&'a cad_vocab::api::check::Report, &str, &str, &str) -> core::result::Result<cad_vocab::api::brief::print::VsDelta<'a>, alloc::string::String>
+pub fn cad_vocab::api::brief::print::in_flat_form(&str, &cad_vocab::api::lexicon::Lexicon) -> alloc::string::String
+pub fn cad_vocab::api::brief::print::in_nested_form(&str, &cad_vocab::api::lexicon::Lexicon) -> (alloc::string::String, alloc::vec::Vec<alloc::string::String>)
 pub fn cad_vocab::api::brief::print::listed(&cad_vocab::api::check::Report, &cad_vocab::api::brief::print::Asking) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::print::printed(&cad_vocab::api::check::Report, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::print::printed_beside(&cad_vocab::api::check::Report, core::option::Option<&str>, core::option::Option<&cad_vocab::api::check::Report>) -> core::result::Result<alloc::string::String, alloc::string::String>

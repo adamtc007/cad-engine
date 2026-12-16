@@ -404,3 +404,391 @@ fn close_all(toks: &[&Token], stack: &mut Vec<(Frame, u32)>, line: u32) {
         stack.pop();
     }
 }
+
+/// One statement of a flat brief, as the printer holds it.
+struct Line {
+    verb: String,
+    subject: String,
+    /// Each named value: its key, and its values as written.
+    items: Vec<(String, Vec<String>)>,
+    /// The path a statement inside it is named from.
+    path: String,
+    /// What it sits inside, by index; `None` at the product's level.
+    encloser: Option<usize>,
+    /// The name it is written by inside its encloser; `None` where it is
+    /// about its encloser itself, or a joining connection's end in full.
+    name: Option<String>,
+    /// The comment written on its own line after it.
+    trailing: Option<String>,
+    /// The blank and comment lines written before it, as written.
+    before: Vec<String>,
+}
+
+/// A brief printed in the other form: the text, and each statement the
+/// nested print moved from its written place, by its flat line.
+pub(crate) struct Printed {
+    pub(crate) text: String,
+    pub(crate) moved: Vec<String>,
+}
+
+/// The statements and the lines between them of a flat source: each
+/// statement's line, and the blank and comment lines after the last.
+fn lines_of(source: &str) -> (Vec<Line>, Vec<String>) {
+    let read = crate::reader::read(source);
+    let text: Vec<&str> = source.lines().collect();
+    let mut out: Vec<Line> = Vec::new();
+    let mut between: Vec<String> = Vec::new();
+    let mut by: std::collections::BTreeMap<u32, Vec<&Token>> = std::collections::BTreeMap::new();
+    for t in read.tokens() {
+        by.entry(t.loc.line).or_default().push(t);
+    }
+    for (i, written) in text.iter().enumerate() {
+        let line = u32::try_from(i).unwrap_or(u32::MAX).saturating_add(1);
+        let toks: Vec<&Token> = by.get(&line).cloned().unwrap_or_default();
+        let words: Vec<&&Token> = toks
+            .iter()
+            .filter(|t| !matches!(t.kind, TokenKind::Comment(_)))
+            .collect();
+        let comment = toks.iter().find_map(|t| match &t.kind {
+            TokenKind::Comment(c) => Some(c.clone()),
+            TokenKind::Word(_)
+            | TokenKind::Literal(_)
+            | TokenKind::Choice(_)
+            | TokenKind::BareNumber
+            | TokenKind::Named(_)
+            | TokenKind::Text(_)
+            | TokenKind::Stack(_)
+            | TokenKind::Open(_)
+            | TokenKind::Close
+            | TokenKind::DefStart
+            | TokenKind::DefEnd => None,
+        });
+        let (Some(verb), Some(subject)) = (words.first(), words.get(1)) else {
+            between.push(written.trim().to_owned());
+            continue;
+        };
+        let mut items: Vec<(String, Vec<String>)> = Vec::new();
+        for t in words.iter().skip(2) {
+            match (&t.kind, items.last_mut()) {
+                (TokenKind::Named(k), _) => items.push((k.clone(), Vec::new())),
+                (_, Some((_, values))) => values.push(as_written(written, t)),
+                (_, None) => items.push((String::new(), vec![as_written(written, t)])),
+            }
+        }
+        out.push(Line {
+            verb: as_written(written, verb),
+            subject: as_written(written, subject),
+            items,
+            path: String::new(),
+            encloser: None,
+            name: None,
+            trailing: comment,
+            before: std::mem::take(&mut between),
+        });
+    }
+    (out, between)
+}
+
+/// Each statement's place: its own path, what it sits inside and the name
+/// it is written by there (the design of cad-core-102, answers 2 and 3).
+fn place(lines: &mut [Line]) {
+    let product = lines.first().map(|l| l.subject.clone()).unwrap_or_default();
+    let mut makers: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for i in 0..lines.len() {
+        let Some(l) = lines.get(i) else { continue };
+        let value = |k: &str| {
+            l.items
+                .iter()
+                .find(|(key, _)| key == k)
+                .and_then(|(_, v)| v.first().cloned())
+        };
+        let joins = l.verb == "connect" && value("to").is_some();
+        let (path, encloser, name) = if i == 0 {
+            (l.subject.clone(), None, None)
+        } else if joins {
+            let path = value("as").map_or_else(|| l.subject.clone(), |a| format!("{product}.{a}"));
+            (path, None, None)
+        } else if let Some(m) = makers.get(&l.subject).filter(|_| l.verb != "define") {
+            (l.subject.clone(), Some(*m), None)
+        } else {
+            let mut found = None;
+            let mut prefix = l.subject.as_str();
+            while let Some((p, _)) = prefix.rsplit_once('.') {
+                if let Some(m) = makers.get(p).filter(|_| p != product) {
+                    found = Some((*m, p.len()));
+                    break;
+                }
+                prefix = p;
+            }
+            match found {
+                Some((m, n)) => {
+                    let name = l.subject.get(n.saturating_add(1)..).unwrap_or_default();
+                    (l.subject.clone(), Some(m), Some(name.to_owned()))
+                }
+                None => {
+                    let name = l
+                        .subject
+                        .strip_prefix(&format!("{product}."))
+                        .map(str::to_owned);
+                    (l.subject.clone(), None, name)
+                }
+            }
+        };
+        // at most five deep: below that, named from the fifth's encloser
+        let (encloser, name) = shallow(lines, encloser, name, &l.subject);
+        if l.verb == "define" || joins {
+            makers.entry(path.clone()).or_insert(i);
+        }
+        if let Some(placed) = lines.get_mut(i) {
+            placed.path = path;
+            placed.encloser = encloser;
+            placed.name = name;
+        }
+    }
+}
+
+/// A place no deeper than five: where the encloser sits at the fifth level
+/// already, the statement sits in the encloser's encloser, named from it.
+fn shallow(
+    lines: &[Line],
+    encloser: Option<usize>,
+    name: Option<String>,
+    subject: &str,
+) -> (Option<usize>, Option<String>) {
+    let depth = |mut at: Option<usize>| {
+        let mut n = 0usize;
+        while let Some(i) = at {
+            n = n.saturating_add(1);
+            at = lines.get(i).and_then(|l| l.encloser);
+        }
+        n
+    };
+    let mut at = encloser;
+    while depth(at) >= DEPTH {
+        at = at.and_then(|i| lines.get(i)).and_then(|l| l.encloser);
+    }
+    if at == encloser {
+        return (encloser, name);
+    }
+    let from = at.and_then(|i| lines.get(i)).map(|l| l.path.as_str());
+    let named = match from {
+        Some(p) => subject.get(p.len().saturating_add(1)..).map(str::to_owned),
+        None => subject.split_once('.').map(|(_, n)| n.to_owned()),
+    };
+    (at, named)
+}
+
+/// A statement's named values, each group bracketed: a head whose
+/// companions follow it, or whose value is a direction and its distance
+/// (`(about length 90 deg)`), is one group with its companions.
+fn values(items: &[(String, Vec<String>)], groups: &[(String, Vec<String>)]) -> String {
+    let mut out: Vec<String> = Vec::new();
+    let mut i = 0;
+    while let Some((key, vals)) = items.get(i) {
+        let item = |(k, v): &(String, Vec<String>)| {
+            let mut s = if k.is_empty() {
+                String::new()
+            } else {
+                format!(":{k}")
+            };
+            for x in v {
+                if !s.is_empty() {
+                    s.push(' ');
+                }
+                s.push_str(x);
+            }
+            s
+        };
+        let takes = groups.iter().find(|(h, _)| h == key).map(|(_, t)| t);
+        let mut j = i.saturating_add(1);
+        if let Some(takes) = takes {
+            let mut used: Vec<&str> = Vec::new();
+            while let Some((k, _)) = items.get(j) {
+                if !takes.contains(k) || used.contains(&k.as_str()) {
+                    break;
+                }
+                used.push(k);
+                j = j.saturating_add(1);
+            }
+        }
+        let grouped = takes.is_some() && (j > i.saturating_add(1) || vals.len() > 1);
+        if grouped {
+            let mut g = format!("({key}");
+            for v in vals {
+                g.push(' ');
+                g.push_str(v);
+            }
+            for it in items.get(i.saturating_add(1)..j).unwrap_or_default() {
+                g.push(' ');
+                g.push_str(&item(it));
+            }
+            g.push(')');
+            out.push(g);
+        } else {
+            j = i.saturating_add(1);
+            out.push(item(&(key.clone(), vals.clone())));
+        }
+        i = j;
+    }
+    out.join(" ")
+}
+
+/// The indices of the longest run of `seq` in increasing order: the
+/// statements that keep their written place.
+fn kept(seq: &[usize]) -> Vec<usize> {
+    let mut tails: Vec<usize> = Vec::new();
+    let mut prev: Vec<Option<usize>> = vec![None; seq.len()];
+    for (i, v) in seq.iter().enumerate() {
+        let at = tails.partition_point(|&t| seq.get(t).is_some_and(|x| x < v));
+        if at > 0
+            && let Some(p) = prev.get_mut(i)
+        {
+            *p = tails.get(at.saturating_sub(1)).copied();
+        }
+        if at == tails.len() {
+            tails.push(i);
+        } else if let Some(t) = tails.get_mut(at) {
+            *t = i;
+        }
+    }
+    let mut out = Vec::new();
+    let mut at = tails.last().copied();
+    while let Some(i) = at {
+        if let Some(v) = seq.get(i) {
+            out.push(*v);
+        }
+        at = prev.get(i).copied().flatten();
+    }
+    out.reverse();
+    out
+}
+
+/// A flat brief printed nested (`--print nested`): every statement and path
+/// as written, each statement inside the thing its path is under, in the
+/// order of the tree, each node's own in the order written; the comments
+/// each before the statement it preceded, or where that statement moved,
+/// before the next that keeps its place. A nested brief is expanded first,
+/// so it prints as the printer writes it.
+pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
+    let read = crate::reader::read(source);
+    let flat = expand(read.tokens(), source, lex).map_or_else(|| source.to_owned(), |x| x.source);
+    let (mut lines, after) = lines_of(&flat);
+    place(&mut lines);
+    let mut children: Vec<Vec<usize>> = vec![Vec::new(); lines.len()];
+    let mut top: Vec<usize> = Vec::new();
+    for (i, l) in lines.iter().enumerate().skip(1) {
+        match l.encloser.and_then(|e| children.get_mut(e)) {
+            Some(c) => c.push(i),
+            None => top.push(i),
+        }
+    }
+    let mut order: Vec<(usize, usize)> = vec![(0, 0)];
+    fn walk(i: usize, depth: usize, children: &[Vec<usize>], order: &mut Vec<(usize, usize)>) {
+        order.push((i, depth));
+        for c in children.get(i).cloned().unwrap_or_default() {
+            walk(c, depth.saturating_add(1), children, order);
+        }
+    }
+    for t in &top {
+        walk(*t, 0, &children, &mut order);
+    }
+    let seq: Vec<usize> = order.iter().map(|(i, _)| *i).collect();
+    let keep = kept(&seq);
+    // each statement's comments go before the first statement from it on that keeps its place
+    let mut comments: Vec<Vec<String>> = vec![Vec::new(); lines.len()];
+    let mut pending: Vec<String> = Vec::new();
+    for (i, l) in lines.iter().enumerate() {
+        pending.extend(l.before.iter().cloned());
+        if keep.contains(&i)
+            && let Some(c) = comments.get_mut(i)
+        {
+            c.append(&mut pending);
+        }
+    }
+    pending.extend(after);
+    let groups_of = |verb: &str| lex.get(verb).map(|e| e.groups.clone()).unwrap_or_default();
+    let mut out: Vec<String> = Vec::new();
+    let mut last: Option<usize> = None;
+    let mut open: Vec<usize> = Vec::new();
+    for (i, depth) in &order {
+        let Some(l) = lines.get(*i) else { continue };
+        // close what this statement is not inside
+        while open.len() > *depth {
+            open.pop();
+            if let Some(s) = last.and_then(|n| out.get_mut(n)) {
+                s.push(')');
+            }
+        }
+        let indent = "  ".repeat(*depth);
+        for c in comments.get(*i).into_iter().flatten() {
+            out.push(if c.is_empty() {
+                String::new()
+            } else {
+                format!("{indent}{c}")
+            });
+        }
+        let said = values(&l.items, &groups_of(&l.verb));
+        let mut s = if *i == 0 {
+            format!("{} {}", l.verb, l.subject)
+        } else {
+            let mut s = format!("{indent}({}", l.verb);
+            let joins = l.encloser.is_none() && l.name.is_none() && l.verb == "connect";
+            if joins {
+                s.push(' ');
+                s.push_str(&l.subject);
+            } else if let Some(n) = &l.name {
+                s.push(' ');
+                s.push_str(n);
+            }
+            s
+        };
+        if !said.is_empty() {
+            s.push(' ');
+            s.push_str(&said);
+        }
+        out.push(s);
+        last = Some(out.len().saturating_sub(1));
+        if let Some(t) = &l.trailing
+            && let Some(written) = last.and_then(|n| out.get_mut(n))
+        {
+            written.push_str(&format!(" \\ {t}"));
+        }
+        if *i != 0 {
+            open.push(*i);
+        }
+    }
+    while open.pop().is_some() {
+        if let Some(s) = last.and_then(|n| out.get_mut(n)) {
+            s.push(')');
+        }
+    }
+    out.extend(pending);
+    while out.last().is_some_and(String::is_empty) {
+        out.pop();
+    }
+    let moved = seq
+        .iter()
+        .filter(|i| !keep.contains(i))
+        .filter_map(|i| lines.get(*i))
+        .map(|l| format!("{} {}", l.verb, l.subject))
+        .collect();
+    Printed {
+        text: format!("{}\n", out.join("\n")),
+        moved,
+    }
+}
+
+/// A brief printed flat (`--print flat`): a nested brief's statements as it
+/// expands them, one to a line in the order written, its comments in place
+/// at the margin; a flat brief as it is.
+pub(crate) fn flat(source: &str, lex: &Lexicon) -> String {
+    let read = crate::reader::read(source);
+    let Some(x) = expand(read.tokens(), source, lex) else {
+        return source.to_owned();
+    };
+    let mut out: Vec<String> = x.source.lines().map(|l| l.trim().to_owned()).collect();
+    while out.last().is_some_and(String::is_empty) {
+        out.pop();
+    }
+    format!("{}\n", out.join("\n"))
+}

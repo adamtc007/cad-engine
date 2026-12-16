@@ -93,7 +93,8 @@ pub mod api {
         /// on, and the delta between the V&S it names and another version.
         pub mod print {
             pub use crate::brief::print::{
-                Asking, VsDelta, delta, listed, printed, printed_beside, printed_beside_later,
+                Asking, VsDelta, delta, in_flat_form, in_nested_form, listed, printed,
+                printed_beside, printed_beside_later,
             };
         }
 

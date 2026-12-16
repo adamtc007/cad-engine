@@ -11,6 +11,12 @@
 #   scripts/check-brief.sh briefs/proa.cad --against docs/eop/EOP-VS-PROA-001_v0.21.md [--in-full]
 #   scripts/check-brief.sh briefs/proa-39.cad --against domains/proa_v2.cad
 #   scripts/check-brief.sh domains/proa_v2.cad --against domains/proa_v1.cad
+#   scripts/check-brief.sh briefs/proa.cad --print nested
+#
+# The brief in the other form (cad-core-103): --print nested writes it nested, each statement
+# inside the thing its path is under, the statements it moved from their written place named on
+# stderr; --print flat writes a nested brief's statements one to a line with their full paths.
+# To standard output only, never in place.
 #
 # A domain's change (cad-core-080): --against <another version of the domain the design names>, a
 # .cad file, answers a design with the delta between the domain it names (read from beside it,
@@ -67,13 +73,14 @@
 set -euo pipefail
 if [[ $# -ne 1 && ! ( $# -eq 3 && ( "$2" == "--sheets" || "$2" == "--rests-on" ) ) \
       && ! ( $# -eq 2 && "$2" == "--chosen" ) && ! ( $# -eq 3 && "$2" == "--against" ) \
+      && ! ( $# -eq 3 && "$2" == "--print" && ( "$3" == "nested" || "$3" == "flat" ) ) \
       && ! ( $# -eq 4 && "$2" == "--against" && "$4" == "--in-full" ) ]]; then
-  echo "usage: scripts/check-brief.sh <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full] | --against <domain.cad>]" >&2
+  echo "usage: scripts/check-brief.sh <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full] | --against <domain.cad> | --print nested|flat]" >&2
   exit 2
 fi
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # a drawn design that brings its brief in: what rests on a section, drawn
-if [[ $# -ge 2 && "$2" != "--sheets" && ! ( "$2" == "--against" && "$3" == *.cad ) ]] && grep -qE '^[[:space:]]*brief[[:space:]]+"' "$1" 2>/dev/null; then
+if [[ $# -ge 2 && "$2" != "--sheets" && "$2" != "--print" && ! ( "$2" == "--against" && "$3" == *.cad ) ]] && grep -qE '^[[:space:]]*brief[[:space:]]+"' "$1" 2>/dev/null; then
   exec cargo run --quiet --profile test-release --manifest-path "$root/Cargo.toml" \
     -p cad-engine --example brief_list -- "$@"
 fi
