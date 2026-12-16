@@ -28,9 +28,11 @@
 //!
 //! A domain changes as a V&S does (receipt cad-core-078, answer 6; rulings
 //! on it): a new version beside the old, its version in its file's name.
-//! A design checked against another version of its domain is answered with
-//! the delta, statement by statement by verb and path under the root: each
-//! that reads differently, is gone or is new, with the design's statements
+//! A domain checked against another version of itself, or a design against
+//! another version of its domain, is answered with the delta, statement by
+//! statement by verb and path under the root: each that reads differently,
+//! is gone or is new, the domain asked (or the design's) as it is and the
+//! version given as it was (cad-core-096), a design's with its statements
 //! at that path or "none here". A regrouping reads as gone and new, never
 //! re-bound (Law 10).
 
@@ -966,12 +968,17 @@ fn a_domain<'a>(r: &'a Report, path: &str) -> Result<&'a Concept, String> {
     }
 }
 
-/// The delta between the domain a design names (`named`, checked) and
-/// another version of it (`against`, checked; `against_path` its path as the
-/// caller was given it), cad-core-080: statement by statement by verb and
-/// path under the root, each that reads differently (`was`, `is`), is gone
-/// (`was`) or is new (`is`), with the design's statements at that path
-/// (`here`) or "none here"; then how many read the same. `Err` with the
+/// The delta between a domain and another version of it (`against`,
+/// checked; `against_path` its path as the caller was given it), cad-core-080
+/// and cad-core-096: statement by statement by verb and path under the root,
+/// each that reads differently (`was`, `is`), is gone (`was`) or is new
+/// (`is`), then how many read the same. The domain asked is "is" and the
+/// version given "was", asked alone or through a design (cad-core-096, A1).
+/// Asked of a domain (`design` is one; `named` is not read), the domain
+/// itself. Asked of a design, the domain it names (`named`, checked), each
+/// line with the design's statements at that path (`here`) or "none here",
+/// and, where the version given is a later one by its file's name or either
+/// carries no version, what the design must do to name it. `Err` with the
 /// refusal `printed` gives where the design is refused or is no brief; with
 /// why there is no delta where it names no domain; refused where either
 /// version is refused or is no domain. api::brief is given checked text,
@@ -986,28 +993,71 @@ pub fn domain_delta(
     let c = design
         .concept()
         .ok_or_else(|| "refused\n  not a brief\n".to_owned())?;
+    if c.domain {
+        let was = a_domain(against, against_path)?;
+        let head = format!(
+            "delta  `{}`, the domain asked, against {against_path}\n",
+            c.product
+        );
+        return Ok(delta(c, was, &head, None, None));
+    }
     let Some(file) = c.domain() else {
         return Err(format!(
             "no delta\n  `{}` names no domain (`:domain`): there is nothing to compare\n",
             c.product
         ));
     };
-    let (was, is) = (a_domain(named, file)?, a_domain(against, against_path)?);
+    let (is, was) = (a_domain(named, file)?, a_domain(against, against_path)?);
+    let head = format!("delta  {file}, the domain the design names, against {against_path}\n");
+    let closing = (!earlier(against_path, file)).then(|| as_the_design_names(file, against_path));
+    Ok(delta(is, was, &head, Some(c), closing))
+}
+
+/// Whether the version at `this` is earlier than the one at `that`, both
+/// carrying a version in their file's name (`<name>_v<n>.cad`, one name):
+/// a design is never told to name an earlier version of its domain.
+fn earlier(this: &str, that: &str) -> bool {
+    let version = |p: &str| -> Option<(String, u64)> {
+        let f = p.rsplit('/').next().unwrap_or(p);
+        let (stem, n) = f.strip_suffix(".cad")?.rsplit_once("_v")?;
+        let n = (!n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+            .then(|| n.parse::<u64>().ok())
+            .flatten()?;
+        Some((stem.to_owned(), n))
+    };
+    matches!(
+        (version(this), version(that)),
+        (Some((a, m)), Some((b, n))) if a == b && m < n
+    )
+}
+
+/// The delta of `is` against `was`, under `head`: with a design (`mine`),
+/// each line with its statements at that path; with `closing`, the version
+/// the design would then name.
+fn delta(
+    is: &Concept,
+    was: &Concept,
+    head: &str,
+    mine: Option<&Concept>,
+    closing: Option<String>,
+) -> String {
     let (old, new) = (by_path(was), by_path(is));
-    let mine = by_path(c);
+    let mine = mine.map(by_path);
     let same_text = |a: &[&str], ra: &str, b: &[&str], rb: &str| {
         a.len() == b.len() && a.iter().zip(b).all(|(x, y)| rooted(x, ra) == rooted(y, rb))
     };
-    let here = |key: &(&'static str, String), out: &mut String| match mine
-        .iter()
-        .find(|(k, _)| k == key)
-    {
-        Some((_, said)) => {
-            for t in said {
-                out.push_str(&format!("    here  {t}\n"));
+    let here = |key: &(&'static str, String), out: &mut String| {
+        let Some(mine) = &mine else {
+            return;
+        };
+        match mine.iter().find(|(k, _)| k == key) {
+            Some((_, said)) => {
+                for t in said {
+                    out.push_str(&format!("    here  {t}\n"));
+                }
             }
+            None => out.push_str("    here  none here\n"),
         }
-        None => out.push_str("    here  none here\n"),
     };
     let shown = |key: &(&'static str, String), root: &str| {
         let path = if key.1.is_empty() {
@@ -1055,7 +1105,7 @@ pub fn domain_delta(
         }
         here(key, &mut gone);
     }
-    let mut out = format!("delta  {file}, the domain the design names, against {against_path}\n");
+    let mut out = head.to_owned();
     out.push_str(&format!(
         "statements  {n_changed} {}, {n_gone} gone, {n_new} new, {same} {}\n",
         if n_changed == 1 {
@@ -1078,20 +1128,19 @@ pub fn domain_delta(
             out.push_str(&format!("{title}\n{body}"));
         }
     }
-    if same > 0 {
+    if same > 0 && mine.is_some() {
         out.push_str(&format!(
             "reads the same\n  {same} {}: the design's at {} stand\n",
             if same == 1 { "statement" } else { "statements" },
             if same == 1 { "it" } else { "them" }
         ));
     }
-    if n_changed > 0 || n_gone > 0 || n_new > 0 {
+    if let Some(version) = closing.filter(|_| n_changed > 0 || n_gone > 0 || n_new > 0) {
         out.push_str(&format!(
-            "each is changed or said to stand; only then does the design name {}\n",
-            as_the_design_names(file, against_path)
+            "each is changed or said to stand; only then does the design name {version}\n"
         ));
     }
-    Ok(out)
+    out
 }
 
 /// The version given (`against`, a path as the caller has it) as the design

@@ -37,7 +37,10 @@
 //! With `--against <domain.cad>` (cad-core-080), asked of a design that
 //! names its domain: the delta between that domain, read from beside the
 //! brief within the project, and the version given, statement by statement
-//! by verb and path, each with the design's statements at that path. A
+//! by verb and path, each with the design's statements at that path: the
+//! design's domain as it is, the version given as it was. Asked of a
+//! domain, the delta between it, as it is, and the version given, as it
+//! was (cad-core-096). A
 //! design whose domain has a later version beside it (`<name>_v<n>.cad`,
 //! by the version in the name) says so in one line of its report.
 //!
@@ -255,7 +258,8 @@ fn against(path: &str, other: &str, in_full: bool) -> ExitCode {
 }
 
 /// The delta between the domain the design at `path` names, read from
-/// beside it within the project, and the version at `other` (cad-core-080).
+/// beside it within the project, and the version at `other` (cad-core-080);
+/// where `path` is a domain, between it and `other` (cad-core-096).
 fn against_domain(path: &str, other: &str) -> ExitCode {
     let read = |p: &std::path::Path| std::fs::read_to_string(p);
     let (source, given) = match (

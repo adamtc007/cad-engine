@@ -10,14 +10,18 @@
 #   scripts/check-brief.sh briefs/proa.cad --chosen
 #   scripts/check-brief.sh briefs/proa.cad --against docs/eop/EOP-VS-PROA-001_v0.21.md [--in-full]
 #   scripts/check-brief.sh briefs/proa-39.cad --against domains/proa_v2.cad
+#   scripts/check-brief.sh domains/proa_v2.cad --against domains/proa_v1.cad
 #
 # A domain's change (cad-core-080): --against <another version of the domain the design names>, a
 # .cad file, answers a design with the delta between the domain it names (read from beside it,
 # within the project) and the version given, statement by statement by verb and path under the
 # root: each that reads differently (was, is), is gone (was) or is new (is), with the design's
-# statements at that path (here) or "none here", then how many read the same. A regrouping reads as
-# gone and new, never re-bound. The whole is always given; --in-full changes nothing. Its closing
-# line names the version as the design would write it, from its own file (cad-core-081). A design
+# statements at that path (here) or "none here", then how many read the same. The design's domain
+# is "is" and the version given "was"; asked of a domain, the domain itself is "is", with no
+# design's lines (cad-core-096). A regrouping reads as gone and new, never re-bound. The whole is
+# always given; --in-full changes nothing. Its closing line names the version as the design would
+# write it, from its own file (cad-core-081), and is not given where that version is the earlier
+# by its file's name (cad-core-096). A design
 # whose domain has a later version beside it (`<name>_v<n>.cad`) says so in one line of its report.
 #
 # A design's own part of the V&S (cad-core-080, cad-core-081): its product line's :rests-on. Each
