@@ -11,8 +11,8 @@
 /// catalogue's: a check that reaches no kernel compares with none.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum KernelProfile {
-    /// OCCT, FreeCAD's kernel: a periodic face (a cylinder's wall) is cut by
-    /// a seam edge, so its boundary is one loop, and each circle has a vertex
+    /// A kernel whose periodic face (a cylinder's wall) is cut by a seam
+    /// edge, so its boundary is one loop, and each circle has a vertex
     /// where the seam meets it.
     #[default]
     Occt,

@@ -23,7 +23,7 @@ pub type Report = BTreeMap<String, String>;
 pub enum RunError {
     Io(std::io::Error),
     Launch(std::io::Error),
-    /// The kernel ran but never wrote `RESULT done=True` to its facts;
+    /// The kernel ran but never wrote its end marker to its facts;
     /// carries what it printed and the facts it wrote.
     Incomplete(String),
     /// The GUI wrote a page before it had drawn all of it, twice: each view
