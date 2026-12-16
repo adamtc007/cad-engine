@@ -893,6 +893,23 @@ impl Connection {
         Ok(k)
     }
 
+    /// In an arrangement taking `taking`, the end it is carried at whose
+    /// variations are each design's to choose and none of which is taken:
+    /// the way runs through it, and nothing is said of how (rulings on
+    /// cad-core-093, open question 4).
+    fn untaken(&self, taking: &[String]) -> Option<&str> {
+        self.carriers
+            .iter()
+            .map(|c| c.assembly.as_str())
+            .find(|end| {
+                !taking.iter().any(|t| parent_of(t) == *end)
+                    && !self.carriers.iter().any(|c| {
+                        c.assembly == *end
+                            && c.alternative.as_ref().is_none_or(|a| taking.contains(a))
+                    })
+            })
+    }
+
     /// The two nodes, by path, as the first line of the pair writes them.
     #[cfg(any(test, feature = "test-fixtures"))]
     pub fn ends(&self) -> (&str, &str) {
@@ -2089,6 +2106,7 @@ impl fmt::Display for Shown<'_> {
                             Required::Met(x) => format!("met, {x}"),
                             Required::NotMet(x) => format!("not met, {x}"),
                             Required::NotYetTestable(why) => format!("not yet testable: {why}"),
+                            Required::EachDesigns(why) => format!("each design's: {why}"),
                         };
                         writeln!(f, "    {:40}  {said}", named(b.taking()))?;
                     }
@@ -2626,6 +2644,29 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             if has_alternatives {
                 questions.push(format!(
                     "`{}` is made to `{end}`, and no alternative of it carries it (`:carried-by`)",
+                    k.name
+                ));
+            }
+        }
+    }
+    // a capability's joint that no part inside it carries, where it has no
+    // variations: incomplete, not wrong (rulings on cad-core-093, open
+    // question 3)
+    for k in c
+        .connections
+        .iter()
+        .filter(|k| k.holding != Holding::SetAside)
+    {
+        for end in [&k.ends.0, &k.ends.1] {
+            let module = c.nodes.iter().any(|n| n.path == *end && n.kind == "module");
+            let varied = c.nodes.iter().any(|n| {
+                n.kind == "alternative"
+                    && parent_of(&n.path) == end.as_str()
+                    && c.holding(&n.path) != Holding::SetAside
+            });
+            if module && !varied && !k.carriers.iter().any(|x| x.assembly == *end) {
+                questions.push(format!(
+                    "`{}`: no part inside `{end}` carries it yet",
                     k.name
                 ));
             }

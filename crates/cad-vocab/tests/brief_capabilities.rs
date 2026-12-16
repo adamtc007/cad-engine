@@ -297,3 +297,222 @@ connect proa.beam-root :carried-by proa.beam.saddle :on front
         ]
     );
 }
+
+// ---------------------------------------------------------------------------
+// S3: arrangements. A capability's joint is put as the carrier taken; one no
+// part carries, where there are no variations, places nothing and is an open
+// question; positions are per variation under the module as under an
+// assembly; in a domain, a requirement whose way runs through a capability
+// with no variation taken is each design's.
+// ---------------------------------------------------------------------------
+
+/// Each arrangement by its state and the alternatives it takes, by path.
+fn arranged(r: &Report) -> Vec<(String, Vec<String>)> {
+    r.concept()
+        .expect("a concept")
+        .arrangements()
+        .iter()
+        .map(|a| (a.state().to_owned(), a.taking().to_vec()))
+        .collect()
+}
+
+/// The report's section headed `heading`, whole, or `None`.
+fn section<'a>(report: &'a str, heading: &str) -> Option<&'a str> {
+    let start = report.find(&format!("\n{heading}\n"))? + 1;
+    let rest = &report[start..];
+    let end = rest
+        .char_indices()
+        .skip(1)
+        .find(|(i, c)| *c != ' ' && rest[..*i].ends_with('\n'))
+        .map_or(rest.len(), |(i, _)| i);
+    Some(&rest[..end])
+}
+
+/// The kit in the new form as a design with its figures given.
+fn boat() -> String {
+    KIT2.replace("kit.", "boat.")
+        .replacen("define kit :kind domain", "define boat :kind product", 1)
+        .replacen(
+            "boat.hull.hull :kind part :envelope ? ? ?",
+            "boat.hull.hull :kind part :envelope 4000 mm 1000 mm 600 mm",
+            1,
+        )
+        .replacen(
+            "boat.float.float :kind part :envelope ? ? ?",
+            "boat.float.float :kind part :envelope 3000 mm 400 mm 400 mm",
+            1,
+        )
+        .replacen(
+            "boat.beam.fixed.bar :kind part :envelope ? ? ?",
+            "boat.beam.fixed.bar :kind part :envelope 400 mm 2400 mm 200 mm",
+            1,
+        )
+        .replacen(
+            "boat.beam.folding.inner :kind part :envelope ? ? ?",
+            "boat.beam.folding.inner :kind part :envelope 400 mm 1200 mm 200 mm",
+            1,
+        )
+        .replacen(
+            "boat.beam.folding.outer :kind part :envelope ? ? ?",
+            "boat.beam.folding.outer :kind part :envelope 400 mm 1200 mm 200 mm",
+            1,
+        )
+        .replace(" :at ? ?", "")
+        .replacen(":at-most ? mm", ":at-most 2500 mm", 1)
+}
+
+/// The kit as a domain: each variation alone, the folding beam in each of
+/// its positions.
+#[test]
+fn the_kits_arrangements_are_one_a_variation_and_one_a_position() {
+    let r = checked(KIT2);
+    let fixed = vec!["kit.beam.fixed".to_owned()];
+    let folding = vec!["kit.beam.folding".to_owned()];
+    assert_eq!(
+        arranged(&r),
+        vec![
+            ("sailing".to_owned(), fixed),
+            ("sailing".to_owned(), folding.clone()),
+            ("deployed".to_owned(), folding.clone()),
+            ("folded".to_owned(), folding),
+        ]
+    );
+}
+
+/// A design that chose the fixed beam is not judged in `folded`; the path
+/// it names is the shorter one.
+#[test]
+fn a_design_that_chose_the_fixed_beam_is_not_judged_when_folded() {
+    let r = checked(&format!(
+        "{}choose boat.beam.fixed :because \"it is simplest\"\n",
+        boat()
+    ));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    assert_eq!(
+        arranged(&r),
+        vec![("sailing".to_owned(), vec!["boat.beam.fixed".to_owned()])]
+    );
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert_eq!(
+        section(&report, "not judged"),
+        Some(
+            "not judged
+  limit boat.external-envelope.width :at-most 2500 mm :when folded: held only with boat.beam.folding; this design takes boat.beam.fixed
+"
+        ),
+        "{report}"
+    );
+}
+
+/// The beam's boxes are its variation's: the bar when fixed; the two halves
+/// when folding, in each position, every box placed.
+#[test]
+fn the_beams_boxes_are_the_variation_takens() {
+    let r = checked(&format!(
+        "{}choose boat.beam.folding :because \"it folds\"\n",
+        boat()
+    ));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = r.concept().unwrap();
+    assert_eq!(c.arrangements().len(), 3);
+    for a in c.arrangements() {
+        let boxes: Vec<&str> = a.boxes().iter().map(|(p, ..)| *p).collect();
+        assert_eq!(
+            boxes,
+            [
+                "boat.hull.hull",
+                "boat.float.float",
+                "boat.beam.folding.inner",
+                "boat.beam.folding.outer"
+            ],
+            "{}",
+            a.state()
+        );
+    }
+    let r = checked(&format!(
+        "{}choose boat.beam.fixed :because \"it is simplest\"\n",
+        boat()
+    ));
+    let a = &r.concept().unwrap().arrangements()[0];
+    let boxes: Vec<&str> = a.boxes().iter().map(|(p, ..)| *p).collect();
+    assert_eq!(
+        boxes,
+        ["boat.hull.hull", "boat.float.float", "boat.beam.fixed.bar"]
+    );
+}
+
+/// A capability's joint that no part inside it carries, where it has no
+/// variations: an open question, not placed, not refused (rulings on
+/// cad-core-093, open question 3).
+#[test]
+fn a_capabilitys_joint_no_part_carries_is_an_open_question() {
+    let bare = "define kit :kind domain
+define kit.sailing :kind state
+define kit.hull :kind module :provides \"floats\"
+define kit.hull.hull :kind part :envelope ? ? ?
+define kit.beam :kind module :provides \"joins\"
+define kit.beam.bar :kind part :envelope ? ? ?
+connect kit.beam :to kit.hull.hull :as beam-root
+";
+    let r = checked(bare);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert!(
+        lines_with(&report, "carries it yet")
+            == ["`kit.beam-root`: no part inside `kit.beam` carries it yet"],
+        "{report}"
+    );
+    assert!(
+        section(&report, "open questions")
+            .unwrap()
+            .contains("  `kit.beam-root`: no part inside `kit.beam` carries it yet\n"),
+        "{report}"
+    );
+    // carried, it is no question
+    let carried =
+        format!("{bare}connect kit.beam-root :carried-by kit.beam.bar :on back :from front\n");
+    let r = checked(&carried);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert!(!report.contains("carries it yet"), "{report}");
+}
+
+/// A rudder with two variations of its own, beside the beam.
+const RUDDER: &str = "define kit.rudder :kind module :provides \"steers\"
+connect kit.rudder :to kit.hull.hull :as rudder-root
+define kit.rudder.fixed-blade :kind alternative
+define kit.rudder.fixed-blade.blade :kind part :envelope ? ? ?
+connect kit.rudder-root :carried-by kit.rudder.fixed-blade.blade :on right :from left
+define kit.rudder.kick-up :kind alternative
+define kit.rudder.kick-up.blade :kind part :envelope ? ? ?
+connect kit.rudder-root :carried-by kit.rudder.kick-up.blade :on right :from left
+";
+
+/// In a domain, where the rudder's variation is taken alone, the float's
+/// lock to the hull runs through the beam, whose variation each design
+/// chooses: each design's, not "not yet testable" (rulings on cad-core-093,
+/// open question 4; cad-core-092, question 2).
+#[test]
+fn a_requirement_through_a_capability_with_no_variation_taken_is_each_designs() {
+    let r = checked(&format!("{KIT2}{RUDDER}"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    for taking in ["kit.rudder.fixed-blade", "kit.rudder.kick-up"] {
+        assert_eq!(
+            section(&report, &format!("requirements, sailing, taking {taking}")),
+            Some(format!(
+                "requirements, sailing, taking {taking}
+  each design's     require kit.float.float :locked-to kit.hull.hull :when sailing: its way runs through `kit.beam`, whose variation each design chooses
+"
+            ).as_str()),
+            "{report}"
+        );
+    }
+    // where the beam's variation is taken, it is judged
+    assert!(
+        section(&report, "requirements, sailing, taking kit.beam.fixed")
+            .unwrap()
+            .contains("  met "),
+        "{report}"
+    );
+}

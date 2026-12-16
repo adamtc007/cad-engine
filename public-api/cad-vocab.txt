@@ -32,6 +32,7 @@ pub fn cad_vocab::api::brief::boxes::FromBoxes::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::boxes::FromBoxes
 pub fn cad_vocab::api::brief::boxes::FromBoxes::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub enum cad_vocab::api::brief::boxes::Required
+pub cad_vocab::api::brief::boxes::Required::EachDesigns(alloc::string::String)
 pub cad_vocab::api::brief::boxes::Required::Met(alloc::string::String)
 pub cad_vocab::api::brief::boxes::Required::NotMet(alloc::string::String)
 pub cad_vocab::api::brief::boxes::Required::NotYetTestable(alloc::string::String)

@@ -104,6 +104,10 @@ pub enum Required {
     Met(String),
     NotMet(String),
     NotYetTestable(String),
+    /// In a domain, its way runs through a capability whose variation each
+    /// design chooses, none taken here (rulings on cad-core-093, open
+    /// question 4).
+    EachDesigns(String),
 }
 
 /// One state of the product with one combination of its alternatives, in
@@ -2478,6 +2482,7 @@ impl fmt::Display for RequiredLine<'_> {
             Required::Met(x) => ("met", x),
             Required::NotMet(x) => ("not met", x),
             Required::NotYetTestable(x) => ("not yet testable", x),
+            Required::EachDesigns(x) => ("each design's", x),
         };
         write!(f, "  {verdict:16}  {t}: {said}")
     }
@@ -2543,9 +2548,15 @@ fn locked_to(placed: &Placed<'_>, s: &str, o: &str) -> Required {
     // each connection's edges, box to box, and how it holds here
     let mut edges: Vec<(usize, usize, usize, Hold)> = Vec::new();
     let mut uncarried: Vec<String> = Vec::new();
+    // in a domain, a capability on the way whose variation is not taken here
+    let mut each: Vec<&str> = Vec::new();
     for (ki, (k, why)) in placed.held.iter().enumerate() {
         if let Some(why) = why {
-            uncarried.push(format!("`{}`: {why}", k.name));
+            match k.untaken(placed.taking).filter(|_| c.domain) {
+                Some(end) if !each.contains(&end) => each.push(end),
+                Some(_) => {}
+                None => uncarried.push(format!("`{}`: {why}", k.name)),
+            }
             continue;
         }
         let hold = if k.released_in(when) {
@@ -2626,6 +2637,11 @@ fn locked_to(placed: &Placed<'_>, s: &str, o: &str) -> Required {
     let (from, to) = (name(u), name(v));
     let held = |h: Hold, _: usize| h != Hold::Released;
     if !joined(u, v, &held) {
+        if let Some(end) = each.first() {
+            return Required::EachDesigns(format!(
+                "its way runs through `{end}`, whose variation each design chooses"
+            ));
+        }
         if !uncarried.is_empty() {
             return Required::NotYetTestable(uncarried.join("; "));
         }

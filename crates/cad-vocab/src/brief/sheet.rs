@@ -643,6 +643,7 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
             Required::Met(x) => (format!("met, {x}"), "black"),
             Required::NotMet(x) => (format!("not met, {x}"), RED),
             Required::NotYetTestable(why) => (format!("not yet testable: {why}"), "black"),
+            Required::EachDesigns(why) => (format!("each design's: {why}"), "black"),
         };
         notes.push((format!("{t}: {said}"), colour));
     }
