@@ -1008,3 +1008,13 @@ The owner asked what T9's exit is; none was written. The ruler's proposal, and t
 3. *The word for a freedom the joint takes and passes on:* **`:driven`**, in place of the ruler's `:carried` (`require <freedom> :driven`). cad-core-101 builds `:carried`; the word is changed in the next build item.
 4. *The proa's earlier domain versions:* **rewritten in place, marked** as a change of notation and not of meaning.
 
+## Rulings on cad-core-102 and its R2 (2026-12-16): entry, the brief written nested
+
+The session began before the owner's 21:35 ruling, designed nesting by where a thing is (its path), and halted rightly on finding the ruling, which was the alternative it had set aside. **The fault was the ruler's:** the recommendation put to the owner ("the joint it serves") places a many-to-many relation where only a one-parent relation fits. Measured on the fixtures: names collide under the joint in four of six (`clamps`; `retainer`, `clamp`; `yoke`, `cups`; `splines`); the clutch's dogs serve two joints; the halyard's connections and the lee collar's bolt ropes serve none by their parts.
+
+**The owner, 21:40, the question put again with the finding:** nest where a thing is, and name what it serves; the word is `:serves`; the reader is built whole, not in part. This replaces answer 1 of 21:35.
+
+**Ruled.** The first receipt's design stands: a statement sits inside the thing its path is under, so every statement and path is as today and the two forms are equal (249 statements of the six fixtures and the 39 footer's first 80 expand back the same, on the session's prototype). What a thing serves is a slot, in both forms: `:serves <joint> [<joint> …]` on an interface's `define` and on a connection that is a means. The derivation takes the stated joints where given and finds them by their ends where not; a stated one the ends contradict is reported, not refused. Its open questions: (2) `:rests-on` is inherited by path, in both forms, the printer leaving out what is inherited; (3) an encloser resolved by the reader, every statement reaching the engine with its full path, is no context word; (4) depth five; (5) references written in full, for now, with shorter references carried as a row; (6) the product's line flat and the file as the product; (7) yes, `--trail <path>` prints a statement's trail: each encloser up to its capability's `:provides`, each step's `:rests-on`, and what it serves.
+
+cad-core-103 builds it, after cad-core-101.
+
