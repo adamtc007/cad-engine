@@ -1,0 +1,72 @@
+\ The proa as such: the domain (EOP-VS-PROA-001 v0.30, Part A, sections 20
+\ to 26). It states the need; each design chooses the implementation, and a
+\ design may leave a kind out, be silent on it, or add what it likes (owner,
+\ 2026-12-16). Every figure is `?`, each design's to give. Nothing of 27 or
+\ 28 is here: no fold, no sockets, no cassettes, no foils, no spine, no lee
+\ collar. Lying as a raft is a state and a requirement, not a module.
+\
+\ The frame, as the designs': x along the main hull, y across it towards
+\ the ama (back), z up. A module is named for the capability it provides
+\ (V&S 23.1 to 23.6); a part for the thing.
+define  proa :kind domain :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.30.md"
+
+\ It sails, and it can lie as a raft; without that it is not a proa (20).
+define  proa.sailing :kind state :rests-on "22"
+define  proa.raft    :kind state :rests-on "22, 23.7"
+
+\ The main hull carries the rig, the crew and the helm; it is double-ended,
+\ either end the bow in turn (20).
+define  proa.main-hull :kind module :provides "carries the rig, the crew and the helm; double-ended, either end the bow in turn" :rests-on "20, 23.1"
+define  proa.main-hull.main-hull :kind part :envelope ? ? ? :rests-on "23.1, 25.1"
+
+\ The ama: the smaller hull, always to windward (20).
+define  proa.ama :kind module :provides "the smaller hull, always to windward" :rests-on "20, 23.2"
+define  proa.ama.ama :kind part :envelope ? ? ? :rests-on "23.2, 25.2"
+
+\ The beam joining them (20; 23.3, the need only).
+define  proa.beam :kind module :provides "joins the ama to the main hull" :rests-on "20, 23.3"
+define  proa.beam.beam :kind part :envelope ? ? ? :rests-on "23.3"
+
+\ The rig, on the main hull (20; 23.4).
+define  proa.rig :kind module :provides "drives the hull by wind" :rests-on "20, 23.4"
+define  proa.rig.mast :kind part :envelope ? ? ? :rests-on "23.4, 25.3"
+
+\ Lateral plane and rudders, working from either end (20; 23.5). How they
+\ are housed is each design's: its parts are left undefined.
+define  proa.lateral-plane :kind module :provides "gives lateral plane and steers, working from either end" :rests-on "20, 23.5"
+
+\ Buoyancy high and to leeward, so that it is not capsized when pressed
+\ (20, 21; 23.6). How is each design's: its parts are left undefined.
+define  proa.leeward-buoyancy :kind module :provides "carries buoyancy high and to leeward, so that the boat is not capsized when pressed" :rests-on "20, 21, 23.6"
+
+\ The beam on the main hull: each side said on its own part, and clicked.
+define  proa.main-hull.main-hull.beam-root :kind interface :crosses load :rests-on "20, 23.3"
+define  proa.beam.beam.beam-root :kind interface :crosses load :rests-on "20, 23.3"
+connect proa.beam.beam.beam-root :to proa.main-hull.main-hull.beam-root :as beam-root :rests-on "20, 23.3"
+
+\ The ama on the beam.
+define  proa.beam.beam.ama-root :kind interface :crosses load :rests-on "20, 23.3"
+define  proa.ama.ama.ama-root :kind interface :crosses load :rests-on "20, 23.3"
+connect proa.ama.ama.ama-root :to proa.beam.beam.ama-root :as ama-root :rests-on "20, 23.3"
+
+\ The mast step: the mast turning both ways for the shunt (24; 25.3).
+define  proa.main-hull.main-hull.mast-step :kind interface :allows turn :about z :crosses load :rests-on "24, 25.3"
+define  proa.rig.mast.mast-step :kind interface :allows turn :about z :crosses load :rests-on "24, 25.3"
+connect proa.rig.mast.mast-step :to proa.main-hull.main-hull.mast-step :as mast-step :allows turn :about z :rests-on "24, 25.3"
+
+\ The rig's landings: four shrouds, two on the ama side to the end of the
+\ beam, two toward the hull's ends (23.4); the fore and aft stays at the
+\ hull's ends (24). A wire has no face: where each lands is each design's.
+connect proa.rig.mast :to proa.beam.beam :as ama-side-shrouds :rests-on "23.4, 24"
+connect proa.rig.mast :to proa.main-hull.main-hull :as hull-end-shrouds :rests-on "23.4, 24"
+connect proa.rig.mast :to proa.main-hull.main-hull :as stays :rests-on "24"
+
+\ The measures (26): the length overall, and the width sailing, from the
+\ main hull's lee side to the ama's outer side. Each design gives the bounds.
+limit   proa.external-envelope.length :at-most ? mm :rests-on "26"
+define  proa.sailing-span :from main-hull.front :to ama.back :rests-on "26"
+limit   proa.sailing-span :at-least ? mm :when sailing :rests-on "26"
+
+\ What is required (21).
+require proa.ama.ama :needs trials :says "the ama is not materially mismatched to the main hull: it neither leads nor lags the hull's motion" :rests-on "21"
+require proa.beam :needs loads :says "the boat survives in raft mode, under bare poles on a drogue; the shared anchor and drogue hard points and the beams carry the drogue's load" :rests-on "21, 23.7"

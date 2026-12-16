@@ -11,18 +11,18 @@
 \ that the V&S does not give, and why. Ask what rests on a section:
 \     scripts/check-brief.sh briefs/proa.cad --rests-on 4.1
 
-define  proa :kind product :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.24.md"
+define  proa :kind product :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.30.md" :domain "../domains/proa_v1.cad" :rests-on "27, 28"
 
 \ Sailing (the ama's beam down on its four sockets on the pod beam, locked),
 \ folding (the sockets let go, the fold linkage carrying the ama's beam up
 \ and under), folded (afloat, the ama on its side under the pod beam's end).
 \ Aground (boards and foils raised, nothing below the hull bottoms) and
 \ raft (storm survival: deployed and locked, boards and foils up).
-define  proa.sailing :kind state :rests-on "4, 4.1"
-define  proa.folding :kind state :rests-on "4, 4.1"
-define  proa.folded  :kind state :rests-on "4, 4.1"
-define  proa.aground :kind state :rests-on "4"
-define  proa.raft    :kind state :rests-on "4, 4.4b"
+define  proa.sailing :kind state :rests-on "22"
+define  proa.folding :kind state :rests-on "27.8"
+define  proa.folded  :kind state :rests-on "27.8"
+define  proa.aground :kind state :rests-on "27.6"
+define  proa.raft    :kind state :rests-on "22, 23.7"
 
 \ The modules (cad-core-055; the owner's rulings of 2026-12-03): each groups
 \ assemblies under the capability it provides, said on it once; its public
@@ -58,15 +58,16 @@ define  proa.raft    :kind state :rests-on "4, 4.4b"
 \ size and angle open (V&S 3.4, point 17).
 \
 \ The skins: the main hull's skin and form, and the lee collar on it.
-define  proa.skins  :kind module :provides "the hull's skin and form, landed on the skeleton's frames; floats and carries the crew, their stores and the helm" :rests-on "3, 4.1, 4.3"
+define  proa.main-hull  :kind module :provides "the hull's skin and form, landed on the skeleton's frames; floats and carries the crew, their stores and the helm" :rests-on "23.1, 27.2"
 
 \ The main hull: lee side at y 0, its windward edge at the flare at 2440;
 \ keel at z 0, the loaded waterline at 540, deck at 1080, cabin roof at 1890.
-define  proa.skins.main-hull :kind part :envelope 11900 mm 2440 mm 1890 mm :rests-on "2, 3, 3.1"
+define  proa.main-hull.main-hull :kind part :envelope 11900 mm 2440 mm 1890 mm :rests-on "25.1, 28.2, 28.3"
 
 \ The lee collar, in place of the lee pod: two floats along the lee side,
 \ a gap of 1000 between them amidships. Deflated to fold, so let go folded.
-define  proa.skins.lee-collar :kind part :envelope 2500 mm 300 mm 300 mm :off 2 :spaced 3500 mm :along length :rests-on "3, 3.1, 4.1, 5"
+define  proa.leeward-buoyancy :kind module :provides "carries buoyancy high and to leeward, so that the boat is not capsized when pressed" :rests-on "23.6, 27.4"
+define  proa.leeward-buoyancy.lee-collar :kind part :envelope 2500 mm 300 mm 300 mm :off 2 :spaced 3500 mm :along length :rests-on "27.4, 28.3"
 
 \ The skeleton: the spine, end to end, carries the bending and every
 \ concentrated load; the skin carries the torsion. It owns the pod beam,
@@ -75,141 +76,142 @@ define  proa.skins.lee-collar :kind part :envelope 2500 mm 300 mm 300 mm :off 2 
 \ landing on a face cannot say, so it is not placed; the landings below
 \ are still drawn on the hull's box, the frame of the whole, until the
 \ ring frames' stations are set (V&S 3.4, point 9; Q64).
-define  proa.skeleton :kind module :provides "carries every concentrated load to the spine, and its interfaces set the layout" :rests-on "3, 3.2, 4.3, 7"
-define  proa.skeleton.spine :kind part :envelope 11500 mm 300 mm 1080 mm :rests-on "3.1, 4.3"
+define  proa.skeleton :kind module :provides "carries every concentrated load to the spine, and its interfaces set the layout" :rests-on "27.2"
+define  proa.skeleton.spine :kind part :envelope 11500 mm 300 mm 1080 mm :rests-on "27.2, 28.3"
 
 \ The end tubes, structure and buoyancy (V&S 3, the end tube row): in each
 \ end a sleeping pod above a sealed stowage tube. Not placed, for the
 \ spine's reason; where they stand is said in words.
-define  proa.skeleton.sleeping-pod :kind part :envelope 2000 mm 800 mm 550 mm :off 2 :spaced 7370 mm :along length :rests-on "3, 4.3" :chosen "2 m long as ruled; 800 wide at the head and 550 floor to deck, the spine study's; centred at x = ±3685, the middle of the study's end bays, 2600 to 4770."
-define  proa.skeleton.stowage-tube :kind part :envelope 1800 mm 680 mm 490 mm :off 2 :spaced 7000 mm :along length :rests-on "3, 4.3" :chosen "x = 2600 to 4400 as the study's, so centred at ±3500; 680 wide at its top, 490 from the keel to the pod's floor; one box an end for the study's pair either side of the low web."
+define  proa.skeleton.sleeping-pod :kind part :envelope 2000 mm 800 mm 550 mm :off 2 :spaced 7370 mm :along length :rests-on "27.2, 28.5" :chosen "2 m long as ruled; 800 wide at the head and 550 floor to deck, the spine study's; centred at x = ±3685, the middle of the study's end bays, 2600 to 4770."
+define  proa.skeleton.stowage-tube :kind part :envelope 1800 mm 680 mm 490 mm :off 2 :spaced 7000 mm :along length :rests-on "27.2, 28.5" :chosen "x = 2600 to 4400 as the study's, so centred at ±3500; 680 wide at its top, 490 from the keel to the pod's floor; one box an end for the study's pair either side of the low web."
 
 \ The ama and its folding beam: the ama, and its beam, one forked
 \ monocoque, which folds; they land on the pod beam's four sockets.
-define  proa.ama-assembly :kind module :provides "holds the ama at sailing width and folds it in, afloat" :rests-on "1, 3, 3.2, 4.1, 6"
+define  proa.ama :kind module :provides "holds the ama at sailing width and folds it in, afloat" :rests-on "23.3, 27.8"
 
 \ The ama: straight and round, so as wide as it is deep. Loaded it floats
 \ 260 deep: z 280 to 1030.
-define  proa.ama-assembly.ama :kind part :envelope 8100 mm 750 mm 750 mm :rests-on "2, 3, 3.1"
+define  proa.ama.ama :kind part :envelope 8100 mm 750 mm 750 mm :rests-on "25.2, 28.2, 28.3"
 
 \ The pod beam, the seat pod, in the skeleton: what stands outboard of the hull's flare, to its end at 3960
 \ from the lee side. Underside 800 above the water (z 1340), 500 deep.
-define  proa.skeleton.pod-beam :kind part :envelope 2440 mm 1520 mm 500 mm :rests-on "3, 3.1, 4.1" :chosen "its box is the overhang beyond the hull's flare; its root runs on across the hull to the spine, inside the hull's box. 2440 fore and aft as at the cabin; it tapers to 1830 at its end."
+define  proa.beam :kind module :provides "joins the ama to the main hull" :rests-on "23.3, 27.8"
+define  proa.beam.pod-beam :kind part :envelope 2440 mm 1520 mm 500 mm :rests-on "27.8, 28.3" :chosen "its box is the overhang beyond the hull's flare; its root runs on across the hull to the spine, inside the hull's box. 2440 fore and aft as at the cabin; it tapers to 1830 at its end."
 
 \ The ama's beam, the fork: its reach of 2300 beyond the pod beam's end.
-define  proa.ama-assembly.ama-beam :kind part :envelope 2540 mm 2300 mm 810 mm :rests-on "3, 3.1, 4.1" :chosen "its box is the reach beyond the pod beam's end; the tines' lap of 1220 lies in the pod beam's edge channels, inside the pod beam's box. 2540 across the tines' tails (2290 apart, each 250 wide). 810 deep: its top level with the pod beam's, its outer end curved down to the ama's top with its connector blades; a tine itself is 350 deep."
+define  proa.beam.ama-beam :kind part :envelope 2540 mm 2300 mm 810 mm :rests-on "27.8, 28.3" :chosen "its box is the reach beyond the pod beam's end; the tines' lap of 1220 lies in the pod beam's edge channels, inside the pod beam's box. 2540 across the tines' tails (2290 apart, each 250 wide). 810 deep: its top level with the pod beam's, its outer end curved down to the ama's top with its connector blades; a tine itself is 350 deep."
 
 \ The lee collar on the hull's lee side, its top level with the deck.
-define  proa.skins.main-hull.collar-bolt-ropes :kind interface :offers face :on front :at 0 mm -15 mm :off 2 :spaced 3500 mm :along length :crosses load :rests-on "4.1, 5"
-define  proa.skins.lee-collar.collar-bolt-ropes :kind interface :offers face :on back :crosses load :rests-on "4.1, 5"
-connect proa.skins.lee-collar.collar-bolt-ropes :to proa.skins.main-hull.collar-bolt-ropes :as collar-bolt-ropes :rests-on "4.1, 5" :chosen "its top level with the deck, z 1080."
-connect proa.collar-bolt-ropes :released :when folded :rests-on "2, 4.1"
+define  proa.main-hull.main-hull.collar-bolt-ropes :kind interface :offers face :on front :at 0 mm -15 mm :off 2 :spaced 3500 mm :along length :crosses load :rests-on "27.4"
+define  proa.leeward-buoyancy.lee-collar.collar-bolt-ropes :kind interface :offers face :on back :crosses load :rests-on "27.4"
+connect proa.leeward-buoyancy.lee-collar.collar-bolt-ropes :to proa.main-hull.main-hull.collar-bolt-ropes :as collar-bolt-ropes :rests-on "27.4" :chosen "its top level with the deck, z 1080."
+connect proa.collar-bolt-ropes :released :when folded :rests-on "27.4, 28.2"
 
 \ The pod beam's root: fixed, the one loaded joint into the hull.
-define  proa.skins.main-hull.pod-beam-root :kind interface :offers face :on back :at 0 mm 645 mm :crosses load :rests-on "3, 4.1"
-define  proa.skeleton.pod-beam.pod-beam-root :kind interface :offers face :on front :crosses load :rests-on "3, 4.1"
-connect proa.skeleton.pod-beam.pod-beam-root :to proa.skins.main-hull.pod-beam-root :as pod-beam-root :rests-on "3, 4.1"
+define  proa.main-hull.main-hull.beam-root :kind interface :offers face :on back :at 0 mm 645 mm :crosses load :rests-on "27.8"
+define  proa.beam.pod-beam.beam-root :kind interface :offers face :on front :crosses load :rests-on "27.8"
+connect proa.beam.pod-beam.beam-root :to proa.main-hull.main-hull.beam-root :as beam-root :rests-on "27.8"
 
 \ The beam sockets, 4 off, two under each tine: the ama's beam on the pod
 \ beam. Locked sailing; let go to fold.
-define  proa.skeleton.pod-beam.beam-sockets :kind interface :offers face :on back :at 0 mm -155 mm :off 2 :spaced 1840 mm :along length :crosses load :rests-on "3, 3.1, 4.1, 5"
-define  proa.ama-assembly.ama-beam.beam-sockets :kind interface :offers face :on front :off 2 :spaced 1840 mm :along length :crosses load :rests-on "3, 3.1, 4.1, 5"
-connect proa.ama-assembly.ama-beam.beam-sockets :to proa.skeleton.pod-beam.beam-sockets :as beam-sockets :rests-on "3, 3.1, 4.1, 5" :chosen "four sockets, faceplates 300 across, at the pod beam's end and at the tines' tails, in the edge channels; drawn here as the fork meeting the pod beam's end face."
-connect proa.beam-sockets :released :when folding :rests-on "4, 4.1"
-connect proa.beam-sockets :released :when folded :rests-on "4, 4.1"
+define  proa.beam.pod-beam.beam-sockets :kind interface :offers face :on back :at 0 mm -155 mm :off 2 :spaced 1840 mm :along length :crosses load :rests-on "27.8, 28.3"
+define  proa.beam.ama-beam.beam-sockets :kind interface :offers face :on front :off 2 :spaced 1840 mm :along length :crosses load :rests-on "27.8, 28.3"
+connect proa.beam.ama-beam.beam-sockets :to proa.beam.pod-beam.beam-sockets :as beam-sockets :rests-on "27.8, 28.3" :chosen "four sockets, faceplates 300 across, at the pod beam's end and at the tines' tails, in the edge channels; drawn here as the fork meeting the pod beam's end face."
+connect proa.beam-sockets :released :when folding :rests-on "27.8"
+connect proa.beam-sockets :released :when folded :rests-on "27.8"
 \ The fold linkage: carries the ama's beam up and under; no sailing load.
 \ Folded, the fork stands upright at the pod beam's end. The linkage's
 \ geometry is open (V&S Q60): this landing is a first picture of it.
-connect proa.ama-assembly.ama-beam :to proa.skeleton.pod-beam :as fold-linkage :allows turn :about x :when folding :rests-on "3, 4.1" :chosen "one turn about an axis along the hull stands for the linkage's path, which is open (Q60)."
-connect proa.fold-linkage :turned 270 deg :about x :on top :from bottom :at 0 mm 355 mm :when folded :rests-on "4, 4.1" :chosen "upright on the pod beam's end, its outer face level with the end; a first picture, the arms in truth standing either side of the pod beam and lower."
+connect proa.beam.ama-beam :to proa.beam.pod-beam :as fold-linkage :allows turn :about x :when folding :rests-on "27.8" :chosen "one turn about an axis along the hull stands for the linkage's path, which is open (Q60)."
+connect proa.fold-linkage :turned 270 deg :about x :on top :from bottom :at 0 mm 355 mm :when folded :rests-on "27.8" :chosen "upright on the pod beam's end, its outer face level with the end; a first picture, the arms in truth standing either side of the pod beam and lower."
 
 \ Folded, the ama lies on its side under the pod beam's end, afloat at its
 \ own depth; how it is held there is open (V&S 4, Q60).
-connect proa.ama-assembly.ama :to proa.skeleton.pod-beam :as ama-stow :turned 270 deg :about x :on bottom :from top :at 0 mm 385 mm :envelope 2440 mm 310 mm 750 mm :when folded :rests-on "4, 4.1" :chosen "its outer side level with the pod beam's end, 3960 from the hull's lee side; 310 of air between its top and the pod beam's underside, the ama afloat at its own depth."
+connect proa.ama.ama :to proa.beam.pod-beam :as ama-stow :turned 270 deg :about x :on bottom :from top :at 0 mm 385 mm :envelope 2440 mm 310 mm 750 mm :when folded :rests-on "27.8" :chosen "its outer side level with the pod beam's end, 3960 from the hull's lee side; 310 of air between its top and the pod beam's underside, the ama afloat at its own depth."
 
 \ The ama on the fork's outer end, by its connector blades.
-define  proa.ama-assembly.ama-beam.connector-blades :kind interface :offers face :on bottom :at 0 mm 1150 mm :crosses load :rests-on "3, 4.1"
-define  proa.ama-assembly.ama.connector-blades :kind interface :offers face :on top :crosses load :rests-on "3, 4.1"
-connect proa.ama-assembly.ama.connector-blades :to proa.ama-assembly.ama-beam.connector-blades :as connector-blades :rests-on "3, 4.1" :chosen "the ama's centre under the fork's outer end."
+define  proa.beam.ama-beam.ama-root :kind interface :offers face :on bottom :at 0 mm 1150 mm :crosses load :rests-on "27.8"
+define  proa.ama.ama.ama-root :kind interface :offers face :on top :crosses load :rests-on "27.8"
+connect proa.ama.ama.ama-root :to proa.beam.ama-beam.ama-root :as ama-root :rests-on "27.8" :chosen "the ama's centre under the fork's outer end."
 
 \ The rig: a single stayed mast, stepped to windward of the hull's
 \ centreline; four shrouds. It stands on fixed structure, so the fold does
 \ not touch it.
-define  proa.rig    :kind module :provides "drives the hull by wind" :rests-on "3, 5"
-define  proa.rig.mast :kind part :envelope 300 mm 150 mm 12000 mm :rests-on "3, 3.1, 5" :chosen "the section, 300 by 150, a guess for a moderate wing mast."
-define  proa.skins.main-hull.mast-step :kind interface :offers face :on top :at 0 mm 750 mm :allows turn :about z :crosses load :rests-on "3, 3.1, 4.1"
-define  proa.rig.mast.mast-step :kind interface :offers face :on bottom :allows turn :about z :crosses load :rests-on "3, 3.1, 4.1"
-connect proa.rig.mast.mast-step :to proa.skins.main-hull.mast-step :as mast-step :allows turn :about z :rests-on "3, 3.1, 4.1" :chosen "drawn standing on the hull's box at the cabin roof; 1970 from the hull's lee side, amidships (V&S 3.1, the working assumption)."
+define  proa.rig    :kind module :provides "drives the hull by wind" :rests-on "23.4"
+define  proa.rig.mast :kind part :envelope 300 mm 150 mm 12000 mm :rests-on "25.3, 27.7, 28.3" :chosen "the section, 300 by 150, a guess for a moderate wing mast."
+define  proa.main-hull.main-hull.mast-step :kind interface :offers face :on top :at 0 mm 750 mm :allows turn :about z :crosses load :rests-on "24, 28.3"
+define  proa.rig.mast.mast-step :kind interface :offers face :on bottom :allows turn :about z :crosses load :rests-on "24, 28.3"
+connect proa.rig.mast.mast-step :to proa.main-hull.main-hull.mast-step :as mast-step :allows turn :about z :rests-on "24, 28.3" :chosen "drawn standing on the hull's box at the cabin roof; 1970 from the hull's lee side, amidships (V&S 3.1, the working assumption)."
 \ The shrouds: a wire has no face to land on, so where each lands is said
 \ in words. Two on the ama side to the pod beam's end; two toward the
 \ hull's ends on the lee deck edge, through to the skeleton.
-connect proa.rig.mast :to proa.skeleton.pod-beam :as ama-side-shrouds :rests-on "3.1, 4.1, 5" :chosen "two, to the pod beam's end, 3960 from the hull's lee side, 900 either side of amidships."
-connect proa.rig.mast :to proa.skins.main-hull :as hull-end-shrouds :rests-on "3.1, 4.1, 5" :chosen "two, to the lee deck edge, 4500 either side of amidships."
+connect proa.rig.mast :to proa.beam.pod-beam :as ama-side-shrouds :rests-on "23.4, 28.3" :chosen "two, to the pod beam's end, 3960 from the hull's lee side, 900 either side of amidships."
+connect proa.rig.mast :to proa.main-hull.main-hull :as hull-end-shrouds :rests-on "23.4, 28.3" :chosen "two, to the lee deck edge, 4500 either side of amidships."
 
 \ The boards: two dagger rudders in the main hull, each in a crush box in
 \ its cassette; one trimmable board in the ama, in a cassette like the
 \ hull's. Down sailing; raised aground and in raft mode.
-define  proa.boards :kind module :provides "steers and resists leeway" :rests-on "3, 4, 5"
-define  proa.boards.dagger-rudder :kind part :envelope 460 mm 60 mm 1600 mm :off 2 :spaced 5200 mm :along length :rests-on "3, 3.1, 4.4, 4.4a" :chosen "60 thick, a guess."
-define  proa.skins.main-hull.dagger-cassettes :kind interface :offers face :on bottom :at 0 mm -360 mm :off 2 :spaced 5200 mm :along length :allows slide :about z :crosses load :rests-on "3.1, 4.3, 4.4"
-define  proa.boards.dagger-rudder.dagger-cassettes :kind interface :offers face :on top :allows slide :about z :crosses load :rests-on "3.1, 4.3, 4.4"
-connect proa.boards.dagger-rudder.dagger-cassettes :to proa.skins.main-hull.dagger-cassettes :as dagger-cassettes :allows slide :about z :rests-on "3.1, 4.3, 4.4" :chosen "150 to windward of the hull's centreline, beside the spine's web; drawn as the board's span below the hull's bottom."
-connect proa.dagger-cassettes :released :when aground :rests-on "4"
-connect proa.dagger-cassettes :released :when raft :rests-on "4, 4.4b"
-define  proa.boards.ama-board :kind part :envelope 390 mm 50 mm 1200 mm :rests-on "3, 3.1, 4.4" :chosen "50 thick, a guess."
-define  proa.ama-assembly.ama.ama-board-cassette :kind interface :offers face :on bottom :at 0 mm 0 mm :allows slide :about z :crosses load :rests-on "3.1, 4.4"
-define  proa.boards.ama-board.ama-board-cassette :kind interface :offers face :on top :allows slide :about z :crosses load :rests-on "3.1, 4.4"
-connect proa.boards.ama-board.ama-board-cassette :to proa.ama-assembly.ama.ama-board-cassette :as ama-board-cassette :allows slide :about z :rests-on "3.1, 4.4"
-connect proa.ama-board-cassette :considered "how the board is trimmed: a tab, or the board turned" :rests-on "4.4"
-connect proa.ama-board-cassette :released :when folded :rests-on "4.1"
-connect proa.ama-board-cassette :released :when aground :rests-on "4"
-connect proa.ama-board-cassette :released :when raft :rests-on "4, 4.4b"
+define  proa.lateral-plane :kind module :provides "steers and resists leeway" :rests-on "23.5"
+define  proa.lateral-plane.dagger-rudder :kind part :envelope 460 mm 60 mm 1600 mm :off 2 :spaced 5200 mm :along length :rests-on "23.5, 25.4, 28.3" :chosen "60 thick, a guess."
+define  proa.main-hull.main-hull.dagger-cassettes :kind interface :offers face :on bottom :at 0 mm -360 mm :off 2 :spaced 5200 mm :along length :allows slide :about z :crosses load :rests-on "27.9, 28.3"
+define  proa.lateral-plane.dagger-rudder.dagger-cassettes :kind interface :offers face :on top :allows slide :about z :crosses load :rests-on "27.9, 28.3"
+connect proa.lateral-plane.dagger-rudder.dagger-cassettes :to proa.main-hull.main-hull.dagger-cassettes :as dagger-cassettes :allows slide :about z :rests-on "27.9, 28.3" :chosen "150 to windward of the hull's centreline, beside the spine's web; drawn as the board's span below the hull's bottom."
+connect proa.dagger-cassettes :released :when aground :rests-on "27.6"
+connect proa.dagger-cassettes :released :when raft :rests-on "22"
+define  proa.lateral-plane.ama-board :kind part :envelope 390 mm 50 mm 1200 mm :rests-on "23.5, 25.4, 28.3" :chosen "50 thick, a guess."
+define  proa.ama.ama.ama-board-cassette :kind interface :offers face :on bottom :at 0 mm 0 mm :allows slide :about z :crosses load :rests-on "27.9, 28.3"
+define  proa.lateral-plane.ama-board.ama-board-cassette :kind interface :offers face :on top :allows slide :about z :crosses load :rests-on "27.9, 28.3"
+connect proa.lateral-plane.ama-board.ama-board-cassette :to proa.ama.ama.ama-board-cassette :as ama-board-cassette :allows slide :about z :rests-on "27.9, 28.3"
+connect proa.ama-board-cassette :considered "how the board is trimmed: a tab, or the board turned" :rests-on "23.5"
+connect proa.ama-board-cassette :released :when folded :rests-on "27.8"
+connect proa.ama-board-cassette :released :when aground :rests-on "27.6"
+connect proa.ama-board-cassette :released :when raft :rests-on "22"
 
 \ The foils (V&S 4.4, the direction of 2026-12-15): three, each a foil and
 \ its leg in its own socket into the skeleton. The one amidships lifts; the
 \ two toward the ends control pitch. Each is self-pitching, rocking in its
 \ socket against a set preload. Each box is the foil with its leg.
-define  proa.foils  :kind module :provides "lifts part of the hull's weight and steadies its pitch" :rests-on "4.4, 5"
-define  proa.foils.lifting-foil :kind part :envelope 390 mm 1200 mm 1000 mm :rests-on "3, 3.1, 4.4" :chosen "0.47 m2 as 390 chord by 1200 span, a guess; 1000 of leg."
-define  proa.skins.main-hull.lifting-foil-socket :kind interface :offers taper :on bottom :at 0 mm -510 mm :allows turn :about z :crosses load :rests-on "3.1, 4.4"
-define  proa.foils.lifting-foil.lifting-foil-socket :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "3.1, 4.4"
-connect proa.foils.lifting-foil.lifting-foil-socket :to proa.skins.main-hull.lifting-foil-socket :as lifting-foil-socket :allows turn :about z :rests-on "3.1, 4.4" :chosen "amidships, on the hull's centreline; the leg turning in the socket so that the foil trails."
-connect proa.lifting-foil-socket :released :when aground :rests-on "4"
-connect proa.lifting-foil-socket :released :when raft :rests-on "4, 4.4b"
-define  proa.foils.end-foil :kind part :envelope 250 mm 600 mm 1000 mm :off 2 :spaced 5800 mm :along length :rests-on "3, 3.1, 4.4" :chosen "0.15 m2 as 250 chord by 600 span, a guess; 1000 of leg."
-define  proa.skins.main-hull.end-foil-sockets :kind interface :offers taper :on bottom :at 0 mm -920 mm :off 2 :spaced 5800 mm :along length :allows turn :about z :crosses load :rests-on "3.1, 4.4"
-define  proa.foils.end-foil.end-foil-sockets :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "3.1, 4.4"
-connect proa.foils.end-foil.end-foil-sockets :to proa.skins.main-hull.end-foil-sockets :as end-foil-sockets :rests-on "3.1, 4.4" :chosen "on the lee side, 300 from it, clear of the dagger rudders."
-connect proa.lifting-foil-socket :considered "a pair of sockets, one each side of the hull, ruled 2026-12-15 16:09Z: on the centreline as drawn it would cut the keel band and the web (V&S 3.4, points 2 and 16)" :rests-on "3, 4.4"
-connect proa.end-foil-sockets :considered "whether an end foil works one way and is swapped at a shunt, or turns on its leg as the lifting foil does; and the pair of sockets at each end station, one each side of the hull, ruled 2026-12-15 16:09Z, drawn here one a station until the pair's spacing is set (V&S 3.4, point 2; Q68)"  :rests-on "4.4"
-connect proa.end-foil-sockets :released :when aground :rests-on "4"
-connect proa.end-foil-sockets :released :when raft :rests-on "4, 4.4b"
+define  proa.foils  :kind module :provides "lifts part of the hull's weight and steadies its pitch" :rests-on "27.10"
+define  proa.foils.lifting-foil :kind part :envelope 390 mm 1200 mm 1000 mm :rests-on "27.10, 28.3" :chosen "0.47 m2 as 390 chord by 1200 span, a guess; 1000 of leg."
+define  proa.main-hull.main-hull.lifting-foil-socket :kind interface :offers taper :on bottom :at 0 mm -510 mm :allows turn :about z :crosses load :rests-on "27.10, 28.3"
+define  proa.foils.lifting-foil.lifting-foil-socket :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "27.10, 28.3"
+connect proa.foils.lifting-foil.lifting-foil-socket :to proa.main-hull.main-hull.lifting-foil-socket :as lifting-foil-socket :allows turn :about z :rests-on "27.10, 28.3" :chosen "amidships, on the hull's centreline; the leg turning in the socket so that the foil trails."
+connect proa.lifting-foil-socket :released :when aground :rests-on "27.6"
+connect proa.lifting-foil-socket :released :when raft :rests-on "22"
+define  proa.foils.end-foil :kind part :envelope 250 mm 600 mm 1000 mm :off 2 :spaced 5800 mm :along length :rests-on "27.10, 28.3" :chosen "0.15 m2 as 250 chord by 600 span, a guess; 1000 of leg."
+define  proa.main-hull.main-hull.end-foil-sockets :kind interface :offers taper :on bottom :at 0 mm -920 mm :off 2 :spaced 5800 mm :along length :allows turn :about z :crosses load :rests-on "27.10, 28.3"
+define  proa.foils.end-foil.end-foil-sockets :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "27.10, 28.3"
+connect proa.foils.end-foil.end-foil-sockets :to proa.main-hull.main-hull.end-foil-sockets :as end-foil-sockets :rests-on "27.10, 28.3" :chosen "on the lee side, 300 from it, clear of the dagger rudders."
+connect proa.lifting-foil-socket :considered "a pair of sockets, one each side of the hull, ruled 2026-12-15 16:09Z: on the centreline as drawn it would cut the keel band and the web (V&S 3.4, points 2 and 16)" :rests-on "27.10"
+connect proa.end-foil-sockets :considered "whether an end foil works one way and is swapped at a shunt, or turns on its leg as the lifting foil does; and the pair of sockets at each end station, one each side of the hull, ruled 2026-12-15 16:09Z, drawn here one a station until the pair's spacing is set (V&S 3.4, point 2; Q68)"  :rests-on "27.10"
+connect proa.end-foil-sockets :released :when aground :rests-on "27.6"
+connect proa.end-foil-sockets :released :when raft :rests-on "22"
 
 \ The skeleton's own joins, said in words until the frames are drawn: the
 \ spine in the hull, the end tubes on the spine and its frames, and the
 \ skins landed on every ring frame.
-connect proa.skeleton.spine :to proa.skins.main-hull :as spine-in-hull :rests-on "4.3, 7" :chosen "on the hull's centreline, keel band to deck, inside the hull's box."
-connect proa.skeleton.sleeping-pod :to proa.skeleton.spine :as sleeping-pod-cells :rests-on "3, 4.3" :chosen "bonded to the frames and the topsides, above the stowage tube; placed when the frames are drawn."
-connect proa.skeleton.stowage-tube :to proa.skeleton.spine :as stowage-tube-cells :rests-on "3, 4.3" :chosen "sealed, low near the keel, kept off the bottom skin; placed when the frames are drawn."
-connect proa.skins.main-hull :to proa.skeleton.spine :as skin-landings :rests-on "3.2, 4.3" :chosen "the skins bonded to every ring frame, carrying all the torsion; each frame's landing lines below the waterline, at the knuckle and at the deck are drawn with the frame."
-connect proa.skin-landings :considered "the ring frames' stations, set from the interfaces of V&S 3.2 (3.4, point 9; Q64)" :rests-on "3.2, 3.4"
+connect proa.skeleton.spine :to proa.main-hull.main-hull :as spine-in-hull :rests-on "27.2" :chosen "on the hull's centreline, keel band to deck, inside the hull's box."
+connect proa.skeleton.sleeping-pod :to proa.skeleton.spine :as sleeping-pod-cells :rests-on "27.2" :chosen "bonded to the frames and the topsides, above the stowage tube; placed when the frames are drawn."
+connect proa.skeleton.stowage-tube :to proa.skeleton.spine :as stowage-tube-cells :rests-on "27.2" :chosen "sealed, low near the keel, kept off the bottom skin; placed when the frames are drawn."
+connect proa.main-hull.main-hull :to proa.skeleton.spine :as skin-landings :rests-on "27.2" :chosen "the skins bonded to every ring frame, carrying all the torsion; each frame's landing lines below the waterline, at the knuckle and at the deck are drawn with the frame."
+connect proa.skin-landings :considered "the ring frames' stations, set from the interfaces of V&S 3.2 (3.4, point 9; Q64)" :rests-on "27.2, 32"
 
 \ The limits: length in every state; the overall width folded.
-limit   proa.external-envelope.length :at-most 11900 mm :rests-on "2"
-limit   proa.external-envelope.width :at-most 3960 mm :when folded :rests-on "2"
+limit   proa.external-envelope.length :at-most 11900 mm :rests-on "28.2"
+limit   proa.external-envelope.width :at-most 3960 mm :when folded :rests-on "28.2"
 \ Sailing, from the hull's lee side (its front) to the ama's outer side (its
 \ back), without the lee floats (V&S 2). A measure between sides is read
 \ from a build's facts, so from boxes it is not yet testable.
-define  proa.sailing-span :from main-hull.front :to ama.back :rests-on "2"
-limit   proa.sailing-span :at-least 6640 mm :when sailing :rests-on "2"
+define  proa.sailing-span :from main-hull.front :to ama.back :rests-on "26"
+limit   proa.sailing-span :at-least 6640 mm :when sailing :rests-on "28.2"
 
 \ What is required (V&S 6). Judged from the boxes where they can be; where
 \ only loads or trials can judge, recorded and not yet testable.
-require proa.ama-assembly.ama :locked-to proa.skins.main-hull :when sailing :rests-on "4, 4.1" :says "sailing, the ama's beam is down on its four sockets and locked"
-require proa.ama-assembly.ama :clear-of proa.skins.main-hull :when folded :rests-on "4.1" :says "folded, the ama lies under the pod beam's end, clear of the hull"
-require proa.skeleton.pod-beam :needs loads :says "the single beam is properly engineered: it is not designed to fail, and no second load path is sought" :rests-on "4.1"
-require proa.skeleton.spine :needs loads :says "the spine carries the bending and every concentrated load without the skin; the skin carries all the torsion" :rests-on "6, 7"
-require proa.boards.dagger-rudder :needs loads :says "on a strike the board and its crush box fail before the cassette, and the cassette before the hull shell" :rests-on "6"
-require proa.foils.lifting-foil :needs loads :says "a foil can be lost to debris without damage to the hull" :rests-on "6"
-require proa.foils :needs trials :says "the boat works well without its foils, and with one or both lost; the hull rides no more than 150 mm off calm water" :rests-on "6"
-require proa.ama-assembly.ama :needs trials :says "the ama is not materially mismatched to the main hull: it neither leads nor lags the hull's motion" :rests-on "6"
+require proa.ama.ama :locked-to proa.main-hull.main-hull :when sailing :rests-on "27.8" :says "sailing, the ama's beam is down on its four sockets and locked"
+require proa.ama.ama :clear-of proa.main-hull.main-hull :when folded :rests-on "27.8" :says "folded, the ama lies under the pod beam's end, clear of the hull"
+require proa.beam.pod-beam :needs loads :says "the single beam is properly engineered: it is not designed to fail, and no second load path is sought" :rests-on "27.8"
+require proa.skeleton.spine :needs loads :says "the spine carries the bending and every concentrated load without the skin; the skin carries all the torsion" :rests-on "27.2"
+require proa.lateral-plane.dagger-rudder :needs loads :says "on a strike the board and its crush box fail before the cassette, and the cassette before the hull shell" :rests-on "27.9"
+require proa.foils.lifting-foil :needs loads :says "a foil can be lost to debris without damage to the hull" :rests-on "27.10"
+require proa.foils :needs trials :says "the boat works well without its foils, and with one or both lost; the hull rides no more than 150 mm off calm water" :rests-on "27.10"
+require proa.ama.ama :needs trials :says "the ama is not materially mismatched to the main hull: it neither leads nor lags the hull's motion" :rests-on "21"
