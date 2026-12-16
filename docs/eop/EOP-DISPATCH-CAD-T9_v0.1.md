@@ -979,3 +979,25 @@ Pushed by the ruler on this acceptance.
 
 **Row T9.7: the brief written nested.** Entry cad-core-102, design only, on the six movement fixtures and a page of the 39 footer, both forms side by side for the owner. It does not change cad-core-101, whose meaning is the same in either form.
 
+## T9's definition of done, and the order of work (2026-12-16 21:26 to 21:30)
+
+The owner asked what T9's exit is; none was written. The ruler's proposal, and the owner's two decisions on it: "plan an allows refactor - that closes it. nesting agree - before."
+
+**Done is, each shown by the engine or the gate:**
+1. The proa's domain states the kind and nothing of the means; against it both designs depart only where the owner says they do.
+2. A joint's movement is stated as intent and derived with its cause; the six fixtures pass; the proa's joints are written so.
+3. A design can be started from the domain (shown: the 20 footer).
+4. A change is traced end to end: V&S version, domain version and its delta, both designs re-read (shown).
+5. Every statement in both designs rests on the V&S, and its context is traceable back by where it sits: the brief written nested (T9.7), inside T9 by the owner's decision.
+6. `:allows` is gone: no file holds it and the engine refuses it, pointing to the form that replaces it.
+7. The crates and files follow capabilities: the three parked items, and `brief.rs` and `boxes.rs` split, around the reader as it stands after nesting.
+8. The exit gate green once; no public budget above today's without a ruling.
+9. The cad V&S consolidated to a new version.
+10. Every open row closed or named as carried into T10. Then the owner's tag.
+
+**Carried to T10:** the lathe as the second domain; tolerance; movements tied together; a face not one of a box's six; boxes that turn only by quarter turns; the board's table aligned with the taper and bolt rulings; a domain's own defined words; the earlier carried rows.
+
+**Order.** cad-core-101 (movement, second half) -> cad-core-102's design read by the owner -> the nested reader built -> `:allows` removed -> files split -> the proa's domain v3 and both designs written once, by the design conversation -> exit gate, V&S.
+
+**The `:allows` refactor, planned (one build item, after the nested form is settled so nothing is written twice).** (a) The rule of rewriting, stated and tested: each use, on a connection or on an interface's side, to a joint's `:freedoms` and its freedom, the world's x, y, z turned into the length, width and height of the part moved against. (b) The tests and the corpus's briefs rewritten by that rule; reports compared, only movement's lines differing. (c) The two frozen briefs' eleven lines rewritten, on the owner's word here ("that closes it"), their before and after and their reports' before and after in the receipt, and the frozen record re-taken. (d) The word removed from the pack; a brief that says it is refused with the form to use. (e) The owner's files (both proa designs, the lathe's brief, the proa's domains) rewritten by the same rule by the design conversation, a change of notation and not of meaning, so the domains' earlier versions are rewritten in place and say so. A use that does not map (a taper said to turn, now a contradiction) is listed for the owner, not forced.
+
