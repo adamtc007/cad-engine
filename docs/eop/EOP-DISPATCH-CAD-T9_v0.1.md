@@ -873,3 +873,18 @@ Pushed by the ruler on this acceptance, with the design conversation's 34f372d (
 
 **The ruler's proposed form, for the owner's word.** `?` already stands for a figure not given, and in a domain reads "each design gives it". The same mark for how a joint moves: `:allows ?` on a connection or its position line. In a domain it reads "how it moves is each design's" and the comparison does not weigh the design's movement against it; in a design it is an open question. A connection that says nothing stays rigid, so no brief written today reads differently. No new word.
 
+## Rulings on cad-core-097 (2026-12-16): a part placed inside another, `:inside`
+
+Accepted as built: slices S0 to S5 and the receipt bb4d377; not pushed by the session, the owner's and the ruler's commits lying under and between its own (rule 19). `:inside` on a connection's landing places the part it comes from within the box of the part it goes to, flush on the face named; it is checked to lie inside (an `outside` line, a report, never a refusal) and clear of the other inner parts; an interface carried by an inner part is exempt from the outer; several off inside are counted and placed; inner parts joined directly and overlapping are named once for each pair; an inside box is drawn dashed on the sheets. A delta reads forward in time. A carried side is not asked for its own `:on` where every carrier gives one. Gate green once, 1,390 tests, no fact differing; both frozen briefs, both proa designs and their sheets, the lathe's brief and `proa_v1` byte for byte as before; `proa_v2` changed only in Finding 4's lines. No stop condition met. Function budget unchanged at 121.
+
+**Deviations.** All accepted; 2 (`:inside` without `:on` refused) is right: with no face there is no landing to read.
+
+**Open questions**
+
+1. *A part's own interface on an inner part,* and 2. *a connection's own `:envelope` on an inside landing:* each should be exempt from the outer as a carried side is, by the same reasoning. No design writes either; held as rows until one does.
+3. *The 39 footer's hull `beam-root` without an `:envelope`.* The design's to say; passed to the design conversation.
+
+**What it does for the proa** (the session's copies): with the spine landed inside the skin and the beam root's place on it given, the 39 footer places the spine and pod beam in every arrangement, the ama beam and ama in 8 of 9, the ama board in 5 of 9; with the root's run across the hull given as its envelope the folded width reads 3960 mm, at its limit. The 20 footer gains nothing until its spine has a size.
+
+Pushed by the ruler on this acceptance, with the proa's V&S v0.34 (a3a5f12) and the briefs naming it (aafeb53).
+
