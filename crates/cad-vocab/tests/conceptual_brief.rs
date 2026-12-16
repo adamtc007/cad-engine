@@ -228,7 +228,7 @@ define proa.main-beam.single :kind alternative
         ),
         (
             "define proa.main-hull.light :kind alternative",
-            "an alternative is an assembly's: `proa.main-hull` is a part",
+            "an alternative is a capability's or an assembly's: `proa.main-hull` is a part",
         ),
         (
             "choose proa.main-beam.twin :because \"lighter\"\nchoose proa.main-beam.single :because \"cheaper\"",
@@ -1896,11 +1896,11 @@ define cart.body.wheels :kind assembly
         ),
         (
             "connect cart.body :to cart.body.frame :as body-seat",
-            "`connect` joins an assembly or a part, and `cart.body` is a module: a module has no connections of its own, its public side is what crosses it",
+            "`connect` joins a capability to what lies outside it, and `cart.body.frame` lies inside `cart.body`: a capability's public side is what crosses it",
         ),
         (
             "connect cart.body.frame :to cart.body :as body-seat",
-            "`connect` joins an assembly or a part, and `cart.body` is a module: a module has no connections of its own, its public side is what crosses it",
+            "`connect` joins a capability to what lies outside it, and `cart.body.frame` lies inside `cart.body`: a capability's public side is what crosses it",
         ),
     ] {
         let r = checked(&format!("{base}{line}\n"));

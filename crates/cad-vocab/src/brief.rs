@@ -3983,22 +3983,27 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
         )),
         (_, Some(Kind::State)) => Err(format!("a state holds nothing: `{parent}` is a state")),
         // an assembly's is public: what the rest of the design sees of it,
-        // each alternative carrying it on a part of its own (cad-core-071)
-        (Kind::Interface, Some(Kind::Part | Kind::Assembly)) => Ok(()),
+        // each alternative carrying it on a part of its own (cad-core-071);
+        // a capability's is its public side, carried by a part inside it
+        // (cad-core-093, answer 2)
+        (Kind::Interface, Some(Kind::Part | Kind::Assembly | Kind::Module)) => Ok(()),
         (Kind::Interface, other) => Err(format!(
-            "an interface is a part's or an assembly's: `{parent}` is {}",
+            "an interface is a part's, an assembly's or a capability's: `{parent}` is {}",
             kind_name(other)
         )),
-        (Kind::Alternative, Some(Kind::Assembly)) => Ok(()),
+        // a variation directly under the capability's module (the owner,
+        // 2026-12-16: "beam.folding or beam.fixed"), or an alternative of an
+        // assembly, beside it (cad-core-093, answer 3)
+        (Kind::Alternative, Some(Kind::Assembly | Kind::Module)) => Ok(()),
         (Kind::Alternative, other) => Err(format!(
-            "an alternative is an assembly's: `{parent}` is {}",
+            "an alternative is a capability's or an assembly's: `{parent}` is {}",
             kind_name(other)
         )),
         // a variation's position (cad-core-091; receipt cad-core-090,
         // answer 2): a state under an alternative
         (Kind::State, None | Some(Kind::Alternative)) => position_named_above(s, before),
         (Kind::State, Some(other)) => Err(format!(
-            "a state is the product's, one name under it (`{p}.folded`), or a variation's, one name under an alternative (`{p}.beam.beam.folding.folded`), and `{parent}` is {}",
+            "a state is the product's, one name under it (`{p}.folded`), or a variation's, one name under an alternative (`{p}.beam.folding.folded`), and `{parent}` is {}",
             kind_name(Some(other))
         )),
         (Kind::Module, None) => Ok(()),
@@ -4282,12 +4287,8 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
                     "`{end}` is not defined above it: `connect` joins two nodes the brief defines"
                 ));
             }
-            Some(Some(Kind::Assembly | Kind::Part)) => {}
-            Some(Some(Kind::Module)) => {
-                return Err(format!(
-                    "`connect` joins an assembly or a part, and `{end}` is a module: a module has no connections of its own, its public side is what crosses it"
-                ));
-            }
+            // a capability's joint, written once on it (cad-core-093, answer 2)
+            Some(Some(Kind::Assembly | Kind::Part | Kind::Module)) => {}
             Some(other) => {
                 return Err(format!(
                     "`connect` joins an assembly or a part, and `{end}` is {}",
@@ -4299,6 +4300,7 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     if s == to {
         return Err(format!("`{to}` is not connected to itself"));
     }
+    crosses(s, to, before)?;
     let Some(name) = &d.name else {
         return Err(format!(
             "`connect` names the connection it makes, `:as <name>` (the named connection is the interface): `connect {s} :to {to} :as <name>`"
@@ -4326,6 +4328,25 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
         return Err(format!(
             "`{s}` and `{to}` are joined copy to copy: rows of the same count, spacing and side"
         ));
+    }
+    Ok(())
+}
+
+/// A connection made to a module joins it to what lies outside it: a
+/// capability's public side is what crosses it (cad-core-055; cad-core-093,
+/// answer 2). `a` and `b` are the two ends, or a click's two sides.
+fn crosses(a: &str, b: &str, before: &[Draft]) -> Result<(), String> {
+    for (end, other) in [(a, b), (b, a)] {
+        let module = if is_interface(end, before) {
+            parent_of(end)
+        } else {
+            end
+        };
+        if kind_at(module, before) == Some(Some(Kind::Module)) && under(other, module) {
+            return Err(format!(
+                "`connect` joins a capability to what lies outside it, and `{other}` lies inside `{module}`: a capability's public side is what crosses it"
+            ));
+        }
     }
     Ok(())
 }
@@ -4382,6 +4403,7 @@ fn clicked(d: &Draft, s: &str, to: &str, before: &[Draft]) -> Result<(), String>
     if part == parent_of(to) {
         return Err(format!("`{part}` is not connected to itself"));
     }
+    crosses(s, to, before)?;
     let Some(name) = &d.name else {
         return Err(format!(
             "`connect` names the connection it makes, `:as <name>` (the named connection is the interface): `connect {s} :to {to} :as <name>`"
@@ -4522,7 +4544,12 @@ fn considered(d: &Draft, before: &[Draft]) -> Result<(), String> {
 /// connection that is an assembly, an alternative, holding the part.
 fn alternative_of(part: &str, ends: [&str; 2], before: &[Draft]) -> Option<String> {
     ends.iter()
-        .filter(|e| kind_at(e, before) == Some(Some(Kind::Assembly)))
+        .filter(|e| {
+            matches!(
+                kind_at(e, before),
+                Some(Some(Kind::Assembly | Kind::Module))
+            )
+        })
         .find_map(|e| {
             let rest = part.strip_prefix(*e)?.strip_prefix('.')?;
             let alt = format!("{e}.{}", rest.split('.').next()?);
@@ -4841,10 +4868,13 @@ fn choice(d: &Draft, before: &[Draft]) -> Result<(), String> {
         }
     }
     let parent = s.rsplit_once('.').map_or("", |(above, _)| above);
-    let (done, rule) = if d.verb == "choose" {
-        ("chosen", "one alternative is chosen under an assembly")
-    } else {
-        ("preferred", "one working assumption under an assembly")
+    // worded by what the alternative is under (cad-core-093, answer 1)
+    let capability = kind_at(parent, before) == Some(Some(Kind::Module));
+    let (done, rule) = match (d.verb == "choose", capability) {
+        (true, false) => ("chosen", "one alternative is chosen under an assembly"),
+        (true, true) => ("chosen", "one variation is chosen under a capability"),
+        (false, false) => ("preferred", "one working assumption under an assembly"),
+        (false, true) => ("preferred", "one working assumption under a capability"),
     };
     if let Some(other) = before
         .iter()

@@ -116,7 +116,7 @@ fn a_state_under_anything_but_the_product_or_a_variation_is_refused() {
         assert_eq!(
             problems(&r),
             vec![format!(
-                "brief: line 26: a state is the product's, one name under it (`kit.folded`), or a variation's, one name under an alternative (`kit.beam.beam.folding.folded`), and `{parent}` is {kind}"
+                "brief: line 26: a state is the product's, one name under it (`kit.folded`), or a variation's, one name under an alternative (`kit.beam.folding.folded`), and `{parent}` is {kind}"
             )],
             "{parent}"
         );

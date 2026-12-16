@@ -132,11 +132,7 @@ define kit.hull.seat :kind interface :offers face :on top
     for (line, says) in [
         (
             "define kit.seat :kind interface :on top",
-            "an interface is a part's or an assembly's: `kit` is the product",
-        ),
-        (
-            "define kit.rig.seat :kind interface :on top",
-            "an interface is a part's or an assembly's: `kit.rig` is a module",
+            "an interface is a part's, an assembly's or a capability's: `kit` is the product",
         ),
         (
             "define kit.sailing.seat :kind interface :on top",
@@ -144,7 +140,7 @@ define kit.hull.seat :kind interface :offers face :on top
         ),
         (
             "define kit.deck.light.seat :kind interface :on top",
-            "an interface is a part's or an assembly's: `kit.deck.light` is an alternative",
+            "an interface is a part's, an assembly's or a capability's: `kit.deck.light` is an alternative",
         ),
         (
             "define kit.hull.seat.pad :kind interface :on top",
@@ -213,6 +209,12 @@ define kit.hull.seat :kind interface :offers face :on top
             "{line}: {got:?}"
         );
     }
+    // a capability's interface, its public side, is admitted (cad-core-093,
+    // answer 2; cad-core-095)
+    let r = checked(&format!(
+        "{base}define kit.rig.seat :kind interface :on top\n"
+    ));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
 }
 
 // ---------------------------------------------------------------------------
