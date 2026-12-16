@@ -716,3 +716,23 @@ An entry item: nothing built, the receipt alone; accepted. (The tree also held t
 **The build, on the owner's word, as two items:** cad-core-091 (a limit matched by measure and state; `conduct` naming its project; a state under a variation; positions as arrangements: the receipt's S1 to S4) and cad-core-092 (the comparison by variation; a domain's variations each alone; the glosses and appendices: S5 to S7).
 
 **Owner (2026-12-16 13:30), to the variations' form: "yes".** The form stands as put; cad-core-091 is issued. Taken as his word on the form only: the three matters put with it (two positions or three for the folding beam; the spine-first structure as a variation of the main hull; the foils as a capability of the proa's domain) are about what the proa's domain says, not about the engine, are not answered, and do not hold up the build.
+
+## The proa's V&S v0.31 and both designs re-pointed (the design conversation, committed by it as 1f126a4, 2026-12-16)
+
+The owner, 13:31: "the skeleton was basically an intention - there was no concrete design (manufacture) - I have now started to remediate that." v0.31 holds the tidy-ups ruled earlier (the folded width to the fold's section; 11.3 restated from the engine's own list for the 20 footer, the old text kept beside it; each open question marked as the proa's, the 39 footer's, the 20 footer's or both) and the owner's new rulings on the structure, 12:59 to 13:44: all the loads are in the skeleton, the skins' torsion a bonus; the main hull built male over the skeleton, its ring frames the formers; the ama a monocoque; the skeleton's interfaces named (stay points, dagger cassettes, a sleeping pod each end on both boats, six foil sockets in pairs, the windward pod and beam, four camlock-style sockets, the mast step on the pod beam's root for now, ring frames about 3 ft apart for now). **The ruler's check, v0.30 against v0.31:** 71 lines no longer as they were (the open questions, now marked; the keel band), 89 new; no figure lost; one added, the owner's. As the engine reads the designs on it: the 39 footer 96 statements, all resting on the V&S, 18 of the domain's 24 kinds here, 49 its own, 5 depart; the 20 footer 101 statements, all resting, 19 of 24, 51 its own, 5 depart. What moved since the morning: the beam's root and the mast step now land on the skeleton's spine, not on the main hull, so two of the domain's interfaces read left out and their joints depart. That is the case cad-core-090's question 5 names: where another capability's joint lands depends on the structure chosen.
+
+The sixteen empty lock files the app's shell had renamed aside in `.git` (it cannot delete) are removed by the ruler, at the owner's word; `git fsck` is clean.
+
+## Rulings on cad-core-091 (2026-12-16): a capability's variations, states and positions (1 of 2)
+
+Accepted as built: five slice commits and the receipt 8e7999b; not pushed by the session, the owner's commit having landed on `main` under it (rule 19, rightly read). A limit is matched by measure and state; `conduct` names the project whose domains it lists or says it finds none; a state may sit under a variation, found by its last name, a shared last name refused with both named; positions are arrangements, one for each position of each variation taken, not crossed; a statement held only in a position of a variation not taken is not judged and says so. Gate green once; the frozen briefs byte for byte as before. No stop condition met.
+
+**Deviations.** All accepted, among them: `conduct` no longer falls back to the working directory's project unnamed; a state that would make an earlier `:when` ambiguous is refused where it is declared.
+
+**Open questions**
+
+1. *A product state and a position with one last name.* The product's state keeps the bare name; the position is named by its path.
+2. *"Not judged" and the variation's own lines.* A statement wholly inside a variation not taken is left unsaid; the line is for statements outside it that hold only in its position (the lee collar released when folded).
+3. *`locked-to` and a movement held in every state.* As it is; noted for when positions that move by design is taken up.
+
+1 and 2 go into cad-core-092.
