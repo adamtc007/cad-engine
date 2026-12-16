@@ -394,8 +394,10 @@ fn lands_apart(d: Landing, x: Landing) -> bool {
 /// What a limit or a requirement is matched to the domain's by
 /// (cad-core-089, the dispatch's finding 1): its verb and its path under the
 /// root (a limit's measure, a requirement's subject), and of a requirement
-/// also its conditions, each by its key and its node under the root, and its
-/// state. A limit's state is compared, not matched by.
+/// also its conditions, each by its key and its node under the root; and of
+/// both, its state. A limit is matched by its measure and its state, so a
+/// design's further limit on the same measure in another state is its own
+/// (cad-core-091, rulings on cad-core-089 open question 1).
 #[derive(Clone, PartialEq)]
 struct Key<'a> {
     verb: &'static str,
@@ -444,7 +446,7 @@ fn statements(c: &Concept) -> Vec<(Key<'_>, &Draft)> {
             } else {
                 Vec::new()
             };
-            let when = d.when.as_deref().filter(|_| required);
+            let when = d.when.as_deref();
             Some((
                 Key {
                     verb: d.verb,
@@ -524,8 +526,8 @@ fn alike(d: &Draft, x: &Draft, droot: &str, xroot: &str) -> bool {
         }
 }
 
-/// The design's limits and requirements beside the domain's, by key (verb
-/// and path; of a requirement, also its conditions and state): those left
+/// The design's limits and requirements beside the domain's, by key (verb,
+/// path and state; of a requirement, also its conditions): those left
 /// out, its own, and where they depart.
 fn statements_compared(design: &Concept, domain: &Concept, s: &mut Section) {
     let (droot, xroot) = (domain.product.as_str(), design.product.as_str());

@@ -647,6 +647,46 @@ require raft.hulls.hull :needs trials :says \"it floats level with two aboard\"
     );
 }
 
+/// cad-core-091, slice 1 (rulings on cad-core-089, open question 1): a limit
+/// is matched to its domain's by its measure and its state. A design's
+/// further limit on the same measure in another state is its own, not a
+/// departure; a limit moved to another state leaves the domain's out.
+#[test]
+fn a_limit_is_matched_by_its_measure_and_its_state() {
+    let kit = checked(&kit_bounded());
+    let further =
+        format!("{RAFT}limit   raft.external-envelope.width :at-most 3000 mm :when sailing\n");
+    let r = checked(&further);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed_beside(&r, None, Some(&kit)).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 2 depart
+  limits and requirements: 2 of its 2 here, 0 left out, 1 this design's own
+  its own    limit raft.external-envelope.width when sailing
+  departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
+  departs    raft.external-envelope.width: the domain's is at most 2500 mm when folded; here, at most 2400 mm when folded
+",
+        "{report}"
+    );
+    let moved = RAFT.replacen(
+        "width :at-most 2400 mm :when folded",
+        "width :at-most 2400 mm :when folding",
+        1,
+    );
+    let report = printed_beside(&checked(&moved), None, Some(&kit)).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
+  limits and requirements: 1 of its 2 here, 1 left out, 1 this design's own
+  left out   limit raft.external-envelope.width when folded: the domain's; this design has none
+  its own    limit raft.external-envelope.width when folding
+  departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
+",
+        "{report}"
+    );
+}
+
 /// Item 2: the domain's `?` is the design's to give, in a limit's bound and
 /// a requirement's gap alike: any figure there is not a departure; and two
 /// requirements at one path are held each to its like, by condition and
