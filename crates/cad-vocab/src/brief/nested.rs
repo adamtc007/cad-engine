@@ -28,6 +28,7 @@
 //! follows under a new path, a silent re-bind (Law 10).
 
 use super::VERBS;
+use crate::lexicon::Lexicon;
 use crate::reader::{Token, TokenKind};
 use crate::types::Loc;
 
@@ -87,7 +88,7 @@ fn bracket(t: &Token) -> bool {
 /// A brief's form: `None` where it is written flat, its statements one to
 /// a line, each beginning with its verb; else the nested brief expanded.
 /// A brief is nested where its second statement opens with a bracket.
-pub(super) fn expand(tokens: &[Token], source: &str) -> Option<Expanded> {
+pub(super) fn expand(tokens: &[Token], source: &str, lex: &Lexicon) -> Option<Expanded> {
     let lines = by_line(tokens);
     let second = lines.get(1)?;
     if !second.1.first().is_some_and(|t| bracket(t)) {
@@ -131,7 +132,7 @@ pub(super) fn expand(tokens: &[Token], source: &str) -> Option<Expanded> {
             }
             continue;
         }
-        match statement(toks, written, &product, &mut stack) {
+        match statement(toks, written, &product, lex, &mut stack) {
             Ok(flat) => {
                 let mut col: u32 = 1;
                 let mut parts: Vec<String> = Vec::new();
@@ -195,6 +196,7 @@ fn statement(
     toks: &[&Token],
     written: &str,
     product: &str,
+    lex: &Lexicon,
     stack: &mut Vec<(Frame, u32)>,
 ) -> Result<Vec<(String, Loc)>, String> {
     let Some(head) = toks.first() else {
@@ -288,7 +290,10 @@ fn statement(
     } else {
         head.loc
     };
-    let mut runs: Vec<(String, Loc)> = vec![(verb, head.loc), (subject, named_at)];
+    let mut runs: Vec<(String, Loc)> = vec![(verb.clone(), head.loc), (subject, named_at)];
+    let groups = lex.get(&verb).map(|e| e.groups.clone()).unwrap_or_default();
+    // the group open on this line: its head and the companions it takes
+    let mut group: Option<&(String, Vec<String>)> = None;
     stack.push((Frame::Statement(path), line));
     let mut closed = false;
     for t in toks.iter().skip(k) {
@@ -310,11 +315,41 @@ fn statement(
                         format!("`({h}` is inside another value's group; a group holds a value and its companions, no other group")
                     });
                 }
+                group = groups.iter().find(|(g, _)| g == h);
+                if group.is_none() {
+                    refused.get_or_insert_with(|| {
+                        let heads: Vec<String> =
+                            groups.iter().map(|(g, _)| format!("`({g}`")).collect();
+                        format!(
+                            "`({h}` heads no group of `{verb}`{}: a value with no companion is written plain, `:{h} …`",
+                            if heads.is_empty() {
+                                ", which has none".to_owned()
+                            } else {
+                                format!(", whose groups are {}", heads.join(", "))
+                            }
+                        )
+                    });
+                }
                 stack.push((Frame::Group, line));
                 runs.push((format!(":{h}"), t.loc));
             }
+            TokenKind::Named(c)
+                if group.is_some_and(|(_, takes)| !takes.contains(c))
+                    && matches!(stack.last(), Some((Frame::Group, _))) =>
+            {
+                if let Some((g, takes)) = group {
+                    refused.get_or_insert_with(|| {
+                        let said: Vec<String> = takes.iter().map(|one| format!("`:{one}`")).collect();
+                        format!(
+                            "`:{c}` is no companion of `({g}`, which takes {}: write it after the group closes",
+                            if said.is_empty() { "none".to_owned() } else { said.join(", ") }
+                        )
+                    });
+                }
+                runs.push((as_written(written, t), t.loc));
+            }
             TokenKind::Close => match stack.pop() {
-                Some((Frame::Group, _)) => {}
+                Some((Frame::Group, _)) => group = None,
                 Some((Frame::Statement(_), _)) => closed = true,
                 None => {
                     refused.get_or_insert_with(|| "a `)` here closes nothing".to_owned());

@@ -232,11 +232,11 @@ fn the_nested_form_refuses_what_it_cannot_place() {
         "opens a value inside a statement",
     );
     refused(
-        &format!("{head}(define arm :kind part (envelope 10 mm 10 mm 10 mm (on top)))\n"),
+        &format!("{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm (off 2 (on top)))\n"),
         "no other group",
     );
     refused(
-        &format!("{head}(define arm :kind part (envelope 10 mm 10 mm 10 mm\n"),
+        &format!("{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm (off 2 :spaced 20 mm\n"),
         "closes on its own line",
     );
     // six deep: a module, an assembly, an alternative, an assembly, a part, an interface
@@ -312,4 +312,65 @@ fn no_committed_cad_file_reads_a_bracket() {
         }
     }
     assert!(found.is_empty(), "{found:#?}");
+}
+
+// ---------------------------------------------------------------------------
+// S3: value groups, in the verbs' signatures
+// ---------------------------------------------------------------------------
+
+/// A group the verb's signature does not have, or a companion its head does
+/// not take, is refused; a value with no companion is written plain.
+#[test]
+fn a_group_is_read_by_its_verbs_signature() {
+    let refused = |brief: &str, why: &str| {
+        let p = problems(&checked(brief));
+        assert!(p.iter().any(|m| m.contains(why)), "{why}\nnot in {p:#?}");
+    };
+    let head = "define kit :kind product\n(define base :kind part :envelope 100 mm 100 mm 10 mm)\n";
+    refused(
+        &format!("{head}(define arm :kind part (envelope 10 mm 10 mm 10 mm))\n"),
+        "`(envelope` heads no group of `define`, whose groups are `(about`, `(along`, `(off`, `(on`, `(allows`, `(from`",
+    );
+    refused(
+        &format!(
+            "{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm)\n(limit arm.x (at-most 3 mm))\n"
+        ),
+        "heads no group of `limit`, which has none",
+    );
+    refused(
+        &format!(
+            "{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm (off 2 :about length))\n"
+        ),
+        "`:about` is no companion of `(off`, which takes `:spaced`, `:along`",
+    );
+    // a group of its signature, with its companions, reads
+    let ok = format!(
+        "{head}(define arm :kind part :envelope 10 mm 10 mm 10 mm (off 2 :spaced 20 mm :along length))\n(connect kit.arm :to kit.base :as seat (on top :from bottom :at 0 mm 0 mm))\n"
+    );
+    let p = problems(&checked(&ok));
+    assert!(p.is_empty(), "{p:#?}");
+}
+
+/// Each brief verb's signature shows its groups, as Appendix F prints it.
+#[test]
+fn the_signature_shows_the_groups() {
+    let words = Lexicon::base().unwrap().vocabulary(Some("brief"));
+    let sig = |w: &str| {
+        words
+            .iter()
+            .find(|v| v.name == w)
+            .unwrap()
+            .signature
+            .clone()
+    };
+    assert_eq!(
+        sig("define"),
+        "( -- ) groups (about :tilted :toward :all-round) (along :in-steps) (off :spaced :along) (on :at) (allows :about) (from :to)"
+    );
+    assert_eq!(sig("require"), "( -- ) groups (held :at)");
+    assert_eq!(
+        sig("connect"),
+        "( -- ) groups (on :from :at :inside) (turned :about) (allows :about)"
+    );
+    assert_eq!(sig("limit"), "( -- )");
 }

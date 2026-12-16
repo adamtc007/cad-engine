@@ -321,6 +321,9 @@ pub(crate) struct Entry {
     pub(crate) also_outputs: Vec<Vec<Param>>,
     /// Named values the word takes if they are given, and does without if not.
     pub(crate) optional: Vec<Param>,
+    /// A brief's value groups (cad-core-103): each named value that heads a
+    /// group in a nested brief, and the companions it takes.
+    pub(crate) groups: Vec<(String, Vec<String>)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -531,6 +534,10 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         Some(p) => p.map_err(|r| refuse(&name, r))?,
         None => Vec::new(),
     };
+    let groups = match slot(atom, "groups") {
+        Some(v) => groups(v).map_err(|r| refuse(&name, r))?,
+        None => Vec::new(),
+    };
     Ok(Entry {
         name,
         signature,
@@ -545,7 +552,54 @@ fn entry(atom: &RawAtom) -> Result<Entry, LexiconError> {
         also,
         also_outputs,
         optional,
+        groups,
     })
+}
+
+/// A brief verb's value groups as its signature shows them (cad-core-103):
+/// ` groups (about :tilted :toward) (held :at)`; nothing where it has none.
+fn groups_said(groups: &[(String, Vec<String>)]) -> String {
+    let said: Vec<String> = groups
+        .iter()
+        .map(|(head, takes)| {
+            let takes: String = takes.iter().map(|t| format!(" :{t}")).collect();
+            format!("({head}{takes})")
+        })
+        .collect();
+    if said.is_empty() {
+        String::new()
+    } else {
+        format!(" groups {}", said.join(" "))
+    }
+}
+
+/// `:groups [(about :takes [tilted toward]) …]`: each group's head and the
+/// companions it takes, all of them named values of the word.
+fn groups(value: &RawValue) -> Result<Vec<(String, Vec<String>)>, Refusal> {
+    let bad = || Refusal::BadSlot(":groups is a list of `(head :takes [companion …])`".to_owned());
+    let RawValue::List(items) = value else {
+        return Err(bad());
+    };
+    let mut out = Vec::with_capacity(items.len());
+    for item in items {
+        let RawValue::Atom(g) = item else {
+            return Err(bad());
+        };
+        let Some(RawValue::List(takes)) =
+            g.slots.iter().find(|(k, _)| k == "takes").map(|(_, v)| v)
+        else {
+            return Err(bad());
+        };
+        let mut companions = Vec::with_capacity(takes.len());
+        for t in takes {
+            let RawValue::Symbol(c) = t else {
+                return Err(bad());
+            };
+            companions.push(c.clone());
+        }
+        out.push((g.kind.clone(), companions));
+    }
+    Ok(out)
 }
 
 impl Lexicon {
@@ -728,7 +782,8 @@ impl Lexicon {
                         .render()
                     }))
                     .collect::<Vec<_>>()
-                    .join(" or "),
+                    .join(" or ")
+                    + &groups_said(&e.groups),
                 gloss: e.gloss.clone(),
                 example: e.example.clone(),
                 binds: e.binds,

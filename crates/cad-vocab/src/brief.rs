@@ -3619,7 +3619,7 @@ fn statements(
     source: &str,
     lex: &Lexicon,
 ) -> (Vec<Draft>, Vec<(u32, String)>, Vec<Loc>) {
-    let Some(x) = nested::expand(tokens, source) else {
+    let Some(x) = nested::expand(tokens, source, lex) else {
         return flat_statements(tokens, source, lex);
     };
     let read = reader::read(&x.source);
