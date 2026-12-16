@@ -1041,3 +1041,15 @@ Pushed by the ruler on this acceptance.
 
 cad-core-104 builds both, with question 6 ("held more than once" only where a freedom is held), before the nested reader (cad-core-103).
 
+## Rulings on cad-core-103 (2026-12-16): the brief written nested, halted at S4, rightly
+
+Accepted: S0 to S4 built and committed, gate green once (1,448 tests, no fact differing); both frozen briefs, both proa designs, the lathe's brief and both domains give byte-identical reports, twelve compared. The nested reader rewrites a nested brief line for line into the flat statements the engine reads; values group in brackets; `--print nested|flat` prints a brief in the other form. The six fixtures give the same verdicts in both forms. S5 to S8 not started.
+
+**The halt.** "An expansion puts a reference before its maker in a committed brief": both proa designs, printed nested, name the state `folded` before the line that declares it (the ama's requirement `:when folded`, the ama written before the beam; the 20 footer's collar bolt ropes released `:when folded`, inside a connection made before the beam). cad-core-102 had measured only the 39 footer's first 80 statements; these lie later.
+
+**The owner, 22:52:** declare before use stands, and the printer reorders. The reader's rule is unchanged in both forms. When the engine prints a brief nested it orders the tree so that each maker comes before what names it, keeping the written order wherever it can; statements and paths are as they were. Where no order can do it (a ring of references), the line is written after, outside its parent, with its full path, and the print says so.
+
+**Open questions.** 2: the standing ruling holds, no test reads `briefs/` or `domains/`; the session checks them in memory and reports. 3: a direction bracketed with its distance, `(about length 90 deg)`, confirmed. **Budget:** cad-vocab 121 to 123, the two printing functions, passed.
+
+Pushed by the ruler, the halt being settled. cad-core-104 (the pivot, the slider's rest) runs next, then cad-core-105 finishes this item: the reordering, S5 to S8.
+
