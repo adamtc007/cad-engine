@@ -399,7 +399,7 @@ impl CadServer {
     }
 
     #[tool(
-        description = "Before your first use of a brief in a conversation, call `conduct` and follow it. A domain (`define <name> :kind domain`, a file under domains/, its version in its name, `<name>_v<n>.cad`): the template for a kind of product, which a design is made from and names (`:domain`). Answered with its nouns, under `nouns`: its report as `check` gives it (its modules and what each provides, its tree with each interface's offer, face, movement and what crosses it, its measures and limits, its clicks, its states, its requirements and the figures each design gives), then what each statement rests on; and the designs made from it in the project, under `designs`: each brief whose own product line names this domain or another version of it beside it, by its root's name and file, the version it names, where it stands, and its counts beside that version (left out, its own, the paths that depart), a statement resting on another design's own part of the V&S said under it; two designs of one root name are both listed and said to be ambiguous, neither chosen. Asked start (a new design's name), also under `start` the text of a new design: every statement of the domain under the new root, each `?` kept, :rests-on carried, its product line naming the domain, and the file to write it to (briefs/<name>.cad); the server never writes it. The server holds no current domain: each call names its file. Runs no kernel."
+        description = "Before your first use of a brief in a conversation, call `conduct` and follow it. A domain (`define <name> :kind domain`, a file under domains/, its version in its name, `<name>_v<n>.cad`): the template for a kind of product, which a design is made from and names (`:domain`). Answered with its nouns, under `nouns`: its report as `check` gives it (its modules and what each provides, its tree with each interface's offer, face, movement and what crosses it, its measures and limits, its clicks, its states, its requirements and the figures each design gives), then what each statement rests on; and the designs made from it in the project, under `designs`: each brief whose own product line names this domain or another version of it beside it, by its root's name and file, the version it names, where it stands, and its counts beside that version (left out, its own, the paths that depart), a statement resting on another design's own part of the V&S said under it; two designs of one root name are both listed and said to be ambiguous, neither chosen; a design naming an older version of the domain than the latest is marked, with the latest. Asked of a version that is not the latest, also under `later` a line saying a later version is beside it. Asked start (a new design's name; refused, naming the design and its file, where a design of this domain already has that name), also under `start` the text of a new design: every statement of the domain under the new root, each `?` kept, :rests-on carried, its product line naming the domain, and the file to write it to (briefs/<name>.cad); the server never writes it. The server holds no current domain: each call names its file. Runs no kernel."
     )]
     async fn domain(&self, Parameters(args): Parameters<DomainArgs>) -> Result<String, McpError> {
         let path = self.paths.resolve(&args.path)?;
@@ -460,13 +460,53 @@ impl CadServer {
             .iter()
             .map(|(f, r, d)| (f.as_str(), r, d.as_ref()))
             .collect();
+        // the files beside the domain: a later version of it among them
+        // (cad-core-085; rulings on cad-core-081, open question 1)
+        let beside: Vec<String> = path
+            .parent()
+            .and_then(|d| std::fs::read_dir(d).ok())
+            .map(|es| {
+                es.flatten()
+                    .filter_map(|e| e.file_name().into_string().ok())
+                    .collect()
+            })
+            .unwrap_or_default();
         let mut answer = serde_json::json!({
             "domain": name,
             "file": from_root(&path),
             "nouns": said,
-            "designs": designs_of(&each),
+            "designs": designs_of(&each, &beside),
         });
+        if let (Some(later), Some(o)) = (
+            later_version(&from_root(&path), &beside),
+            answer.as_object_mut(),
+        ) {
+            o.insert(
+                "later".to_owned(),
+                serde_json::json!(format!(
+                    "a later version of this domain is beside it: {later}"
+                )),
+            );
+        }
         if let Some(start) = &args.start {
+            // a name a design of this domain already has is refused, naming
+            // the design and its file (rulings on cad-core-081, open
+            // question 2): two of one name are the ambiguity listed above
+            let taken: Vec<&str> = each
+                .iter()
+                .filter(|(_, r, _)| {
+                    r.concept()
+                        .and_then(|c| c.nodes().first().map(|(n, _)| *n))
+                        .is_some_and(|n| n == start.as_str())
+                })
+                .map(|(f, ..)| *f)
+                .collect();
+            if !taken.is_empty() {
+                return Err(invalid(format!(
+                    "start {start}: refused\n  `{start}` is a design of this domain already: {}\n",
+                    and_list(&taken)
+                )));
+            }
             // paths as the design would write them, from briefs/
             let from_briefs = |p: &Path| format!("../{}", from_root(p));
             let vs_file = report
@@ -965,6 +1005,15 @@ fn one_domain(named: &Path, domain: &Path) -> bool {
     let dir = |p: &Path| p.parent().and_then(normalised);
     dir(named).is_some_and(|d| Some(d) == dir(domain))
         && family(named).is_some_and(|f| Some(f) == family(domain))
+}
+
+/// Names joined as a sentence says them: `a`, `a and b`, `a, b and c`.
+fn and_list(all: &[&str]) -> String {
+    match all.split_last() {
+        None => String::new(),
+        Some((last, [])) => (*last).to_owned(),
+        Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+    }
 }
 
 /// What a client is told on connecting: the tools.

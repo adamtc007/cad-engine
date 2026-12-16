@@ -2439,3 +2439,84 @@ async fn check_says_a_later_version_of_the_designs_domain_is_beside_it() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-085, slice 2 (rulings on cad-core-081, open questions 1 and 2):
+// the `domain` tool asked of a version that is not the latest says a later
+// one is beside it, and marks each design naming an older version than the
+// latest; `start` given a name a design of the domain already has is
+// refused, naming the design and its file.
+// ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn domain_asked_of_an_older_version_says_a_later_one_is_beside_it() {
+    let dir = kit_project("domain-later");
+    let before = files(&dir);
+    let mut c = Client::start().await;
+    let at = |f: &str| dir.join(f).to_string_lossy().into_owned();
+    let r = c
+        .call("domain", json!({ "path": at("domains/kit_v1.cad") }))
+        .await;
+    eprintln!("domain v1:\n{}", serde_json::to_string_pretty(&r).unwrap());
+    assert_eq!(
+        r["later"], "a later version of this domain is beside it: domains/kit_v2.cad",
+        "{r}"
+    );
+    // each design naming an older version than the latest is marked
+    let designs = r["designs"].as_str().unwrap();
+    assert!(
+        designs.contains(
+            "\n  raft  briefs/raft.cad, on ../domains/kit_v1.cad: outline; 0 left out, 0 its own, 1 departs\n    older  it names an older version of its domain; the latest is ../domains/kit_v2.cad\n"
+        ),
+        "{designs}"
+    );
+    assert_eq!(designs.matches("    older  ").count(), 1, "{designs}");
+    // asked of the latest, nothing is said of a later one; the designs the same
+    let r2 = c
+        .call("domain", json!({ "path": at("domains/kit_v2.cad") }))
+        .await;
+    assert!(r2["later"].is_null(), "{r2}");
+    assert_eq!(r2["designs"], r["designs"], "{r2}");
+    assert_eq!(files(&dir), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn start_given_a_name_a_design_already_has_is_refused() {
+    let dir = kit_project("domain-start-taken");
+    let before = files(&dir);
+    let mut c = Client::start().await;
+    let v1 = dir
+        .join("domains/kit_v1.cad")
+        .to_string_lossy()
+        .into_owned();
+    let e = c
+        .call_error("domain", json!({ "path": v1, "start": "boat" }))
+        .await;
+    eprintln!("start boat:\n{e}");
+    let message = e["error"]["message"].as_str().unwrap_or_default();
+    assert!(
+        message.contains(
+            "start boat: refused\n  `boat` is a design of this domain already: briefs/boat.cad\n"
+        ),
+        "{e}"
+    );
+    // two designs of the name: both named
+    let e = c
+        .call_error("domain", json!({ "path": v1, "start": "raft" }))
+        .await;
+    let message = e["error"]["message"].as_str().unwrap_or_default();
+    assert!(
+        message.contains(
+            "`raft` is a design of this domain already: briefs/raft-b.cad and briefs/raft.cad\n"
+        ),
+        "{e}"
+    );
+    // a name no design has is started as before
+    let r = c
+        .call("domain", json!({ "path": v1, "start": "skiff" }))
+        .await;
+    assert_eq!(r["start"]["file"], "briefs/skiff.cad", "{r}");
+    assert_eq!(files(&dir), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}

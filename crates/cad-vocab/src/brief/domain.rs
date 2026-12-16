@@ -845,9 +845,12 @@ fn as_the_design_names(named: &str, against: &str) -> String {
 /// statement resting on a section another design names as its own part of
 /// the V&S is said under it (rulings on cad-core-080, open question 1).
 /// Two designs of one root name are both listed and said to be ambiguous;
-/// neither is chosen (Law 10). The caller finds them by each file's own
-/// product line; api::brief opens no file.
-pub fn designs_of(each: &[(&str, &Report, Option<&Report>)]) -> String {
+/// neither is chosen (Law 10). A design naming an older version than the
+/// latest among the files beside the domain (`beside`, their names, as
+/// `later_version` reads them) is marked, with the latest as it would name
+/// it (rulings on cad-core-081, open question 1; cad-core-085). The caller
+/// finds them by each file's own product line; api::brief opens no file.
+pub fn designs_of(each: &[(&str, &Report, Option<&Report>)], beside: &[String]) -> String {
     let refused = |r: &Report| r.problems().iter().any(crate::problem::Problem::is_error);
     let mut out = match each.len() {
         0 => "designs  none made from it in the project\n".to_owned(),
@@ -864,8 +867,13 @@ pub fn designs_of(each: &[(&str, &Report, Option<&Report>)]) -> String {
         };
         let named = c.domain().unwrap_or("no domain");
         out.push_str(&format!("  {}  {file}, on {named}: ", c.product));
+        // a design naming an older version than the latest beside it
+        let older = c.domain().and_then(|n| later_version(n, beside)).map(|l| {
+            format!("    older  it names an older version of its domain; the latest is {l}\n")
+        });
         if refused(report) {
             out.push_str("refused: check it by itself\n");
+            out.push_str(older.as_deref().unwrap_or_default());
             continue;
         }
         let standing = match c.standing() {
@@ -889,6 +897,7 @@ pub fn designs_of(each: &[(&str, &Report, Option<&Report>)]) -> String {
                 ));
             }
         }
+        out.push_str(older.as_deref().unwrap_or_default());
         // resting on another design's own part of the V&S
         for x in &c.sources {
             for r in &x.rests_on {

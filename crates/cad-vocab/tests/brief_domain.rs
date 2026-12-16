@@ -1158,7 +1158,7 @@ fn a_designs_statement_resting_on_another_designs_own_section_is_reported() {
         designs_of(&[
             ("briefs/boat.cad", &boat, Some(&kit)),
             ("briefs/raft.cad", &raft, Some(&kit)),
-        ]),
+        ], &[]),
         "designs  2 made from it in the project
   boat  briefs/boat.cad, on ../domains/kit_v1.cad: outline; 7 left out, 3 its own, 0 depart
     on another's  line 9 rests on 2.1, raft's own part of the V&S (2): define boat.rig.mast :kind part :envelope 200 mm 200 mm 7000 mm
@@ -1171,10 +1171,13 @@ fn a_designs_statement_resting_on_another_designs_own_section_is_reported() {
 fn two_designs_of_one_root_name_are_both_listed_and_neither_chosen() {
     let kit = checked(KIT);
     let raft = checked(RAFT);
-    let list = designs_of(&[
-        ("briefs/raft-again.cad", &raft, Some(&kit)),
-        ("briefs/raft.cad", &raft, Some(&kit)),
-    ]);
+    let list = designs_of(
+        &[
+            ("briefs/raft-again.cad", &raft, Some(&kit)),
+            ("briefs/raft.cad", &raft, Some(&kit)),
+        ],
+        &[],
+    );
     assert!(
         list.starts_with("designs  2 made from it in the project\n  raft  briefs/raft-again.cad, "),
         "{list}"
@@ -1187,7 +1190,7 @@ fn two_designs_of_one_root_name_are_both_listed_and_neither_chosen() {
         "{list}"
     );
     assert_eq!(
-        designs_of(&[]),
+        designs_of(&[], &[]),
         "designs  none made from it in the project\n"
     );
 }
@@ -1200,10 +1203,13 @@ fn a_design_refused_or_whose_domain_is_not_read_is_listed_so() {
         ":kind nonesuch :envelope 4000",
         1,
     ));
-    let list = designs_of(&[
-        ("briefs/a.cad", &raft, None),
-        ("briefs/b.cad", &refused, Some(&checked(KIT))),
-    ]);
+    let list = designs_of(
+        &[
+            ("briefs/a.cad", &raft, None),
+            ("briefs/b.cad", &refused, Some(&checked(KIT))),
+        ],
+        &[],
+    );
     assert_eq!(
         list,
         "designs  2 made from it in the project
@@ -1212,4 +1218,28 @@ fn a_design_refused_or_whose_domain_is_not_read_is_listed_so() {
 ambiguous  raft: briefs/a.cad and briefs/b.cad name the same root; neither is chosen
 "
     );
+}
+
+/// A design naming an older version of its domain than the latest beside
+/// it is marked, with the latest as it would name it (cad-core-085; rulings
+/// on cad-core-081, open question 1); one naming the latest is not.
+#[test]
+fn a_design_naming_an_older_version_is_marked_in_the_list() {
+    let (kit, raft) = (checked(KIT), checked(RAFT));
+    let raft_b = checked(&RAFT.replace("kit_v1.cad", "kit_v2.cad"));
+    let beside: Vec<String> = ["kit_v1.cad", "kit_v2.cad"].map(str::to_owned).to_vec();
+    let list = designs_of(
+        &[
+            ("briefs/raft.cad", &raft, Some(&kit)),
+            ("briefs/raft-b.cad", &raft_b, None),
+        ],
+        &beside,
+    );
+    assert!(
+        list.contains(
+            "  raft  briefs/raft.cad, on ../domains/kit_v1.cad: outline; 0 left out, 0 its own, 1 departs\n    older  it names an older version of its domain; the latest is ../domains/kit_v2.cad\n  raft  briefs/raft-b.cad, "
+        ),
+        "{list}"
+    );
+    assert_eq!(list.matches("    older  ").count(), 1, "{list}");
 }
