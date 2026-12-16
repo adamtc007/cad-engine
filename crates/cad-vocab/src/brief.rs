@@ -166,6 +166,8 @@ struct Draft {
     turned: Option<Option<f64>>,
     /// A connection let go in the state `:when` names (`:released`).
     released: bool,
+    /// A landing inside the part it goes to (`:inside`, cad-core-097).
+    inside: bool,
     /// A row's spacing in mm and the axis it is along (`:spaced`, `:along`);
     /// the spacing `Some(None)` where written `?`.
     spaced: Option<Option<f64>>,
@@ -308,12 +310,19 @@ struct Landing {
     on: Option<Face>,
     from: Option<Face>,
     at: Option<[Option<f64>; 2]>,
+    /// Inside the part it goes to, flush on its face `on` from within
+    /// (`:inside`, cad-core-097).
+    inside: bool,
 }
 
 impl Landing {
     /// The face of the part it goes to and the face of the part it comes
-    /// from: a face not written is the one facing the face written.
+    /// from: a face not written is the one facing the face written; inside,
+    /// the like face, flush on it from within (cad-core-097).
     fn sides(self) -> Option<(Face, Face)> {
+        if self.inside {
+            return self.on.map(|on| (on, on));
+        }
         match (self.on, self.from) {
             (Some(on), Some(from)) => Some((on, from)),
             (Some(on), None) => Some((on, on.opposite())),
@@ -368,6 +377,15 @@ impl fmt::Display for Landing {
             return Ok(());
         };
         let [u, v] = self.at.unwrap_or([Some(0.0), Some(0.0)]);
+        if self.inside {
+            return write!(
+                f,
+                "inside it, on its {} at {} {}",
+                on.name(),
+                figure(u),
+                figure(v)
+            );
+        }
         write!(
             f,
             "on its {} from the {} at {} {}",
@@ -2297,6 +2315,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                     on: d.on,
                     from: d.from_face,
                     at: d.at,
+                    inside: d.inside,
                 },
             ),
             turn: d
@@ -2521,6 +2540,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                     on: None,
                     from: None,
                     at: Some(at),
+                    inside: false,
                 }),
             ) = (&k.sides, said.landing)
             {
@@ -3401,6 +3421,7 @@ fn read_statement(
         at: None,
         turned: None,
         released: false,
+        inside: false,
         spaced: None,
         along: None,
         carried_by: None,
@@ -3455,9 +3476,14 @@ fn read_statement(
         k = k.saturating_add(2);
         match (param.ty, value) {
             // a named value said or not, with nothing after it
-            // `:released`, the one flag (`:handed` withdrawn, owner 2026-12-02)
+            // the flags: `:released` (`:handed` withdrawn, owner 2026-12-02)
+            // and `:inside` (owner, 2026-12-16; cad-core-097)
             (Ty::Flag, _) => {
-                d.released = true;
+                if key == "inside" {
+                    d.inside = true;
+                } else {
+                    d.released = true;
+                }
                 k = k.saturating_sub(1);
             }
             // a figure not known is `?`, with its unit or without
@@ -4217,6 +4243,7 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
     if d.released
         && (d.allows.is_some()
             || d.turned.is_some()
+            || d.inside
             || d.on.is_some()
             || d.from_face.is_some()
             || d.at.is_some())
@@ -4239,6 +4266,15 @@ fn connection(d: &Draft, before: &[Draft]) -> Result<(), String> {
             "each side says its own face: no `:on` or `:from` on a click (`define <part>.<side> :kind interface :on <face>`)"
                 .to_owned(),
         );
+    }
+    if click && d.inside {
+        return Err(
+            "a click has no landing: each side says its own face, and nothing lands inside"
+                .to_owned(),
+        );
+    }
+    if d.inside {
+        inside_refusal(d, making, before)?;
     }
     if !click {
         landing_refusal(d)?;
@@ -4563,7 +4599,52 @@ fn position_only(d: &Draft) -> bool {
 
 /// Whether a line says where a connection lands or how it stands.
 fn lands_or_turns(d: &Draft) -> bool {
-    d.on.is_some() || d.from_face.is_some() || d.at.is_some() || d.turned.is_some()
+    d.on.is_some() || d.from_face.is_some() || d.at.is_some() || d.turned.is_some() || d.inside
+}
+
+/// The refusals of a landing inside (cad-core-096, B1 and B6; cad-core-097):
+/// said with `:on`, the face it lies flush on within, never with `:from`
+/// (that same face) or `:turned` (it stands as the part it lies in); never
+/// on a carrier's line, which lands on its part's face from outside; and
+/// only between two parts, for a connection to an assembly or a capability
+/// is carried by a part inside it. `making` is the line that makes the
+/// connection, where `d` is a line on its path.
+fn inside_refusal(d: &Draft, making: Option<&Draft>, before: &[Draft]) -> Result<(), String> {
+    if d.carried_by.is_some() {
+        return Err(
+            "a carrier's line says where the connection lands on the face of its part, outside it: no `:inside`"
+                .to_owned(),
+        );
+    }
+    if d.from_face.is_some() {
+        return Err(
+            "`:inside` lands the part within, its own face flush on the face `:on` names: no `:from`"
+                .to_owned(),
+        );
+    }
+    if d.turned.is_some() {
+        return Err(
+            "a part inside another stands as that part does: no `:turned` with `:inside`"
+                .to_owned(),
+        );
+    }
+    if d.on.is_none() {
+        return Err("`:inside` says the face it lies flush on within, `:on <face>`".to_owned());
+    }
+    let ends = match (making, &d.target) {
+        (Some(m), _) => m.target.as_deref().map(|t| [m.subject.as_str(), t]),
+        (None, Some(t)) => Some([d.subject.as_str(), t.as_str()]),
+        (None, None) => None,
+    };
+    for end in ends.into_iter().flatten() {
+        if let Some(Some(kind @ (Kind::Assembly | Kind::Module))) = kind_at(end, before) {
+            return Err(format!(
+                "`:inside` lands a part inside a part's box, and `{end}` is {}: a connection to it is carried by a part inside it (`:carried-by`)",
+                kind_name(Some(kind))
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The refusal of a landing or a turn on a carried connection's own line.
