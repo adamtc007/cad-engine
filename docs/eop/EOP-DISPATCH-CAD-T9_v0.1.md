@@ -568,3 +568,42 @@ Accepted as built: eed9e62, fa6c9a5, ef618d5, receipt 3ad36fe, pushed under rule
 **By the ruler, the same commit:** Law 13's sentence and the architecture's line now name `cad-document` as where the typed document model is; the V&S's status says the crate is made and what it buys; the owner's rule "the domain states the need, and a design chooses the implementation" is in the domain's paragraph.
 
 **Where the review marks stand after it:** cad-lower is off the list. Still past 12: cad-document `model` 36 (moved whole, as measured); cad-engine `outcome` 32; cad-vocab `pack` 27 and `check` 18; cad-board `assembly` 19, its re-export of board-core 17, `kinds` 16. **Next in Zed: the second audit (T9.4, step 3), entry.**
+
+## The proa's V&S v0.30, written by the design conversation (2026-12-16), checked by the ruler
+
+On the owner's rulings of 10:19 to 10:25 and his yes to the headings: Part A is the proa as such (20 what a proa is; 23.1 the main hull, 23.2 the ama, 23.3 the beam joining them, 23.4 the rig, 23.5 lateral plane and rudders working from either end, 23.6 buoyancy to leeward, 23.7 lying as a raft). What these two designs add is in 27, a section each, and each set out as a small domain of its own (its requirements, what moves and its states, the capability, its interfaces, its kinds of part): 27.8 the fold, 27.9 boards housed in cassettes, 27.10 foils and their sockets, 27.11 righting from inversion, beside the spine-first structure, the hull form, the lee collar, the build and taking the ground. **The ruler's check, v0.29 against v0.30:** 10 lines no longer as they were, 29 new; no word lost, no figure lost; what is added is repeated table headers and the marks. The engine reads its sections. Committed as the app left it. The brief still names v0.24.
+
+## Rulings on cad-core-082 (2026-12-16): the second audit, entry (T9.4)
+
+An entry item: nothing built, the receipt alone; accepted, with its method (every public name's readers counted by the compiler in a scratch copy). Its deviations are right and declared; the stop clause was read rightly (it binds a crate proposed, and none that cycles is proposed).
+
+**What it found, by the owner's measure (what must a session read to find its seam)**
+
+| | Found |
+|---|---|
+| The system | Eleven capabilities and four sets of nouns, each said in one sentence. Every crate is one of them but cad-vocab, which is four capabilities and a noun set (reading source; the lexicon; the check; the brief; the checked program) |
+| The brief as a crate of its own | **It cycles with the check.** The check's machine and its report hold the brief's types, and the brief's words are methods on the check's machine, which Rust will not let another crate add. Three ways of breaking it measured: a hook the engine wires at run time; the brief's readers above the check; the brief's nouns below it. The first is the indirection the owner wants rid of; the other two put the brief in two crates and widen the surface |
+| cad-board | `Board` has 67 public methods of which 11 are the board's own; a session on the assembly has 45 of other layers' in front of it. A crate a layer still cycles through the one table |
+| Dead names | 8 of the 16 kinds enums are read by nothing |
+| Reaching too far | cad-lower depends on all of cad-vocab and reads only the program's types; 15 names are used for two or three different public types |
+
+**Open questions**
+
+1. Read rightly.
+2. *The eight kinds enums nothing reads.* Out of the public surface. Deleted where nothing reads them, tests included; kept for tests only where a test pins a table of the V&S (as ruled on cad-core-074).
+3. *The board's layers.* The first seam now: each layer's `impl Board` block moved into that layer's module, no public change. Reaching a layer through the board (`board.assembly()`) is a design with a raise in it: a row, taken up when the first seam has shown what a session then sees.
+4. *The check's seven entries.* Kept; the three only tests use go behind `test-fixtures`. One entry is a change of design, not asked for.
+5. *A ceiling above its count.* Fails until the line is lowered, so no slack is held.
+6. *cad-lower off cad-vocab.* Not now: about 25 more public names to stop one edge is the wrong way round.
+
+**For the owner: the brief.** He asked for crates for capabilities, and the brief is the capability most worth it; the audit says a crate costs either a hook or the brief in two. The ruler's recommendation: the seam now (the brief a top-level module of cad-vocab, its surface six groups none past 12, the check's door into it a listed few), which is needed whichever way it ends; and, if the owner still wants the compiler to hold the line, a later entry that builds the third way in a scratch copy: the brief's nouns and its judging as a crate below the check, the check its one writer, as the check is the board's. That is the owner's own rule (nouns shared, capabilities functions over them) and the shape the board already has; the audit counted its cost from declarations and did not build it.
+
+**The plan, accepted, as items**
+
+- **cad-core-083** (smaller model): the ceilings ratchet.
+- **cad-core-084**: the brief's seam in cad-vocab, with `Ty` out of the surface.
+- **cad-core-085** (smaller model): the behaviour ruled and waiting: cad-core-081's questions 1, 2, 4 and 5; `conduct` telling the AI the shape a product's V&S takes and that the domain states the need.
+- **cad-core-086** (smaller model): cad-board: the dead kinds; each layer's `impl Board` block to its layer.
+- **cad-core-087** (smaller model): cad-engine's `outcome` and cad-document's `model` split by what they describe.
+- **cad-core-088** (smaller model): board-core's surface grouped; the check's given types.
+- Same names used for different types are renamed as each item touches them.
