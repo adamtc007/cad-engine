@@ -2782,3 +2782,48 @@ async fn domain_names_a_capabilitys_variations_and_counts_a_design_by_its_choice
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The beam's variations directly under its capability (cad-core-095; the
+/// form of receipt cad-core-093, answer 5): the kit of `VARIED` with
+/// `kit.beam.beam` gone.
+const VARIED_UNDER_MODULE: &str = "define kit :kind domain
+define kit.sailing :kind state
+define kit.hull :kind module :provides \"floats the crew\"
+define kit.hull.hull :kind part :envelope ? ? ?
+define kit.beam :kind module :provides \"joins the float to the hull\"
+connect kit.beam :to kit.hull.hull :as beam-root
+define kit.beam.fixed :kind alternative
+define kit.beam.fixed.bar :kind part :envelope ? ? ?
+connect kit.beam-root :carried-by kit.beam.fixed.bar :on back :from front
+define kit.beam.folding :kind alternative
+define kit.beam.folding.deployed :kind state
+define kit.beam.folding.folded :kind state
+define kit.beam.folding.inner :kind part :envelope ? ? ?
+connect kit.beam-root :carried-by kit.beam.folding.inner :on back :from front
+limit kit.external-envelope.width :at-most ? mm :when folded
+";
+
+/// The `domain` tool on a domain whose variations sit under the capability:
+/// its nouns name them under the capability's own path, and which is each
+/// design's to choose.
+#[tokio::test]
+async fn domain_names_the_variations_under_a_capability_by_its_own_path() {
+    let dir = project("domain-capability-variations", &[".git"]);
+    std::fs::create_dir_all(dir.join("domains")).unwrap();
+    std::fs::write(dir.join("domains/kit_v1.cad"), VARIED_UNDER_MODULE).unwrap();
+    let mut c = Client::start().await;
+    let path = dir
+        .join("domains/kit_v1.cad")
+        .to_string_lossy()
+        .into_owned();
+    let r = c.call("domain", json!({ "path": path })).await;
+    let nouns = r["nouns"].as_str().unwrap();
+    for said in [
+        "variations\n  kit.beam: each design chooses one\n    fixed  no positions\n    folding  positions deployed, folded\nrests on\n",
+        "  `kit.beam`: which variation, each design chooses it (kit.beam.fixed; kit.beam.folding)\n",
+        "open questions\n  none\n",
+    ] {
+        assert!(nouns.contains(said), "{said}\n---\n{nouns}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

@@ -1956,6 +1956,14 @@ impl fmt::Display for Shown<'_> {
                 "domain  outline: each design made from it gives its figures"
             )?,
             Stage::Outline if unchosen.is_empty() => writeln!(f, "design  outline")?,
+            // a domain's variations are each design's to choose (rulings on
+            // cad-core-093, open question 4)
+            Stage::Outline if this.domain => writeln!(
+                f,
+                "domain  outline: every connection fixed; {}, each design's to choose ({})",
+                plural(unchosen.len(), "variation", "variations"),
+                marked.join("; ")
+            )?,
             Stage::Outline => writeln!(
                 f,
                 "{design}  outline: every connection fixed; {} not chosen behind them, private ({})",

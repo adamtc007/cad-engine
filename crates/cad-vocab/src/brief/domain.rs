@@ -1385,8 +1385,11 @@ fn variations(c: &Concept) -> String {
     let last = |p: &str| p.rsplit('.').next().unwrap_or(p).to_owned();
     let mut out = "variations\n".to_owned();
     for a in assemblies {
+        // where the variations sit directly under the capability, its path
+        // names it already (cad-core-093, answer 1)
         let of = c
             .module_of(a)
+            .filter(|m| *m != a)
             .map(|m| format!(", of {}", last(m)))
             .unwrap_or_default();
         out.push_str(&format!("  {a}{of}: each design chooses one\n"));

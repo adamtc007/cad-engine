@@ -516,3 +516,232 @@ fn a_requirement_through_a_capability_with_no_variation_taken_is_each_designs() 
         "{report}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// S4: the comparison and `nouns` (receipt cad-core-093, answers 2 and 5).
+// The five designs of cad-core-092 against the kit in the new form, and a
+// design whose variation carries a joint on a part it names differently;
+// the kit's nouns; a domain's summary line (rulings on cad-core-093, open
+// question 4).
+// ---------------------------------------------------------------------------
+
+const KIT_FILE: &str = "../domains/kit_v1.cad";
+
+/// A design made from the kit, as the start text gives it, under `name`.
+fn made(name: &str) -> String {
+    KIT2.replace("kit.", &format!("{name}.")).replacen(
+        "define kit :kind domain",
+        &format!("define {name} :kind product :domain \"{KIT_FILE}\""),
+        1,
+    )
+}
+
+/// `text` less every line holding any of `gone`.
+fn without(text: &str, gone: &[&str]) -> String {
+    text.lines()
+        .filter(|l| !gone.iter().any(|g| l.contains(g)))
+        .map(|l| format!("{l}\n"))
+        .collect()
+}
+
+/// The design beside the kit: its domain section, its line in the `domain`
+/// tool's list of designs, and its report whole.
+fn beside_kit(design: &str) -> (String, String, String) {
+    use cad_vocab::api::brief::{domain::designs_of, print::printed_beside};
+    let (r, kit) = (checked(design), checked(KIT2));
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let report = printed_beside(&r, None, Some(&kit)).unwrap();
+    let listed = designs_of(&[("boats/b.cad", &r, Some(&kit))], &[]);
+    let start = report.find("\ndomain  kit").expect("a domain section") + 1;
+    let mut lines = report[start..].lines();
+    let mut section = format!("{}\n", lines.next().unwrap());
+    for l in lines.take_while(|l| l.starts_with("  ")) {
+        section.push_str(l);
+        section.push('\n');
+    }
+    (section, listed, report)
+}
+
+#[test]
+fn a_design_that_chose_the_folding_beam_is_compared_with_it_alone() {
+    let chose = "choose folds.beam.folding :because \"it folds to trailer\"\n";
+    let (kept, listed, _) = beside_kit(&format!("{}{chose}", made("folds")));
+    assert_eq!(
+        kept,
+        "domain  kit (../domains/kit_v1.cad): every kind here; nothing departs
+  chose      folds.beam.folding, the domain's variation of folds.beam
+"
+    );
+    assert!(
+        listed.contains("folds  boats/b.cad, on ../domains/kit_v1.cad: outline; 0 left out, 0 its own, 0 depart\n"),
+        "{listed}"
+    );
+    let deleted = without(&format!("{}{chose}", made("folds")), &["beam.fixed"]);
+    assert_eq!(beside_kit(&deleted).0, kept);
+}
+
+#[test]
+fn a_design_that_chose_the_fixed_beam_is_compared_with_it_alone() {
+    let chose = "choose fixed.beam.fixed :because \"it is simplest\"\n";
+    let (kept, listed, _) = beside_kit(&format!("{}{chose}", made("fixed")));
+    assert_eq!(
+        kept,
+        "domain  kit (../domains/kit_v1.cad): every kind here; nothing departs
+  chose      fixed.beam.fixed, the domain's variation of fixed.beam
+"
+    );
+    assert!(
+        listed.contains(": outline; 0 left out, 0 its own, 0 depart\n"),
+        "{listed}"
+    );
+    let deleted = without(
+        &format!("{}{chose}", made("fixed")),
+        &["beam.folding", "hinge", ":when folded"],
+    );
+    assert_eq!(beside_kit(&deleted).0, kept);
+}
+
+#[test]
+fn a_design_that_chose_none_has_each_of_the_domains_variations_compared() {
+    let (section, _, report) = beside_kit(&made("neither"));
+    assert_eq!(
+        section,
+        "domain  kit (../domains/kit_v1.cad): every kind here; nothing departs
+  not chosen neither.beam: the domain's 2 variations (fixed, folding) are here, each compared
+"
+    );
+    assert!(
+        report.contains("  `neither.beam`: which alternative is not chosen yet, a private choice (neither.beam.fixed; neither.beam.folding)\n"),
+        "{report}"
+    );
+}
+
+#[test]
+fn a_design_with_a_variation_of_its_own_counts_the_common_kinds_alone() {
+    let own = format!(
+        "{}define own.beam.telescopic :kind alternative
+define own.beam.telescopic.tube :kind part :envelope ? ? ?
+connect own.beam-root :carried-by own.beam.telescopic.tube :on back :from front
+connect own.float-root :carried-by own.beam.telescopic.tube :on bottom :from top :at ? ?
+choose own.beam.telescopic :because \"it slides\"
+",
+        without(
+            &made("own"),
+            &["beam.fixed", "beam.folding", "hinge", ":when folded"]
+        )
+    );
+    let (section, listed, _) = beside_kit(&own);
+    assert_eq!(
+        section,
+        "domain  kit (../domains/kit_v1.cad): 8 of its 8 kinds here, 0 left out, 2 this design's own, 0 depart
+  chose      own.beam.telescopic, this design's own variation of own.beam
+  its own    own.beam.telescopic, own.beam.telescopic.tube
+  limits and requirements: 1 of its 1 here, 0 left out, 0 this design's own
+"
+    );
+    assert!(
+        listed.contains(": outline; 0 left out, 2 its own, 0 depart\n"),
+        "{listed}"
+    );
+}
+
+#[test]
+fn a_design_silent_on_a_capability_is_given_the_domains_variations_once() {
+    let silent = without(
+        &made("silent"),
+        &[
+            "beam.fixed",
+            "beam.folding",
+            "beam-root",
+            "float-root",
+            "hinge",
+            ":when folded",
+        ],
+    );
+    let (section, listed, _) = beside_kit(&silent);
+    assert_eq!(
+        section,
+        "domain  kit (../domains/kit_v1.cad): 6 of its 8 kinds here, 2 left out, 0 this design's own, 0 depart
+  left out   silent.beam-root, silent.float-root: the domain's; this design has none
+  variations silent.beam: the domain's 2 (fixed, folding); this design has none of them
+  limits and requirements: 1 of its 1 here, 0 left out, 0 this design's own
+"
+    );
+    assert!(
+        listed.contains(": outline; 2 left out, 0 its own, 0 depart\n"),
+        "{listed}"
+    );
+}
+
+/// The variation taken carries the joints on a part it names differently:
+/// the joints do not depart (public connection, private parts); the part
+/// reads as a renamed part reads, one left out and one its own (receipt
+/// cad-core-093, answer 2).
+#[test]
+fn a_variation_carrying_a_joint_on_a_part_named_differently_does_not_depart() {
+    let renamed = format!(
+        "{}choose renamed.beam.fixed :because \"it is simplest\"\n",
+        made("renamed").replace("beam.fixed.bar", "beam.fixed.spar")
+    );
+    let (section, listed, _) = beside_kit(&renamed);
+    assert_eq!(
+        section,
+        "domain  kit (../domains/kit_v1.cad): 9 of its 10 kinds here, 1 left out, 1 this design's own, 0 depart
+  chose      renamed.beam.fixed, the domain's variation of renamed.beam
+  left out   renamed.beam.fixed.bar: the domain's; this design has none
+  its own    renamed.beam.fixed.spar
+  limits and requirements: 1 of its 1 here, 0 left out, 0 this design's own
+"
+    );
+    assert!(
+        listed.contains(": outline; 1 left out, 1 its own, 0 depart\n"),
+        "{listed}"
+    );
+}
+
+/// The kit's nouns: the capability's variations under its own path, with
+/// no ", of beam" after it.
+#[test]
+fn nouns_name_a_capabilitys_variations_under_its_own_path() {
+    let said = cad_vocab::api::brief::domain::nouns(&checked(KIT2), None).unwrap();
+    assert_eq!(
+        section(&said, "variations"),
+        Some(
+            "variations
+  kit.beam: each design chooses one
+    fixed  no positions
+    folding  positions deployed, folded
+"
+        ),
+        "{said}"
+    );
+    assert!(
+        said.contains("    folding  positions deployed, folded\nrests on\n"),
+        "{said}"
+    );
+}
+
+/// A domain's summary line says its variations are each design's to
+/// choose, not alternatives behind it.
+#[test]
+fn a_domains_summary_line_says_its_variations_are_each_designs() {
+    let report = cad_vocab::api::brief::print::printed(&checked(KIT2), None).unwrap();
+    assert!(
+        report.contains(
+            "\ndomain  outline: every connection fixed; 2 variations, each design's to choose (kit.beam.fixed; kit.beam.folding)\n"
+        ),
+        "{report}"
+    );
+    // a design's is as it was
+    let design = cad_vocab::api::brief::print::printed(&checked(&made("neither")), None).unwrap();
+    assert!(
+        design.contains(
+            "\ndesign  outline: every connection fixed; 2 alternatives not chosen behind them, private (neither.beam.fixed; neither.beam.folding)\n"
+        ),
+        "{design}"
+    );
+}
