@@ -951,3 +951,21 @@ Accepted as the design (receipt 4ea8dd2, no code). Nothing of cad-core-098 neede
 
 **The ruler's case against, on record:** several legs say where a movement ends, not its route; a reader may take three legs for three freedoms, the count alone guarding it; which way is positive must be stated. And, carried as a thought and no more: the Forth answer to "one thought, many lines" is a word defined from the primitives, a domain's own (`folds`), once the primitives are right.
 
+## Rulings on cad-core-100 (2026-12-16): how a joint moves, the form, the table, the derivation (1 of 2)
+
+Accepted as built: slices S0 to S4 and the receipt cd8d50f; not pushed by the session, the ruler's commits lying under and between its own (rule 19). `connect … :freedoms`, the kind `freedom`, `limit` and `require` on a freedom are read and checked; the table of causes is in cad-board beside `Mating::joint`, which is unchanged and differs on the two named pairings alone; the seven kinds are read in a brief (the drawn level refuses them still); the movement in each state is derived by rank and intersection from what is engaged, each line with its cause, saying "from the table, not the geometry" where that is so. Gate green once, 1,415 tests, no fact differing; both frozen briefs, both proa designs, the lathe's brief and the committed domains byte for byte as before. No stop condition met. The halyard stays red for 101: a rope's pairings are not counted by rank.
+
+**Budget.** cad-board 319 to 325, for the table (`Mating::freedoms` and what it returns): passed, the table being a capability of the board (rule 16) and read from outside it.
+
+**Deviations.** All accepted. 5 (a joint not judged in the "every state" arrangement where the brief names states) and 8 (`:in-steps` with no `:at` refused) are right.
+
+**Open questions**
+
+1. *Which side's axis a click is read about.* The side it goes to; the other only where that side says none. It is the part moved against, as a freedom's direction is.
+2. *Copies on one axis or on parallel axes.* As built, for now; the line already says it is from the table. Carried: an interface's copies saying how they lie.
+3. *The every-state arrangement.* As built.
+4. *"released".* Lists only the means whose engaging would change the verdict. In 101.
+5. *A tilted face's slides.* Named in plain words, not "and 1 more". In 101.
+
+Pushed by the ruler on this acceptance.
+
