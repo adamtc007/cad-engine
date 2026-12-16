@@ -646,3 +646,23 @@ The design conversation wrote `domains/proa_v1.cad` (the proa as such) and renam
 **Finding 3, from the app (2026-12-16 12:25), a fault of cad-core-081:** `conduct`, called first in a conversation as its own text asks, does not list the project's domains. It looks for `domains/` under the root that the first absolute path of the session fixes, and failing that under the server's working directory, which the desktop app does not set to the repository. So the list is empty exactly when it is wanted, before any path has been given. Ruled: with no root yet fixed, `conduct` lists the domains of the repository the server was built from, which it already knows for "behind its source"; and it says which project it is listing. With finding 1 (a requirement in another state) this makes **cad-core-089**, after 085. Until then the app gives the `domain` tool the domain's absolute path.
 
 The same message: the server read "behind its source" after a restart, cad-core-085 having committed engine changes since the last build. Rebuilt by the ruler at af3641a between two of 085's slices, the tree clean. It will read behind again as 085 commits its last slices; that is the line doing its job, and one rebuild follows when 085 is ruled.
+
+## Rulings on cad-core-085 (2026-12-16): the behaviour ruled and waiting
+
+Accepted as built: five slice commits and the receipt, pushed at 836a786 under rule 19. A side joined only in an alternative set aside reads "no other side", naming the alternative; the `domain` tool says when a later version is beside the one asked for and marks designs on an older one; `start` refuses a name a design already has; `--rests-on` asked of a domain names the designs whose own part the section is; the V&S delta counts a design's unsectioned statements as resting on its own part; `conduct` serves the paragraph THE V&S word for word; the three renames. cad-vocab's public functions 120. Gate green once: 1,308 tests; 0 facts differing; the four briefs read byte for byte as before after every slice, compared from copies, no owner's file written. No stop condition met.
+
+**Deviation.** One existing test was edited: `a_brief_naming_no_domain_is_printed_as_before` read `briefs/proa.cad`, and went red on HEAD when the owner made that brief a design. The session took the file out of the test's list. Right as far as it went; the fault is older and the ruler's to name: **a test read a file under `briefs/`**, which the dispatch has said since cad-core-061 that no test does. cad-core-089 takes both of `briefs/`'s files out of every test.
+
+**Open questions**
+
+1. *The `--in-full` list of what is gone, when a design's own part is gone.* It includes the design's unsectioned statements. In 089.
+2. *A test pinning the 39 footer as a design of the proa.* No: `briefs/` and `domains/` are the owner's and no test reads them.
+3. *The scan for a domain's designs, written twice.* One implementation. In 089.
+
+## The 20 footer started in the app (2026-12-16; `receipts/inbox/proa-20-step4.md`, kept as a record)
+
+`briefs/proa-20.cad`, made with the `domain` tool's start text and the owner's rulings, on the build the owner allowed for this step. As the engine reads it: 97 statements, all resting on the V&S; its own part 11 and 27; 21 of the proa's 24 kinds here, 3 left out (the single beam and its two joints), 43 its own, 4 depart; conceptual, the two foil layouts being alternatives that do not carry the same connections. Its `?` list is nineteen figures, each said with what it waits on, the main hull's height first ("every placement waits on this"); the rest of the design checks.
+
+**Where its 97 statements came from: 25 from the domain's start text (11 as given, 14 completed), 65 from the 39 footer (58 as they were, 7 moved under the foil layout), 7 new.** Two thirds of the second boat was carried over from the first by hand, because what the two share beyond being proas (the fold, the sockets, the cassettes, the spine, the lee collar) is in no domain. That is the measured case for the row "a design joined to a thing of another domain": the fold and the foils as kinds of their own.
+
+**Five places section 11 disagrees with the domain or with 27, for the owner:** the foil sockets in pairs (27.10, ruled) or three (11.3); the domain's raft requirement names a drogue and its hard points, which are the 39 footer's storm provisions and should not be in the domain's wording; the 20 footer's limits as figures, taken from 11.2a against 11.5 holding them open; the mast step on the root of the pod beam (11.4a) against the main hull (the domain); whether it has stays apart from its hull-end shrouds.
