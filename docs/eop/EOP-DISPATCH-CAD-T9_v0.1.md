@@ -798,3 +798,16 @@ As the design conversation reports his words: "so beam.folding or beam.fixed - i
 
 **Row T9.5 reopened** for this; the proa's `domains/proa_v2.cad` waits on it.
 
+## Rulings on cad-core-093 (2026-12-16): entry, a capability's variations under its module
+
+Accepted as the design (receipt b3a6061, no code). No stop condition met: no new word, both frozen briefs read as today, since every change admits a form the engine refuses now. The form: an alternative and an interface may sit under a module; a module may be a connection's end, crossing it only; the capability's joint is written once on the capability, and `:carried-by` (today's slot) says which part carries it, through the variation taken where there are variations, directly where there are none. One form serves the beam's roots and the main hull's interface carried by the spine (13:59). The carrier's name is never compared: public connection, private parts. An alternative under an assembly stays beside the new form; 091 and 092's fixtures stay as the proof of it.
+
+**Open questions**
+
+1. *A click carried at both ends.* Ruled with the item. It widens cad-core-054-R1 for a click only; a plain connection stays carried at one end.
+2. *The main hull in the proa's next domain.* An assembly, in the owner's words ("a generic proa domain assembly"). For the design conversation when it writes `proa_v2`. Carried as a row: whether a design that makes an assembly of what its domain states as a part departs at all, the domain stating the need and the design the implementation.
+3. *A capability's joint that no part carries, where there are no variations.* An open question, not placed, not refused: undefined is a first-class state.
+4. *The two questions held from cad-core-092.* Ruled as proposed: a domain's summary line says its variations are each design's to choose (S4); in a domain, a requirement whose way runs through a capability with no variation taken reads "each design's", not "not yet testable" (S3).
+
+**Next.** cad-core-094 builds slices S1 to S5 as the receipt has them, with its six stop conditions.
+
