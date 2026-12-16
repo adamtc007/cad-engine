@@ -16,7 +16,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::brief::{Concept, Holding, Stage},
+    brief::concept::{Concept, Holding, Stage},
     check::{Report, check},
     lexicon::Lexicon,
 };
@@ -127,7 +127,7 @@ fn three_connections_under_no_alternative_are_fixed() {
 fn outline_with_alternatives_unchosen_behind_the_same_connections() {
     let r = checked(PROA);
     let c = concept(&r);
-    assert_eq!(c.standing(), Stage::Outline);
+    assert_eq!(c.stage(), Stage::Outline);
     assert!(c.to_string().contains("design  outline: every connection fixed; 2 alternatives not chosen behind them, private (proa.main-beam.twin, preferred; proa.main-beam.single)"), "{c}");
     assert_eq!(
         c.unchosen(),
@@ -139,7 +139,7 @@ fn outline_with_alternatives_unchosen_behind_the_same_connections() {
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
     let c = concept(&r);
     println!("{c}");
-    assert_eq!(c.standing(), Stage::Outline);
+    assert_eq!(c.stage(), Stage::Outline);
     assert!(c.unchosen().is_empty());
     assert_eq!(
         c.nodes().len(),
@@ -199,7 +199,7 @@ fn a_connection_inside_an_alternative_is_private_until_chosen() {
     let c = concept(&r);
     let held: Vec<Holding> = c.connections().iter().map(|k| k.holding()).collect();
     assert_eq!(held[3..], [Holding::Fixed, Holding::SetAside], "{held:?}");
-    assert_eq!(c.standing(), Stage::Outline);
+    assert_eq!(c.stage(), Stage::Outline);
 }
 
 /// Each refusal, a C0097 at its own line, and only that.
@@ -1637,13 +1637,13 @@ fn a_considered_line_s_refusals() {
 #[test]
 fn conceptual_where_a_connection_is_considered_or_the_alternatives_differ() {
     let r = checked(RIG);
-    assert_eq!(concept(&r).standing(), Stage::Outline);
+    assert_eq!(concept(&r).stage(), Stage::Outline);
 
     let r = checked(&format!(
         "{RIG}connect rig.arm-socket :considered \"a pin or a bolted flange\"\n"
     ));
     let c = concept(&r);
-    assert_eq!(c.standing(), Stage::Conceptual);
+    assert_eq!(c.stage(), Stage::Conceptual);
     assert!(
         c.to_string()
             .contains("design  conceptual: 1 connection considered (rig.arm-socket)"),
@@ -1655,7 +1655,7 @@ fn conceptual_where_a_connection_is_considered_or_the_alternatives_differ() {
         "{RIG}define  rig.arm.none :kind alternative\ndefine  rig.arm.none.stub :kind part :envelope 100 mm 100 mm 100 mm\n"
     ));
     let c = concept(&r);
-    assert_eq!(c.standing(), Stage::Conceptual);
+    assert_eq!(c.stage(), Stage::Conceptual);
     assert!(
         c.to_string().contains(
             "design  conceptual: `rig.arm`'s alternatives do not carry the same connections (`rig.arm.none` does not carry `rig.arm-socket`)"
@@ -1669,7 +1669,7 @@ fn conceptual_where_a_connection_is_considered_or_the_alternatives_differ() {
         "{RIG}connect rig.arm.long.root :to rig.base :as root-stay\n"
     ));
     let c = concept(&r);
-    assert_eq!(c.standing(), Stage::Conceptual);
+    assert_eq!(c.stage(), Stage::Conceptual);
     assert!(
         c.to_string().contains(
             "design  conceptual: `rig.arm`'s alternatives do not carry the same connections (`rig.arm.short` does not carry `rig.root-stay`)"
@@ -1680,7 +1680,7 @@ fn conceptual_where_a_connection_is_considered_or_the_alternatives_differ() {
     let r = checked(&format!(
         "{RIG}connect rig.arm.long.root :to rig.base :as root-stay\nchoose rig.arm.long :because \"it reaches\"\n"
     ));
-    assert_eq!(concept(&r).standing(), Stage::Outline);
+    assert_eq!(concept(&r).stage(), Stage::Outline);
 }
 
 /// The proa's alternatives and beam halves as its brief file paths them,
@@ -1711,7 +1711,7 @@ fn the_proa_s_brief_stands_at_outline_its_beam_choice_private() {
     let r = checked(&brief_file("proa.cad"));
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
     let c = concept(&r);
-    assert_eq!(c.standing(), Stage::Outline);
+    assert_eq!(c.stage(), Stage::Outline);
     assert!(c.not_carried().is_empty(), "{:?}", c.not_carried());
     assert_eq!(c.unchosen(), [FILE_ONE_PIECE, FILE_TWIN]);
     let held: Vec<(&str, (&str, &str), Holding)> = c
@@ -1754,7 +1754,7 @@ fn the_lathe_s_brief_stands_conceptual_naming_its_two_considered_connections() {
     let r = checked(&brief_file("toolroom-lathe.cad"));
     assert!(r.problems().is_empty(), "{:?}", problems(&r));
     let c = concept(&r);
-    assert_eq!(c.standing(), Stage::Conceptual);
+    assert_eq!(c.stage(), Stage::Conceptual);
     let printed = c.to_string();
     assert!(
         printed.contains("design  conceptual: 2 connections considered (toolroom-lathe.table-bearing; toolroom-lathe.rear-cassette-interface)"),
@@ -2041,7 +2041,7 @@ tree
 ";
     assert!(printed.starts_with(modules), "{printed}");
     let c = concept(&r);
-    assert_eq!(c.standing(), Stage::Outline);
+    assert_eq!(c.stage(), Stage::Outline);
     assert_eq!(
         c.questions(),
         [

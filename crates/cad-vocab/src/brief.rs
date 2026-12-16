@@ -1370,7 +1370,7 @@ impl Concept {
     /// `conceptual` while any connection is considered, or an assembly's
     /// alternatives not chosen do not all carry the same connections; else
     /// `outline`.
-    pub fn standing(&self) -> Stage {
+    pub fn stage(&self) -> Stage {
         if self.considered().is_empty() && self.differing().is_empty() {
             Stage::Outline
         } else {
@@ -1866,7 +1866,7 @@ impl fmt::Display for Shown<'_> {
             }
         };
         let design = if this.domain { "domain" } else { "design" };
-        match this.standing() {
+        match this.stage() {
             Stage::Outline if unchosen.is_empty() && this.domain => writeln!(
                 f,
                 "domain  outline: each design made from it gives its figures"

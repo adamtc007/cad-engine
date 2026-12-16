@@ -662,7 +662,7 @@ pub struct Outcome {
     pub(crate) not_emitted: Vec<String>,
     /// The statements of the brief the design brings in, as its check gave
     /// them (T8.10): what `brief_verdicts` judges.
-    pub(crate) statements: Vec<cad_vocab::api::brief::brief::Statement>,
+    pub(crate) statements: Vec<cad_vocab::api::brief::concept::Statement>,
     /// Each statement's verdict in each state it holds in, in the order
     /// written (T8.10), then each realised instance's in each state
     /// (cad-core-058); empty where the design brings in no brief.

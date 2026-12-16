@@ -17,7 +17,7 @@
 
 use cad_vocab::api::{
     brief::{
-        brief::Concept,
+        concept::Concept,
         domain::{designs_of, domain_delta, later_version, listed_with_designs},
         print::{Asking, delta, listed, printed, printed_beside, printed_beside_later},
         sheet::sheets,

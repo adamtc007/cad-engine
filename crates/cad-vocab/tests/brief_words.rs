@@ -13,7 +13,7 @@
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::brief::Bound,
+    brief::concept::Bound,
     check::{Report, check},
     lexicon::Lexicon,
 };
@@ -369,7 +369,7 @@ require proa.main-hull :needs loads :says \"the bottom takes the ground\"
     let r = with(&brief, &design);
     assert!(errors(&r).is_empty(), "{:?}", errors(&r));
     assert!(!r.brief().is_empty() && r.concept().is_some());
-    assert_eq!(r.realised().len(), 2);
+    assert_eq!(r.realisations().len(), 2);
     let without = with(&brief, &DESIGN.replace("brief \"b.cad\"", "\\ no brief"));
     assert!(errors(&without).is_empty(), "{:?}", errors(&without));
     assert!(without.brief().is_empty());

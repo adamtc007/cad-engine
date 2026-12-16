@@ -1068,7 +1068,7 @@ pub fn judged(
     drawn: &[(&str, [f64; 3], [f64; 3])],
 ) -> Option<Judged> {
     let concept = report.concept()?;
-    let realised = report.realised();
+    let realised = report.realisations();
     if realised.is_empty() {
         return None;
     }
@@ -1627,7 +1627,7 @@ pub fn drawn_under(
         }
     };
     report
-        .realised()
+        .realisations()
         .iter()
         .filter(|r| resting.iter().any(|s| r.path == *s || under(&r.path, s)))
         .map(|r| {

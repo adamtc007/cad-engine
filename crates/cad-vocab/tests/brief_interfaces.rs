@@ -16,7 +16,7 @@
 use cad_vocab::api::{
     brief::{
         boxes::{Arrangement, Closure},
-        brief::Concept,
+        concept::Concept,
         sheet::sheets,
     },
     check::{Report, check},

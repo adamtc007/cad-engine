@@ -877,7 +877,7 @@ pub fn designs_of(each: &[(&str, &Report, Option<&Report>)], beside: &[String]) 
             out.push_str(older.as_deref().unwrap_or_default());
             continue;
         }
-        let standing = match c.standing() {
+        let standing = match c.stage() {
             super::Stage::Outline => "outline",
             super::Stage::Conceptual => "conceptual",
         };

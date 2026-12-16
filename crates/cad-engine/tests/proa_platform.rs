@@ -707,7 +707,7 @@ fn each_state_checks_with_every_instance_realising_a_path_of_the_brief() {
         let concept = r.concept().expect("the brief's tree");
         assert_eq!(concept.nodes()[0], ("proa", "product"));
         let realising: Vec<&str> = r
-            .realised()
+            .realisations()
             .iter()
             .flat_map(|x| x.instances().iter().map(|(i, _)| i.as_str()))
             .collect();

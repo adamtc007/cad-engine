@@ -20,7 +20,7 @@ use cad_lower::api::report::{Frame, datum_frame, dimension_value, frame, topolog
 use cad_vocab::api::{
     brief::{
         boxes::FromBoxes,
-        brief::{Bound, Statement},
+        concept::{Bound, Statement},
     },
     check::{Choose, Known, Oracle, Problem, ProblemKind, QueryItem, Report, Views, check_on},
     lexicon::Lexicon,

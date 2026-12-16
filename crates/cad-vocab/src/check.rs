@@ -317,7 +317,7 @@ impl Report {
     /// The paths of the brief the design realises (`realise`, cad-core-058),
     /// each with the box each of its instances stands in: what the build
     /// judges.
-    pub fn realised(&self) -> &[crate::brief::realise::Realisation] {
+    pub fn realisations(&self) -> &[crate::brief::realise::Realisation] {
         &self.realised
     }
 

@@ -83,11 +83,9 @@ pub mod api {
     /// judges, the domain it was made from, and its sheets. Grouped by what
     /// a reader asks (cad-core-084): this module is the brief's only door.
     pub mod brief {
-        /// The brief's nouns: its statements, its concept and connections.
-        // the group's name is the ruled one (cad-core-082, answer 3); a
-        // better name is an open question on cad-core-084
-        #[allow(clippy::module_inception)]
-        pub mod brief {
+        /// The brief's nouns: its statements, its concept and connections
+        /// (named `concept`, ruled on cad-core-084, open question 1).
+        pub mod concept {
             pub use crate::brief::{Bound, Concept, Connection, Holding, Stage, Statement};
         }
 

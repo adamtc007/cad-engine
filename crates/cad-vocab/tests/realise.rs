@@ -119,7 +119,7 @@ fn the_design_realises_its_brief_and_checks_clean() {
     let r = with(BRIEF, DESIGN);
     assert!(errors(&r).is_empty(), "{:?}", errors(&r));
     let got: Vec<(&str, Vec<(String, String)>)> = r
-        .realised()
+        .realisations()
         .iter()
         .map(|x| (x.text(), x.instances().to_vec()))
         .collect();
@@ -874,7 +874,7 @@ fn a_drawn_interface_realises_its_side() {
     let r = with(CLICK_BRIEF, CLICK_DESIGN);
     assert!(errors(&r).is_empty(), "{:?}", errors(&r));
     let got: Vec<(&str, Vec<(String, String)>)> = r
-        .realised()
+        .realisations()
         .iter()
         .map(|x| (x.text(), x.instances().to_vec()))
         .collect();
