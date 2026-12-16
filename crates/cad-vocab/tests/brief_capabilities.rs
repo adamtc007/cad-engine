@@ -208,3 +208,92 @@ fn the_reworded_refusals() {
         assert_eq!(problems(&r), vec![says.to_owned()], "{line}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// S2: the carrier widened. A part with no alternative between it and its end
+// carries it, the end itself carrying it in every arrangement; a click may
+// be carried at both ends, each by a part inside it; a plain connection at
+// one; an end is carried once in an arrangement and state.
+// ---------------------------------------------------------------------------
+
+/// The main hull spine-first (receipt cad-core-093, answer 2 (b)): its side
+/// of `beam-root` carried by the spine, no alternative between them.
+const SPINE: &str =
+    "define proa.main-hull.main-hull.spine :kind part :envelope 7200 mm 300 mm 400 mm
+connect proa.beam-root :carried-by proa.main-hull.main-hull.spine :on back :at ? ?
+";
+
+/// `text`'s lines holding `what`.
+fn lines_with(text: &str, what: &str) -> Vec<String> {
+    text.lines()
+        .filter(|l| l.contains(what))
+        .map(|l| l.trim().to_owned())
+        .collect()
+}
+
+/// One click, `beam-root`, carried at its hull end by the spine (no
+/// alternative) and at its beam end by the variation's part: the pod beam
+/// when folding, the beam when fixed.
+#[test]
+fn the_spine_and_the_pod_beam_carry_one_click_at_its_two_ends() {
+    let r = checked(&format!("{PROA_BEAM}{SPINE}"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    eprintln!("{report}");
+    let carried = lines_with(&report, "carried by");
+    for by in [
+        "carried by proa.beam.fixed.beam: in every state, on its front from the back at 0 mm 0 mm",
+        "carried by proa.beam.folding.pod-beam: in every state, on its front from the back at 0 mm 0 mm",
+        "carried by proa.main-hull.main-hull.spine: in every state, on its back from the front at ? ?",
+    ] {
+        assert!(carried.iter().any(|l| l == by), "{by}\n{carried:#?}");
+    }
+}
+
+/// A plain connection is carried at one end: its landing is one line.
+#[test]
+fn a_plain_connection_carried_at_both_ends_is_refused() {
+    let r = checked(&format!(
+        "{KIT2}define kit.hull.deck :kind assembly
+define kit.hull.deck.bed :kind part :envelope ? ? ?
+connect kit.beam :to kit.hull.deck :as deck-root
+connect kit.deck-root :carried-by kit.beam.fixed.bar :on top :from bottom
+connect kit.deck-root :carried-by kit.beam.folding.inner :on top :from bottom
+connect kit.deck-root :carried-by kit.hull.deck.bed :on bottom :from top
+"
+    ));
+    assert_eq!(
+        problems(&r),
+        vec![
+            "brief: line 30: `kit.deck-root` is carried at one end, and `kit.beam.fixed.bar` carries it at the other".to_owned()
+        ]
+    );
+}
+
+/// An end is carried once in an arrangement and state: two parts with no
+/// alternative between them and the end, or one such and a variation's, are
+/// refused; two variations of one capability each carrying it are not.
+#[test]
+fn two_carriers_of_one_end_in_one_arrangement_are_refused() {
+    let second = "define proa.main-hull.main-hull.keel :kind part :envelope ? ? ?
+connect proa.beam-root :carried-by proa.main-hull.main-hull.keel :on back :at ? ?
+";
+    let r = checked(&format!("{PROA_BEAM}{SPINE}{second}"));
+    assert_eq!(
+        problems(&r),
+        vec![
+            "brief: line 36: `proa.main-hull.main-hull` carries `proa.beam-root` on `proa.main-hull.main-hull.spine`: an end carries a connection on one part in an arrangement".to_owned()
+        ]
+    );
+    // a common part of the capability beside its variations
+    let common = "define proa.beam.saddle :kind part :envelope ? ? ?
+connect proa.beam-root :carried-by proa.beam.saddle :on front
+";
+    let r = checked(&format!("{PROA_BEAM}{common}"));
+    assert_eq!(
+        problems(&r),
+        vec![
+            "brief: line 34: `proa.beam` carries `proa.beam-root` on `proa.beam.fixed.beam`: an end carries a connection on one part in an arrangement".to_owned()
+        ]
+    );
+}

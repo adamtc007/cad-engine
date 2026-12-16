@@ -785,13 +785,13 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     // each node in the tree's order, each interface after its part
     // (cad-core-070)
     let mut nodes: Vec<Boxed<'_>> = Vec::new();
-    // an assembly's interface after every part, on the part of the
-    // alternative taken that carries it (cad-core-071)
+    // an assembly's or a capability's interface after every part, on the
+    // part that carries it (cad-core-071; cad-core-093, answer 2)
     let on_assembly = |n: &super::Node| {
         n.kind == "interface"
-            && c.nodes
-                .iter()
-                .any(|p| p.path == super::parent_of(&n.path) && p.kind == "assembly")
+            && c.nodes.iter().any(|p| {
+                p.path == super::parent_of(&n.path) && (p.kind == "assembly" || p.kind == "module")
+            })
     };
     let in_order = c
         .nodes
@@ -858,8 +858,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                     .as_ref()
                     .is_some_and(|(a, b)| *a == n.path || *b == n.path)
             })
-            .find_map(|k| k.by.as_ref())
-            .filter(|x| x.assembly == super::parent_of(&n.path));
+            .flat_map(|k| k.by.iter())
+            .find(|x| x.assembly == super::parent_of(&n.path));
         let carried = carrier.and_then(|x| {
             let (own, every) = super::said_in(x.every.as_ref(), &x.exceptions, when);
             own.and_then(|s| s.landing)
