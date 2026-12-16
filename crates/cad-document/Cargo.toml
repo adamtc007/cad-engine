@@ -1,0 +1,16 @@
+[package]
+name = "cad-document"
+description = "The kernel's document: the part, drawing and assembly documents a kernel is handed, the report and counts it hands back, the profile it says it is, and the contract between them. Depends on no workspace crate. (V&S laws 3 and 4; ruled on cad-core-075.)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Sketch::rectangle and Sketch::circle, documents built by hand for the
+# executor's tests only.
+test-fixtures = []
+
+[lints]
+workspace = true

@@ -440,6 +440,15 @@ def self_test():
            r["crates"] == {"cad-lower", *m["crates"]["cad-lower"]["dependents"]}
            and "cad-mcp" not in r["crates"])
 
+    # The kernel's document (cad-core-076): no workspace dependency; it and its direct
+    # dependents, the board and the emitters among them, and not theirs (cad-mcp, cad-vocab:
+    # they read KernelProfile through cad-board's re-export, check-item's, cad-core-075 OQ4).
+    r = reach(["crates/cad-document/src/lib.rs"], m)
+    expect("cad-document: it and its direct dependents",
+           r["crates"] == {"cad-document", *m["crates"]["cad-document"]["dependents"]}
+           and {"cad-board", "cad-lower"} <= set(m["crates"]["cad-document"]["dependents"])
+           and "cad-mcp" not in r["crates"])
+
     # A gate script runs its own self-test only; a document reaches nothing.
     r = reach(["scripts/check-step.sh"], m)
     expect("check-step.sh: its --self-test only",

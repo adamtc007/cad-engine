@@ -11,6 +11,8 @@
 //! a [`Gap`], settled by rehearsal, never guessed (Law 8; the kinetics half of
 //! "confined, not formalised").
 
+use cad_document::api::kernel::KernelProfile;
+
 use crate::board::Facts;
 use crate::kinds::Reaction;
 use crate::ledger::Euler;
@@ -131,61 +133,21 @@ impl Delta {
     }
 }
 
-/// The conventions of a kernel's boundary representation that an Euler delta
-/// assumes (ruled 2026-10-22 in conversation, recorded on receipt
-/// cad-core-001): the catalogue's counts are OCCT's, and a kernel that
-/// represents a periodic face otherwise counts the same feature differently.
-/// The board predicts with the profile the kernel it builds on reports; no
-/// word depends on it (Law 13). A board told nothing predicts on OCCT's, the
-/// catalogue's: a check that reaches no kernel compares with none.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum KernelProfile {
-    /// OCCT, FreeCAD's kernel: a periodic face (a cylinder's wall) is cut by
-    /// a seam edge, so its boundary is one loop, and each circle has a vertex
-    /// where the seam meets it.
-    #[default]
-    Occt,
-    /// A periodic face with no seam (Parasolid, ShapeManager): each circle is
-    /// a closed edge with one vertex, and a cylinder's wall is bounded by a
-    /// loop at each end. Verified on Fusion 2706.1.17 (cad-core-036-R5): the 60 generated designs, and the recorded corpora, nothing contradicted.
-    Unseamed,
+/// The extension of the kernel's own document.
+pub(crate) fn native_extension(profile: KernelProfile) -> &'static str {
+    match profile {
+        KernelProfile::Occt => "FCStd",
+        KernelProfile::Unseamed => "f3d",
+    }
 }
 
-impl KernelProfile {
-    /// Every profile the catalogue knows.
-    pub const ALL: [KernelProfile; 2] = [KernelProfile::Occt, KernelProfile::Unseamed];
-
-    pub fn name(self) -> &'static str {
-        match self {
-            KernelProfile::Occt => "OCCT (seam edge on a periodic face)",
-            KernelProfile::Unseamed => "no seam on a periodic face (Parasolid, ShapeManager)",
-        }
-    }
-
-    /// The extension of the kernel's own document.
-    pub(crate) fn native_extension(self) -> &'static str {
-        match self {
-            KernelProfile::Occt => "FCStd",
-            KernelProfile::Unseamed => "f3d",
-        }
-    }
-
-    /// Whether its deltas were verified against a kernel.
-    pub fn verified(self) -> bool {
-        match self {
-            KernelProfile::Occt => true,
-            KernelProfile::Unseamed => true,
-        }
-    }
-
-    /// What one periodic wall changes from OCCT's counts: without its seam,
-    /// an edge fewer and a loop more (Euler–Poincaré holds either way: the
-    /// difference is −(−1) − (+1) = 0).
-    fn per_periodic_wall(self) -> Delta {
-        match self {
-            KernelProfile::Occt => Delta::ZERO,
-            KernelProfile::Unseamed => Delta::new(0, -1, 0, 1, 0, 0),
-        }
+/// What one periodic wall changes from OCCT's counts: without its seam,
+/// an edge fewer and a loop more (Euler–Poincaré holds either way: the
+/// difference is −(−1) − (+1) = 0).
+fn per_periodic_wall(profile: KernelProfile) -> Delta {
+    match profile {
+        KernelProfile::Occt => Delta::ZERO,
+        KernelProfile::Unseamed => Delta::new(0, -1, 0, 1, 0, 0),
     }
 }
 
@@ -349,7 +311,7 @@ fn turned(t: Turned, profile: KernelProfile) -> Result<Delta, Gap> {
             .ok_or(Gap::Underflow)
     };
     let two_a = a.checked_mul(2).ok_or(Gap::Underflow)?;
-    let walls = profile.per_periodic_wall().times(p)?;
+    let walls = per_periodic_wall(profile).times(p)?;
     Delta::new(
         v,
         sum(&[v, p])?,
@@ -424,7 +386,7 @@ fn tool_solid(shape: ProfileShape, profile: KernelProfile) -> Result<Delta, Gap>
             1,
             0,
         ),
-        None => Delta::new(2, 3, 3, 3, 1, 0).plus(profile.per_periodic_wall())?,
+        None => Delta::new(2, 3, 3, 3, 1, 0).plus(per_periodic_wall(profile))?,
     })
 }
 
@@ -440,7 +402,7 @@ fn through_cut(shape: ProfileShape, profile: KernelProfile) -> Result<Delta, Gap
             0,
             1,
         ),
-        None => Delta::new(2, 3, 1, 3, 0, 1).plus(profile.per_periodic_wall())?,
+        None => Delta::new(2, 3, 1, 3, 0, 1).plus(per_periodic_wall(profile))?,
     })
 }
 
@@ -464,7 +426,7 @@ fn blind_cut(shape: ProfileShape, profile: KernelProfile) -> Result<Delta, Gap> 
             0,
             0,
         ),
-        None => Delta::new(2, 3, 2, 3, 0, 0).plus(profile.per_periodic_wall())?,
+        None => Delta::new(2, 3, 2, 3, 0, 0).plus(per_periodic_wall(profile))?,
     })
 }
 
@@ -563,7 +525,7 @@ impl Step {
                 solid_of(before)?;
                 // the bevel is a periodic face, its seam as the wall's (measured
                 // on Fusion, cad-core-035-R3)
-                Delta::new(1, 2, 1, 1, 0, 0).plus(profile.per_periodic_wall())
+                Delta::new(1, 2, 1, 1, 0, 0).plus(per_periodic_wall(profile))
             }
             Step::Boss { shape } => {
                 solid_of(before)?;

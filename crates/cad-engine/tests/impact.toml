@@ -17,6 +17,14 @@ dev_tests = []
 data = []
 test_data = []
 
+[crates."cad-document"]
+dir = "crates/cad-document"
+pure = true
+dependents = ["cad-board", "cad-lower"]
+dev_tests = []
+data = []
+test_data = []
+
 [crates."cad-engine"]
 dir = "crates/cad-engine"
 pure = false

@@ -22,11 +22,14 @@ use cad_vocab::api::program::{
     Axis, FeatureItem, Item, PatternItem, PatternKind, ProfileKind, Program, Seg, SketchItem,
 };
 
-use crate::model::{
-    Along, Body, BodyStart, Cons, Datum, DatumShape, Dim, DimKind, DimText, Drawing, ExportKind,
-    Feature, Geom, GroupItem, ItemKind, Looking, MarkShape, Measured, Mm, OwnDrawing, Page,
-    PageBalloon, PageExport, PageMark, PageOptions, PageSize, PageTable, PartView, Placement, Pos,
-    ProjGroup, Row, SectionCut, Sketch, SolidExport, SolidFormat,
+use cad_document::api::drawing::{
+    Dim, DimKind, DimText, Drawing, ExportKind, GroupItem, ItemKind, Looking, MarkShape, Measured,
+    OwnDrawing, Page, PageBalloon, PageExport, PageMark, PageOptions, PageSize, PageTable,
+    PartView, ProjGroup, SectionCut,
+};
+use cad_document::api::part::{
+    Along, Body, BodyStart, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Row,
+    Sketch, SolidExport, SolidFormat,
 };
 
 /// Why a checked program was not lowered.
@@ -91,7 +94,7 @@ pub fn finished_body(program: &Program) -> String {
             }
             Item::Feature(_) | Item::Sketch(_) => None,
         })
-        .unwrap_or_else(|| crate::assembly::BODY.to_owned())
+        .unwrap_or_else(|| cad_document::api::assembly::BODY.to_owned())
 }
 
 /// A label made safe as an object name: letters, digits and `_`.

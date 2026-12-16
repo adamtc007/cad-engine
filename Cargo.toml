@@ -57,6 +57,7 @@ sem-os-walk                 = { git = "https://github.com/adamtc007/dsl", tag = 
 # ---- in-workspace ---------------------------------------------------------------
 board-core  = { path = "crates/board-core" }
 cad-board   = { path = "crates/cad-board" }
+cad-document = { path = "crates/cad-document" }
 cad-lower   = { path = "crates/cad-lower" }
 cad-vocab   = { path = "crates/cad-vocab" }
 cad-engine  = { path = "crates/cad-engine" }

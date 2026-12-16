@@ -1,406 +1,46 @@
 pub mod cad_lower
 pub mod cad_lower::api
 pub mod cad_lower::api::assembly
-pub enum cad_lower::api::assembly::LinkTarget
-pub cad_lower::api::assembly::LinkTarget::Part(usize)
-pub cad_lower::api::assembly::LinkTarget::Placeholder(usize)
-impl core::clone::Clone for cad_lower::api::assembly::LinkTarget
-pub fn cad_lower::api::assembly::LinkTarget::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::assembly::LinkTarget
-impl core::cmp::PartialEq for cad_lower::api::assembly::LinkTarget
-pub fn cad_lower::api::assembly::LinkTarget::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::assembly::LinkTarget
-pub fn cad_lower::api::assembly::LinkTarget::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::assembly::LinkTarget
-pub enum cad_lower::api::assembly::PlaceholderShape
-pub cad_lower::api::assembly::PlaceholderShape::Box
-pub cad_lower::api::assembly::PlaceholderShape::Box::x: f64
-pub cad_lower::api::assembly::PlaceholderShape::Box::y: f64
-pub cad_lower::api::assembly::PlaceholderShape::Box::z: f64
-pub cad_lower::api::assembly::PlaceholderShape::Cylinder
-pub cad_lower::api::assembly::PlaceholderShape::Cylinder::height: f64
-pub cad_lower::api::assembly::PlaceholderShape::Cylinder::radius: f64
-impl core::clone::Clone for cad_lower::api::assembly::PlaceholderShape
-pub fn cad_lower::api::assembly::PlaceholderShape::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::assembly::PlaceholderShape
-pub fn cad_lower::api::assembly::PlaceholderShape::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::assembly::PlaceholderShape
-pub fn cad_lower::api::assembly::PlaceholderShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::assembly::PlaceholderShape
-pub struct cad_lower::api::assembly::Assembly
-pub cad_lower::api::assembly::Assembly::asked: alloc::vec::Vec<(usize, usize)>
-pub cad_lower::api::assembly::Assembly::drawing: cad_lower::api::drawing::Drawing
-pub cad_lower::api::assembly::Assembly::links: alloc::vec::Vec<cad_lower::api::assembly::Link>
-pub cad_lower::api::assembly::Assembly::name: alloc::string::String
-pub cad_lower::api::assembly::Assembly::nested: alloc::vec::Vec<cad_lower::api::assembly::NestedPair>
-pub cad_lower::api::assembly::Assembly::parts: alloc::vec::Vec<cad_lower::api::assembly::PartDocument>
-pub cad_lower::api::assembly::Assembly::placeholders: alloc::vec::Vec<cad_lower::api::assembly::Placeholder>
-impl core::clone::Clone for cad_lower::api::assembly::Assembly
-pub fn cad_lower::api::assembly::Assembly::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::assembly::Assembly
-pub fn cad_lower::api::assembly::Assembly::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::assembly::Assembly
-pub fn cad_lower::api::assembly::Assembly::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::assembly::Link
-pub cad_lower::api::assembly::Link::angle: f64
-pub cad_lower::api::assembly::Link::at: [f64; 3]
-pub cad_lower::api::assembly::Link::axis: [f64; 3]
-pub cad_lower::api::assembly::Link::instance: alloc::string::String
-pub cad_lower::api::assembly::Link::name: alloc::string::String
-pub cad_lower::api::assembly::Link::target: cad_lower::api::assembly::LinkTarget
-impl core::clone::Clone for cad_lower::api::assembly::Link
-pub fn cad_lower::api::assembly::Link::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::assembly::Link
-pub fn cad_lower::api::assembly::Link::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::assembly::Link
-pub fn cad_lower::api::assembly::Link::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::assembly::NestedPair
-pub cad_lower::api::assembly::NestedPair::a: alloc::string::String
-pub cad_lower::api::assembly::NestedPair::a_sub: alloc::string::String
-pub cad_lower::api::assembly::NestedPair::b: alloc::string::String
-pub cad_lower::api::assembly::NestedPair::b_sub: alloc::string::String
-pub cad_lower::api::assembly::NestedPair::link: usize
-impl core::clone::Clone for cad_lower::api::assembly::NestedPair
-pub fn cad_lower::api::assembly::NestedPair::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::assembly::NestedPair
-impl core::cmp::PartialEq for cad_lower::api::assembly::NestedPair
-pub fn cad_lower::api::assembly::NestedPair::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::assembly::NestedPair
-pub fn cad_lower::api::assembly::NestedPair::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::assembly::PartDocument
-pub cad_lower::api::assembly::PartDocument::body: alloc::string::String
-pub cad_lower::api::assembly::PartDocument::document: alloc::string::String
-impl core::clone::Clone for cad_lower::api::assembly::PartDocument
-pub fn cad_lower::api::assembly::PartDocument::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::assembly::PartDocument
-impl core::cmp::PartialEq for cad_lower::api::assembly::PartDocument
-pub fn cad_lower::api::assembly::PartDocument::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::assembly::PartDocument
-pub fn cad_lower::api::assembly::PartDocument::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::assembly::Placeholder
-pub cad_lower::api::assembly::Placeholder::document: alloc::string::String
-pub cad_lower::api::assembly::Placeholder::object: alloc::string::String
-pub cad_lower::api::assembly::Placeholder::shape: cad_lower::api::assembly::PlaceholderShape
-impl core::clone::Clone for cad_lower::api::assembly::Placeholder
-pub fn cad_lower::api::assembly::Placeholder::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::assembly::Placeholder
-pub fn cad_lower::api::assembly::Placeholder::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::assembly::Placeholder
-pub fn cad_lower::api::assembly::Placeholder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub const cad_lower::api::assembly::BODY: &str
-pub const cad_lower::api::assembly::CONTAINER: &str
-pub fn cad_lower::api::assembly::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_lower::api::assembly::PartDocument>) -> core::result::Result<cad_lower::api::assembly::Assembly, cad_lower::api::lower::LowerError>
+pub use cad_lower::api::assembly::Assembly
+pub use cad_lower::api::assembly::BODY
+pub use cad_lower::api::assembly::CONTAINER
+pub use cad_lower::api::assembly::Link
+pub use cad_lower::api::assembly::LinkTarget
+pub use cad_lower::api::assembly::NestedPair
+pub use cad_lower::api::assembly::PartDocument
+pub use cad_lower::api::assembly::Placeholder
+pub use cad_lower::api::assembly::PlaceholderShape
+pub fn cad_lower::api::assembly::lower_assembly(&cad_board::board::Board, &cad_vocab::program::Program, &alloc::collections::btree::map::BTreeMap<alloc::string::String, cad_document::assembly::PartDocument>) -> core::result::Result<cad_document::assembly::Assembly, cad_lower::api::lower::LowerError>
 pub mod cad_lower::api::drawing
-pub enum cad_lower::api::drawing::DimKind
-pub cad_lower::api::drawing::DimKind::Angle
-pub cad_lower::api::drawing::DimKind::Diameter
-pub cad_lower::api::drawing::DimKind::Distance
-pub cad_lower::api::drawing::DimKind::DistanceX
-pub cad_lower::api::drawing::DimKind::DistanceY
-pub cad_lower::api::drawing::DimKind::Radius
-impl core::clone::Clone for cad_lower::api::drawing::DimKind
-pub fn cad_lower::api::drawing::DimKind::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::drawing::DimKind
-impl core::cmp::PartialEq for cad_lower::api::drawing::DimKind
-pub fn cad_lower::api::drawing::DimKind::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::DimKind
-pub fn cad_lower::api::drawing::DimKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::drawing::DimKind
-pub enum cad_lower::api::drawing::DimText
-pub cad_lower::api::drawing::DimText::Callout(alloc::string::String)
-pub cad_lower::api::drawing::DimText::Diameter
-pub cad_lower::api::drawing::DimText::Unknown
-pub cad_lower::api::drawing::DimText::Value
-impl core::clone::Clone for cad_lower::api::drawing::DimText
-pub fn cad_lower::api::drawing::DimText::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::drawing::DimText
-impl core::cmp::PartialEq for cad_lower::api::drawing::DimText
-pub fn cad_lower::api::drawing::DimText::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::DimText
-pub fn cad_lower::api::drawing::DimText::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub enum cad_lower::api::drawing::ExportKind
-pub cad_lower::api::drawing::ExportKind::Dxf
-pub cad_lower::api::drawing::ExportKind::Pdf
-pub cad_lower::api::drawing::ExportKind::Svg
-impl core::clone::Clone for cad_lower::api::drawing::ExportKind
-pub fn cad_lower::api::drawing::ExportKind::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::drawing::ExportKind
-impl core::cmp::PartialEq for cad_lower::api::drawing::ExportKind
-pub fn cad_lower::api::drawing::ExportKind::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::ExportKind
-pub fn cad_lower::api::drawing::ExportKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::drawing::ExportKind
-pub enum cad_lower::api::drawing::ItemKind
-pub cad_lower::api::drawing::ItemKind::Bottom
-pub cad_lower::api::drawing::ItemKind::Front
-pub cad_lower::api::drawing::ItemKind::Left
-pub cad_lower::api::drawing::ItemKind::Rear
-pub cad_lower::api::drawing::ItemKind::Right
-pub cad_lower::api::drawing::ItemKind::Top
-impl core::clone::Clone for cad_lower::api::drawing::ItemKind
-pub fn cad_lower::api::drawing::ItemKind::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::drawing::ItemKind
-impl core::cmp::PartialEq for cad_lower::api::drawing::ItemKind
-pub fn cad_lower::api::drawing::ItemKind::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::ItemKind
-pub fn cad_lower::api::drawing::ItemKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::drawing::ItemKind
-pub enum cad_lower::api::drawing::Looking
-pub cad_lower::api::drawing::Looking::Down
-pub cad_lower::api::drawing::Looking::Left
-pub cad_lower::api::drawing::Looking::Right
-pub cad_lower::api::drawing::Looking::Up
-impl core::clone::Clone for cad_lower::api::drawing::Looking
-pub fn cad_lower::api::drawing::Looking::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::drawing::Looking
-impl core::cmp::PartialEq for cad_lower::api::drawing::Looking
-pub fn cad_lower::api::drawing::Looking::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::Looking
-pub fn cad_lower::api::drawing::Looking::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::drawing::Looking
-pub enum cad_lower::api::drawing::MarkShape
-pub cad_lower::api::drawing::MarkShape::Datum
-pub cad_lower::api::drawing::MarkShape::Finish
-pub cad_lower::api::drawing::MarkShape::Note
-impl core::clone::Clone for cad_lower::api::drawing::MarkShape
-pub fn cad_lower::api::drawing::MarkShape::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::drawing::MarkShape
-impl core::cmp::PartialEq for cad_lower::api::drawing::MarkShape
-pub fn cad_lower::api::drawing::MarkShape::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::MarkShape
-pub fn cad_lower::api::drawing::MarkShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::drawing::MarkShape
-pub enum cad_lower::api::drawing::Measured
-pub cad_lower::api::drawing::Measured::Projected
-pub cad_lower::api::drawing::Measured::True
-impl core::clone::Clone for cad_lower::api::drawing::Measured
-pub fn cad_lower::api::drawing::Measured::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::drawing::Measured
-impl core::cmp::PartialEq for cad_lower::api::drawing::Measured
-pub fn cad_lower::api::drawing::Measured::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::Measured
-pub fn cad_lower::api::drawing::Measured::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::drawing::Measured
-pub enum cad_lower::api::drawing::PageSize
-pub cad_lower::api::drawing::PageSize::A3
-pub cad_lower::api::drawing::PageSize::A4
-impl core::clone::Clone for cad_lower::api::drawing::PageSize
-pub fn cad_lower::api::drawing::PageSize::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::drawing::PageSize
-impl core::cmp::PartialEq for cad_lower::api::drawing::PageSize
-pub fn cad_lower::api::drawing::PageSize::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::PageSize
-pub fn cad_lower::api::drawing::PageSize::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::drawing::PageSize
-pub struct cad_lower::api::drawing::Dim
-pub cad_lower::api::drawing::Dim::base: alloc::string::String
-pub cad_lower::api::drawing::Dim::kind: cad_lower::api::drawing::DimKind
-pub cad_lower::api::drawing::Dim::label: core::option::Option<[f64; 2]>
-pub cad_lower::api::drawing::Dim::measured: cad_lower::api::drawing::Measured
-pub cad_lower::api::drawing::Dim::name: alloc::string::String
-pub cad_lower::api::drawing::Dim::page: alloc::string::String
-pub cad_lower::api::drawing::Dim::refs: alloc::vec::Vec<alloc::string::String>
-pub cad_lower::api::drawing::Dim::text: cad_lower::api::drawing::DimText
-pub cad_lower::api::drawing::Dim::view: alloc::string::String
-pub cad_lower::api::drawing::Dim::view_refs: alloc::vec::Vec<alloc::string::String>
-impl core::clone::Clone for cad_lower::api::drawing::Dim
-pub fn cad_lower::api::drawing::Dim::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::Dim
-pub fn cad_lower::api::drawing::Dim::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::Dim
-pub fn cad_lower::api::drawing::Dim::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::Drawing
-pub cad_lower::api::drawing::Drawing::balloons: alloc::vec::Vec<cad_lower::api::drawing::PageBalloon>
-pub cad_lower::api::drawing::Drawing::dims: alloc::vec::Vec<cad_lower::api::drawing::Dim>
-pub cad_lower::api::drawing::Drawing::exports: alloc::vec::Vec<cad_lower::api::drawing::PageExport>
-pub cad_lower::api::drawing::Drawing::groups: alloc::vec::Vec<cad_lower::api::drawing::ProjGroup>
-pub cad_lower::api::drawing::Drawing::marks: alloc::vec::Vec<cad_lower::api::drawing::PageMark>
-pub cad_lower::api::drawing::Drawing::options: alloc::vec::Vec<cad_lower::api::drawing::PageOptions>
-pub cad_lower::api::drawing::Drawing::own: alloc::vec::Vec<cad_lower::api::drawing::OwnDrawing>
-pub cad_lower::api::drawing::Drawing::pages: alloc::vec::Vec<cad_lower::api::drawing::Page>
-pub cad_lower::api::drawing::Drawing::solid_exports: alloc::vec::Vec<cad_lower::api::part::SolidExport>
-pub cad_lower::api::drawing::Drawing::tables: alloc::vec::Vec<cad_lower::api::drawing::PageTable>
-pub cad_lower::api::drawing::Drawing::views: alloc::vec::Vec<cad_lower::api::drawing::PartView>
-impl core::clone::Clone for cad_lower::api::drawing::Drawing
-pub fn cad_lower::api::drawing::Drawing::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::Drawing
-pub fn cad_lower::api::drawing::Drawing::eq(&self, &Self) -> bool
-impl core::default::Default for cad_lower::api::drawing::Drawing
-pub fn cad_lower::api::drawing::Drawing::default() -> Self
-impl core::fmt::Debug for cad_lower::api::drawing::Drawing
-pub fn cad_lower::api::drawing::Drawing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::GroupItem
-pub cad_lower::api::drawing::GroupItem::group: alloc::string::String
-pub cad_lower::api::drawing::GroupItem::kind: cad_lower::api::drawing::ItemKind
-impl core::clone::Clone for cad_lower::api::drawing::GroupItem
-pub fn cad_lower::api::drawing::GroupItem::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::GroupItem
-pub fn cad_lower::api::drawing::GroupItem::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::GroupItem
-pub fn cad_lower::api::drawing::GroupItem::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::OwnDrawing
-pub cad_lower::api::drawing::OwnDrawing::instance: alloc::string::String
-pub cad_lower::api::drawing::OwnDrawing::link: alloc::string::String
-pub cad_lower::api::drawing::OwnDrawing::view: alloc::string::String
-impl core::clone::Clone for cad_lower::api::drawing::OwnDrawing
-pub fn cad_lower::api::drawing::OwnDrawing::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::OwnDrawing
-pub fn cad_lower::api::drawing::OwnDrawing::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::OwnDrawing
-pub fn cad_lower::api::drawing::OwnDrawing::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::Page
-pub cad_lower::api::drawing::Page::date: alloc::string::String
-pub cad_lower::api::drawing::Page::drawn_by: alloc::string::String
-pub cad_lower::api::drawing::Page::material: alloc::string::String
-pub cad_lower::api::drawing::Page::name: alloc::string::String
-pub cad_lower::api::drawing::Page::number: alloc::string::String
-pub cad_lower::api::drawing::Page::page: alloc::string::String
-pub cad_lower::api::drawing::Page::revision: alloc::string::String
-pub cad_lower::api::drawing::Page::scale: alloc::string::String
-pub cad_lower::api::drawing::Page::size: cad_lower::api::drawing::PageSize
-pub cad_lower::api::drawing::Page::title: alloc::string::String
-impl core::clone::Clone for cad_lower::api::drawing::Page
-pub fn cad_lower::api::drawing::Page::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::Page
-pub fn cad_lower::api::drawing::Page::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::Page
-pub fn cad_lower::api::drawing::Page::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::PageBalloon
-pub cad_lower::api::drawing::PageBalloon::bubble: [f64; 2]
-pub cad_lower::api::drawing::PageBalloon::name: alloc::string::String
-pub cad_lower::api::drawing::PageBalloon::page: alloc::string::String
-pub cad_lower::api::drawing::PageBalloon::tbd: bool
-pub cad_lower::api::drawing::PageBalloon::text: alloc::string::String
-pub cad_lower::api::drawing::PageBalloon::tip: [f64; 2]
-pub cad_lower::api::drawing::PageBalloon::view: alloc::string::String
-impl core::clone::Clone for cad_lower::api::drawing::PageBalloon
-pub fn cad_lower::api::drawing::PageBalloon::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::PageBalloon
-pub fn cad_lower::api::drawing::PageBalloon::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::PageBalloon
-pub fn cad_lower::api::drawing::PageBalloon::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::PageExport
-pub cad_lower::api::drawing::PageExport::kind: cad_lower::api::drawing::ExportKind
-pub cad_lower::api::drawing::PageExport::page: alloc::string::String
-pub cad_lower::api::drawing::PageExport::path: alloc::string::String
-impl core::clone::Clone for cad_lower::api::drawing::PageExport
-pub fn cad_lower::api::drawing::PageExport::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::PageExport
-pub fn cad_lower::api::drawing::PageExport::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::PageExport
-pub fn cad_lower::api::drawing::PageExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::PageMark
-pub cad_lower::api::drawing::PageMark::at: [f64; 2]
-pub cad_lower::api::drawing::PageMark::name: alloc::string::String
-pub cad_lower::api::drawing::PageMark::page: alloc::string::String
-pub cad_lower::api::drawing::PageMark::shape: cad_lower::api::drawing::MarkShape
-pub cad_lower::api::drawing::PageMark::text: alloc::string::String
-pub cad_lower::api::drawing::PageMark::view: core::option::Option<alloc::string::String>
-impl core::clone::Clone for cad_lower::api::drawing::PageMark
-pub fn cad_lower::api::drawing::PageMark::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::PageMark
-pub fn cad_lower::api::drawing::PageMark::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::PageMark
-pub fn cad_lower::api::drawing::PageMark::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::PageOptions
-pub cad_lower::api::drawing::PageOptions::name: alloc::string::String
-pub cad_lower::api::drawing::PageOptions::page: alloc::string::String
-pub cad_lower::api::drawing::PageOptions::x: f64
-pub cad_lower::api::drawing::PageOptions::y: f64
-impl core::clone::Clone for cad_lower::api::drawing::PageOptions
-pub fn cad_lower::api::drawing::PageOptions::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::PageOptions
-pub fn cad_lower::api::drawing::PageOptions::eq(&self, &Self) -> bool
-impl core::default::Default for cad_lower::api::drawing::PageOptions
-pub fn cad_lower::api::drawing::PageOptions::default() -> Self
-impl core::fmt::Debug for cad_lower::api::drawing::PageOptions
-pub fn cad_lower::api::drawing::PageOptions::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::PageTable
-pub cad_lower::api::drawing::PageTable::cells: alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
-pub cad_lower::api::drawing::PageTable::last: alloc::string::String
-pub cad_lower::api::drawing::PageTable::name: alloc::string::String
-pub cad_lower::api::drawing::PageTable::page: alloc::string::String
-pub cad_lower::api::drawing::PageTable::scale: f64
-pub cad_lower::api::drawing::PageTable::widths: alloc::vec::Vec<(alloc::string::String, u32)>
-pub cad_lower::api::drawing::PageTable::x: f64
-pub cad_lower::api::drawing::PageTable::y: f64
-impl core::clone::Clone for cad_lower::api::drawing::PageTable
-pub fn cad_lower::api::drawing::PageTable::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::PageTable
-pub fn cad_lower::api::drawing::PageTable::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::PageTable
-pub fn cad_lower::api::drawing::PageTable::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::PartView
-pub cad_lower::api::drawing::PartView::direction: [f64; 3]
-pub cad_lower::api::drawing::PartView::in_group: core::option::Option<cad_lower::api::drawing::GroupItem>
-pub cad_lower::api::drawing::PartView::marks: alloc::vec::Vec<[f64; 2]>
-pub cad_lower::api::drawing::PartView::name: alloc::string::String
-pub cad_lower::api::drawing::PartView::page: alloc::string::String
-pub cad_lower::api::drawing::PartView::scale: f64
-pub cad_lower::api::drawing::PartView::section: core::option::Option<cad_lower::api::drawing::SectionCut>
-pub cad_lower::api::drawing::PartView::x: f64
-pub cad_lower::api::drawing::PartView::x_direction: [f64; 3]
-pub cad_lower::api::drawing::PartView::y: f64
-impl core::clone::Clone for cad_lower::api::drawing::PartView
-pub fn cad_lower::api::drawing::PartView::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::PartView
-pub fn cad_lower::api::drawing::PartView::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::PartView
-pub fn cad_lower::api::drawing::PartView::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::ProjGroup
-pub cad_lower::api::drawing::ProjGroup::name: alloc::string::String
-pub cad_lower::api::drawing::ProjGroup::page: alloc::string::String
-pub cad_lower::api::drawing::ProjGroup::scale: f64
-pub cad_lower::api::drawing::ProjGroup::x: f64
-pub cad_lower::api::drawing::ProjGroup::y: f64
-impl core::clone::Clone for cad_lower::api::drawing::ProjGroup
-pub fn cad_lower::api::drawing::ProjGroup::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::ProjGroup
-pub fn cad_lower::api::drawing::ProjGroup::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::ProjGroup
-pub fn cad_lower::api::drawing::ProjGroup::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::drawing::SectionCut
-pub cad_lower::api::drawing::SectionCut::base: alloc::string::String
-pub cad_lower::api::drawing::SectionCut::looking: cad_lower::api::drawing::Looking
-pub cad_lower::api::drawing::SectionCut::normal: [f64; 3]
-pub cad_lower::api::drawing::SectionCut::origin: [f64; 3]
-impl core::clone::Clone for cad_lower::api::drawing::SectionCut
-pub fn cad_lower::api::drawing::SectionCut::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::drawing::SectionCut
-pub fn cad_lower::api::drawing::SectionCut::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::drawing::SectionCut
-pub fn cad_lower::api::drawing::SectionCut::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub fn cad_lower::api::drawing::options_table(&cad_lower::api::drawing::PageOptions, &[[alloc::string::String; 4]]) -> cad_lower::api::drawing::PageTable
+pub use cad_lower::api::drawing::Dim
+pub use cad_lower::api::drawing::DimKind
+pub use cad_lower::api::drawing::DimText
+pub use cad_lower::api::drawing::Drawing
+pub use cad_lower::api::drawing::ExportKind
+pub use cad_lower::api::drawing::GroupItem
+pub use cad_lower::api::drawing::ItemKind
+pub use cad_lower::api::drawing::Looking
+pub use cad_lower::api::drawing::MarkShape
+pub use cad_lower::api::drawing::Measured
+pub use cad_lower::api::drawing::OwnDrawing
+pub use cad_lower::api::drawing::Page
+pub use cad_lower::api::drawing::PageBalloon
+pub use cad_lower::api::drawing::PageExport
+pub use cad_lower::api::drawing::PageMark
+pub use cad_lower::api::drawing::PageOptions
+pub use cad_lower::api::drawing::PageSize
+pub use cad_lower::api::drawing::PageTable
+pub use cad_lower::api::drawing::PartView
+pub use cad_lower::api::drawing::ProjGroup
+pub use cad_lower::api::drawing::SectionCut
+pub fn cad_lower::api::drawing::options_table(&cad_document::model::PageOptions, &[[alloc::string::String; 4]]) -> cad_document::model::PageTable
 pub mod cad_lower::api::kernel
-pub enum cad_lower::api::kernel::RunError
-pub cad_lower::api::kernel::RunError::Incomplete(alloc::string::String)
-pub cad_lower::api::kernel::RunError::Io(core::io::error::Error)
-pub cad_lower::api::kernel::RunError::Launch(core::io::error::Error)
-pub cad_lower::api::kernel::RunError::NotOffered(&'static str)
-pub cad_lower::api::kernel::RunError::SubstrateDrift(alloc::vec::Vec<alloc::string::String>)
-pub cad_lower::api::kernel::RunError::Unsettled(alloc::vec::Vec<alloc::string::String>)
-impl core::error::Error for cad_lower::api::kernel::RunError
-impl core::fmt::Debug for cad_lower::api::kernel::RunError
-pub fn cad_lower::api::kernel::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::fmt::Display for cad_lower::api::kernel::RunError
-pub fn cad_lower::api::kernel::RunError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::kernel::Counts
-pub cad_lower::api::kernel::Counts::edges: u32
-pub cad_lower::api::kernel::Counts::faces: u32
-pub cad_lower::api::kernel::Counts::shells: u32
-pub cad_lower::api::kernel::Counts::solids: u32
-pub cad_lower::api::kernel::Counts::vertices: u32
-pub cad_lower::api::kernel::Counts::wires: u32
-impl cad_lower::api::kernel::Counts
-pub fn cad_lower::api::kernel::Counts::genus(self) -> core::option::Option<u32>
-impl core::clone::Clone for cad_lower::api::kernel::Counts
-pub fn cad_lower::api::kernel::Counts::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::kernel::Counts
-impl core::cmp::PartialEq for cad_lower::api::kernel::Counts
-pub fn cad_lower::api::kernel::Counts::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::kernel::Counts
-pub fn cad_lower::api::kernel::Counts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::kernel::Counts
+pub use cad_lower::api::kernel::Counts
+pub use cad_lower::api::kernel::Kernel
+pub use cad_lower::api::kernel::NOT_EMITTED
+pub use cad_lower::api::kernel::Report
+pub use cad_lower::api::kernel::RunError
+pub use cad_lower::api::kernel::counts
 pub struct cad_lower::api::kernel::Frame
 pub cad_lower::api::kernel::Frame::origin: cad_board::topology::Vec3
 pub cad_lower::api::kernel::Frame::x: cad_board::topology::Vec3
@@ -412,24 +52,11 @@ pub fn cad_lower::api::kernel::Frame::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::kernel::Frame
 pub fn cad_lower::api::kernel::Frame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_lower::api::kernel::Frame
-pub const cad_lower::api::kernel::NOT_EMITTED: &str
-pub trait cad_lower::api::kernel::Kernel
-pub fn cad_lower::api::kernel::Kernel::drafts(&self) -> bool
-pub fn cad_lower::api::kernel::Kernel::draws(&self) -> bool
-pub fn cad_lower::api::kernel::Kernel::keeps_runs(&self) -> bool
-pub fn cad_lower::api::kernel::Kernel::profile(&self) -> cad_board::delta::KernelProfile
-pub fn cad_lower::api::kernel::Kernel::render(&self, &cad_lower::api::part::Body, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
-pub fn cad_lower::api::kernel::Kernel::render_assembly(&self, &cad_lower::api::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
-pub fn cad_lower::api::kernel::Kernel::run(&self, &cad_lower::api::part::Body, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
-pub fn cad_lower::api::kernel::Kernel::run_assembly(&self, &cad_lower::api::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::api::kernel::Report, cad_lower::api::kernel::RunError>
-pub fn cad_lower::api::kernel::Kernel::step_file(&self, &std::path::Path, &str) -> core::option::Option<std::path::PathBuf>
-pub fn cad_lower::api::kernel::counts(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Counts>
-pub fn cad_lower::api::kernel::datum_frame(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
-pub fn cad_lower::api::kernel::dimension_value(&cad_lower::api::kernel::Report, &str) -> core::option::Option<f64>
-pub fn cad_lower::api::kernel::frame(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
-pub fn cad_lower::api::kernel::topology(&cad_lower::api::kernel::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
-pub fn cad_lower::api::kernel::view_geometry(&cad_lower::api::kernel::Report, &str) -> core::option::Option<cad_board::drawing::in_view::ViewGeometry>
-pub type cad_lower::api::kernel::Report = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>
+pub fn cad_lower::api::kernel::datum_frame(&cad_document::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
+pub fn cad_lower::api::kernel::dimension_value(&cad_document::kernel::Report, &str) -> core::option::Option<f64>
+pub fn cad_lower::api::kernel::frame(&cad_document::kernel::Report, &str) -> core::option::Option<cad_lower::api::kernel::Frame>
+pub fn cad_lower::api::kernel::topology(&cad_document::kernel::Report, &[(alloc::string::String, alloc::string::String)]) -> cad_board::topology::Topology
+pub fn cad_lower::api::kernel::view_geometry(&cad_document::kernel::Report, &str) -> core::option::Option<cad_board::drawing::in_view::ViewGeometry>
 pub mod cad_lower::api::lower
 pub enum cad_lower::api::lower::LowerError
 pub cad_lower::api::lower::LowerError::FeatureNotBuilt
@@ -475,242 +102,22 @@ pub fn cad_lower::api::lower::LowerError::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_lower::api::lower::LowerError
 pub fn cad_lower::api::lower::LowerError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_lower::api::lower::finished_body(&cad_vocab::program::Program) -> alloc::string::String
-pub fn cad_lower::api::lower::lower(&cad_board::board::Board, &cad_vocab::program::Program) -> core::result::Result<cad_lower::api::part::Body, cad_lower::api::lower::LowerError>
-pub fn cad_lower::api::lower::lower_prefix(&cad_board::board::Board, &cad_vocab::program::Program, usize) -> core::result::Result<cad_lower::api::part::Body, cad_lower::api::lower::LowerError>
+pub fn cad_lower::api::lower::lower(&cad_board::board::Board, &cad_vocab::program::Program) -> core::result::Result<cad_document::model::Body, cad_lower::api::lower::LowerError>
+pub fn cad_lower::api::lower::lower_prefix(&cad_board::board::Board, &cad_vocab::program::Program, usize) -> core::result::Result<cad_document::model::Body, cad_lower::api::lower::LowerError>
 pub fn cad_lower::api::lower::object_name(&str) -> alloc::string::String
 pub mod cad_lower::api::part
-pub enum cad_lower::api::part::Along
-pub cad_lower::api::part::Along::X
-pub cad_lower::api::part::Along::Y
-impl core::clone::Clone for cad_lower::api::part::Along
-pub fn cad_lower::api::part::Along::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::part::Along
-impl core::cmp::PartialEq for cad_lower::api::part::Along
-pub fn cad_lower::api::part::Along::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Along
-pub fn cad_lower::api::part::Along::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::part::Along
-pub enum cad_lower::api::part::Cons
-pub cad_lower::api::part::Cons::AtOrigin(usize, cad_lower::api::part::Pos)
-pub cad_lower::api::part::Cons::Coincident(usize, cad_lower::api::part::Pos, usize, cad_lower::api::part::Pos)
-pub cad_lower::api::part::Cons::Diameter(usize, cad_lower::api::part::Mm)
-pub cad_lower::api::part::Cons::Horizontal(usize)
-pub cad_lower::api::part::Cons::LengthX(usize, cad_lower::api::part::Mm)
-pub cad_lower::api::part::Cons::LengthY(usize, cad_lower::api::part::Mm)
-pub cad_lower::api::part::Cons::OffsetX(usize, cad_lower::api::part::Pos, cad_lower::api::part::Mm)
-pub cad_lower::api::part::Cons::OffsetY(usize, cad_lower::api::part::Pos, cad_lower::api::part::Mm)
-pub cad_lower::api::part::Cons::OnAxisX(usize, cad_lower::api::part::Pos)
-pub cad_lower::api::part::Cons::OnAxisY(usize, cad_lower::api::part::Pos)
-pub cad_lower::api::part::Cons::Radius(usize, cad_lower::api::part::Mm)
-pub cad_lower::api::part::Cons::Vertical(usize)
-impl core::clone::Clone for cad_lower::api::part::Cons
-pub fn cad_lower::api::part::Cons::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Cons
-pub fn cad_lower::api::part::Cons::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Cons
-pub fn cad_lower::api::part::Cons::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub enum cad_lower::api::part::DatumShape
-pub cad_lower::api::part::DatumShape::Line
-pub cad_lower::api::part::DatumShape::Plane
-impl core::clone::Clone for cad_lower::api::part::DatumShape
-pub fn cad_lower::api::part::DatumShape::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::part::DatumShape
-impl core::cmp::PartialEq for cad_lower::api::part::DatumShape
-pub fn cad_lower::api::part::DatumShape::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::DatumShape
-pub fn cad_lower::api::part::DatumShape::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::part::DatumShape
-pub enum cad_lower::api::part::Feature
-pub cad_lower::api::part::Feature::Chamfer
-pub cad_lower::api::part::Feature::Chamfer::base: alloc::string::String
-pub cad_lower::api::part::Feature::Chamfer::edges: alloc::vec::Vec<alloc::string::String>
-pub cad_lower::api::part::Feature::Chamfer::name: alloc::string::String
-pub cad_lower::api::part::Feature::Chamfer::size: cad_lower::api::part::Mm
-pub cad_lower::api::part::Feature::Fillet
-pub cad_lower::api::part::Feature::Fillet::base: alloc::string::String
-pub cad_lower::api::part::Feature::Fillet::edges: alloc::vec::Vec<alloc::string::String>
-pub cad_lower::api::part::Feature::Fillet::name: alloc::string::String
-pub cad_lower::api::part::Feature::Fillet::radius: cad_lower::api::part::Mm
-pub cad_lower::api::part::Feature::GridPattern
-pub cad_lower::api::part::Feature::GridPattern::direction: usize
-pub cad_lower::api::part::Feature::GridPattern::name: alloc::string::String
-pub cad_lower::api::part::Feature::GridPattern::original: alloc::string::String
-pub cad_lower::api::part::Feature::GridPattern::rows: alloc::vec::Vec<cad_lower::api::part::Row>
-pub cad_lower::api::part::Feature::Groove
-pub cad_lower::api::part::Feature::Groove::about: cad_lower::api::part::Along
-pub cad_lower::api::part::Feature::Groove::name: alloc::string::String
-pub cad_lower::api::part::Feature::Groove::sketch: usize
-pub cad_lower::api::part::Feature::Import
-pub cad_lower::api::part::Feature::Import::hash: alloc::string::String
-pub cad_lower::api::part::Feature::Import::name: alloc::string::String
-pub cad_lower::api::part::Feature::Import::path: alloc::string::String
-pub cad_lower::api::part::Feature::Import::solid: core::option::Option<usize>
-pub cad_lower::api::part::Feature::LinearPattern
-pub cad_lower::api::part::Feature::LinearPattern::along: cad_lower::api::part::Along
-pub cad_lower::api::part::Feature::LinearPattern::direction: usize
-pub cad_lower::api::part::Feature::LinearPattern::name: alloc::string::String
-pub cad_lower::api::part::Feature::LinearPattern::occurrences: u32
-pub cad_lower::api::part::Feature::LinearPattern::original: alloc::string::String
-pub cad_lower::api::part::Feature::LinearPattern::spacing: cad_lower::api::part::Mm
-pub cad_lower::api::part::Feature::Pad
-pub cad_lower::api::part::Feature::Pad::length: cad_lower::api::part::Mm
-pub cad_lower::api::part::Feature::Pad::name: alloc::string::String
-pub cad_lower::api::part::Feature::Pad::sketch: usize
-pub cad_lower::api::part::Feature::PocketBlind
-pub cad_lower::api::part::Feature::PocketBlind::depth: cad_lower::api::part::Mm
-pub cad_lower::api::part::Feature::PocketBlind::name: alloc::string::String
-pub cad_lower::api::part::Feature::PocketBlind::sketch: usize
-pub cad_lower::api::part::Feature::PocketThrough
-pub cad_lower::api::part::Feature::PocketThrough::name: alloc::string::String
-pub cad_lower::api::part::Feature::PocketThrough::sketch: usize
-pub cad_lower::api::part::Feature::PolarPattern
-pub cad_lower::api::part::Feature::PolarPattern::angle: f64
-pub cad_lower::api::part::Feature::PolarPattern::direction: usize
-pub cad_lower::api::part::Feature::PolarPattern::name: alloc::string::String
-pub cad_lower::api::part::Feature::PolarPattern::occurrences: u32
-pub cad_lower::api::part::Feature::PolarPattern::original: alloc::string::String
-pub cad_lower::api::part::Feature::Revolution
-pub cad_lower::api::part::Feature::Revolution::about: cad_lower::api::part::Along
-pub cad_lower::api::part::Feature::Revolution::name: alloc::string::String
-pub cad_lower::api::part::Feature::Revolution::sketch: usize
-impl cad_lower::api::part::Feature
-pub fn cad_lower::api::part::Feature::name(&self) -> &str
-impl core::clone::Clone for cad_lower::api::part::Feature
-pub fn cad_lower::api::part::Feature::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Feature
-pub fn cad_lower::api::part::Feature::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Feature
-pub fn cad_lower::api::part::Feature::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub enum cad_lower::api::part::Geom
-pub cad_lower::api::part::Geom::Arc
-pub cad_lower::api::part::Geom::Arc::c: (f64, f64)
-pub cad_lower::api::part::Geom::Arc::from: f64
-pub cad_lower::api::part::Geom::Arc::r: cad_lower::api::part::Mm
-pub cad_lower::api::part::Geom::Arc::to: f64
-pub cad_lower::api::part::Geom::Circle
-pub cad_lower::api::part::Geom::Circle::c: (f64, f64)
-pub cad_lower::api::part::Geom::Circle::r: cad_lower::api::part::Mm
-pub cad_lower::api::part::Geom::Line
-pub cad_lower::api::part::Geom::Line::a: (f64, f64)
-pub cad_lower::api::part::Geom::Line::b: (f64, f64)
-impl core::clone::Clone for cad_lower::api::part::Geom
-pub fn cad_lower::api::part::Geom::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Geom
-pub fn cad_lower::api::part::Geom::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Geom
-pub fn cad_lower::api::part::Geom::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub enum cad_lower::api::part::Pos
-pub cad_lower::api::part::Pos::Centre = 3
-pub cad_lower::api::part::Pos::End = 2
-pub cad_lower::api::part::Pos::Start = 1
-impl core::clone::Clone for cad_lower::api::part::Pos
-pub fn cad_lower::api::part::Pos::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::part::Pos
-impl core::cmp::PartialEq for cad_lower::api::part::Pos
-pub fn cad_lower::api::part::Pos::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Pos
-pub fn cad_lower::api::part::Pos::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::part::Pos
-pub enum cad_lower::api::part::SolidFormat
-pub cad_lower::api::part::SolidFormat::Fcstd
-pub cad_lower::api::part::SolidFormat::Step
-pub cad_lower::api::part::SolidFormat::Stl
-impl core::clone::Clone for cad_lower::api::part::SolidFormat
-pub fn cad_lower::api::part::SolidFormat::clone(&self) -> Self
-impl core::cmp::Eq for cad_lower::api::part::SolidFormat
-impl core::cmp::PartialEq for cad_lower::api::part::SolidFormat
-pub fn cad_lower::api::part::SolidFormat::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::SolidFormat
-pub fn cad_lower::api::part::SolidFormat::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::part::SolidFormat
-pub struct cad_lower::api::part::Body
-pub cad_lower::api::part::Body::bodies: alloc::vec::Vec<cad_lower::api::part::BodyStart>
-pub cad_lower::api::part::Body::datums: alloc::vec::Vec<cad_lower::api::part::Datum>
-pub cad_lower::api::part::Body::drawing: cad_lower::api::drawing::Drawing
-pub cad_lower::api::part::Body::features: alloc::vec::Vec<cad_lower::api::part::Feature>
-pub cad_lower::api::part::Body::in_full: alloc::vec::Vec<alloc::string::String>
-pub cad_lower::api::part::Body::name: alloc::string::String
-pub cad_lower::api::part::Body::sketches: alloc::vec::Vec<cad_lower::api::part::Sketch>
-pub cad_lower::api::part::Body::valid_of: alloc::vec::Vec<alloc::string::String>
-impl core::clone::Clone for cad_lower::api::part::Body
-pub fn cad_lower::api::part::Body::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Body
-pub fn cad_lower::api::part::Body::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Body
-pub fn cad_lower::api::part::Body::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::part::BodyStart
-pub cad_lower::api::part::BodyStart::at: usize
-pub cad_lower::api::part::BodyStart::base: core::option::Option<alloc::string::String>
-pub cad_lower::api::part::BodyStart::name: alloc::string::String
-impl core::clone::Clone for cad_lower::api::part::BodyStart
-pub fn cad_lower::api::part::BodyStart::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::BodyStart
-pub fn cad_lower::api::part::BodyStart::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::BodyStart
-pub fn cad_lower::api::part::BodyStart::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::part::Datum
-pub cad_lower::api::part::Datum::after: usize
-pub cad_lower::api::part::Datum::name: alloc::string::String
-pub cad_lower::api::part::Datum::placement: cad_lower::api::part::Placement
-pub cad_lower::api::part::Datum::shape: cad_lower::api::part::DatumShape
-impl core::clone::Clone for cad_lower::api::part::Datum
-pub fn cad_lower::api::part::Datum::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Datum
-pub fn cad_lower::api::part::Datum::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Datum
-pub fn cad_lower::api::part::Datum::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::part::Mm(pub f64)
-impl core::clone::Clone for cad_lower::api::part::Mm
-pub fn cad_lower::api::part::Mm::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Mm
-pub fn cad_lower::api::part::Mm::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Mm
-pub fn cad_lower::api::part::Mm::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::part::Mm
-pub struct cad_lower::api::part::Placement
-pub cad_lower::api::part::Placement::origin: [f64; 3]
-pub cad_lower::api::part::Placement::x: [f64; 3]
-pub cad_lower::api::part::Placement::y: [f64; 3]
-pub cad_lower::api::part::Placement::z: [f64; 3]
-impl cad_lower::api::part::Placement
-pub fn cad_lower::api::part::Placement::xy(cad_lower::api::part::Mm) -> cad_lower::api::part::Placement
-impl core::clone::Clone for cad_lower::api::part::Placement
-pub fn cad_lower::api::part::Placement::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Placement
-pub fn cad_lower::api::part::Placement::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Placement
-pub fn cad_lower::api::part::Placement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::part::Placement
-pub struct cad_lower::api::part::Row
-pub cad_lower::api::part::Row::along: cad_lower::api::part::Along
-pub cad_lower::api::part::Row::occurrences: u32
-pub cad_lower::api::part::Row::spacing: cad_lower::api::part::Mm
-impl core::clone::Clone for cad_lower::api::part::Row
-pub fn cad_lower::api::part::Row::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Row
-pub fn cad_lower::api::part::Row::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Row
-pub fn cad_lower::api::part::Row::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_lower::api::part::Row
-pub struct cad_lower::api::part::Sketch
-pub cad_lower::api::part::Sketch::after: usize
-pub cad_lower::api::part::Sketch::cons: alloc::vec::Vec<cad_lower::api::part::Cons>
-pub cad_lower::api::part::Sketch::frame: cad_lower::api::part::Placement
-pub cad_lower::api::part::Sketch::geom: alloc::vec::Vec<cad_lower::api::part::Geom>
-pub cad_lower::api::part::Sketch::name: alloc::string::String
-impl core::clone::Clone for cad_lower::api::part::Sketch
-pub fn cad_lower::api::part::Sketch::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::Sketch
-pub fn cad_lower::api::part::Sketch::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::Sketch
-pub fn cad_lower::api::part::Sketch::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub struct cad_lower::api::part::SolidExport
-pub cad_lower::api::part::SolidExport::kind: cad_lower::api::part::SolidFormat
-pub cad_lower::api::part::SolidExport::object: alloc::string::String
-pub cad_lower::api::part::SolidExport::path: alloc::string::String
-impl core::clone::Clone for cad_lower::api::part::SolidExport
-pub fn cad_lower::api::part::SolidExport::clone(&self) -> Self
-impl core::cmp::PartialEq for cad_lower::api::part::SolidExport
-pub fn cad_lower::api::part::SolidExport::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_lower::api::part::SolidExport
-pub fn cad_lower::api::part::SolidExport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+pub use cad_lower::api::part::Along
+pub use cad_lower::api::part::Body
+pub use cad_lower::api::part::BodyStart
+pub use cad_lower::api::part::Cons
+pub use cad_lower::api::part::Datum
+pub use cad_lower::api::part::DatumShape
+pub use cad_lower::api::part::Feature
+pub use cad_lower::api::part::Geom
+pub use cad_lower::api::part::Mm
+pub use cad_lower::api::part::Placement
+pub use cad_lower::api::part::Pos
+pub use cad_lower::api::part::Row
+pub use cad_lower::api::part::Sketch
+pub use cad_lower::api::part::SolidExport
+pub use cad_lower::api::part::SolidFormat

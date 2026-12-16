@@ -4,8 +4,9 @@
 use std::convert::Infallible;
 
 use crate::board::{Board, BoardError, NodeId};
-use crate::delta::KernelProfile;
+use crate::delta::native_extension;
 use crate::table::{Fact, no_facts};
+use cad_document::api::kernel::KernelProfile;
 
 /// A sheet on the board.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -180,7 +181,7 @@ impl Export {
     /// `.native` in the source and takes the kernel's own extension.
     pub fn written(&self, profile: KernelProfile) -> String {
         match (self.format, self.path.strip_suffix(".native")) {
-            (ExportFormat::Native, Some(stem)) => format!("{stem}.{}", profile.native_extension()),
+            (ExportFormat::Native, Some(stem)) => format!("{stem}.{}", native_extension(profile)),
             _ => self.path.clone(),
         }
     }

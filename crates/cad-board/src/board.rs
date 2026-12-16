@@ -9,7 +9,7 @@
 
 use crate::assembly::{InstanceId, PartSource, Prediction, placed};
 use crate::datum::DatumId;
-use crate::delta::{Delta, Gap, KernelProfile, Operation, ProfileShape, Step, postcondition_on};
+use crate::delta::{Delta, Gap, Operation, ProfileShape, Step, postcondition_on};
 use crate::drawing::{
     DimensionFact, DimensionId, Export, ExportFormat, Exported, GroupId, GroupSlot, Projection,
     Section, SectionSide, SheetId, Stub, View, ViewGeometry, ViewGroup, ViewId,
@@ -29,6 +29,7 @@ use crate::turned::{about, turned_profile};
 use crate::word::{Verdict, Why, Word};
 pub(crate) use board_core::api::Cursor;
 use board_core::api::{Handle, Holds, Moves, Ops, Order};
+use cad_document::api::kernel::KernelProfile;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeId(pub(crate) usize);

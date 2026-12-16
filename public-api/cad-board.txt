@@ -1015,12 +1015,12 @@ pub fn cad_board::api::board::Board::frame(&self, cad_board::api::board::NodeId)
 pub fn cad_board::api::board::Board::group_item(&self, cad_board::api::drawing::GroupId, cad_board::api::drawing::Projection) -> core::option::Option<cad_board::api::drawing::ViewId>
 pub fn cad_board::api::board::Board::interface_at(&self, cad_board::api::assembly::InstanceId, &str) -> core::option::Option<cad_board::api::assembly::InterfaceGeometry>
 pub fn cad_board::api::board::Board::interface_check(&self, cad_board::api::assembly::InterfaceId) -> core::option::Option<&core::result::Result<(), cad_board::api::assembly::Mismatch>>
-pub fn cad_board::api::board::Board::kernel_profile(&self) -> cad_board::api::ledger::KernelProfile
+pub fn cad_board::api::board::Board::kernel_profile(&self) -> cad_document::profile::KernelProfile
 pub fn cad_board::api::board::Board::label(&self, cad_board::api::board::NodeId) -> core::option::Option<&str>
 pub fn cad_board::api::board::Board::names(&self) -> alloc::vec::Vec<&str>
 pub fn cad_board::api::board::Board::new() -> Self
 pub fn cad_board::api::board::Board::offer_through(&self, cad_board::api::assembly::InterfaceId) -> core::option::Option<cad_board::api::assembly::PartInterface>
-pub fn cad_board::api::board::Board::on(cad_board::api::ledger::KernelProfile) -> Self
+pub fn cad_board::api::board::Board::on(cad_document::profile::KernelProfile) -> Self
 pub fn cad_board::api::board::Board::part_of(&self, cad_board::api::assembly::InstanceId) -> core::option::Option<cad_board::api::board::PartId>
 pub fn cad_board::api::board::Board::place_section(&mut self, cad_board::api::drawing::ViewId, cad_board::api::shape::Vec3, cad_board::api::shape::Vec3) -> core::result::Result<(), cad_board::api::board::BoardError>
 pub fn cad_board::api::board::Board::postcondition(&self, cad_board::api::board::NodeId) -> core::result::Result<cad_board::api::board::Facts, cad_board::api::ledger::Gap>
@@ -2168,7 +2168,7 @@ pub fn cad_board::api::drawing::Export::format(&self) -> cad_board::api::drawing
 pub fn cad_board::api::drawing::Export::new(cad_board::api::drawing::Exported, cad_board::api::drawing::ExportFormat, impl core::convert::Into<alloc::string::String>) -> cad_board::api::drawing::Export
 pub fn cad_board::api::drawing::Export::of(&self) -> cad_board::api::drawing::Exported
 pub fn cad_board::api::drawing::Export::path(&self) -> &str
-pub fn cad_board::api::drawing::Export::written(&self, cad_board::api::ledger::KernelProfile) -> alloc::string::String
+pub fn cad_board::api::drawing::Export::written(&self, cad_document::profile::KernelProfile) -> alloc::string::String
 impl board_core::handle::Node<cad_board::api::board::Cad> for cad_board::api::drawing::Export
 pub type cad_board::api::drawing::Export::Id = cad_board::api::drawing::ExportId
 impl core::clone::Clone for cad_board::api::drawing::Export
@@ -2829,6 +2829,7 @@ impl core::hash::Hash for cad_board::api::kinds::TopologyKind
 pub fn cad_board::api::kinds::TopologyKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for cad_board::api::kinds::TopologyKind
 pub mod cad_board::api::ledger
+pub use cad_board::api::ledger::KernelProfile
 pub enum cad_board::api::ledger::Gap
 pub cad_board::api::ledger::Gap::BaseNotBuilt
 pub cad_board::api::ledger::Gap::DegenerateProfile
@@ -2862,23 +2863,6 @@ pub fn cad_board::api::ledger::GeometryDof::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_board::api::ledger::GeometryDof
 pub fn cad_board::api::ledger::GeometryDof::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for cad_board::api::ledger::GeometryDof
-pub enum cad_board::api::ledger::KernelProfile
-pub cad_board::api::ledger::KernelProfile::Occt
-pub cad_board::api::ledger::KernelProfile::Unseamed
-impl cad_board::api::ledger::KernelProfile
-pub const cad_board::api::ledger::KernelProfile::ALL: [cad_board::api::ledger::KernelProfile; 2]
-pub fn cad_board::api::ledger::KernelProfile::name(self) -> &'static str
-pub fn cad_board::api::ledger::KernelProfile::verified(self) -> bool
-impl core::clone::Clone for cad_board::api::ledger::KernelProfile
-pub fn cad_board::api::ledger::KernelProfile::clone(&self) -> Self
-impl core::cmp::Eq for cad_board::api::ledger::KernelProfile
-impl core::cmp::PartialEq for cad_board::api::ledger::KernelProfile
-pub fn cad_board::api::ledger::KernelProfile::eq(&self, &Self) -> bool
-impl core::default::Default for cad_board::api::ledger::KernelProfile
-pub fn cad_board::api::ledger::KernelProfile::default() -> Self
-impl core::fmt::Debug for cad_board::api::ledger::KernelProfile
-pub fn cad_board::api::ledger::KernelProfile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::marker::Copy for cad_board::api::ledger::KernelProfile
 pub enum cad_board::api::ledger::Ledger
 pub cad_board::api::ledger::Ledger::Balanced
 pub cad_board::api::ledger::Ledger::Unbalanced(i64)
@@ -3057,7 +3041,7 @@ impl core::marker::Copy for cad_board::api::ledger::Unsupported
 pub const cad_board::api::ledger::RIGID_PART_DOF: u32
 pub fn cad_board::api::ledger::mate_table() -> alloc::vec::Vec<(cad_board::api::ledger::MateKind, u32)>
 pub fn cad_board::api::ledger::postcondition(cad_board::api::board::Facts, &[cad_board::api::ledger::Step]) -> core::result::Result<cad_board::api::board::Facts, cad_board::api::ledger::Gap>
-pub fn cad_board::api::ledger::postcondition_on(cad_board::api::board::Facts, &[cad_board::api::ledger::Step], cad_board::api::ledger::KernelProfile) -> core::result::Result<cad_board::api::board::Facts, cad_board::api::ledger::Gap>
+pub fn cad_board::api::ledger::postcondition_on(cad_board::api::board::Facts, &[cad_board::api::ledger::Step], cad_document::profile::KernelProfile) -> core::result::Result<cad_board::api::board::Facts, cad_board::api::ledger::Gap>
 pub mod cad_board::api::select
 pub use cad_board::api::select::Binding
 pub use cad_board::api::select::Candidates

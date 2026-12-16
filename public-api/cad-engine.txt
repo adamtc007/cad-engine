@@ -7,13 +7,13 @@ pub use cad_engine::api::build::Persistent
 pub fn cad_engine::api::build::brief_delta(&std::path::Path, &std::path::Path, bool) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_engine::api::build::brief_list(&std::path::Path, &cad_vocab::pack::brief::Asking) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_engine::api::build::build(&str, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file_kept(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::build_with(&str, &dyn cad_lower::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_file_kept(&std::path::Path, &dyn cad_document::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_file_with(&std::path::Path, &dyn cad_document::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::build_with(&str, &dyn cad_document::kernel::Kernel, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub fn cad_engine::api::build::check_design(&str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
-pub fn cad_engine::api::build::check_design_on(cad_board::delta::KernelProfile, &str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
-pub fn cad_engine::api::build::export(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, core::option::Option<&str>, &[(&str, &str)]) -> cad_engine::api::outcome::Outcome
-pub fn cad_engine::api::build::render(&std::path::Path, &dyn cad_lower::kernel::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::check_design_on(cad_document::profile::KernelProfile, &str, &cad_vocab::lexicon::Lexicon, &std::path::Path) -> cad_vocab::check::Report
+pub fn cad_engine::api::build::export(&std::path::Path, &dyn cad_document::kernel::Kernel, &std::path::Path, core::option::Option<&str>, &[(&str, &str)]) -> cad_engine::api::outcome::Outcome
+pub fn cad_engine::api::build::render(&std::path::Path, &dyn cad_document::kernel::Kernel, &std::path::Path, &str, &std::path::Path) -> cad_engine::api::outcome::Outcome
 pub mod cad_engine::api::conformance
 pub struct cad_engine::api::conformance::ConformanceFacts
 pub cad_engine::api::conformance::ConformanceFacts::contradicted: usize
@@ -41,7 +41,7 @@ pub fn cad_engine::api::conformance::FactDifferenceFacts::eq(&self, &Self) -> bo
 impl core::fmt::Debug for cad_engine::api::conformance::FactDifferenceFacts
 pub fn cad_engine::api::conformance::FactDifferenceFacts::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_engine::api::conformance::conformance_facts(&cad_engine::api::outcome::Outcome, &std::path::Path) -> cad_engine::api::conformance::ConformanceFacts
-pub fn cad_engine::api::conformance::conformance_facts_on(cad_board::delta::KernelProfile, &cad_engine::api::outcome::Outcome, &std::path::Path) -> cad_engine::api::conformance::ConformanceFacts
+pub fn cad_engine::api::conformance::conformance_facts_on(cad_document::profile::KernelProfile, &cad_engine::api::outcome::Outcome, &std::path::Path) -> cad_engine::api::conformance::ConformanceFacts
 pub fn cad_engine::api::conformance::corpus_designs(&std::path::Path) -> alloc::vec::Vec<(alloc::string::String, std::path::PathBuf)>
 pub fn cad_engine::api::conformance::differences(&alloc::collections::btree::map::BTreeMap<(alloc::string::String, alloc::string::String), alloc::string::String>, &str, &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::string::String>, bool) -> alloc::vec::Vec<cad_engine::api::conformance::FactDifferenceFacts>
 pub fn cad_engine::api::conformance::fusion_corpus_replaced(&alloc::collections::btree::map::BTreeMap<(alloc::string::String, alloc::string::String), alloc::string::String>, core::option::Option<&str>, &alloc::collections::btree::map::BTreeMap<(alloc::string::String, alloc::string::String), alloc::string::String>) -> alloc::collections::btree::map::BTreeMap<(alloc::string::String, alloc::string::String), alloc::string::String>
@@ -127,7 +127,7 @@ pub cad_engine::api::outcome::Failure::StepContradicts::feature: alloc::string::
 pub cad_engine::api::outcome::Failure::StepContradicts::why: alloc::string::String
 pub cad_engine::api::outcome::Failure::SubstrateDrift(alloc::vec::Vec<alloc::string::String>)
 pub cad_engine::api::outcome::Failure::Unbalanced
-pub cad_engine::api::outcome::Failure::Unbalanced::counts: cad_lower::counts::Counts
+pub cad_engine::api::outcome::Failure::Unbalanced::counts: cad_document::counts::Counts
 pub cad_engine::api::outcome::Failure::Unbalanced::label: alloc::string::String
 pub cad_engine::api::outcome::Failure::Unsettled(alloc::vec::Vec<alloc::string::String>)
 impl core::clone::Clone for cad_engine::api::outcome::Failure

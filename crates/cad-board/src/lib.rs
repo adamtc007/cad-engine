@@ -84,11 +84,13 @@ pub mod api {
     /// degrees of freedom, the assembly's.
     pub mod ledger {
         pub use crate::delta::{
-            Delta, Gap, KernelProfile, Operation, ProfileShape, Step, Turned, postcondition,
-            postcondition_on,
+            Delta, Gap, Operation, ProfileShape, Step, Turned, postcondition, postcondition_on,
         };
         pub use crate::dof::{GeometryDof, MateKind, RIGID_PART_DOF, mate_table};
         pub use crate::ledger::{AssemblyDof, Euler, Ledger, SketchDof, Unsupported};
+        /// What a kernel says of itself, from the kernel's document (ruled (i)
+        /// on cad-core-075): re-exported here at the path it has always had.
+        pub use cad_document::api::kernel::KernelProfile;
     }
 
     /// The closed kinds every layer is typed by.

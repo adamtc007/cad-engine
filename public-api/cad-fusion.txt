@@ -45,12 +45,12 @@ pub fn cad_fusion::api::Fusion::validity(&self) -> board_core::oracle::Validity
 pub struct cad_fusion::api::FusionKernel
 impl cad_fusion::api::FusionKernel
 pub fn cad_fusion::api::FusionKernel::new(cad_fusion::api::Worker) -> cad_fusion::api::FusionKernel
-impl cad_lower::kernel::Kernel for cad_fusion::api::FusionKernel
+impl cad_document::kernel::Kernel for cad_fusion::api::FusionKernel
 pub fn cad_fusion::api::FusionKernel::drafts(&self) -> bool
 pub fn cad_fusion::api::FusionKernel::draws(&self) -> bool
-pub fn cad_fusion::api::FusionKernel::profile(&self) -> cad_board::delta::KernelProfile
-pub fn cad_fusion::api::FusionKernel::run(&self, &cad_lower::model::Body, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
-pub fn cad_fusion::api::FusionKernel::run_assembly(&self, &cad_lower::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_lower::kernel::Report, cad_lower::kernel::RunError>
+pub fn cad_fusion::api::FusionKernel::profile(&self) -> cad_document::profile::KernelProfile
+pub fn cad_fusion::api::FusionKernel::run(&self, &cad_document::model::Body, &std::path::Path) -> core::result::Result<cad_document::kernel::Report, cad_document::kernel::RunError>
+pub fn cad_fusion::api::FusionKernel::run_assembly(&self, &cad_document::assembly::Assembly, &std::path::Path) -> core::result::Result<cad_document::kernel::Report, cad_document::kernel::RunError>
 pub fn cad_fusion::api::FusionKernel::step_file(&self, &std::path::Path, &str) -> core::option::Option<std::path::PathBuf>
 impl core::ops::drop::Drop for cad_fusion::api::FusionKernel
 pub fn cad_fusion::api::FusionKernel::drop(&mut self)
@@ -97,6 +97,6 @@ pub fn cad_fusion::api::Worker::new(impl core::convert::Into<std::path::PathBuf>
 pub fn cad_fusion::api::Worker::resent(&self) -> u32
 pub fn cad_fusion::api::Worker::send(&mut self, &str, core::time::Duration) -> core::result::Result<cad_fusion::api::Reply, cad_fusion::api::FusionError>
 pub const cad_fusion::api::SHEET_NOT_EMITTED: &str
-pub fn cad_fusion::api::body_script(&cad_lower::model::Body, &std::path::Path) -> core::result::Result<alloc::string::String, cad_fusion::api::Unemittable>
+pub fn cad_fusion::api::body_script(&cad_document::model::Body, &std::path::Path) -> core::result::Result<alloc::string::String, cad_fusion::api::Unemittable>
 pub fn cad_fusion::api::port_file() -> std::path::PathBuf
-pub fn cad_fusion::api::sheets_not_emitted(&cad_lower::model::Body) -> alloc::vec::Vec<cad_fusion::api::SheetNotEmitted>
+pub fn cad_fusion::api::sheets_not_emitted(&cad_document::model::Body) -> alloc::vec::Vec<cad_fusion::api::SheetNotEmitted>

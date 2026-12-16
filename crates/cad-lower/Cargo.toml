@@ -1,6 +1,6 @@
 [package]
 name = "cad-lower"
-description = "The typed document model and the lowering of a checked board and its program to it. Names no kernel and writes no script. (V&S laws 3 and 4.)"
+description = "The lowering of a checked board and its program to the kernel's document (cad-document), and the readers of a kernel's report. Names no kernel and writes no script. (V&S laws 3 and 4.)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,8 @@ publish.workspace = true
 [dependencies]
 cad-board.workspace = true
 cad-vocab.workspace = true
+# the kernel's document the lowering makes (cad-core-076; its names re-exported here until cad-core-077)
+cad-document.workspace = true
 
 [dev-dependencies]
 # the board's per-layer calls the tests build it through (test-fixtures only)
@@ -17,8 +19,8 @@ cad-board = { workspace = true, features = ["test-fixtures"] }
 
 [features]
 # Sketch::rectangle and Sketch::circle, documents built by hand for the
-# executor's tests only.
-test-fixtures = []
+# executor's tests only: cad-document's, through the re-exports.
+test-fixtures = ["cad-document/test-fixtures"]
 
 [lints]
 workspace = true

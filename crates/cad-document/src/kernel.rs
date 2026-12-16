@@ -6,10 +6,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use cad_board::api::ledger::KernelProfile;
-
 use crate::assembly::Assembly;
 use crate::model::Body;
+use crate::profile::KernelProfile;
 
 /// A drawing object's `state` from a kernel with no drawing office: a typed
 /// fact (W0007), not a failure (T5 rulings on cad-core-034-R6, ruling 2).

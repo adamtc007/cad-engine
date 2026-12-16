@@ -15,6 +15,9 @@ GATE_PROFILE=test-release
 # FreeCAD's schema (version and pins). check-exit sets CAD_RUN_CACHE=off and so runs every build.
 run_cache_salt_files() {
   { find crates/cad-lower/src -type f ! -name kernel.rs ! -name counts.rs ! -name topology.rs
+    # the document the lowering makes, moved out of cad-lower (cad-core-076); its kernel contract,
+    # counts and profile stay out, as they were
+    printf '%s\n' crates/cad-document/src/{model,assembly}.rs
     printf '%s\n' crates/cad-freecad/src/{emit,run,worker,substrate}.rs
     # a pack that lowers nothing (its `; lowers nothing` line, held by cad-vocab's
     # the_brief_pack_lowers_nothing) never reaches a kernel: out of the salt (cad-core-048 slice 0)

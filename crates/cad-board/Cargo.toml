@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 board-core.workspace = true
+# KernelProfile: what a kernel says of itself, read by the board (ruled (i) on cad-core-075)
+cad-document.workspace = true
 
 [features]
 # The hand-built plate (api::fixtures), for other crates' tests only.

@@ -16,7 +16,7 @@ use cad_board::api::{
     },
 };
 
-use crate::kernel::Report;
+use cad_document::api::kernel::Report;
 
 /// A step's volume changed by no more than this has removed nothing: the
 /// report's volumes are rounded to four places.
