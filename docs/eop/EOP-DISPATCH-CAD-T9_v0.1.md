@@ -453,3 +453,39 @@ What v0.24 is, by measure: 44,591 words; a design log kept by topic, with ruling
 **Done: `docs/eop/EOP-VS-PROA-001_v0.25.md`** (the ruler, by a script, so that it can be shown to have changed nothing). Every paragraph and table row of v0.24 is in it word for word, once (checked: none missing, none twice; the four bold sub-headings of v0.24's section 3 are replaced by section headings). Part A, the proa (1 to 8); Part B, what both designs choose (9), the 39 footer (10), the 20 footer (11, its numbers as they were); Part C, open questions, superseded, reconciliation, where each section of v0.24 went (15), the revision record. What his answer 3 did to the shape: the spine-first structure, the hull form, the lee collar and the build are not the kind's, so they sit in a section of what both designs choose (9), and Part A's skeleton and skins say little of their own yet. What v0.25 does not do, by design: no paragraph is split, so Part A still holds figures and paragraphs about both boats (the 6,391-word foil paragraph whole in 4.6); section 1, what a proa of this kind is, has no text of its own, v0.24 never having said it apart from the 39 footer; the open questions are not yet marked by whose they are; section numbers inside the text are still v0.24's. A paragraph is in "superseded" only where v0.24 itself labels it so.
 
 **The brief is not touched and still names v0.24** (a change from the map above, which said the brief's references would move in the same commit): one section of v0.24 now lies in several of v0.25, so a statement is re-pointed to the one it truly rests on, statement by statement, by the owner in the app with section 15; that is where the sharper tracing is gained, and a mechanical re-pointing would have thrown it away. The engine reads v0.25's sections (checked with `--against`).
+
+## Rulings on cad-core-081 (2026-12-16): T9.3, 3 of 3; T9.3 closes
+
+Accepted as built: 1262846, fc61975, 60df696, receipt 95c195c, pushed under rule 19. Gate green once; 0 facts differing; the four existing briefs read byte for byte as before. No stop condition met. The server holds no current domain and writes no file. Thirteen tools. No note store read or written: the first receipt with nothing to confess (the folder is still empty).
+
+**Scoreboard, the owner's words of 2026-12-15 and 16 on the domain**
+
+| Intent | Stands |
+|---|---|
+| A domain is defined in the vocabulary, by anyone, with no engine change | Built (079) for names, structure and what crosses a joint |
+| A design is made from a domain, and reads by itself; template and instance | Built (079, 080) |
+| The generic part of the V&S, and each design's own | Built (080) |
+| A domain changes, and each design is worked through it | Built (080) |
+| Declare the domain, see its designs, open one or start one | Built (081): `conduct` lists the domains; the `domain` tool |
+| The domain gives the LLM its nouns | Built (081): the `domain` tool's first answer |
+| The blank canvas stays | As it was: a design naming no domain is whole |
+| Undefined as a first-class state | Built for figures, sizes, parts behind interfaces, considered connections, verdicts; **not** for a choice that is not a figure (row) |
+| A product's V&S shaped to its domain | The proa's v0.25 written by the ruler, for the owner's review in the app |
+| The proa's own domain, the 39 and the 20 | Not written: the owner's, in the app |
+
+**Deviations.** All accepted; the loosened `conduct` test is right (it would have gone red the day the proa's domain is written).
+
+**Open questions**
+
+1. *The `domain` tool saying a later version is beside the one asked for.* Yes.
+2. *`start` given a name a design already has.* Refused, naming the design and its file: two designs of one name are the ambiguity the tool itself reports.
+3. *Where designs are looked for.* The project, as built.
+4. *`--rests-on <section>` asked of a domain.* It names the designs whose own part the section is.
+5. *The V&S delta counting a design's statements as resting on its own part.* Yes, as `sources` now does.
+6. *A design kept outside `briefs/`.* As built: the tool gives text, and `conduct` says where it goes.
+
+1, 2, 4 and 5 go with the small item on cad-vocab's seam. cad-vocab's public functions are 122 and its `pack` puts 27 names into the surface: the first thing the second audit looks at.
+
+**Owner (2026-12-16 09:04): the test of what is the domain's.** "the test for proa generic is: can the design still be a proa without 'it'? can it be a proa without foils? - yes - can it be a proa without being able to lie a hull (raft)? no". Recorded in the cad V&S and at the head of the proa's v0.25. What it shows about what is built: a domain today lists its kinds and a design that leaves any of them out is reported the same way. By the test there are two sorts: what a design cannot be without (the raft) and what it may leave out (the foils). **Row: a domain says which of its kinds a design cannot be one of the kind without; leaving one of those out reads differently from leaving out one it may.** For the owner: whether what a proa can be without belongs in the domain at all (marked as may-be-left-out, so the second boat and the LLM still get its nouns), or only what it cannot be without.
+
+**The cad V&S, by the ruler** (the same commit): "A domain, and designs made from it" in "The design brief", with undefined as a first-class state and what is not yet built; the `domain` tool in the table of tools. Appendix checks current.
