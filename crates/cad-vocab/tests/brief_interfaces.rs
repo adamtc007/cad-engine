@@ -1003,3 +1003,49 @@ fn a_carrier_places_the_assembly_s_side_on_its_part() {
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("each side says its own face"), "{got:?}");
 }
+
+// ---------------------------------------------------------------------------
+// A side joined only in an alternative set aside (cad-core-085, item 1;
+// rulings on cad-core-071, open question 4): set aside is not in the design,
+// so that side has no other side, and the line says which alternative would
+// have joined it.
+// ---------------------------------------------------------------------------
+
+/// The kit's hull, its deck an assembly of two alternatives: beams with
+/// sockets clicked to the hull's seats, or a slab clicked to nothing. The
+/// slab is chosen, so the beams are set aside.
+const DECK: &str = "define kit :kind product
+define kit.hull :kind part :envelope 8000 mm 1000 mm 800 mm
+define kit.hull.seat :kind interface :offers face :on top :off 4 :spaced 1000 mm :along length :envelope 200 mm 200 mm 20 mm :crosses load
+define kit.deck :kind assembly
+define kit.deck.beams :kind alternative
+define kit.deck.beams.beam :kind part :envelope 1500 mm 4000 mm 300 mm :off 2 :spaced 2000 mm :along length
+define kit.deck.beams.beam.socket :kind interface :offers face :on bottom :off 2 :spaced 1000 mm :along length :envelope 200 mm 200 mm 100 mm :crosses load
+define kit.deck.slab :kind alternative
+define kit.deck.slab.plate :kind part :envelope 8000 mm 4000 mm 50 mm
+connect kit.deck.beams.beam.socket :to kit.hull.seat :as beam-seats
+choose kit.deck.slab :because \"one piece\"
+";
+
+/// The seats are joined only by the beams' click, and the beams are set
+/// aside: the seats have no other side, and the line names the beams.
+#[test]
+fn a_side_joined_only_in_an_alternative_set_aside_has_no_other_side() {
+    let r = checked(DECK);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let c = concept(&r);
+    println!("{c}");
+    let text = c.to_string();
+    assert!(
+        text.contains(
+            "  no other side  kit.hull.seat: on `kit.hull`, 4 off; joined only in `kit.deck.beams`, which is set aside\n"
+        ),
+        "{text}"
+    );
+    // the beams' own socket is set aside with them, and says nothing
+    assert!(!text.contains("no other side  kit.deck.beams"), "{text}");
+    // with the beams chosen, the seats are joined and no line is said
+    let r = checked(&DECK.replace("choose kit.deck.slab", "choose kit.deck.beams"));
+    let text = concept(&r).to_string();
+    assert!(!text.contains("no other side"), "{text}");
+}

@@ -13,9 +13,12 @@
 //! click still places what it can. The interfaces no connection joins, and
 //! the sides left over where a click's counts differ, are said once each:
 //! no other side, which is not a gap and does not change where the design
-//! stands (ruled on cad-core-069, open question 1).
+//! stands (ruled on cad-core-069, open question 1). A side joined only in
+//! an alternative set aside has no other side either, set aside not being in
+//! the design, and its line names the alternative that would have joined it
+//! (rulings on cad-core-071, open question 4; cad-core-085).
 
-use super::{Concept, Connection, Holding, Node, Said, parent_of};
+use super::{Concept, Connection, Holding, Mark, Node, Said, parent_of, under};
 use cad_board::api::assembly::InterfaceKind;
 
 /// Two figures within this, in mm, are the same size (the brief's 0.001).
@@ -292,7 +295,8 @@ fn lines(k: &Connection) -> Vec<(String, &Said)> {
 }
 
 /// The lines `no other side`, after the clicks: one for each interface no
-/// connection joins in any state, then one for each side a click leaves
+/// connection joins in any state, or joined only in an alternative set aside
+/// (named), then one for each side a click leaves
 /// over where its two counts differ, by its copy's label.
 pub(super) fn unjoined(c: &Concept) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -301,12 +305,16 @@ pub(super) fn unjoined(c: &Concept) -> Vec<String> {
         .iter()
         .filter(|n| n.kind == "interface" && c.holding(&n.path) != Holding::SetAside)
     {
-        let joined = c.connections.iter().any(|k| {
-            k.sides
-                .as_ref()
-                .is_some_and(|(a, b)| *a == n.path || *b == n.path)
-        });
-        if joined {
+        let joining: Vec<&Connection> = c
+            .connections
+            .iter()
+            .filter(|k| {
+                k.sides
+                    .as_ref()
+                    .is_some_and(|(a, b)| *a == n.path || *b == n.path)
+            })
+            .collect();
+        if joining.iter().any(|k| k.holding != Holding::SetAside) {
             continue;
         }
         let Some(side) = Side::of(c, &n.path) else {
@@ -315,8 +323,24 @@ pub(super) fn unjoined(c: &Concept) -> Vec<String> {
         let off = side
             .count()
             .map_or_else(|| "? off".to_owned(), |x| format!("{x} off"));
+        // joined only in an alternative set aside (cad-core-085; rulings on
+        // cad-core-071, open question 4): set aside is not in the design,
+        // so the side has no other side; the line says which would have
+        // joined it
+        let would = set_aside_joining(c, &joining);
+        let why = match would.as_slice() {
+            [] => "no connection joins it".to_owned(),
+            [one] => format!("joined only in `{one}`, which is set aside"),
+            many => format!(
+                "joined only in {}, which are set aside",
+                many.iter()
+                    .map(|a| format!("`{a}`"))
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            ),
+        };
         out.push(format!(
-            "{}: on `{}`, {off}; no connection joins it",
+            "{}: on `{}`, {off}; {why}",
             n.path,
             parent_of(&n.path)
         ));
@@ -347,6 +371,23 @@ pub(super) fn unjoined(c: &Concept) -> Vec<String> {
         }
     }
     out
+}
+
+/// The alternatives set aside that the clicks `joining` lie in, each once,
+/// in the tree's order: those that would have joined a side.
+fn set_aside_joining<'a>(c: &'a Concept, joining: &[&Connection]) -> Vec<&'a str> {
+    c.nodes
+        .iter()
+        .filter(|n| n.mark == Some(Mark::SetAside))
+        .filter(|n| {
+            joining.iter().any(|k| {
+                k.sides.as_ref().is_some_and(|(a, b)| {
+                    under(a, &n.path) || under(b, &n.path) || *a == n.path || *b == n.path
+                })
+            })
+        })
+        .map(|n| n.path.as_str())
+        .collect()
 }
 
 /// What `realise` reads of a side (cad-core-071; answer 7 of cad-core-069):
