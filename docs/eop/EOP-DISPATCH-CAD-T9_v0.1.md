@@ -941,3 +941,13 @@ Accepted as the design (receipt 4ea8dd2, no code). Nothing of cad-core-098 neede
 
 **The build is two items.** cad-core-100: 098's slices S0 to S4 in 099's form (the fixtures red, the form read, the table, the passed kinds, the derivation with its causes). cad-core-101: S5 to S8 (limits and notes, the boxes from the intent, the old words, the frozen briefs for the owner's before and after, the uncovered freedom).
 
+## The owner on how a movement is said (2026-12-16 20:35 to 20:39): for cad-core-101
+
+"intent to dsl - needs to be a smooth transition - hence my focus on the syntax"; "the FORTH test: function params / stack machine execution, terse syntax - clear semantics - and if you cant read it and understand - something is wrong"; "'path' - too woolly - axis degrees of freedom - a map basically"; "direction and distance sort of idea"; "in 3d".
+
+**Read as.** A movement is a direction and a distance, in three dimensions, as on a map. The direction is said in the length, width and height of the part moved against; the distance is a length for a slide, an angle for a turn. A freedom states its own: `define <joint>.<name> :kind freedom :along height 5800 mm`; `… :about length 90 deg`; `… :about height :all-round`. A movement with no single axis is several such legs on the one freedom (a turn about one direction and distances along others): where the part ends from where it starts. Any direction in three dimensions is reached by its components, or by `:tilted … :toward`.
+
+**What it replaces, in cad-core-101:** `:along path`; the encoded position line for a joint that states its movement; and the two `limit` lines where travel runs from rest to one stop. `limit` stays for travel either side of rest and for a one-sided stop. cad-core-100, already issued, builds the fold fixture with `:along path`; 101 corrects it.
+
+**The ruler's case against, on record:** several legs say where a movement ends, not its route; a reader may take three legs for three freedoms, the count alone guarding it; which way is positive must be stated. And, carried as a thought and no more: the Forth answer to "one thought, many lines" is a word defined from the primitives, a domain's own (`folds`), once the primitives are right.
+
