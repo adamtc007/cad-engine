@@ -913,3 +913,40 @@ require kit.swivel.b :held :at 90 deg :when half
         ],
     );
 }
+
+// ---------------------------------------------------------------------------
+// S7 (cad-core-101): the old words read the derivation, in a brief that
+// states a joint; `:allows` still read; a brief that states none as before
+// ---------------------------------------------------------------------------
+
+/// `:locked-to` across a joint's means is judged by the derivation: the
+/// first gear is locked to the shaft in first, through the dogs and the
+/// splines, and free to turn in neutral, by its bore.
+#[test]
+fn locked_to_reads_the_derivation() {
+    let brief = format!(
+        "{F6}require box.first-gear :locked-to box.shaft :when first\nrequire box.first-gear :locked-to box.shaft :when neutral\n"
+    );
+    let r = report(&brief);
+    has_lines(
+        &r,
+        &[
+            "  met               require box.first-gear :locked-to box.shaft :when first: nothing between them is free to move in this state, by `box.select`, `box.first-on-shaft`, `box.first-shoulders` and `box.first-dogs`",
+            "  not met           require box.first-gear :locked-to box.shaft :when neutral: `box.first-gear` is free to move against `box.shaft` in this state: `box.first-on-shaft` and `box.first-shoulders` leave the turn about the shaft's length",
+        ],
+    );
+}
+
+/// The match line reads the pair by the table, not "rigid", where neither
+/// side says the old word.
+#[test]
+fn the_match_line_reads_the_table() {
+    let r = report(F6);
+    has_lines(
+        &r,
+        &[
+            "              matched so far: spline in spline, 1 to 1, by the table leaves the slide along it, nothing crosses; open: where `box.shaft.splines` sits on its part is not said",
+        ],
+    );
+    assert!(!r.contains(", rigid,"), "{r}");
+}

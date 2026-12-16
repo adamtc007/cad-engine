@@ -19,7 +19,7 @@
 //! (rulings on cad-core-071, open question 4; cad-core-085).
 
 use super::{Concept, Connection, Holding, Mark, Node, Said, parent_of, under};
-use cad_board::api::assembly::InterfaceKind;
+use cad_board::api::assembly::{InterfaceKind, Motion};
 
 /// Two figures within this, in mm, are the same size (the brief's 0.001).
 const TOLERANCE: f64 = 0.001;
@@ -153,6 +153,29 @@ fn crossing(what: &[String]) -> String {
     }
 }
 
+/// What a pairing leaves by the table, about its own axis (cad-core-101
+/// S7): the match line's reading in a brief that states a joint.
+fn table_reading(leaves: &[Motion]) -> String {
+    if leaves.len() >= 4 {
+        return "by the table leaves all six".to_owned();
+    }
+    let said: Vec<&str> = leaves
+        .iter()
+        .map(|m| match m {
+            Motion::TurnAbout => "the turn about its axis",
+            Motion::SlideAlong => "the slide along it",
+            Motion::TurnsAcross => "the turns across it",
+            Motion::SlidesAcross => "the slides across it",
+            Motion::Screw => "the turn and the slide along its axis as one",
+        })
+        .collect();
+    match said.as_slice() {
+        [] => "by the table leaves nothing".to_owned(),
+        [one] => format!("by the table leaves {one}"),
+        [init @ .., last] => format!("by the table leaves {} and {last}", init.join(", ")),
+    }
+}
+
 /// A kind with its article, as a drawing office says it.
 fn article(kind: InterfaceKind) -> String {
     let name = kind.name().replace('-', " ");
@@ -241,7 +264,16 @@ pub(super) fn matched(c: &Concept, k: &Connection) -> Option<String> {
         .map_or([0, 1, 2], super::Turn::axes);
     let (ma, mb) = (a.movement(axes), b.movement([0, 1, 2]));
     let said = |m: &Option<String>| m.clone().unwrap_or_else(|| "rigid".to_owned());
-    if ma == mb {
+    // a brief that states a joint reads the pair by the table, not by the
+    // old word, where neither side says it (cad-core-101 S7)
+    let table = a
+        .offers()
+        .zip(b.offers())
+        .and_then(|(x, y)| x.mates_with(y))
+        .filter(|_| !c.joints.is_empty() && ma.is_none() && mb.is_none());
+    if let Some(m) = table {
+        same.push(table_reading(m.freedoms().leaves()));
+    } else if ma == mb {
         same.push(said(&ma));
     } else {
         differ.push(format!("{} to {}", said(&ma), said(&mb)));

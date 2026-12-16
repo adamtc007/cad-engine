@@ -1646,6 +1646,9 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         .collect(),
         instances.len(),
     );
+    // a brief that states a joint: what the derivation finds free, not
+    // what the old word allows (cad-core-101 S7)
+    let derived = (!c.joints.is_empty()).then(|| super::movement::free_parts(c, state));
     let mut free: Vec<(String, String)> = free_at
         .iter()
         .filter(|(i, _)| at(*i).is_some())
@@ -1654,6 +1657,12 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             Some((nodes.get(x.node)?.label(x.copy), why.clone()))
         })
         .collect();
+    if let Some(derived) = derived {
+        free = derived
+            .into_iter()
+            .filter(|(p, _)| node_of(p).is_some_and(|n| inst(n, 0).and_then(at).is_some()))
+            .collect();
+    }
 
     // why a joint's movement keeps an instance from its place
     // (cad-core-101)
@@ -3006,6 +3015,13 @@ enum Hold {
 fn locked_to(placed: &Placed<'_>, s: &str, o: &str) -> Required {
     let c = placed.concept;
     let when = placed.when;
+    // a brief that states a joint reads the derivation, not the old word
+    // (cad-core-101 S7)
+    if !c.joints.is_empty()
+        && let Some(r) = super::movement::locked(c, when.unwrap_or_default(), s, o)
+    {
+        return r;
+    }
     // the boxes, a row copy by copy, whatever their envelopes say
     let mut vertices: Vec<(String, String)> = Vec::new();
     let mut counts: Vec<(&str, u32, bool)> = Vec::new();

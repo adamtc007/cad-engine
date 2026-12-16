@@ -19,7 +19,7 @@
 //! One function is the seam: `movement`, the section of the report for one
 //! arrangement.
 
-use super::boxes::Arrangement;
+use super::boxes::{Arrangement, Required};
 use super::{Bound, Concept, Connection, EXTENTS, Freedom, Holding, Joint, spoken};
 use cad_board::api::assembly::{InterfaceKind, Mating, Motion};
 use std::fmt::Write as _;
@@ -65,6 +65,105 @@ pub(super) fn movement(c: &Concept, a: &Arrangement) -> String {
             continue;
         }
         out.push_str(&judged(c, a, (j, k), &ways, state));
+    }
+    out
+}
+
+/// `require <a> :locked-to <b>` in a brief that states a joint, judged by
+/// the derivation and not by the old word (cad-core-101 S7): the means
+/// engaged between the two in the state leave nothing, or what they leave,
+/// with the cause; `None` where nothing joins them, for the boxes to say.
+pub(super) fn locked(c: &Concept, state: &str, a: &str, b: &str) -> Option<Required> {
+    let ways = ways_between(c, a, b);
+    if ways.is_empty() {
+        return None;
+    }
+    let st = (!state.is_empty()).then_some(state);
+    let engaged: Vec<&Connection> = ways
+        .into_iter()
+        .filter(|m| !m.released_in(st) && m.holds_in(st))
+        .collect();
+    let found = found_by(c, &engaged, (a, b), &[]);
+    // the means the reduction keeps as causes, in the order written
+    let by: Vec<String> = engaged
+        .iter()
+        .map(|m| format!("`{}`", m.name))
+        .filter(|n| {
+            found
+                .as_ref()
+                .is_ok_and(|f| f.causes.iter().any(|x| x.contains(&format!("{n},"))))
+        })
+        .collect();
+    Some(match found {
+        Err(why) => Required::NotYetTestable(why),
+        Ok(f) if f.nothing => Required::NotMet(format!(
+            "nothing engaged joins `{a}` to `{b}` in this state: 6 free"
+        )),
+        Ok(f) if f.space.is_empty() => Required::Met(format!(
+            "nothing between them is free to move in this state, by {}",
+            and(&by)
+        )),
+        Ok(f) => {
+            let against = Against {
+                part: &spoken(b),
+                words: &[],
+                axis: None,
+            };
+            let said = against.described(&f.space);
+            let left = said.strip_prefix("leaves ").unwrap_or(&said);
+            let verb = if by.len() == 1 { "leaves" } else { "leave" };
+            Required::NotMet(format!(
+                "`{a}` is free to move against `{b}` in this state: {} {verb} {left}",
+                and(&by)
+            ))
+        }
+    })
+}
+
+/// Each part a joint brings that the derivation finds free to move in
+/// `state` and no value of its freedoms sets there, with why: what realise
+/// reads in a brief that states a joint (cad-core-101 S7).
+pub(super) fn free_parts(c: &Concept, state: &str) -> Vec<(String, String)> {
+    let st = (!state.is_empty()).then_some(state);
+    let mut out = Vec::new();
+    for j in &c.joints {
+        let Some(k) = c.connections.iter().find(|k| k.name == j.name) else {
+            continue;
+        };
+        let set = j
+            .required
+            .iter()
+            .any(|r| matches!(r.figure, Some(Some(_))) && holds_in(r.when.as_deref(), state));
+        if set || k.holding == Holding::SetAside {
+            continue;
+        }
+        let engaged: Vec<&Connection> = ways(c, k)
+            .into_iter()
+            .filter(|m| !m.released_in(st) && m.holds_in(st))
+            .collect();
+        let (x, y) = (k.ends.0.as_str(), k.ends.1.as_str());
+        let Ok(f) = found_by(c, &engaged, (x, y), &words_of(j)) else {
+            continue;
+        };
+        let free: Vec<String> = j
+            .freedoms
+            .iter()
+            .filter(|fr| leaves_freedom(&f.space, fr))
+            .map(|fr| format!("`{}`", fr.name()))
+            .collect();
+        if free.is_empty() && !f.nothing {
+            continue;
+        }
+        let why = if f.nothing {
+            format!("free to move in this state: nothing engaged holds it to `{y}`")
+        } else {
+            format!(
+                "free to move in this state: `{}` leaves {} free",
+                j.name,
+                and(&free)
+            )
+        };
+        out.push((x.to_owned(), why));
     }
     out
 }
@@ -195,6 +294,12 @@ fn across(d: [f64; 3]) -> ([f64; 3], [f64; 3]) {
 /// part twice; a plain joint is intent and is no one's means (099, answer
 /// 3); a click joint is its own.
 fn ways<'a>(c: &'a Concept, k: &Connection) -> Vec<&'a Connection> {
+    ways_between(c, k.ends.0.as_str(), k.ends.1.as_str())
+}
+
+/// The connections on a way from `x` to `y` passing no part twice: every
+/// connection not set aside but a plain joint, which is intent.
+fn ways_between<'a>(c: &'a Concept, x: &str, y: &str) -> Vec<&'a Connection> {
     let candidates: Vec<&Connection> = c
         .connections
         .iter()
@@ -203,15 +308,8 @@ fn ways<'a>(c: &'a Concept, k: &Connection) -> Vec<&'a Connection> {
         .collect();
     let mut on: Vec<bool> = vec![false; candidates.len()];
     let mut path: Vec<usize> = Vec::new();
-    let mut seen: Vec<&str> = vec![k.ends.0.as_str()];
-    walk(
-        &candidates,
-        k.ends.0.as_str(),
-        k.ends.1.as_str(),
-        &mut seen,
-        &mut path,
-        &mut on,
-    );
+    let mut seen: Vec<&str> = vec![x];
+    walk(&candidates, x, y, &mut seen, &mut path, &mut on);
     candidates
         .into_iter()
         .zip(on)
@@ -1443,6 +1541,34 @@ fn no_means(j: &Joint, k: &Connection, state: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What realise reads in a brief that states a joint (cad-core-101
+    /// S7): a part free by the derivation and set by no value, not one the
+    /// means hold or a value places.
+    #[test]
+    fn realise_reads_the_derivation() {
+        let brief = include_str!("../../tests/movement/f6_dog_clutch.cad");
+        let lex = crate::api::lexicon::Lexicon::base().expect("lexicon");
+        let report = crate::api::check::check(brief, &lex);
+        let c = report.concept().expect("a concept");
+        let neutral = free_parts(c, "neutral");
+        assert!(
+            neutral.iter().any(|(p, why)| p == "box.first-gear"
+                && why == "free to move in this state: `box.first-on-shaft` leaves `turn` free"),
+            "{neutral:?}"
+        );
+        // the clutch's travel is set in every state: placed, not free
+        assert!(
+            !neutral.iter().any(|(p, _)| p == "box.clutch"),
+            "{neutral:?}"
+        );
+        // in first the first gear is held through the dogs
+        let first = free_parts(c, "first");
+        assert!(
+            !first.iter().any(|(p, _)| p == "box.first-gear"),
+            "{first:?}"
+        );
+    }
 
     /// A journal in a bore along x, and a face on a face square to x, in
     /// parallel: the turn about x alone.
