@@ -819,3 +819,40 @@ fn a_drawn_design_realises_a_path_under_a_capabilitys_variation() {
     let j = judged(&r, Some("sailing"), &none).unwrap();
     assert!(j.frame().is_ok(), "{:?}", j.frame());
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-096, A2 (finding 3 of the proa's domain v2): a capability's
+// interface placed on its other side while the part that carries it is not
+// is said of its capability, never "its part" naming the module.
+// ---------------------------------------------------------------------------
+
+/// The ama standing, the beam's ama root placed on it; the ama beam that
+/// carries the root has a `?` in its envelope.
+const AFLOAT: &str = "define boat :kind product
+define boat.sailing :kind state
+define boat.ama :kind module :provides \"steadies the hull\"
+define boat.ama.ama :kind part :envelope 3000 mm 400 mm 400 mm
+define boat.ama.ama.ama-root :kind interface :offers face :on top :at 0 mm 0 mm :crosses load
+define boat.beam :kind module :provides \"joins the ama to the hull\"
+define boat.beam.ama-root :kind interface :crosses load
+connect boat.ama.ama.ama-root :to boat.beam.ama-root :as ama-root
+define boat.beam.folding :kind alternative
+define boat.beam.folding.ama-beam :kind part :envelope ? ? ?
+connect boat.ama-root :carried-by boat.beam.folding.ama-beam :on bottom :at 0 mm 0 mm
+choose boat.beam.folding :because \"it folds\"
+";
+
+#[test]
+fn a_capabilitys_interface_placed_while_its_carrier_is_not_names_its_capability() {
+    let r = checked(AFLOAT);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert_eq!(
+        lines_with(&report, "  interface  "),
+        vec![
+            "interface         boat.beam.ama-root: placed, on `boat.ama.ama.ama-root`; its capability `boat.beam` is not: `boat.beam.folding.ama-beam` has a `?` in its envelope"
+                .to_owned()
+        ],
+        "{report}"
+    );
+}

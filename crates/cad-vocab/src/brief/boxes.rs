@@ -149,9 +149,10 @@ pub struct Arrangement {
     /// The label of each box that is an interface's (cad-core-070).
     sides: Vec<String>,
     /// Each interface placed while its part is not (cad-core-070): the
-    /// connection, the interface's label, what it is placed on, and its
-    /// part, by label; the report says it in the connection's place.
-    afloat: Vec<(String, String, String, String)>,
+    /// connection, the interface's label, what it is placed on, its part,
+    /// by label, and what that is (a part, or a capability: cad-core-096);
+    /// the report says it in the connection's place.
+    afloat: Vec<(String, String, String, String, &'static str)>,
     /// Each part several off whose interfaces, clicked, put its copies
     /// other than its own `:spaced` (cad-core-071): its path, its spacing
     /// and the axis it is along, and where they put its copies apart, in mm.
@@ -1660,7 +1661,16 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     let mut joints: Vec<String> = Vec::new();
     let mut undrawn: Vec<String> = Vec::new();
     // each side a click places while its part is not (cad-core-070)
-    let mut afloat: Vec<(String, String, String, String)> = Vec::new();
+    let mut afloat: Vec<(String, String, String, String, &'static str)> = Vec::new();
+    // what an interface's own is, as the report names it: a module's is its
+    // capability's (cad-core-096, A2)
+    let whose = |path: &str| {
+        if c.nodes.iter().any(|n| n.path == path && n.kind == "module") {
+            "capability"
+        } else {
+            "part"
+        }
+    };
     for (ki, k) in active.iter().enumerate() {
         if !matches!(closures.get(ki), Some((_, Closure::NotPlaced(_)))) {
             continue;
@@ -1676,7 +1686,10 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                     .and_then(|n| n.side.as_ref())
                     .is_some_and(|x| part_placed(x.part));
                 if at(side).is_some() && !part_stands {
-                    afloat.push((k.name.clone(), label_of(side), label_of(other), part));
+                    // the side's own by its label: a capability's interface
+                    // is labelled by its module, though its carrier stands
+                    let what = whose(&part);
+                    afloat.push((k.name.clone(), label_of(side), label_of(other), part, what));
                 }
             }
         }
@@ -1759,7 +1772,13 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         // cad-core-068)
         if let Some((_, Closure::NotPlaced(_))) = closures.get(ki) {
             for (label, host) in drawn_on_host {
-                afloat.push((k.name.clone(), label, host, k.ends.0.clone()));
+                afloat.push((
+                    k.name.clone(),
+                    label,
+                    host,
+                    k.ends.0.clone(),
+                    whose(&k.ends.0),
+                ));
             }
         }
     }
@@ -2402,10 +2421,10 @@ impl fmt::Display for Arrangement {
                 // an interface placed while its part is not: said of it
                 // (cad-core-070)
                 Closure::NotPlaced(why) if self.afloat.iter().any(|(n, ..)| n == k) => {
-                    for (_, side, on, part) in self.afloat.iter().filter(|(n, ..)| n == k) {
+                    for (_, side, on, part, what) in self.afloat.iter().filter(|(n, ..)| n == k) {
                         writeln!(
                             f,
-                            "  {:16}  {side}: placed, on `{on}`; its part `{part}` is not: {why}",
+                            "  {:16}  {side}: placed, on `{on}`; its {what} `{part}` is not: {why}",
                             "interface"
                         )?;
                     }
