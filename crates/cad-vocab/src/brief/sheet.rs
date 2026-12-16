@@ -11,7 +11,8 @@
 //! Every box is outlined in each view and carries its item number; the parts
 //! list under the views names each one. A connection's own box, where it
 //! says its size (cad-core-060), is drawn as a box and marked as a
-//! connection. The external envelope is outlined
+//! connection; a box lying inside another is drawn dashed and marked so
+//! (cad-core-097). The external envelope is outlined
 //! dashed in each view, with its length, width and height dimensioned; a
 //! limit on one of those sizes is marked on its dimension, red where it is
 //! not met. A connection that does not close is a red line from where the
@@ -372,13 +373,23 @@ fn sheet(product: &str, a: &Arrangement, frame: &Frame) -> String {
             let [x, y, w, hh] = v.rect(*l, *h);
             // a connection's own box is marked as one (cad-core-060), and
             // an interface's (cad-core-070)
-            let joint = if a.is_joint(p) {
-                " data-connection=\"\""
+            let mut joint = if a.is_joint(p) {
+                " data-connection=\"\"".to_owned()
             } else if a.is_side(p) {
-                " data-interface=\"\""
+                " data-interface=\"\"".to_owned()
             } else {
-                ""
+                String::new()
             };
+            // a box inside another, dashed, so it is not taken for an
+            // overlap (cad-core-097)
+            if a.is_inside(p) {
+                let _ = write!(
+                    joint,
+                    " data-inside=\"\" stroke-dasharray=\"{} {}\"",
+                    num(3.0 * frame.scale),
+                    num(1.5 * frame.scale)
+                );
+            }
             let _ = writeln!(
                 body,
                 "<rect data-box=\"{}\" x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\"{joint}/>",

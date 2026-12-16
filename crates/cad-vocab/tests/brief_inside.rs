@@ -445,3 +445,33 @@ fn inner_parts_not_joined_overlap_in_each_state() {
     );
     assert!(!report.contains("once for each pair"), "{report}");
 }
+
+// ---------------------------------------------------------------------------
+// S5: the sheets. A box inside another is drawn dashed, and marked so, in
+// every view, so it is not mistaken for an overlap.
+// ---------------------------------------------------------------------------
+
+/// The line of the sheet drawing the box of `path` in its first view.
+fn box_line<'a>(svg: &'a str, path: &str) -> &'a str {
+    let open = format!("<rect data-box=\"{path}\"");
+    let at = svg
+        .find(&open)
+        .unwrap_or_else(|| panic!("no box {path}:\n{svg}"));
+    let rest = &svg[at..];
+    &rest[..rest.find('\n').unwrap_or(rest.len())]
+}
+
+#[test]
+fn a_box_inside_another_is_drawn_dashed_and_marked_inside() {
+    let r = checked(HULL);
+    let drawn = cad_vocab::api::brief::sheet::sheets(r.concept().unwrap());
+    let svg = &drawn[0].1;
+    let spine = box_line(svg, "boat.hull.spine");
+    assert!(spine.contains(" data-inside=\"\""), "{spine}");
+    assert!(spine.contains(" stroke-dasharray=\""), "{spine}");
+    let skin = box_line(svg, "boat.hull.skin");
+    assert!(!skin.contains("data-inside"), "{skin}");
+    assert!(!skin.contains("dasharray"), "{skin}");
+    // in each of the three views
+    assert_eq!(svg.matches(" data-inside=\"\"").count(), 3, "{svg}");
+}

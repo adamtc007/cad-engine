@@ -166,6 +166,9 @@ pub struct Arrangement {
     /// of their boxes, and the connection joining them; reported once for
     /// the pair, not in this arrangement's lines.
     joined: Vec<(String, String, String)>,
+    /// The label of each box landed inside another, or of an interface an
+    /// inner part carries (cad-core-097): drawn dashed on the sheets.
+    inside: Vec<String>,
 }
 
 impl Arrangement {
@@ -314,6 +317,11 @@ impl Arrangement {
     /// Whether the box of `label` is a connection's own (cad-core-060).
     pub(super) fn is_joint(&self, label: &str) -> bool {
         self.joints.iter().any(|j| j == label)
+    }
+
+    /// Whether the box of `label` lies inside another (cad-core-097).
+    pub(super) fn is_inside(&self, label: &str) -> bool {
+        self.inside.iter().any(|j| j == label)
     }
 
     /// Whether the box of `label` is an interface's (cad-core-070).
@@ -1932,6 +1940,12 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             .map(|(_, k)| k.name.clone())
     };
     let mut joined: Vec<(String, String, String)> = Vec::new();
+    let mut inside: Vec<String> = Vec::new();
+    for (a, _) in &within {
+        if !inside.contains(a) {
+            inside.push(a.clone());
+        }
+    }
     let mut overlaps = Vec::new();
     for (i, ((p, lo, hi), pp)) in boxes.iter().zip(&of).enumerate() {
         for ((q, lo2, hi2), qq) in boxes.iter().zip(&of).skip(i.saturating_add(1)) {
@@ -2033,6 +2047,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         spacing,
         outside,
         joined,
+        inside,
     }
 }
 
