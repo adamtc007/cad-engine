@@ -52,6 +52,7 @@ SELF_TESTS = {
     "scripts/check-step.sh": "scripts/check-step.sh --self-test",
     "scripts/gate-lib.sh": "scripts/check-step.sh --self-test",
     "scripts/impact.py": "python3 -I scripts/impact.py --self-test",
+    "scripts/public-api-clusters.py": "python3 -I scripts/public-api-clusters.py --self-test",
     "scripts/register.py": "python3 -I scripts/test_register.py",
     "scripts/test_register.py": "python3 -I scripts/test_register.py",
 }

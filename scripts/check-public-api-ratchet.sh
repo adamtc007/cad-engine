@@ -5,7 +5,8 @@
 #   * the hand-written functions (free and inherent; a trait's methods are the
 #     trait's) are within the crate's budget in public-api/budgets.txt;
 #   * the clusters (2026-10-23): the names each source module contributes to
-#     `api` are reported, a module past 12 with a review line, and a crate past
+#     `api` are reported, a module past 12 has a ceiling in public-api/ceilings.txt
+#     that may fall and may not rise (cad-core-083), and a crate past
 #     40 names must reach them through groups (`api::drawing::…`), never flat
 #     (scripts/public-api-clusters.py).
 # Surface growth is a reviewed diff: regenerate the baseline with
