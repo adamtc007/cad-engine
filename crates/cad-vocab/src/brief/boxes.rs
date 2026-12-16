@@ -656,7 +656,8 @@ pub(super) fn arrange(c: &Concept, drafts: &[Draft]) -> Vec<Arrangement> {
 
 /// Each combination of the alternatives taken: per assembly not set aside,
 /// the one chosen, else each still weighed in turn; the alternatives an
-/// arrangement takes are those not inside one it does not take.
+/// arrangement takes are those not inside one it does not take. A domain's
+/// are each taken alone, not crossed (cad-core-092).
 fn combinations(c: &Concept) -> Vec<Vec<String>> {
     let mut options: Vec<Vec<&str>> = Vec::new();
     let mut assemblies: Vec<&str> = Vec::new();
@@ -686,6 +687,24 @@ fn combinations(c: &Concept) -> Vec<Vec<String>> {
         } else {
             options.push(chosen);
         }
+    }
+    // a domain's variations, each alone with the alternatives it lies in,
+    // not crossed (cad-core-092)
+    if c.domain && !options.is_empty() {
+        let mut out: Vec<Vec<String>> = Vec::new();
+        for alt in options.iter().flatten() {
+            let mut taken: Vec<String> = c
+                .nodes
+                .iter()
+                .filter(|n| n.kind == "alternative" && under(alt, &n.path))
+                .map(|n| n.path.clone())
+                .collect();
+            taken.push((*alt).to_owned());
+            if !out.contains(&taken) {
+                out.push(taken);
+            }
+        }
+        return out;
     }
     let mut combos: Vec<Vec<&str>> = vec![Vec::new()];
     for opts in options {

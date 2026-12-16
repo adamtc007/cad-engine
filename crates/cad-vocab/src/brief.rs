@@ -2556,10 +2556,20 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 }
             })
             .collect();
-        questions.push(format!(
-            "`{assembly}`: which alternative is not chosen yet, a private choice ({})",
-            named.join("; ")
-        ));
+        // in a domain, each design's to choose, as a `?` is each design's
+        // to give (cad-core-092)
+        if c.domain {
+            figured.push(questions.len());
+            questions.push(format!(
+                "`{assembly}`: which variation, each design chooses it ({})",
+                named.join("; ")
+            ));
+        } else {
+            questions.push(format!(
+                "`{assembly}`: which alternative is not chosen yet, a private choice ({})",
+                named.join("; ")
+            ));
+        }
     }
     // an interface not decided
     for k in &c.connections {
@@ -3056,8 +3066,12 @@ fn statements(
 
 /// More than 16 combinations of the alternatives not chosen (ruling 4 on
 /// cad-core-046): refused at the last alternative written of an assembly
-/// not settled.
+/// not settled. Not of a domain, whose variations are judged each alone,
+/// not crossed (cad-core-092).
 fn too_many_combinations(drafts: &[Draft]) -> Option<(u32, String)> {
+    if drafts.iter().any(|d| d.product && d.domain) {
+        return None;
+    }
     let alternatives: Vec<&Draft> = drafts
         .iter()
         .filter(|d| d.node == Some(Kind::Alternative))

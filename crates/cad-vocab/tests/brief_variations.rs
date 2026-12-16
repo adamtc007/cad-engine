@@ -757,3 +757,104 @@ fn a_design_silent_on_a_capability_is_given_the_domains_variations_once() {
         "{listed}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-092, slice 2: a domain's variations are each design's to choose,
+// not an open question; they are judged each alone and not crossed, so the
+// cap on combinations does not apply to a domain. A design's unchosen
+// alternatives stay crossed and capped.
+// ---------------------------------------------------------------------------
+
+/// The lines of the report's section headed `heading`, less the heading.
+fn lines_of(report: &str, heading: &str) -> Vec<String> {
+    section(report, heading)
+        .map(|s| s.lines().skip(1).map(str::to_owned).collect())
+        .unwrap_or_default()
+}
+
+/// In a domain, which variation is each design's to choose: said under
+/// "each design gives it", not under open questions.
+#[test]
+fn a_domains_variations_are_each_designs_to_choose_not_an_open_question() {
+    let r = checked(KIT);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed(&r, None).unwrap();
+    let chooses = "  `kit.beam.beam`: which variation, each design chooses it (kit.beam.beam.fixed; kit.beam.beam.folding)";
+    assert!(
+        lines_of(&report, "each design gives it").contains(&chooses.to_owned()),
+        "{report}"
+    );
+    assert_eq!(lines_of(&report, "open questions"), ["  none"], "{report}");
+    // a design made from it still has the choice open
+    let design = printed(&checked(&made("neither")), None).unwrap();
+    assert!(
+        lines_of(&design, "open questions").contains(
+            &"  `neither.beam.beam`: which alternative is not chosen yet, a private choice (neither.beam.beam.fixed; neither.beam.beam.folding)".to_owned()
+        ),
+        "{design}"
+    );
+}
+
+/// Five capabilities of two variations each, as a domain or as a design.
+fn five(kind: &str) -> String {
+    let mut out = format!(
+        "define five :kind {kind}\ndefine five.sailing :kind state\ndefine five.hull :kind module :provides \"floats\"\ndefine five.hull.hull :kind part :envelope 4000 mm 1000 mm 600 mm\n"
+    );
+    for m in ["beam", "rudder", "rig", "board", "seat"] {
+        out.push_str(&format!(
+            "define five.{m} :kind module :provides \"the {m}\"
+define five.{m}.{m} :kind assembly
+connect five.{m}.{m} :to five.hull.hull :as {m}-root
+define five.{m}.{m}.plain :kind alternative
+define five.{m}.{m}.plain.p :kind part :envelope 100 mm 100 mm 100 mm
+connect five.{m}-root :carried-by five.{m}.{m}.plain.p :on top :from bottom
+define five.{m}.{m}.fancy :kind alternative
+define five.{m}.{m}.fancy.f :kind part :envelope 100 mm 100 mm 100 mm
+connect five.{m}-root :carried-by five.{m}.{m}.fancy.f :on top :from bottom
+"
+        ));
+    }
+    out
+}
+
+/// A domain of five two-way capabilities, refused before (32 combinations,
+/// the cap 16), checks: each variation is judged alone, ten arrangements,
+/// not thirty-two.
+#[test]
+fn a_domain_of_five_two_way_capabilities_checks_each_variation_alone() {
+    let r = checked(&five("domain"));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let all = arranged(&r);
+    assert_eq!(all.len(), 10, "{all:?}");
+    for (state, taking) in &all {
+        assert_eq!(state, "sailing");
+        assert_eq!(taking.len(), 1, "{taking:?}");
+    }
+    let report = printed(&r, None).unwrap();
+    eprintln!("{report}");
+    assert!(
+        lines_of(&report, "each design gives it").contains(
+            &"  `five.seat.seat`: which variation, each design chooses it (five.seat.seat.plain; five.seat.seat.fancy)".to_owned()
+        ),
+        "{report}"
+    );
+    assert_eq!(lines_of(&report, "open questions"), ["  none"], "{report}");
+}
+
+/// A design's unchosen alternatives stay crossed and capped: the same five,
+/// as a design, refused in the same words as before.
+#[test]
+fn a_designs_unchosen_alternatives_stay_crossed_and_capped() {
+    let r = checked(&five("product"));
+    assert_eq!(
+        problems(&r),
+        vec!["brief: line 47: `five` has 32 combinations of alternatives not chosen, and at most 16 are weighed at once: choose an alternative of one assembly first".to_owned()]
+    );
+    // one chosen: 16, crossed
+    let r = checked(&format!(
+        "{}choose five.seat.seat.plain :because \"it is cheapest\"\n",
+        five("product")
+    ));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    assert_eq!(arranged(&r).len(), 16);
+}
