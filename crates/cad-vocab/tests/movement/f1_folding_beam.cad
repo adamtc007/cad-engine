@@ -1,0 +1,33 @@
+; F1, the proa's folding beam (cad-core-099, answer 4; build cad-core-100)
+define proa :kind product
+define proa.beam :kind module :provides "holds the ama to the hull"
+define proa.beam.folding :kind alternative
+define proa.beam.folding.pod-beam :kind part :envelope 2400 mm 300 mm 250 mm
+define proa.beam.folding.ama-beam :kind part :envelope 2400 mm 300 mm 250 mm
+define proa.beam.folding.deployed :kind state
+define proa.beam.folding.folding :kind state
+define proa.beam.folding.folded :kind state
+
+; intent
+connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as beam-fold :freedoms 1
+connect proa.beam-fold :on right :from left :when deployed
+connect proa.beam-fold :on top :from bottom :turned 90 deg :about x :when folded
+define proa.beam-fold.fold :kind freedom :along path
+limit proa.beam-fold.fold :from deployed :to folded
+require proa.beam-fold.fold :held :when deployed
+require proa.beam-fold.fold :held :when folded
+
+; means
+define proa.beam.folding.pod-beam.sockets :kind interface :offers bore :on right :off 4 :about length
+define proa.beam.folding.ama-beam.spigots :kind interface :offers journal :on left :off 4 :about length
+connect proa.beam.folding.ama-beam.spigots :to proa.beam.folding.pod-beam.sockets :as fold-sockets
+define proa.beam.folding.pod-beam.clamps :kind interface :offers clamp :on right :off 4
+define proa.beam.folding.ama-beam.clamps :kind interface :offers clamp :on left :off 4
+connect proa.beam.folding.ama-beam.clamps :to proa.beam.folding.pod-beam.clamps :as fold-clamps
+connect proa.fold-sockets :released :when folding
+connect proa.fold-sockets :released :when folded
+connect proa.fold-clamps :released :when folding
+connect proa.fold-clamps :released :when folded
+connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as fold-linkage
+connect proa.fold-linkage :considered "a linkage whose path turns the ama on its side as it swings over the pod"
+connect proa.fold-linkage :released :when deployed

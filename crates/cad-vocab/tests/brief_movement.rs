@@ -1,0 +1,594 @@
+//! How a joint moves: intent, then means, then verdict (row T9.6; the
+//! design of receipts cad-core-098 and cad-core-099; the rulings on both and
+//! the owner's answers of 20:11 and 20:23; build cad-core-100, slices S0 to
+//! S4). The intent is a `connect … :freedoms n`, each freedom a noun under
+//! it (`define <joint>.<name> :kind freedom`), bounded by `limit` and held,
+//! set or carried by `require`; the means are the connections between the
+//! two parts; the verdict, state by state, is what the engaged means leave
+//! free, derived by rank and intersection, each line with its cause.
+//!
+//! The fixtures are briefs beside this file, under `tests/movement/`, not
+//! under `examples/` (AGENTS rule 20 (b)).
+
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects,
+    clippy::shadow_unrelated
+)] // AGENTS rule 7: test code
+
+use cad_vocab::api::{
+    check::{Report, check},
+    lexicon::Lexicon,
+};
+
+const F1: &str = include_str!("movement/f1_folding_beam.cad");
+const F2: &str = include_str!("movement/f2_azimuth.cad");
+const F3: &str = include_str!("movement/f3_huron_head.cad");
+const F4: &str = include_str!("movement/f4_halyard.cad");
+const F5: &str = include_str!("movement/f5_cardan.cad");
+const F6: &str = include_str!("movement/f6_dog_clutch.cad");
+const TAPER: &str = include_str!("movement/contradiction_taper.cad");
+const NOTHING: &str = include_str!("movement/nothing_engaged.cad");
+
+fn checked(brief: &str) -> Report {
+    check(brief, &Lexicon::base().expect("lexicon"))
+}
+
+fn problems(r: &Report) -> Vec<String> {
+    r.problems().iter().map(|p| p.kind.message()).collect()
+}
+
+/// The report of a brief that checks with no problem.
+fn report(brief: &str) -> String {
+    let r = checked(brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    cad_vocab::api::brief::print::printed(&r, None).unwrap()
+}
+
+/// The movement section headed `header`, from its heading to the next
+/// line that is not indented.
+fn section(report: &str, header: &str) -> String {
+    let mut out = String::new();
+    let mut inside = false;
+    for line in report.lines() {
+        if inside && !line.starts_with(' ') {
+            break;
+        }
+        if line == header {
+            inside = true;
+        }
+        if inside {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    assert!(!out.is_empty(), "no `{header}` in\n{report}");
+    out
+}
+
+/// The block of one joint in a movement section: its header line and the
+/// lines under it, to the next joint's header.
+fn joint(section: &str, header: &str) -> String {
+    let mut out = String::new();
+    let mut inside = false;
+    for line in section.lines() {
+        if inside && line.starts_with("  ") && !line.starts_with("    ") {
+            break;
+        }
+        if line == header {
+            inside = true;
+        }
+        if inside {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    assert!(!out.is_empty(), "no `{header}` in\n{section}");
+    out
+}
+
+/// Each line, whole, in `text`.
+fn has_lines(text: &str, lines: &[&str]) {
+    for l in lines {
+        assert!(text.lines().any(|x| x == *l), "no line\n{l}\nin\n{text}");
+    }
+}
+
+/// The refusal a brief's line gets, by its line.
+fn refused(brief: &str) -> Vec<String> {
+    problems(&checked(brief))
+}
+
+// ---------------------------------------------------------------------------
+// S1: the form read; intent printed; "no means said"
+// ---------------------------------------------------------------------------
+
+/// F2, an intent with no means: the joint in the connections, with its
+/// position; its movement in every state not yet testable, no means said.
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn f2_an_intent_with_no_means_reads_no_means_said() {
+    let r = report(F2);
+    has_lines(
+        &r,
+        &[
+            "  joint       drive.azimuth, drive.duct to drive.pod: leaves 1 freedom, steer, about the pod's height, all round",
+            "              position in every state, on its bottom from the top at 0 mm 0 mm",
+        ],
+    );
+    let s = section(&r, "movement, every state");
+    has_lines(
+        &s,
+        &[
+            "  drive.azimuth, duct to pod: leaves 1 freedom, free here: not yet testable",
+            "    steer       a freedom about the pod's height, all round; not yet testable: no means said: `drive.azimuth` places the duct and says no interface",
+        ],
+    );
+}
+
+/// F1's intent as the connections list says it: a joint, its one freedom
+/// along a path, and its two positions on lines beneath it.
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn f1_the_joint_and_its_positions_are_listed() {
+    let r = report(F1);
+    has_lines(
+        &r,
+        &[
+            "  joint       proa.beam-fold, proa.beam.folding.ama-beam to proa.beam.folding.pod-beam: leaves 1 freedom, fold, along a path",
+            "              position when deployed, on its right from the left at 0 mm 0 mm",
+            "              position when folded, turned 90 deg about x, on its top from the bottom at 0 mm 0 mm",
+        ],
+    );
+}
+
+/// F5's: two freedoms left, and the turn about the input's length carried.
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn f5_two_freedoms_left_and_one_carried_are_listed() {
+    let r = report(F5);
+    has_lines(
+        &r,
+        &[
+            "  joint       shafts.cardan, shafts.output to shafts.input: leaves 2 freedoms, first-arm, about the input's width; second-arm, about the input's height; carries drive",
+        ],
+    );
+    // a plain joint its means place needs no landing (099, answer 3)
+    assert!(
+        !r.contains("`shafts.cardan`: where it lands is not said yet"),
+        "{r}"
+    );
+}
+
+/// F6's joints are clicks: each is listed with its pairing.
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn f6_click_joints_are_listed_with_their_pairing() {
+    let r = report(F6);
+    has_lines(
+        &r,
+        &[
+            "  joint       box.select, box.clutch.splines to box.shaft.splines, spline in spline: leaves 1 freedom, travel, along the shaft's length, in steps; carries drive",
+            "  joint       box.first-on-shaft, box.first-gear.bore to box.shaft.first-seat, bore on journal: leaves 1 freedom, turn, about the shaft's length, all round",
+        ],
+    );
+}
+
+/// F3's inclined freedom reads its tilt.
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn f3_an_inclined_freedom_reads_its_tilt() {
+    let r = report(F3);
+    has_lines(
+        &r,
+        &[
+            "  joint       head.second-swivel, head.spindle-carrier to head.body: leaves 1 freedom, b, about the body's height tilted 45 deg toward its length, all round",
+        ],
+    );
+}
+
+/// The count, checked once the brief is read (099, answer 5): fewer
+/// freedoms said than left is an open question by name.
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn a_freedom_not_said_is_an_open_question() {
+    let brief = F5.replace(
+        "define shafts.cardan.second-arm :kind freedom :about height\n",
+        "",
+    );
+    let r = report(&brief);
+    has_lines(
+        &r,
+        &["  `shafts.cardan` leaves 2 freedoms: the kind of 1 is not said"],
+    );
+}
+
+/// `:freedoms ?` is allowed, and reads "at least" what is said under it.
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn freedoms_not_known_read_at_least() {
+    let brief = F2.replace(":freedoms 1 :on", ":freedoms ? :on");
+    let r = report(&brief);
+    assert!(
+        r.contains("drive.azimuth, drive.duct to drive.pod: leaves at least 1 freedom, steer"),
+        "{r}"
+    );
+}
+
+/// The refusals of the form (099, answers 3 and 5, with the two rulings
+/// of 20:23 and those 099 lists for S1), each at its line.
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn the_form_refuses_what_it_cannot_read() {
+    let azimuth = |line: &str| format!("{F2}{line}\n");
+    let cases: Vec<(String, &str)> = vec![
+        (
+            F2.replace(":freedoms 1 :on", ":freedoms 7 :on"),
+            "`:freedoms` is how many freedoms the joint leaves, 0 to 6, or `?`",
+        ),
+        (
+            F2.replace(":freedoms 1 :on", ":freedoms 1 :allows turn :about z :on"),
+            "say it once: `:freedoms`, and a freedom under it",
+        ),
+        (
+            azimuth("connect drive.duct :to drive.pod :as second-joint :freedoms 1"),
+            "`drive.second-joint` joins the parts `drive.azimuth` already joins as a joint: a pair has one joint; say its freedoms there",
+        ),
+        (
+            azimuth("connect drive.azimuth :freedoms 2 :when x"),
+            "`:freedoms` is said on the line that makes the connection",
+        ),
+        (
+            azimuth(
+                "connect drive.duct :to drive.pod :as mount\ndefine drive.mount.swing :kind freedom :about height",
+            ),
+            "`drive.mount` says no freedoms: say how many it leaves (`:freedoms 1`)",
+        ),
+        (
+            azimuth("define drive.azimuth.tilt :kind freedom"),
+            "a freedom says how it goes: `:about` a direction (a turn), `:along` one (a slide) or `:along path`",
+        ),
+        (
+            azimuth("define drive.azimuth.tilt :kind freedom :about width :along height"),
+            "a freedom goes `:about` a direction or `:along` one, not both: two are two freedoms",
+        ),
+        (
+            azimuth("define drive.azimuth.angle :kind freedom :about width"),
+            "`angle` is the joint's own measure, as `distance` is: name the freedom otherwise",
+        ),
+        (
+            azimuth("define drive.azimuth.lift :kind freedom :along height :all-round"),
+            "`:all-round` is a turn's: a slide or a path has two ends",
+        ),
+        (
+            azimuth("define drive.azimuth.tilt :kind freedom :about width :tilted 10 deg"),
+            "`:tilted` leans the direction toward another extent of the part: say it, `:toward length`",
+        ),
+        (
+            azimuth("define drive.azimuth.tilt :kind freedom :about width :off 2"),
+            "a freedom is one of the joint's: no `:off`, `:spaced`, `:envelope`, `:offers`, `:on` or `:at`",
+        ),
+        (
+            azimuth("define drive.azimuth.tilt :kind freedom :about z"),
+            "a freedom's direction is the part's own, `length`, `width` or `height`",
+        ),
+        (
+            azimuth("define drive.pod.tilt :kind part :all-round"),
+            "`:all-round` is said on `define` only of a freedom",
+        ),
+        (
+            azimuth(
+                "define drive.azimuth.lift :kind freedom :along height\nlimit drive.azimuth.lift :at-most 30 deg",
+            ),
+            "`drive.azimuth.lift` is a slide: its limit is a length, not an angle",
+        ),
+        (
+            azimuth("limit drive.azimuth.steer :at-most 30 deg"),
+            "`drive.azimuth.steer` goes all round: it has no stop to limit",
+        ),
+        (
+            azimuth("limit drive.azimuth.steer :from x :to y"),
+            "`:from` and `:to` are a path's two ends, states: `drive.azimuth.steer` is no path",
+        ),
+        (
+            azimuth("limit drive.azimuth.angle :at-most 30 mm"),
+            "`drive.azimuth.angle` is an angle: its limit is in deg",
+        ),
+        (
+            azimuth("require drive.azimuth.steer :locked-to drive.pod"),
+            "a freedom is held, set or carried: `:locked-to` is between parts",
+        ),
+        (
+            azimuth("require drive.duct :held"),
+            "a part is not held: hold a freedom of its joint (`require <joint>.<freedom> :held`)",
+        ),
+        (
+            azimuth("define drive.on :kind state\nrequire drive.azimuth.steer :carried :when on"),
+            "a freedom carried is carried in every state: no `:when`",
+        ),
+        (
+            azimuth("require drive.azimuth.steer :carried :held"),
+            "a freedom carried is not held: it takes the movement and passes it on",
+        ),
+        (
+            azimuth("require drive.azimuth.steer :at 30 mm"),
+            "`drive.azimuth.steer` is a turn: where it stands is an angle, not a length",
+        ),
+    ];
+    for (brief, says) in cases {
+        let all = refused(&brief).join("\n");
+        assert!(
+            all.contains(says),
+            "wanted: {says}\ngot: {all}\nof:\n{brief}"
+        );
+    }
+}
+
+/// The count over: refused at the first freedom past it, with the means to
+/// mend it (099, answer 5, `:carried` for "taken" as ruled at 20:23).
+#[test]
+#[ignore = "red until cad-core-100 S1"]
+fn more_freedoms_than_the_count_is_refused() {
+    let brief = F5.replace("require shafts.cardan.drive :carried\n", "");
+    let all = refused(&brief).join("\n");
+    assert!(
+        all.contains(
+            "`shafts.cardan` leaves 2 freedoms, and 3 are defined under it that it does not carry: `first-arm`, `second-arm`, `drive`; carry one (`require … :carried`) or say `:freedoms 3`"
+        ),
+        "{all}"
+    );
+    let rigid = F2.replace(":freedoms 1 :on", ":freedoms 0 :on");
+    let all = refused(&rigid).join("\n");
+    assert!(
+        all.contains("`drive.azimuth` leaves no freedom: `steer` is one it does not carry"),
+        "{all}"
+    );
+}
+
+/// Nothing written before this row reads differently: a brief that says no
+/// `:freedoms` has no movement section and no joint line.
+#[test]
+fn a_brief_with_no_joint_has_no_movement() {
+    let plain = "define kit :kind product\ndefine kit.a :kind part :envelope 1 mm 1 mm 1 mm\ndefine kit.b :kind part :envelope 1 mm 1 mm 1 mm\nconnect kit.a :to kit.b :as ab :on top :from bottom\n";
+    let r = report(plain);
+    assert!(!r.contains("movement"), "{r}");
+    assert!(!r.contains("  joint "), "{r}");
+}
+
+// ---------------------------------------------------------------------------
+// S3: the seven kinds read
+// ---------------------------------------------------------------------------
+
+/// The fixtures that use the seven kinds the owner passed provisionally
+/// read with no problem.
+#[test]
+#[ignore = "red until cad-core-100 S3"]
+fn the_seven_kinds_read() {
+    for brief in [F1, F3, F4, F6, NOTHING] {
+        report(brief);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// S4: the derivation
+// ---------------------------------------------------------------------------
+
+/// F1 deployed: held by the sockets and the clamps; the linkage let go.
+#[test]
+#[ignore = "red until cad-core-100 S4"]
+fn f1_deployed_is_held_by_the_sockets_and_the_clamps() {
+    let r = report(F1);
+    let s = section(&r, "movement, when deployed, taking proa.beam.folding");
+    let j = joint(
+        &s,
+        "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, held here: met",
+    );
+    has_lines(
+        &j,
+        &[
+            "    fold        a freedom along a path, from deployed to folded; found held",
+            "                because `proa.fold-sockets`, journal in bore, 4 off on parallel axes, about the pod beam's length: leaves the slide along the pod beam's length",
+            "                and `proa.fold-clamps`, clamp on clamp, 4 off, engaged: takes all six (from the table, not the geometry: a clamp engaged holds where it is set)",
+            "    met         require proa.beam-fold.fold :held :when deployed: found held",
+            "    released    `proa.fold-linkage`",
+        ],
+    );
+}
+
+/// F1 folding and folded: the linkage alone, still considered.
+#[test]
+#[ignore = "red until cad-core-100 S4"]
+fn f1_folding_waits_on_the_linkage_considered() {
+    let r = report(F1);
+    let s = section(&r, "movement, when folding, taking proa.beam.folding");
+    has_lines(
+        &s,
+        &[
+            "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, free here: not yet testable",
+            "    fold        a freedom along a path, from deployed to folded; not yet testable: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
+            "    released    `proa.fold-sockets`, `proa.fold-clamps`",
+        ],
+    );
+    let s = section(&r, "movement, when folded, taking proa.beam.folding");
+    has_lines(
+        &s,
+        &[
+            "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, held here: not yet testable",
+            "    not yet testable  require proa.beam-fold.fold :held :when folded: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
+        ],
+    );
+}
+
+/// Nothing engaged: every means let go; six free, one intended.
+#[test]
+#[ignore = "red until cad-core-100 S4"]
+fn nothing_engaged_reads_six_free() {
+    let r = report(NOTHING);
+    let s = section(&r, "movement, when launching, taking proa.beam.folding");
+    has_lines(
+        &s,
+        &[
+            "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, free here: not met",
+            "    fold        a freedom along a path, from deployed to folded; found free",
+            "    found       6 free: the ama beam is not attached to the pod beam: not met, 6 found, 1 intended",
+            "    released    `proa.fold-sockets`, `proa.fold-clamps`, `proa.fold-linkage`: nothing engaged",
+        ],
+    );
+}
+
+/// F3: each swivel free while orienting, held by its clamp when set; the
+/// inclined ring read about its own tilted axis.
+#[test]
+#[ignore = "red until cad-core-100 S4"]
+fn f3_each_swivel_is_free_orienting_and_held_when_set() {
+    let r = report(F3);
+    let s = section(&r, "movement, when orienting");
+    let first = joint(
+        &s,
+        "  head.first-swivel, body to ram: leaves 1 freedom, free here: met",
+    );
+    has_lines(
+        &first,
+        &[
+            "    a           a freedom about the ram's height, all round; found free",
+            "    released    `head.first-clamp`",
+        ],
+    );
+    assert!(
+        first.contains("`head.first-ring`, journal in bore"),
+        "{first}"
+    );
+    let second = joint(
+        &s,
+        "  head.second-swivel, spindle-carrier to body: leaves 1 freedom, free here: met",
+    );
+    has_lines(
+        &second,
+        &[
+            "    b           a freedom about the body's height tilted 45 deg toward its length, all round; found free",
+            "    released    `head.second-clamp`",
+        ],
+    );
+    let s = section(&r, "movement, when compound");
+    has_lines(
+        &s,
+        &[
+            "  head.first-swivel, body to ram: leaves 1 freedom, held here: met",
+            "    met         require head.first-swivel.a :held :at 30 deg :when compound: found held",
+            "  head.second-swivel, spindle-carrier to body: leaves 1 freedom, held here: met",
+            "    met         require head.second-swivel.b :held :at 90 deg :when compound: found held",
+        ],
+    );
+}
+
+/// F5: two turns left through the cross, and the drive carried through it.
+#[test]
+#[ignore = "red until cad-core-100 S4"]
+fn f5_the_cross_leaves_two_turns_and_carries_the_drive() {
+    let r = report(F5);
+    let s = section(&r, "movement, every state");
+    let j = joint(
+        &s,
+        "  shafts.cardan, output to input: leaves 2 freedoms, free here: met",
+    );
+    has_lines(
+        &j,
+        &[
+            "    first-arm   a freedom about the input's width; found free",
+            "    second-arm  a freedom about the input's height; found free",
+            "    drive       a freedom about the input's length, carried; found taken",
+            "    met         require shafts.cardan.drive :carried: found taken",
+        ],
+    );
+    assert!(j.contains("through `cross`"), "{j}");
+}
+
+/// F6: the clutch slides and carries the drive; the gear it is dogged to
+/// is held, the other free.
+#[test]
+#[ignore = "red until cad-core-100 S4"]
+fn f6_the_dogs_engaged_decide_which_gear_is_held() {
+    let r = report(F6);
+    let s = section(&r, "movement, when first");
+    let select = joint(
+        &s,
+        "  box.select, clutch to shaft: leaves 1 freedom, free here: met",
+    );
+    has_lines(
+        &select,
+        &[
+            "    travel      a freedom along the shaft's length, in steps; found free",
+            "    drive       a freedom about the shaft's length, carried; found taken",
+            "    met         require box.select.drive :carried: found taken",
+            "    met         require box.select.travel :at -8 mm :when first: within its limits",
+        ],
+    );
+    let first = joint(
+        &s,
+        "  box.first-on-shaft, first-gear to shaft: leaves 1 freedom, held here: met",
+    );
+    has_lines(
+        &first,
+        &[
+            "    turn        a freedom about the shaft's length, all round; found held",
+            "    met         require box.first-on-shaft.turn :held :when first: found held",
+        ],
+    );
+    assert!(
+        first.contains("through `clutch`: `box.first-dogs`, dog in dog"),
+        "{first}"
+    );
+    let second = joint(
+        &s,
+        "  box.second-on-shaft, second-gear to shaft: leaves 1 freedom, free here: met",
+    );
+    has_lines(&second, &["    released    `box.second-dogs`"]);
+    let s = section(&r, "movement, when neutral");
+    has_lines(
+        &s,
+        &[
+            "  box.first-on-shaft, first-gear to shaft: leaves 1 freedom, free here: met",
+            "  box.second-on-shaft, second-gear to shaft: leaves 1 freedom, free here: met",
+        ],
+    );
+    let s = section(&r, "movement, when second");
+    has_lines(
+        &s,
+        &[
+            "  box.first-on-shaft, first-gear to shaft: leaves 1 freedom, free here: met",
+            "  box.second-on-shaft, second-gear to shaft: leaves 1 freedom, held here: met",
+        ],
+    );
+}
+
+/// The contradiction: a taper said to slide. The table reads a taper
+/// driven home as fixed (owner, 20:11), and the line says the cause is the
+/// table's, not the parts' geometry.
+#[test]
+#[ignore = "red until cad-core-100 S4"]
+fn a_taper_said_to_slide_is_not_met_by_the_tables_reading() {
+    let r = report(TAPER);
+    let s = section(&r, "movement, every state");
+    has_lines(
+        &s,
+        &[
+            "  mill.quill, tool to spindle: leaves 1 freedom, free here: not met",
+            "    feed        a freedom along the spindle's height; found taken: not met, it is meant to be free here",
+            "                because `mill.tool-taper`, taper in taper, about the spindle's height: takes all six (from the table, not the geometry: a taper driven home is fixed, held one way along its axis)",
+        ],
+    );
+}
+
+/// F4, the owner's test, is the limits' and the rope's: cad-core-101's S5.
+#[test]
+#[ignore = "red until cad-core-101 S5: a rope's reach, one way only, a slideway's ends"]
+fn f4_the_halyard_holds_the_sail_hoisted() {
+    let r = report(F4);
+    let s = section(&r, "movement, when hoisted");
+    has_lines(
+        &s,
+        &["  rig.hoist, sail to mast: leaves 1 freedom, held here: met"],
+    );
+}

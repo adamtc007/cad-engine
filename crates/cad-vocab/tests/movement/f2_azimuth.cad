@@ -1,0 +1,6 @@
+; F2, an azimuth drive: intent with no means (cad-core-099, answer 4; build cad-core-100)
+define drive :kind product
+define drive.pod :kind part :envelope 600 mm 600 mm 900 mm
+define drive.duct :kind part :envelope 1200 mm 1200 mm 700 mm
+connect drive.duct :to drive.pod :as azimuth :freedoms 1 :on bottom :from top :chosen "360 rotation of the ducted prop around the drive shaft; the interface not specified (owner, 2026-12-16)"
+define drive.azimuth.steer :kind freedom :about height :all-round

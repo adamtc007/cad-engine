@@ -1,0 +1,15 @@
+; An intent the means contradicts: a taper said to slide (cad-core-098, answer 3; in 099's form; build cad-core-100)
+define mill :kind product
+define mill.spindle :kind part :envelope 200 mm 200 mm 400 mm
+define mill.tool :kind part :envelope 50 mm 50 mm 150 mm
+
+; intent
+connect mill.tool :to mill.spindle :as quill :freedoms 1
+define mill.quill.feed :kind freedom :along height
+limit mill.quill.feed :at-least 0 mm
+limit mill.quill.feed :at-most 120 mm
+
+; means
+define mill.spindle.socket :kind interface :offers taper :on bottom :about height
+define mill.tool.shank :kind interface :offers taper :on top :about height
+connect mill.tool.shank :to mill.spindle.socket :as tool-taper

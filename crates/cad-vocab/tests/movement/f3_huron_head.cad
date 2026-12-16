@@ -1,0 +1,52 @@
+; F3, a Huron milling head: two rotary joints in series, one inclined (cad-core-099, answer 4; build cad-core-100)
+define head :kind product
+define head.ram :kind part :envelope 400 mm 400 mm 800 mm
+define head.body :kind part :envelope 350 mm 350 mm 300 mm
+define head.spindle-carrier :kind part :envelope 300 mm 300 mm 350 mm
+define head.orienting :kind state
+define head.vertical :kind state
+define head.horizontal :kind state
+define head.compound :kind state
+
+; intent
+connect head.body :to head.ram :as first-swivel :freedoms 1
+define head.first-swivel.a :kind freedom :about height :all-round
+require head.first-swivel.a :held :at 0 deg :when vertical
+require head.first-swivel.a :held :at 0 deg :when horizontal
+require head.first-swivel.a :held :at 30 deg :when compound
+
+connect head.spindle-carrier :to head.body :as second-swivel :freedoms 1
+define head.second-swivel.b :kind freedom :about height :tilted 45 deg :toward length :all-round
+require head.second-swivel.b :held :at 0 deg :when vertical
+require head.second-swivel.b :held :at 180 deg :when horizontal
+require head.second-swivel.b :held :at 90 deg :when compound
+
+; means, first swivel
+define head.ram.seat :kind interface :offers bore :on bottom :about height
+define head.body.spigot :kind interface :offers journal :on top :about height
+connect head.body.spigot :to head.ram.seat :as first-ring
+define head.ram.seat-face :kind interface :offers face :on bottom
+define head.body.shoulder :kind interface :offers shoulder :on top
+connect head.body.shoulder :to head.ram.seat-face :as first-seat
+define head.ram.retainer :kind interface :offers face :on bottom
+define head.body.retainer :kind interface :offers shoulder :on top
+connect head.body.retainer :to head.ram.retainer :as first-retainer
+define head.ram.clamp :kind interface :offers clamp :on bottom :about height
+define head.body.clamp :kind interface :offers clamp :on top :about height
+connect head.body.clamp :to head.ram.clamp :as first-clamp
+connect head.first-clamp :released :when orienting
+
+; means, second swivel, on the body's inclined face, which no :on can name
+define head.body.seat :kind interface :offers bore :about height :tilted 45 deg :toward length
+define head.spindle-carrier.spigot :kind interface :offers journal :about height
+connect head.spindle-carrier.spigot :to head.body.seat :as second-ring
+define head.body.seat-face :kind interface :offers face :about height :tilted 45 deg :toward length
+define head.spindle-carrier.shoulder :kind interface :offers shoulder :about height
+connect head.spindle-carrier.shoulder :to head.body.seat-face :as second-seat
+define head.body.retainer-face :kind interface :offers face :about height :tilted 45 deg :toward length
+define head.spindle-carrier.retainer :kind interface :offers shoulder :about height
+connect head.spindle-carrier.retainer :to head.body.retainer-face :as second-retainer
+define head.body.second-clamp :kind interface :offers clamp :about height :tilted 45 deg :toward length
+define head.spindle-carrier.clamp :kind interface :offers clamp :about height
+connect head.spindle-carrier.clamp :to head.body.second-clamp :as second-clamp
+connect head.second-clamp :released :when orienting
