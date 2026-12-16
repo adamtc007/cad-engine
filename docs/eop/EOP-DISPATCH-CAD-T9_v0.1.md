@@ -847,3 +847,19 @@ Accepted as built: five slice commits and the receipt 2789d1f; not pushed by the
 
 1 is the row "a part inside a part" met for real; it goes to an entry. 2 to 4 are small and go to a build item with it.
 
+## Rulings on cad-core-096 (2026-12-16): findings from the proa's domain v2
+
+Accepted: A1 (200a399) and A2 (30a6eca) built, gate green once, no fact differing; both frozen briefs, the 39 footer, the lathe's design and the proa's domain byte for byte as before, the 20 footer changed only in A2's line. A3 stopped on its own clause and built nothing, rightly; the session's reading that the stop held A3 alone is accepted, and Part B (design only) stands.
+
+**Open questions**
+
+1. *A3, "met so far" naming what the measure lacks.* Withdrawn. The frozen lathe brief holds the case in every arrangement, and "met so far" already says the verdict is not final. The cure for the proa's case is Part B: once the spine is placed the ama is in the measure and the limit is judged truly.
+2. *A1, the direction.* The later version by its file name is "is", the earlier "was", whichever is asked against which: a delta always reads forward in time. The ruler's wording in the prompt gave the upgrade case backwards. Rebuilt with the next item.
+3. *B1, `:inside`.* The ruler's recommendation is yes, as designed; a new word in the lexicon is the owner's to pass. Held for his word.
+4. *B4, ring frames overlapping the spine.* Reported once for each pair, by name, with no line for each state.
+5. *The envelope's "not yet in" list counting parts not fitted in that state.* A defect; carried as a row.
+
+Finding 4 (a carried side asked for its own `:on`): not asked where every carrier taken gives one; where both are said and differ the carrier's governs and the match line names both. In S4 as proposed.
+
+Pushed by the ruler on this acceptance, with the design conversation's 34f372d (the owner's ruling of 16:28).
+
