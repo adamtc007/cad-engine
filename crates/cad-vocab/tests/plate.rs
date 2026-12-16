@@ -26,7 +26,7 @@ use cad_board::api::{
 use cad_vocab::api::{
     check::check,
     lexicon::Lexicon,
-    read::{StackComment, TokenKind, Ty, read},
+    read::{StackComment, TokenKind, read},
 };
 
 const PLATE: &str = include_str!("../../../examples/plate.cad");
@@ -105,7 +105,7 @@ fn the_example_checks_clean() {
     let r = check(PLATE, &lexicon());
     assert!(r.is_clean(), "{:?}", r.problems());
     assert!(r.diagnostics("plate.cad").diagnostics.is_empty());
-    assert_eq!(r.stack(), vec![Ty::Solid, Ty::Solid]);
+    assert_eq!(r.stack(), vec!["solid", "solid"]);
     assert_eq!(r.unpredicted(), 0);
 }
 

@@ -37,7 +37,7 @@ impl Loc {
 
 /// The types of values on the stack.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Ty {
+pub(crate) enum Ty {
     Length,
     Angle,
     /// A length written `Ø10 mm`: a circle is sized by diameter, never by a bare length.

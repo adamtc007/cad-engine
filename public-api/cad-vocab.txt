@@ -223,11 +223,12 @@ pub cad_vocab::api::check::NamedWhy::NotAnAxis(alloc::string::String)
 pub cad_vocab::api::check::NamedWhy::NotAnEnvelope
 pub cad_vocab::api::check::NamedWhy::NotOneOf
 pub cad_vocab::api::check::NamedWhy::NotOneOf::given: alloc::string::String
-pub cad_vocab::api::check::NamedWhy::NotOneOf::ty: cad_vocab::api::read::Ty
+pub cad_vocab::api::check::NamedWhy::NotOneOf::names: &'static [&'static str]
+pub cad_vocab::api::check::NamedWhy::NotOneOf::ty: &'static str
 pub cad_vocab::api::check::NamedWhy::Unknown
 pub cad_vocab::api::check::NamedWhy::Wrong
-pub cad_vocab::api::check::NamedWhy::Wrong::expected: cad_vocab::api::read::Ty
-pub cad_vocab::api::check::NamedWhy::Wrong::found: cad_vocab::api::read::Ty
+pub cad_vocab::api::check::NamedWhy::Wrong::expected: &'static str
+pub cad_vocab::api::check::NamedWhy::Wrong::found: &'static str
 impl core::clone::Clone for cad_vocab::api::check::NamedWhy
 pub fn cad_vocab::api::check::NamedWhy::clone(&self) -> Self
 impl core::cmp::Eq for cad_vocab::api::check::NamedWhy
@@ -433,8 +434,8 @@ pub cad_vocab::api::check::ProblemKind::Travel
 pub cad_vocab::api::check::ProblemKind::Travel::instance: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::Travel::why: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::TypeMismatch
-pub cad_vocab::api::check::ProblemKind::TypeMismatch::expected: cad_vocab::api::read::Ty
-pub cad_vocab::api::check::ProblemKind::TypeMismatch::found: cad_vocab::api::read::Ty
+pub cad_vocab::api::check::ProblemKind::TypeMismatch::expected: &'static str
+pub cad_vocab::api::check::ProblemKind::TypeMismatch::found: &'static str
 pub cad_vocab::api::check::ProblemKind::TypeMismatch::word: alloc::string::String
 pub cad_vocab::api::check::ProblemKind::UnclosedSketch(alloc::string::String)
 pub cad_vocab::api::check::ProblemKind::UnknownWord(alloc::string::String)
@@ -806,71 +807,6 @@ impl core::cmp::PartialEq for cad_vocab::api::read::TokenKind
 pub fn cad_vocab::api::read::TokenKind::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::read::TokenKind
 pub fn cad_vocab::api::read::TokenKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-pub enum cad_vocab::api::read::Ty
-pub cad_vocab::api::read::Ty::Angle
-pub cad_vocab::api::read::Ty::Assembly
-pub cad_vocab::api::read::Ty::Axis
-pub cad_vocab::api::read::Ty::Connection
-pub cad_vocab::api::read::Ty::Corner
-pub cad_vocab::api::read::Ty::Count
-pub cad_vocab::api::read::Ty::Density
-pub cad_vocab::api::read::Ty::Diameter
-pub cad_vocab::api::read::Ty::DimensionKind
-pub cad_vocab::api::read::Ty::DimensionSide
-pub cad_vocab::api::read::Ty::Edges
-pub cad_vocab::api::read::Ty::Element
-pub cad_vocab::api::read::Ty::Envelope
-pub cad_vocab::api::read::Ty::ExportFormat
-pub cad_vocab::api::read::Ty::Extent
-pub cad_vocab::api::read::Ty::Face
-pub cad_vocab::api::read::Ty::Faces
-pub cad_vocab::api::read::Ty::Fit
-pub cad_vocab::api::read::Ty::Flag
-pub cad_vocab::api::read::Ty::Instance
-pub cad_vocab::api::read::Ty::Interface
-pub cad_vocab::api::read::Ty::InterfaceKind
-pub cad_vocab::api::read::Ty::Item
-pub cad_vocab::api::read::Ty::Length
-pub cad_vocab::api::read::Ty::Movement
-pub cad_vocab::api::read::Ty::Names
-pub cad_vocab::api::read::Ty::Node
-pub cad_vocab::api::read::Ty::NounKind
-pub cad_vocab::api::read::Ty::Part
-pub cad_vocab::api::read::Ty::Path
-pub cad_vocab::api::read::Ty::Plane
-pub cad_vocab::api::read::Ty::Point2
-pub cad_vocab::api::read::Ty::Point3
-pub cad_vocab::api::read::Ty::Points
-pub cad_vocab::api::read::Ty::Position
-pub cad_vocab::api::read::Ty::Projection
-pub cad_vocab::api::read::Ty::Projections
-pub cad_vocab::api::read::Ty::Referee
-pub cad_vocab::api::read::Ty::Rotation
-pub cad_vocab::api::read::Ty::Scale
-pub cad_vocab::api::read::Ty::SectionSide
-pub cad_vocab::api::read::Ty::Sheet
-pub cad_vocab::api::read::Ty::SheetSize
-pub cad_vocab::api::read::Ty::Side
-pub cad_vocab::api::read::Ty::Size
-pub cad_vocab::api::read::Ty::Sketch
-pub cad_vocab::api::read::Ty::Solid
-pub cad_vocab::api::read::Ty::State
-pub cad_vocab::api::read::Ty::Terminator
-pub cad_vocab::api::read::Ty::Text
-pub cad_vocab::api::read::Ty::Thread
-pub cad_vocab::api::read::Ty::Travel
-pub cad_vocab::api::read::Ty::View
-pub cad_vocab::api::read::Ty::Views
-impl core::clone::Clone for cad_vocab::api::read::Ty
-pub fn cad_vocab::api::read::Ty::clone(&self) -> Self
-impl core::cmp::Eq for cad_vocab::api::read::Ty
-impl core::cmp::PartialEq for cad_vocab::api::read::Ty
-pub fn cad_vocab::api::read::Ty::eq(&self, &Self) -> bool
-impl core::fmt::Debug for cad_vocab::api::read::Ty
-pub fn cad_vocab::api::read::Ty::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
-impl core::hash::Hash for cad_vocab::api::read::Ty
-pub fn cad_vocab::api::read::Ty::hash<__H: core::hash::Hasher>(&self, &mut __H)
-impl core::marker::Copy for cad_vocab::api::read::Ty
 pub struct cad_vocab::api::read::Literal
 impl core::clone::Clone for cad_vocab::api::read::Literal
 pub fn cad_vocab::api::read::Literal::clone(&self) -> Self

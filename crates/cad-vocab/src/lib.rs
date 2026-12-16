@@ -41,7 +41,7 @@ pub mod api {
     /// Source read into tokens, and the types and literals it is checked in.
     pub mod read {
         pub use crate::reader::{Read, StackComment, Token, TokenKind, read};
-        pub use crate::types::{Literal, Loc, Plane, Ty};
+        pub use crate::types::{Literal, Loc, Plane};
     }
 
     /// The words, their packs and what is served of them.

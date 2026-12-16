@@ -35,9 +35,10 @@ pub enum NamedWhy {
     NoValue,
     /// A key with no word before it.
     NoWord,
+    /// A value of the wrong type: each type by its printed name.
     Wrong {
-        expected: Ty,
-        found: Ty,
+        expected: &'static str,
+        found: &'static str,
     },
     /// An axis was asked for and the word given is not one the word takes.
     NotAnAxis(String),
@@ -52,7 +53,10 @@ pub enum NamedWhy {
     /// The word given is not one of those the value takes.
     NotOneOf {
         given: String,
-        ty: Ty,
+        /// The type, by its printed name.
+        ty: &'static str,
+        /// The words it is written as.
+        names: &'static [&'static str],
     },
     /// An envelope is a diameter and a length, or three lengths.
     NotAnEnvelope,
@@ -118,10 +122,11 @@ pub enum ProblemKind {
         wants: usize,
         has: usize,
     },
+    /// Each type by its printed name.
     TypeMismatch {
         word: String,
-        expected: Ty,
-        found: Ty,
+        expected: &'static str,
+        found: &'static str,
     },
     /// The board says the word is not legal here, and why.
     Illegal {
@@ -497,7 +502,37 @@ pub(crate) fn mate_problem(what: String, refusal: &MateRefusal) -> ProblemKind {
     }
 }
 
+impl NamedWhy {
+    /// A value of type `found` where `expected` is taken, each by its
+    /// printed name (`Ty` is the crate's own; cad-core-084).
+    pub(crate) fn wrong(expected: Ty, found: Ty) -> NamedWhy {
+        NamedWhy::Wrong {
+            expected: expected.name(),
+            found: found.name(),
+        }
+    }
+
+    /// A word `given` that is none of those `ty` is written as.
+    pub(crate) fn not_one_of(given: String, ty: Ty) -> NamedWhy {
+        NamedWhy::NotOneOf {
+            given,
+            ty: ty.name(),
+            names: ty.names().unwrap_or_default(),
+        }
+    }
+}
+
 impl ProblemKind {
+    /// `word` expects a value of type `expected` and the stack holds a
+    /// `found`, each by its printed name (cad-core-084).
+    pub(crate) fn type_mismatch(word: String, expected: Ty, found: Ty) -> ProblemKind {
+        ProblemKind::TypeMismatch {
+            word,
+            expected: expected.name(),
+            found: found.name(),
+        }
+    }
+
     pub fn code(&self) -> &'static str {
         match self {
             ProblemKind::BareNumber => "C0001",
@@ -782,11 +817,7 @@ impl ProblemKind {
                 word,
                 expected,
                 found,
-            } => format!(
-                "`{word}` expects a {} here, found a {}",
-                expected.name(),
-                found.name()
-            ),
+            } => format!("`{word}` expects a {expected} here, found a {found}"),
             ProblemKind::Illegal { word, why } => {
                 format!("`{word}` is not legal here: {}", why_text(*why))
             }
@@ -827,10 +858,9 @@ impl ProblemKind {
                 NamedWhy::NotAThread { given, why } => format!(
                     "`:{key}` of `{word}` takes a thread, `M<major>x<pitch>` (ISO metric, `M16x2`) or `Tr<major>x<pitch>` (trapezoidal, `Tr16x4`), in mm, found `{given}`: {why}"
                 ),
-                NamedWhy::NotOneOf { given, ty } => format!(
-                    "`:{key}` of `{word}` takes a {} ({}), found `{given}`",
-                    ty.name(),
-                    ty.names().map(|n| n.join(", ")).unwrap_or_default()
+                NamedWhy::NotOneOf { given, ty, names } => format!(
+                    "`:{key}` of `{word}` takes a {ty} ({}), found `{given}`",
+                    names.join(", ")
                 ),
                 NamedWhy::NotAPlane(given) => format!(
                     "`:{key}` of `{word}` takes the name of a datum plane (`plane-at` or `mid-plane`), or in an assembly an instance's interface (`shell-1 interface bearing`), found `{given}`"
@@ -838,11 +868,9 @@ impl ProblemKind {
                 NamedWhy::NotACorner(given) => format!(
                     "`:{key}` of `{word}` takes `centre`, `lower-left`, `lower-right`, `upper-left` or `upper-right`, found `{given}`"
                 ),
-                NamedWhy::Wrong { expected, found } => format!(
-                    "`:{key}` of `{word}` takes a {}, found a {}",
-                    expected.name(),
-                    found.name()
-                ),
+                NamedWhy::Wrong { expected, found } => {
+                    format!("`:{key}` of `{word}` takes a {expected}, found a {found}")
+                }
             },
             ProblemKind::IncompleteDefinition { word, missing } => {
                 let what = match missing {

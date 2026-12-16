@@ -237,9 +237,11 @@ impl Report {
         &self.problems
     }
 
+    /// What is left on the stack, bottom first, each value's type by its
+    /// printed name (`Ty` is the crate's own; cad-core-084).
     #[cfg(any(test, feature = "test-fixtures"))]
-    pub fn stack(&self) -> &[Ty] {
-        &self.stack
+    pub fn stack(&self) -> Vec<&'static str> {
+        self.stack.iter().map(|t| t.name()).collect()
     }
 
     /// Builds the board could not predict and `known` does not cover: the
@@ -2318,11 +2320,7 @@ impl<'a> Machine<'a> {
                         word: word.to_owned(),
                     }
                 } else {
-                    ProblemKind::TypeMismatch {
-                        word: word.to_owned(),
-                        expected: p.ty,
-                        found: slot.ty,
-                    }
+                    ProblemKind::type_mismatch(word.to_owned(), p.ty, slot.ty)
                 };
                 self.problem(kind, loc);
                 ok = false;
@@ -2898,13 +2896,9 @@ impl<'a> Machine<'a> {
             match declared.iter().chain(optional).find(|p| p.label == g.key) {
                 None => self.problem(problem(NamedWhy::Unknown), g.loc),
                 Some(p) => match (&g.value, p.ty) {
-                    (NamedValue::Lit(l), ty) if !ty.takes(l.ty()) => self.problem(
-                        problem(NamedWhy::Wrong {
-                            expected: ty,
-                            found: l.ty(),
-                        }),
-                        g.loc,
-                    ),
+                    (NamedValue::Lit(l), ty) if !ty.takes(l.ty()) => {
+                        self.problem(problem(NamedWhy::wrong(ty, l.ty())), g.loc)
+                    }
                     (NamedValue::Name(n), Ty::Axis) => {
                         if !matches!(n.as_str(), "x" | "y" | "z") {
                             self.problem(problem(NamedWhy::NotAnAxis(n.clone())), g.loc);
@@ -2943,25 +2937,13 @@ impl<'a> Machine<'a> {
                     (NamedValue::Pair(a, b), Ty::Travel) => {
                         let one = a.ty() == b.ty() && matches!(a.ty(), Ty::Length | Ty::Angle);
                         if !one {
-                            self.problem(
-                                problem(NamedWhy::Wrong {
-                                    expected: Ty::Travel,
-                                    found: b.ty(),
-                                }),
-                                g.loc,
-                            );
+                            self.problem(problem(NamedWhy::wrong(Ty::Travel, b.ty())), g.loc);
                         }
                     }
                     (NamedValue::Pair(a, b), Ty::Position | Ty::Point2) => {
                         for l in [a, b] {
                             if l.ty() != Ty::Length {
-                                self.problem(
-                                    problem(NamedWhy::Wrong {
-                                        expected: Ty::Length,
-                                        found: l.ty(),
-                                    }),
-                                    g.loc,
-                                );
+                                self.problem(problem(NamedWhy::wrong(Ty::Length, l.ty())), g.loc);
                                 break;
                             }
                         }
@@ -2989,48 +2971,28 @@ impl<'a> Machine<'a> {
                             self.problem(problem(NamedWhy::NotARotation), g.loc);
                         }
                     }
-                    (NamedValue::Turn(..), ty) => self.problem(
-                        problem(NamedWhy::Wrong {
-                            expected: ty,
-                            found: Ty::Rotation,
-                        }),
-                        g.loc,
-                    ),
+                    (NamedValue::Turn(..), ty) => {
+                        self.problem(problem(NamedWhy::wrong(ty, Ty::Rotation)), g.loc)
+                    }
                     (NamedValue::Lit(_) | NamedValue::Name(_), Ty::Rotation) => {
                         self.problem(problem(NamedWhy::NotARotation), g.loc);
                     }
                     (NamedValue::Lit(_), Ty::Point3) => {
                         self.problem(problem(NamedWhy::NotAPoint3), g.loc);
                     }
-                    (NamedValue::Lits(_), ty) => self.problem(
-                        problem(NamedWhy::Wrong {
-                            expected: ty,
-                            found: Ty::Envelope,
-                        }),
-                        g.loc,
-                    ),
+                    (NamedValue::Lits(_), ty) => {
+                        self.problem(problem(NamedWhy::wrong(ty, Ty::Envelope)), g.loc)
+                    }
                     (NamedValue::Text(_), Ty::Text) => {}
-                    (NamedValue::Text(_), ty) => self.problem(
-                        problem(NamedWhy::Wrong {
-                            expected: ty,
-                            found: Ty::Text,
-                        }),
-                        g.loc,
-                    ),
-                    (NamedValue::Pair(..), ty) => self.problem(
-                        problem(NamedWhy::Wrong {
-                            expected: ty,
-                            found: Ty::Position,
-                        }),
-                        g.loc,
-                    ),
-                    (NamedValue::Lit(l), Ty::Position) => self.problem(
-                        problem(NamedWhy::Wrong {
-                            expected: Ty::Position,
-                            found: l.ty(),
-                        }),
-                        g.loc,
-                    ),
+                    (NamedValue::Text(_), ty) => {
+                        self.problem(problem(NamedWhy::wrong(ty, Ty::Text)), g.loc)
+                    }
+                    (NamedValue::Pair(..), ty) => {
+                        self.problem(problem(NamedWhy::wrong(ty, Ty::Position)), g.loc)
+                    }
+                    (NamedValue::Lit(l), Ty::Position) => {
+                        self.problem(problem(NamedWhy::wrong(Ty::Position, l.ty())), g.loc)
+                    }
                     (
                         NamedValue::Name(n),
                         ty @ (Ty::InterfaceKind
@@ -3049,13 +3011,7 @@ impl<'a> Machine<'a> {
                         | Ty::Referee),
                     ) => {
                         if !ty.names().is_some_and(|ns| ns.contains(&n.as_str())) {
-                            self.problem(
-                                problem(NamedWhy::NotOneOf {
-                                    given: n.clone(),
-                                    ty,
-                                }),
-                                g.loc,
-                            );
+                            self.problem(problem(NamedWhy::not_one_of(n.clone(), ty)), g.loc);
                         }
                     }
                     // a brief's side and state: read against the design by `brief`
@@ -3071,22 +3027,14 @@ impl<'a> Machine<'a> {
                             );
                         }
                     }
-                    (NamedValue::Name(_), ty) => self.problem(
-                        problem(NamedWhy::Wrong {
-                            expected: ty,
-                            found: Ty::Axis,
-                        }),
-                        g.loc,
-                    ),
+                    (NamedValue::Name(_), ty) => {
+                        self.problem(problem(NamedWhy::wrong(ty, Ty::Axis)), g.loc)
+                    }
                     // read only as far as the words are among its names
                     (NamedValue::Names(_), Ty::Projections | Ty::Names) => {}
-                    (NamedValue::Names(_), ty) => self.problem(
-                        problem(NamedWhy::Wrong {
-                            expected: ty,
-                            found: Ty::Projections,
-                        }),
-                        g.loc,
-                    ),
+                    (NamedValue::Names(_), ty) => {
+                        self.problem(problem(NamedWhy::wrong(ty, Ty::Projections)), g.loc)
+                    }
                     (NamedValue::Lit(_), _) | (NamedValue::Skip, _) => {}
                 },
             }
@@ -4076,11 +4024,7 @@ mod tests {
         let src = "10 mm sketch s\n";
         assert!(has(
             src,
-            ProblemKind::TypeMismatch {
-                word: "sketch".into(),
-                expected: Ty::Plane,
-                found: Ty::Length
-            }
+            ProblemKind::type_mismatch("sketch".into(), Ty::Plane, Ty::Length)
         ));
     }
 
@@ -4136,14 +4080,7 @@ mod tests {
         ));
         assert!(has(
             "xy sketch s :at 0 deg\n",
-            named(
-                "sketch",
-                "at",
-                NamedWhy::Wrong {
-                    expected: Ty::Length,
-                    found: Ty::Angle
-                }
-            )
+            named("sketch", "at", NamedWhy::wrong(Ty::Length, Ty::Angle))
         ));
         assert_eq!(
             kinds(&run("origin :at 1 mm\n")),
@@ -4310,13 +4247,7 @@ mod tests {
         );
         assert_eq!(
             kinds(&call(":centre 10 mm 5 mm :dia 6 mm")),
-            vec![named(
-                "dia",
-                NamedWhy::Wrong {
-                    expected: Ty::Diameter,
-                    found: Ty::Length
-                }
-            )]
+            vec![named("dia", NamedWhy::wrong(Ty::Diameter, Ty::Length))]
         );
     }
 
@@ -4673,11 +4604,7 @@ mod tests {
     fn a_wrong_type_is_reported() {
         assert!(has(
             "10 mm 10 mm pad\n",
-            ProblemKind::TypeMismatch {
-                word: "pad".into(),
-                expected: Ty::Sketch,
-                found: Ty::Length
-            }
+            ProblemKind::type_mismatch("pad".into(), Ty::Sketch, Ty::Length)
         ));
     }
 
@@ -4686,11 +4613,11 @@ mod tests {
         let r = run("xy sketch s :at 0 mm 1 mm 2 mm at 3 mm circle end-sketch\n");
         assert_eq!(
             kinds(&r),
-            vec![ProblemKind::TypeMismatch {
-                word: "circle".into(),
-                expected: Ty::Diameter,
-                found: Ty::Length
-            }]
+            vec![ProblemKind::type_mismatch(
+                "circle".into(),
+                Ty::Diameter,
+                Ty::Length
+            )]
         );
     }
 
@@ -5394,11 +5321,11 @@ mod tests {
     fn the_types_are_checked() {
         let r = run(&format!("{BLOCK}block edges-of\n"));
         assert!(
-            kinds(&r).contains(&ProblemKind::TypeMismatch {
-                word: "edges-of".into(),
-                expected: Ty::Faces,
-                found: Ty::Solid
-            }),
+            kinds(&r).contains(&ProblemKind::type_mismatch(
+                "edges-of".into(),
+                Ty::Faces,
+                Ty::Solid
+            )),
             "{:?}",
             kinds(&r)
         );
@@ -5406,8 +5333,8 @@ mod tests {
         assert!(kinds(&r).iter().any(|k| matches!(
             k,
             ProblemKind::TypeMismatch {
-                expected: Ty::Edges,
-                found: Ty::Faces,
+                expected: "edges",
+                found: "faces",
                 ..
             }
         )));
@@ -5625,8 +5552,8 @@ mod tests {
             kinds(&r).iter().any(|k| matches!(
                 k,
                 ProblemKind::TypeMismatch {
-                    expected: Ty::Edges,
-                    found: Ty::Solid,
+                    expected: "edges",
+                    found: "solid",
                     ..
                 }
             )),
@@ -5956,11 +5883,11 @@ mod tests {
     fn sketch_still_wants_a_plane_or_a_face() {
         let r = run(&format!("{BLOCK}block sketch s :at 0 mm\n"));
         assert!(
-            kinds(&r).contains(&ProblemKind::TypeMismatch {
-                word: "sketch".into(),
-                expected: Ty::Plane,
-                found: Ty::Solid
-            }),
+            kinds(&r).contains(&ProblemKind::type_mismatch(
+                "sketch".into(),
+                Ty::Plane,
+                Ty::Solid
+            )),
             "{:?}",
             kinds(&r)
         );
@@ -6029,11 +5956,7 @@ mod tests {
         assert_eq!(run("12 mm 10 mm at\n").stack, vec![Ty::Point2]);
         assert!(has(
             "12 mm Ø10 mm at\n",
-            ProblemKind::TypeMismatch {
-                word: "at".into(),
-                expected: Ty::Length,
-                found: Ty::Diameter
-            }
+            ProblemKind::type_mismatch("at".into(), Ty::Length, Ty::Diameter)
         ));
         assert!(has(
             "12 mm at\n",
@@ -6049,19 +5972,11 @@ mod tests {
     fn rect_and_circle_take_a_point() {
         assert!(has(
             "xy sketch s :at 0 mm 5 mm 40 mm 20 mm rect end-sketch\n",
-            ProblemKind::TypeMismatch {
-                word: "rect".into(),
-                expected: Ty::Point2,
-                found: Ty::Length
-            }
+            ProblemKind::type_mismatch("rect".into(), Ty::Point2, Ty::Length)
         ));
         assert!(has(
             "xy sketch s :at 0 mm 12 mm Ø10 mm circle end-sketch\n",
-            ProblemKind::TypeMismatch {
-                word: "circle".into(),
-                expected: Ty::Point2,
-                found: Ty::Length
-            }
+            ProblemKind::type_mismatch("circle".into(), Ty::Point2, Ty::Length)
         ));
         let at_a_point = run("xy sketch s :at 0 mm 5 mm 5 mm at 40 mm 20 mm rect end-sketch\n");
         assert!(at_a_point.is_clean(), "{:?}", at_a_point.problems);

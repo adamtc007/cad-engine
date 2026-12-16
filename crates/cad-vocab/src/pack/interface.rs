@@ -290,10 +290,7 @@ impl Machine<'_> {
             (true, None) => wrong.push(named_problem("nominal", NamedWhy::Missing)),
             (true, Some(l)) if l.ty() != Ty::Diameter => wrong.push(named_problem(
                 "nominal",
-                NamedWhy::Wrong {
-                    expected: Ty::Diameter,
-                    found: l.ty(),
-                },
+                NamedWhy::wrong(Ty::Diameter, l.ty()),
             )),
             (false, Some(_)) => wrong.push(named_problem("nominal", NamedWhy::Unknown)),
             (true, Some(_)) | (false, None) => {}
