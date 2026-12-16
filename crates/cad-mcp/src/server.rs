@@ -221,36 +221,36 @@ fn normalised(path: &Path) -> Option<PathBuf> {
 }
 
 impl Paths {
-    /// The project root the session's paths resolve in: the root once an
-    /// absolute path has fixed it, else the working directory's own, else
-    /// the working directory.
-    fn base(&self) -> PathBuf {
-        let root = self.root.lock().unwrap_or_else(PoisonError::into_inner);
-        root.clone()
-            .or_else(|| within(&self.cwd))
-            .unwrap_or_else(|| self.cwd.clone())
-    }
-
     /// The project whose domains `conduct` lists, and the heading that says
-    /// which (cad-core-089; the dispatch's finding 3): the root once a path
-    /// has fixed it; until then the repository the server was built from,
-    /// named; where the build ran outside a repository, or it is gone, the
-    /// base as `base` gives it.
-    fn listed(&self) -> (PathBuf, String) {
+    /// which, in every case (cad-core-091; rulings on cad-core-089 open
+    /// question 2): the root once a path has fixed it, named; until then the
+    /// repository the server was built from, named; where neither is, no
+    /// project, `None`, and a heading saying none is listed.
+    fn listed(&self) -> (Option<PathBuf>, String) {
         let fixed = self
             .root
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
         match fixed {
+            Some(root) => {
+                let heading = format!(
+                    "DOMAINS IN THE PROJECT A PATH HAS FIXED, {}",
+                    root.display()
+                );
+                (Some(root), heading)
+            }
             None if self.built.is_dir() => (
-                self.built.clone(),
+                Some(self.built.clone()),
                 format!(
                     "DOMAINS IN THE REPOSITORY THIS SERVER WAS BUILT FROM, {} (no path has fixed the project yet)",
                     self.built.display()
                 ),
             ),
-            Some(_) | None => (self.base(), "DOMAINS IN THIS PROJECT".to_owned()),
+            None => (
+                None,
+                "NO PROJECT FOUND: no path has fixed the project, and the repository this server was built from is not on this disk; no domains listed".to_owned(),
+            ),
         }
     }
 
@@ -438,18 +438,17 @@ fn lexicon() -> Result<Lexicon, McpError> {
 #[tool_router]
 impl CadServer {
     #[tool(
-        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running and how it stands: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head and, on the line after it, whether the running server is current, a newer build is on disk, it is behind its source, or that it cannot tell and why; then the project's domains, each file under domains/ whose product line is `:kind domain`, by name and file, the latest version of each marked; before any path has fixed the project, those of the repository the server was built from, which it names. Takes nothing."
+        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running and how it stands: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head and, on the line after it, whether the running server is current, a newer build is on disk, it is behind its source, or that it cannot tell and why; then the project's domains, each file under domains/ whose product line is `:kind domain`, by name and file, the latest version of each marked; it names in every case whose they are: the project a path has fixed; before any has, the repository the server was built from; where neither is found, that it finds no project and lists none. Takes nothing."
     )]
     async fn conduct(&self) -> Result<String, McpError> {
         let standing = tokio::task::spawn_blocking(standing_now)
             .await
             .map_err(|e| fault(format!("conduct task: {e}")))?;
-        let (root, heading) = self.paths.listed();
-        Ok(format!(
-            "{}\n\n{}",
-            conducted(&standing),
-            domains_in(&root, &heading, &lexicon()?)
-        ))
+        let listed = match self.paths.listed() {
+            (Some(root), heading) => domains_in(&root, &heading, &lexicon()?),
+            (None, heading) => format!("{heading}\n"),
+        };
+        Ok(format!("{}\n\n{listed}", conducted(&standing)))
     }
 
     #[tool(

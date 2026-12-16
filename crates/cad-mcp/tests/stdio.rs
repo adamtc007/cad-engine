@@ -2413,9 +2413,10 @@ async fn conduct_lists_the_projects_domains() {
         said.rsplit("\n\n").next().unwrap()
     );
     assert!(
-        said.ends_with(
-            "\n\nDOMAINS IN THIS PROJECT\n  bad  domains/bad_v1.cad, the latest, refused: check it by itself\n  kit  domains/kit_v1.cad\n  kit  domains/kit_v2.cad, the latest\n"
-        ),
+        said.ends_with(&format!(
+            "\n\nDOMAINS IN THE PROJECT A PATH HAS FIXED, {}\n  bad  domains/bad_v1.cad, the latest, refused: check it by itself\n  kit  domains/kit_v1.cad\n  kit  domains/kit_v2.cad, the latest\n",
+            dir.display()
+        )),
         "{said}"
     );
     // none, where domains/ holds no domain
@@ -2425,9 +2426,10 @@ async fn conduct_lists_the_projects_domains() {
     assert_eq!(c.call("check", json!({ "path": first })).await["ok"], true);
     let said = c.call_text("conduct", json!({})).await;
     assert!(
-        said.ends_with(
-            "\n\nDOMAINS IN THIS PROJECT\n  none: no file under domains/ says `:kind domain`\n"
-        ),
+        said.ends_with(&format!(
+            "\n\nDOMAINS IN THE PROJECT A PATH HAS FIXED, {}\n  none: no file under domains/ says `:kind domain`\n",
+            bare.display()
+        )),
         "{said}"
     );
     let _ = std::fs::remove_dir_all(&dir);
@@ -2473,12 +2475,42 @@ async fn conduct_called_first_lists_the_domains_of_the_repository_it_was_built_f
     assert_eq!(r["ok"], true, "{r}");
     let said = c.call_text("conduct", json!({})).await;
     assert!(
-        said.ends_with("\n\nDOMAINS IN THIS PROJECT\n  skiff  domains/skiff_v1.cad, the latest\n"),
+        said.ends_with(&format!(
+            "\n\nDOMAINS IN THE PROJECT A PATH HAS FIXED, {}\n  skiff  domains/skiff_v1.cad, the latest\n",
+            other.display()
+        )),
         "{said}"
     );
     assert_eq!(files(&built), before, "conduct writes nothing");
     let _ = std::fs::remove_dir_all(&built);
     let _ = std::fs::remove_dir_all(&other);
+    let _ = std::fs::remove_dir_all(&elsewhere);
+}
+
+/// `conduct` says in every case which project's domains it lists
+/// (cad-core-091, rulings on cad-core-089 open question 2): where no path has
+/// fixed the project and the repository the server was built from is not on
+/// this disk, it finds no project and lists none, and says so; it does not
+/// list the working directory's domains as a project's.
+#[tokio::test]
+async fn conduct_with_no_project_found_says_so_and_lists_none() {
+    let gone = std::env::temp_dir().join(format!("cad-mcp-conduct-gone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&gone);
+    // the working directory holds a domains/ of its own, not a project's
+    let elsewhere =
+        std::env::temp_dir().join(format!("cad-mcp-conduct-none-cwd-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&elsewhere);
+    std::fs::create_dir_all(elsewhere.join("domains")).unwrap();
+    std::fs::write(elsewhere.join("domains/kit_v1.cad"), KIT).unwrap();
+    let mut c = Client::serving(CadServer::with_cwd(elsewhere.clone()).built_in(gone)).await;
+    let said = c.call_text("conduct", json!({})).await;
+    let listed = said.rsplit("\n\n").next().unwrap();
+    eprintln!("conduct, no project:\n{listed}");
+    assert_eq!(
+        listed,
+        "NO PROJECT FOUND: no path has fixed the project, and the repository this server was built from is not on this disk; no domains listed\n",
+        "{said}"
+    );
     let _ = std::fs::remove_dir_all(&elsewhere);
 }
 
