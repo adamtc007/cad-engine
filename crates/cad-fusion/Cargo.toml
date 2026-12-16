@@ -9,8 +9,8 @@ publish.workspace = true
 
 [dependencies]
 cad-board = { workspace = true }
-# the lowered document model the emitter reads (T5.4)
-cad-lower = { workspace = true }
+# the kernel's document the emitter reads (T5.4)
+cad-document = { workspace = true }
 # the add-in's replies are JSON lines (the workspace's own, as cad-freecad's probe)
 serde_json = { workspace = true }
 
@@ -22,6 +22,8 @@ test-fixtures = []
 [dev-dependencies]
 # its own integration tests read those through test-fixtures
 cad-fusion = { path = ".", features = ["test-fixtures"] }
+# the tests lower a design (dev only: the library does not)
+cad-lower.workspace = true
 cad-inspect = { workspace = true }
 cad-vocab = { workspace = true }
 

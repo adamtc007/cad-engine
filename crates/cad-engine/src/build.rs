@@ -13,14 +13,10 @@ use cad_board::api::{
     select::{Datum, DatumId, RefId, Resolution, shapes_read},
     shape::{Curve, EdgeInfo, FaceInfo, Shape, Surface, Topology},
 };
-use cad_lower::api::kernel::{
-    Frame, NOT_EMITTED, Report as KernelReport, RunError, counts, datum_frame, dimension_value,
-    frame, topology, view_geometry,
-};
-use cad_lower::api::{
-    lower::{lower_prefix, object_name},
-    part::{Body, Feature},
-};
+use cad_document::api::kernel::{NOT_EMITTED, Report as KernelReport, RunError, counts};
+use cad_document::api::part::{Body, Feature};
+use cad_lower::api::kernel::{Frame, datum_frame, dimension_value, frame, topology, view_geometry};
+use cad_lower::api::lower::{lower_prefix, object_name};
 use cad_vocab::api::{
     brief::{Bound, FromBoxes, Statement},
     check::{Choose, Known, Oracle, Problem, ProblemKind, QueryItem, Report, Views, check_on},
@@ -36,8 +32,8 @@ use crate::outcome::{
 };
 use crate::realise::{Kernelled, Round};
 use crate::rehearse::rehearse;
+use cad_document::api::kernel::Kernel;
 use cad_freecad::api::Persistent;
-use cad_lower::api::kernel::Kernel;
 
 /// Rounds of check, run and record before giving up on settling, at the
 /// least: a longer history may take a round for each of its nodes.
@@ -2326,10 +2322,10 @@ pub(crate) fn rounds(
 /// view puts it, so its state alone is read. Each one reported otherwise is
 /// a failure naming both.
 pub(crate) fn marks_read_back(
-    d: &cad_lower::api::drawing::Drawing,
+    d: &cad_document::api::drawing::Drawing,
     r: &BTreeMap<String, String>,
 ) -> Vec<Failure> {
-    use cad_lower::api::drawing::MarkShape;
+    use cad_document::api::drawing::MarkShape;
     let mut out = Vec::new();
     // each mark on its page, where the kernel reports it (cad-core-029-R5:
     // a finish was put off the page, a note ran off its left edge)

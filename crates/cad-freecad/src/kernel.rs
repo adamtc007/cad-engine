@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use cad_lower::api::{
+use cad_document::api::{
     assembly::Assembly,
     kernel::{Kernel, Report, RunError},
     part::Body,
@@ -16,8 +16,8 @@ use crate::worker::Session;
 pub struct Headless;
 
 impl Kernel for Headless {
-    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
-        cad_board::api::ledger::KernelProfile::Occt
+    fn profile(&self) -> cad_document::api::kernel::KernelProfile {
+        cad_document::api::kernel::KernelProfile::Occt
     }
 
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {
@@ -77,8 +77,8 @@ impl Persistent {
 }
 
 impl Kernel for Persistent {
-    fn profile(&self) -> cad_board::api::ledger::KernelProfile {
-        cad_board::api::ledger::KernelProfile::Occt
+    fn profile(&self) -> cad_document::api::kernel::KernelProfile {
+        cad_document::api::kernel::KernelProfile::Occt
     }
 
     fn run(&self, body: &Body, out_dir: &Path) -> Result<Report, RunError> {

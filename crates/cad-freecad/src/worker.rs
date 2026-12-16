@@ -265,7 +265,7 @@ impl Session {
     /// [`run`](crate::run::run) in this session's worker.
     pub(crate) fn run(
         &self,
-        body: &cad_lower::api::part::Body,
+        body: &cad_document::api::part::Body,
         out_dir: &Path,
     ) -> Result<Report, RunError> {
         crate::run::run_in(body, out_dir, Some(self))
@@ -274,7 +274,7 @@ impl Session {
     /// [`run_assembly`](crate::run::run_assembly) in this session's worker.
     pub(crate) fn run_assembly(
         &self,
-        a: &cad_lower::api::assembly::Assembly,
+        a: &cad_document::api::assembly::Assembly,
         out_dir: &Path,
     ) -> Result<Report, RunError> {
         crate::run::run_assembly_in(a, out_dir, Some(self))

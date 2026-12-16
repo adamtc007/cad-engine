@@ -20,12 +20,12 @@
 mod common;
 
 use cad_board::api::assembly::BoundingBox;
+use cad_document::api::{assembly::Assembly, part::Body};
 use cad_engine::api::{
     build::{Kernel, Persistent, build_file_with, build_with},
     outcome::{Failure, Outcome, Status},
 };
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::{assembly::Assembly, part::Body};
 use std::path::{Path, PathBuf};
 
 const HOUSING: &str = include_str!("../../../examples/spindle-housing-interfaces.cad");

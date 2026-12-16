@@ -54,10 +54,10 @@ use std::path::{Path, PathBuf};
 
 use cad_board::api::core::Hash;
 
-use cad_lower::api::kernel::{Report as KernelReport, RunError};
-use cad_lower::api::{assembly::Assembly, part::Body};
+use cad_document::api::kernel::{Report as KernelReport, RunError};
+use cad_document::api::{assembly::Assembly, part::Body};
 
-use cad_lower::api::kernel::Kernel;
+use cad_document::api::kernel::Kernel;
 
 /// Kernel calls per build unless the build says otherwise.
 pub(crate) const DEFAULT_BUDGET: u32 = 200;
@@ -977,7 +977,7 @@ mod tests {
         let store = root.join("store");
         let asm = Assembly {
             name: "Assembly".to_owned(),
-            parts: vec![cad_lower::api::assembly::PartDocument {
+            parts: vec![cad_document::api::assembly::PartDocument {
                 document: "p/Part.FCStd".to_owned(),
                 body: "Part".to_owned(),
             }],
@@ -985,7 +985,7 @@ mod tests {
             links: Vec::new(),
             asked: Vec::new(),
             nested: Vec::new(),
-            drawing: cad_lower::api::drawing::Drawing::default(),
+            drawing: cad_document::api::drawing::Drawing::default(),
         };
         let with_part = |dir: &str, bytes: &str| {
             let d = root.join(dir);

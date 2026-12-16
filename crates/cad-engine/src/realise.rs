@@ -13,10 +13,10 @@ use cad_board::api::{
     core::{Cursor, Key, Oracle, Order, Realised, Schema, Validity},
     ledger::Euler,
 };
-use cad_lower::api::kernel::{Report as KernelReport, RunError, counts};
-use cad_lower::api::part::Body;
+use cad_document::api::kernel::{Report as KernelReport, RunError, counts};
+use cad_document::api::part::Body;
 
-use cad_lower::api::kernel::Kernel;
+use cad_document::api::kernel::Kernel;
 
 /// What a round hands the oracle beside the board: the body lowered from
 /// the board's history up to the round's cut, and the label of each of its

@@ -8,8 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-cad-lower = { workspace = true }
-cad-board = { workspace = true }
+# the kernel's document the emitter reads, and nothing of the board or the lowering (cad-core-077)
+cad-document = { workspace = true }
 # the schema probe's cache and the pinned schemas are JSON (substrate.rs)
 serde_json = { workspace = true }
 
@@ -24,7 +24,10 @@ cad-freecad = { path = ".", features = ["test-fixtures"] }
 cad-vocab = { workspace = true }
 # the GUI renderer's test drives the whole loop (tests/render.rs)
 cad-engine = { workspace = true }
-cad-lower = { workspace = true, features = ["test-fixtures"] }
+# the tests lower a design and read the board (dev only: the library reaches neither)
+cad-lower.workspace = true
+cad-board.workspace = true
+cad-document = { workspace = true, features = ["test-fixtures"] }
 
 [lints]
 workspace = true

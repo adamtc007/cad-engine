@@ -19,10 +19,10 @@
 
 use cad_board::api::board::{Board, Facts};
 use cad_board::api::core::{Handle, Oracle, Order};
+use cad_document::api::assembly::{Assembly, Link, LinkTarget, PartDocument};
+use cad_document::api::kernel::Kernel;
 use cad_fusion::api::{Fusion, FusionKernel, Plan, Worker, port_file, sheets_not_emitted};
 use cad_inspect::api::inspect;
-use cad_lower::api::assembly::{Assembly, Link, LinkTarget, PartDocument};
-use cad_lower::api::kernel::Kernel;
 use cad_lower::api::lower::lower;
 use cad_vocab::api::{check::check, lexicon::Lexicon, program::Item};
 use std::path::Path;

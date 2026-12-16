@@ -22,12 +22,10 @@ use cad_board::api::{
     board::Facts,
     ledger::{Euler, Operation, ProfileShape, Step, postcondition},
 };
+use cad_document::api::kernel::counts;
+use cad_document::api::part::{Along, Body, Feature, Mm};
 use cad_freecad::api::{Report, run};
-use cad_lower::api::kernel::counts;
-use cad_lower::api::{
-    lower::lower,
-    part::{Along, Body, Feature, Mm},
-};
+use cad_lower::api::lower::lower;
 use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::Path;
 

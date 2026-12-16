@@ -17,7 +17,7 @@ use cad_vocab::api::{
 
 use crate::build::{base_of, build_in, build_in_with_options, failed_without_a_check, read_design};
 use crate::outcome::{Executor, Failure, Outcome, RenderFacts, Status};
-use cad_lower::api::kernel::Kernel;
+use cad_document::api::kernel::Kernel;
 
 /// Build the design at `path` in `out_dir` (the parts, libraries and imports
 /// it names read relative to it, cad-core-003 ruling 2) and write it out as

@@ -16,12 +16,12 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_document::api::part::Body;
 use cad_engine::api::{
     build::{Kernel, Persistent, build_file_from_step, build_file_with},
     outcome::{Failure, Outcome, Status},
 };
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::part::Body;
 use std::path::Path;
 
 fn plate(how: &str, kernel: &dyn Kernel, from_step: bool) -> Outcome {

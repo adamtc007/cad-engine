@@ -19,12 +19,12 @@
 use cad_board::api::assembly::Thread;
 use cad_board::api::ledger::KernelProfile;
 use cad_board::api::shape::{Curve, ElementName, FaceInfo, Origin, Shape, Surface};
+use cad_document::api::kernel::{NOT_EMITTED, Report as KernelReport, RunError};
+use cad_document::api::part::{Body, Cons, Feature, Geom};
 use cad_engine::api::build::{Kernel, build_file, build_file_with, build_with};
 use cad_engine::api::outcome::{Failure, Outcome, Status};
 use cad_fusion::api::{FusionKernel, Worker, port_file};
 use cad_inspect::api::inspect;
-use cad_lower::api::kernel::{NOT_EMITTED, Report as KernelReport, RunError};
-use cad_lower::api::part::{Body, Cons, Feature, Geom};
 use cad_vocab::api::check::{Choose, Known, Report, check, check_on};
 use cad_vocab::api::lexicon::Lexicon;
 use std::path::{Path, PathBuf};

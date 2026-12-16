@@ -15,10 +15,8 @@
 use cad_board::api::shape::{
     Curve, EdgeInfo, ElementName, FaceInfo, Origin, Shape, Surface, Topology,
 };
-use cad_lower::api::{
-    lower::{LowerError, lower, lower_prefix},
-    part::{Body, Cons, Feature, Geom, Mm, Placement, Pos},
-};
+use cad_document::api::part::{Body, Cons, Feature, Geom, Mm, Placement, Pos};
+use cad_lower::api::lower::{LowerError, lower, lower_prefix};
 use cad_vocab::api::{
     check::{Known, Oracle, Report, Views, check, check_resolved},
     lexicon::Lexicon,

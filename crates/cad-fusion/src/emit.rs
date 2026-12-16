@@ -6,8 +6,8 @@
 //! in the order the corpus needs them; a word not yet written is
 //! `Unemittable`, named, never approximated (Law 8).
 
-use cad_lower::api::kernel::NOT_EMITTED;
-use cad_lower::api::part::{
+use cad_document::api::kernel::NOT_EMITTED;
+use cad_document::api::part::{
     Along, Body, Cons, Datum, DatumShape, Feature, Geom, Mm, Placement, Pos, Row, Sketch,
     SolidFormat,
 };
@@ -1383,7 +1383,7 @@ mod tests {
             features: vec![hole, pattern.clone()],
             datums: Vec::new(),
             bodies: Vec::new(),
-            drawing: cad_lower::api::drawing::Drawing::default(),
+            drawing: cad_document::api::drawing::Drawing::default(),
             in_full: Vec::new(),
             valid_of: Vec::new(),
         };
@@ -1594,7 +1594,7 @@ mod tests {
     /// the design names them; the kernel's own document is not Fusion's to write.
     #[test]
     fn a_solid_export_is_written_at_the_step_it_is_asked_of() {
-        use cad_lower::api::part::SolidExport;
+        use cad_document::api::part::SolidExport;
         let (mut b, _) = patterned(
             Placement::xy(Mm(0.0)),
             Feature::Pad {
@@ -1737,7 +1737,7 @@ mod tests {
                 features: vec![f],
                 datums: Vec::new(),
                 bodies: Vec::new(),
-                drawing: cad_lower::api::drawing::Drawing::default(),
+                drawing: cad_document::api::drawing::Drawing::default(),
                 in_full: Vec::new(),
                 valid_of: Vec::new(),
             };
@@ -1777,17 +1777,17 @@ mod tests {
             hash: "00".to_owned(),
             solid,
         };
-        let body = |features: Vec<Feature>, bodies: Vec<cad_lower::api::part::BodyStart>| Body {
+        let body = |features: Vec<Feature>, bodies: Vec<cad_document::api::part::BodyStart>| Body {
             name: "Part".to_owned(),
             sketches: Vec::new(),
             features,
             datums: Vec::new(),
             bodies,
-            drawing: cad_lower::api::drawing::Drawing::default(),
+            drawing: cad_document::api::drawing::Drawing::default(),
             in_full: Vec::new(),
             valid_of: Vec::new(),
         };
-        let start = |at, base: &str| cad_lower::api::part::BodyStart {
+        let start = |at, base: &str| cad_document::api::part::BodyStart {
             at,
             name: "rotor_body".to_owned(),
             base: Some(base.to_owned()),
@@ -1853,7 +1853,7 @@ mod tests {
             features: vec![pad("base"), pad("boss")],
             datums: Vec::new(),
             bodies: Vec::new(),
-            drawing: cad_lower::api::drawing::Drawing::default(),
+            drawing: cad_document::api::drawing::Drawing::default(),
             in_full: Vec::new(),
             valid_of: Vec::new(),
         };
@@ -1945,7 +1945,7 @@ mod tests {
                 features: vec![pad.clone()],
                 datums: Vec::new(),
                 bodies: Vec::new(),
-                drawing: cad_lower::api::drawing::Drawing::default(),
+                drawing: cad_document::api::drawing::Drawing::default(),
                 in_full: Vec::new(),
                 valid_of: Vec::new(),
             };
@@ -1995,7 +1995,7 @@ mod tests {
             ],
             datums: Vec::new(),
             bodies: Vec::new(),
-            drawing: cad_lower::api::drawing::Drawing::default(),
+            drawing: cad_document::api::drawing::Drawing::default(),
             in_full: Vec::new(),
             valid_of: Vec::new(),
         };
@@ -2043,7 +2043,7 @@ mod tests {
             features,
             datums: Vec::new(),
             bodies: Vec::new(),
-            drawing: cad_lower::api::drawing::Drawing::default(),
+            drawing: cad_document::api::drawing::Drawing::default(),
             in_full: Vec::new(),
             valid_of: Vec::new(),
         };

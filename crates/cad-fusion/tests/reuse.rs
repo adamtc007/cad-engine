@@ -14,10 +14,11 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_document::api::assembly::{Assembly, Link, LinkTarget, PartDocument};
+use cad_document::api::kernel::Kernel;
+use cad_document::api::part::Body;
 use cad_fusion::api::{FusionKernel, Worker};
-use cad_lower::api::assembly::{Assembly, Link, LinkTarget, PartDocument};
-use cad_lower::api::kernel::Kernel;
-use cad_lower::api::{lower::lower, part::Body};
+use cad_lower::api::lower::lower;
 use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;

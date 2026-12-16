@@ -146,7 +146,7 @@ fn the_building_half_of_the_script_holds_no_logic() {
 /// names, the number. No logic and no edge that was not named.
 #[test]
 fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
-    use cad_lower::api::{
+    use cad_document::api::{
         drawing::Drawing,
         part::{Body, Feature, Mm},
     };
@@ -189,7 +189,7 @@ fn dress_ups_are_emitted_as_the_base_the_edges_and_the_number() {
 /// A sketch on a face is made after the feature that owns the face, and placed by its frame.
 #[test]
 fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
-    use cad_lower::api::{
+    use cad_document::api::{
         drawing::Drawing,
         part::{Body, Feature, Mm, Placement, Sketch},
     };
@@ -247,7 +247,7 @@ fn a_sketch_on_a_face_is_made_after_its_base_and_placed_by_its_frame() {
 
 #[test]
 fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
-    use cad_lower::api::{
+    use cad_document::api::{
         drawing::Drawing,
         part::{Body, Feature, Mm, Sketch},
     };
@@ -282,7 +282,7 @@ fn a_blind_pocket_is_a_length_and_an_up_to_pocket_names_its_resolved_face() {
 
 #[test]
 fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
-    use cad_lower::api::{
+    use cad_document::api::{
         drawing::Drawing,
         part::{Along, Body, Feature, Mm, Row, Sketch},
     };
@@ -370,7 +370,7 @@ fn patterns_are_emitted_as_the_original_the_direction_and_the_numbers() {
 /// TechDraw's Python helper paths, no GUI module, no command.
 #[test]
 fn a_drawing_is_objects_and_properties_and_nothing_of_techdraws_helpers() {
-    use cad_lower::api::{
+    use cad_document::api::{
         drawing::{
             Dim, DimKind, DimText, Drawing, ExportKind, GroupItem, ItemKind, Looking, Measured,
             Page, PageBalloon, PageExport, PageSize, PageTable, PartView, ProjGroup, SectionCut,

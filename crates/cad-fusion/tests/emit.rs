@@ -12,11 +12,9 @@
     clippy::as_conversions
 )] // AGENTS rule 7: test code
 
+use cad_document::api::part::Body;
 use cad_fusion::api::{SHEET_NOT_EMITTED, Unemittable, body_script, sheets_not_emitted};
-use cad_lower::api::{
-    lower::{lower, lower_prefix},
-    part::Body,
-};
+use cad_lower::api::lower::{lower, lower_prefix};
 use cad_vocab::api::{check::check, lexicon::Lexicon};
 use std::path::Path;
 

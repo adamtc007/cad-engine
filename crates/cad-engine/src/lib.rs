@@ -52,8 +52,8 @@ pub mod api {
         #[cfg(feature = "test-fixtures")]
         pub use crate::build::{build_file, build_file_from_step, build_file_within};
         pub use crate::deliver::{export, render};
+        pub use cad_document::api::kernel::Kernel;
         pub use cad_freecad::api::{Headless, Persistent};
-        pub use cad_lower::api::kernel::Kernel;
     }
 
     /// What a build answers: the outcome and its facts records.

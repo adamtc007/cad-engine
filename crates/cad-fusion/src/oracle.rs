@@ -16,9 +16,9 @@ use cad_board::api::{
 };
 
 use cad_board::api::ledger::KernelProfile;
-use cad_lower::api::assembly::Assembly;
-use cad_lower::api::kernel::{Kernel, Report, RunError, counts};
-use cad_lower::api::part::Body;
+use cad_document::api::assembly::Assembly;
+use cad_document::api::kernel::{Kernel, Report, RunError, counts};
+use cad_document::api::part::Body;
 
 use crate::emit::{Unemittable, assembly_script, body_script};
 use crate::reply::Reply;

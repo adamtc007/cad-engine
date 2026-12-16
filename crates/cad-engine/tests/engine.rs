@@ -13,12 +13,12 @@
 
 use cad_board::api::board::{Facts, Word};
 use cad_board::api::core::Order;
+use cad_document::api::part::Body;
 use cad_engine::api::{
     build::{Headless, Kernel, build, build_with},
     outcome::{Failure, Outcome, SketchDof, Source, Status},
 };
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::part::Body;
 use cad_vocab::api::{
     check::{ProblemKind, check},
     lexicon::Lexicon,

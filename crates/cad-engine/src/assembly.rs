@@ -31,11 +31,11 @@ use cad_board::api::{
     select::Resolution,
     shape::Curve,
 };
-use cad_lower::api::assembly::{
-    Assembly, BODY, CONTAINER, LinkTarget, PartDocument, lower_assembly,
-};
-use cad_lower::api::kernel::{NOT_EMITTED, dimension_value, view_geometry};
-use cad_lower::api::kernel::{Report, RunError};
+use cad_document::api::assembly::{Assembly, BODY, CONTAINER, LinkTarget, PartDocument};
+use cad_document::api::kernel::NOT_EMITTED;
+use cad_document::api::kernel::{Report, RunError};
+use cad_lower::api::assembly::lower_assembly;
+use cad_lower::api::kernel::{dimension_value, view_geometry};
 use cad_vocab::api::{
     check::{
         Choose, Known, Offers, Parts, Problem, ProblemKind, Report as Checked, Views, check,
@@ -54,7 +54,7 @@ use crate::outcome::{
 use crate::parts::{part_dir, part_facts, sub_facts};
 use crate::rehearse::rehearse;
 use crate::support;
-use cad_lower::api::kernel::Kernel;
+use cad_document::api::kernel::Kernel;
 
 pub(crate) fn build(
     source: &str,
@@ -590,7 +590,7 @@ fn read_drawing(
         }
     }
     // the dimensions lowered: those Resolved in their views, in the board's order
-    let lowered: Vec<(DimensionId, &cad_lower::api::drawing::Dim)> = board
+    let lowered: Vec<(DimensionId, &cad_document::api::drawing::Dim)> = board
         .iter::<DimensionId>()
         .into_iter()
         .filter(|id| matches!(board.resolution(*id), Some(Resolution::Resolved(_))))
@@ -632,7 +632,7 @@ fn read_drawing(
         }
     }
     // the balloons lowered: those the board placed, in its order
-    let balloons: Vec<(BalloonId, &cad_lower::api::drawing::PageBalloon)> = board
+    let balloons: Vec<(BalloonId, &cad_document::api::drawing::PageBalloon)> = board
         .iter::<BalloonId>()
         .into_iter()
         .filter(|id| board.get(*id).is_some_and(|b| b.placed().is_some()))
@@ -1129,7 +1129,7 @@ fn read(
     }
     // interference, a pair at a time, of the links with a shape: clear by
     // bounds where the lowering held their boxes apart, else the kernel's
-    let shaped: Vec<(&cad_lower::api::assembly::Link, bool)> = asm
+    let shaped: Vec<(&cad_document::api::assembly::Link, bool)> = asm
         .links
         .iter()
         .map(|l| (l, matches!(l.target, LinkTarget::Placeholder(_))))
@@ -1323,7 +1323,7 @@ fn support_polygon(board: &Board, instance: InstanceId) -> Vec<[f64; 2]> {
 
 /// A part's mass and centre stood where its instance is: turned `angle`
 /// degrees about `axis` (Rodrigues), then moved to `at`, as the link lowers it.
-fn stood(m: MassFacts, link: &cad_lower::api::assembly::Link) -> MassFacts {
+fn stood(m: MassFacts, link: &cad_document::api::assembly::Link) -> MassFacts {
     let [x, y, z] = m.centre;
     let n = link.axis.iter().map(|c| c * c).sum::<f64>().sqrt();
     let k = if n > 1e-12 {

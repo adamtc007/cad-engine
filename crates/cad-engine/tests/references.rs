@@ -17,12 +17,12 @@ use cad_board::api::{
     select::{Binding, ElementSet, LostReason, Rebind, RefId, Resolution},
     shape::{Curve, Surface},
 };
+use cad_document::api::part::Body;
 use cad_engine::api::{
     build::{Headless, Kernel, build, build_with},
     outcome::{Failure, Outcome, Source, Status},
 };
 use cad_freecad::api::{Report, RunError};
-use cad_lower::api::part::Body;
 use cad_vocab::api::check::ProblemKind;
 use std::path::Path;
 

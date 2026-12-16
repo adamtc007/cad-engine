@@ -12,15 +12,15 @@ test_data = []
 [crates."cad-board"]
 dir = "crates/cad-board"
 pure = true
-dependents = ["cad-engine", "cad-freecad", "cad-fusion", "cad-lower", "cad-mcp", "cad-vocab"]
-dev_tests = []
+dependents = ["cad-engine", "cad-fusion", "cad-lower", "cad-mcp", "cad-vocab"]
+dev_tests = ["cad-freecad/from_source", "cad-freecad/rehearsal"]
 data = []
 test_data = []
 
 [crates."cad-document"]
 dir = "crates/cad-document"
 pure = true
-dependents = ["cad-board", "cad-lower"]
+dependents = ["cad-board", "cad-engine", "cad-freecad", "cad-fusion", "cad-lower"]
 dev_tests = []
 data = []
 test_data = []

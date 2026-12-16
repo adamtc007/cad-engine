@@ -35,7 +35,7 @@ use cad_vocab::api::{
 use crate::build::{is_gap_refusal, is_value_refusal, rounds};
 use crate::cache::{Budget, Counted};
 use crate::outcome::{ChoiceFacts, Failure, ForkFacts, Outcome, RehearsalFacts, Status};
-use cad_lower::api::kernel::Kernel;
+use cad_document::api::kernel::Kernel;
 
 /// A choice point as rehearsal plays it: its node, name, step, the last
 /// step it is live through, and the alternatives as written.

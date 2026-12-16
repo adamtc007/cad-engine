@@ -7,8 +7,8 @@
 //! A sub-assembly is its own script run in a component of its own, one level down.
 
 use cad_board::api::core::Hash;
-use cad_lower::api::assembly::{Assembly, LinkTarget, PlaceholderShape};
-use cad_lower::api::kernel::NOT_EMITTED;
+use cad_document::api::assembly::{Assembly, LinkTarget, PlaceholderShape};
+use cad_document::api::kernel::NOT_EMITTED;
 use std::path::Path;
 
 use super::{Unemittable, push_line, quoted};
