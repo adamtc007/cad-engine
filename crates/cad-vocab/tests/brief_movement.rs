@@ -367,9 +367,11 @@ fn the_seven_kinds_read() {
 
 /// F1 deployed: held by the sockets and the clamps; the linkage let go.
 #[test]
-#[ignore = "red until cad-core-100 S4"]
 fn f1_deployed_is_held_by_the_sockets_and_the_clamps() {
     let r = report(F1);
+    // a brief with states: the joint moves state by state, and "every
+    // state" is no state it stands in
+    assert!(!r.contains("movement, every state"), "{r}");
     let s = section(&r, "movement, when deployed, taking proa.beam.folding");
     let j = joint(
         &s,
@@ -389,7 +391,6 @@ fn f1_deployed_is_held_by_the_sockets_and_the_clamps() {
 
 /// F1 folding and folded: the linkage alone, still considered.
 #[test]
-#[ignore = "red until cad-core-100 S4"]
 fn f1_folding_waits_on_the_linkage_considered() {
     let r = report(F1);
     let s = section(&r, "movement, when folding, taking proa.beam.folding");
@@ -413,7 +414,6 @@ fn f1_folding_waits_on_the_linkage_considered() {
 
 /// Nothing engaged: every means let go; six free, one intended.
 #[test]
-#[ignore = "red until cad-core-100 S4"]
 fn nothing_engaged_reads_six_free() {
     let r = report(NOTHING);
     let s = section(&r, "movement, when launching, taking proa.beam.folding");
@@ -431,7 +431,6 @@ fn nothing_engaged_reads_six_free() {
 /// F3: each swivel free while orienting, held by its clamp when set; the
 /// inclined ring read about its own tilted axis.
 #[test]
-#[ignore = "red until cad-core-100 S4"]
 fn f3_each_swivel_is_free_orienting_and_held_when_set() {
     let r = report(F3);
     let s = section(&r, "movement, when orienting");
@@ -475,7 +474,6 @@ fn f3_each_swivel_is_free_orienting_and_held_when_set() {
 
 /// F5: two turns left through the cross, and the drive carried through it.
 #[test]
-#[ignore = "red until cad-core-100 S4"]
 fn f5_the_cross_leaves_two_turns_and_carries_the_drive() {
     let r = report(F5);
     let s = section(&r, "movement, every state");
@@ -498,7 +496,6 @@ fn f5_the_cross_leaves_two_turns_and_carries_the_drive() {
 /// F6: the clutch slides and carries the drive; the gear it is dogged to
 /// is held, the other free.
 #[test]
-#[ignore = "red until cad-core-100 S4"]
 fn f6_the_dogs_engaged_decide_which_gear_is_held() {
     let r = report(F6);
     let s = section(&r, "movement, when first");
@@ -557,7 +554,6 @@ fn f6_the_dogs_engaged_decide_which_gear_is_held() {
 /// driven home as fixed (owner, 20:11), and the line says the cause is the
 /// table's, not the parts' geometry.
 #[test]
-#[ignore = "red until cad-core-100 S4"]
 fn a_taper_said_to_slide_is_not_met_by_the_tables_reading() {
     let r = report(TAPER);
     let s = section(&r, "movement, every state");

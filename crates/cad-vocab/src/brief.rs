@@ -1091,11 +1091,17 @@ struct Spec {
     at: Option<[Option<f64>; 2]>,
     movement: Option<Movement>,
     crosses: Vec<String>,
+    /// Its axis as said (`:about`), and how it leans (`:tilted`, `:toward`)
+    /// (cad-core-100): what the derivation reads a pairing about.
+    axis: Option<String>,
+    tilt: Option<(f64, usize)>,
 }
 
 impl Spec {
     fn of(d: &Draft) -> Spec {
         Spec {
+            axis: d.about.clone(),
+            tilt: d.tilted.zip(d.toward),
             offers: d.offers,
             on: d.on,
             at: d.at,
