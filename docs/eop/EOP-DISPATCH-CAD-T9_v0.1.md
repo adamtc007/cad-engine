@@ -373,3 +373,11 @@ Accepted as built: a38555d, 8f686eb, 765209c, 03c353f, receipt 0c20b18, pushed u
 4. *`--rests-on <section>`* names the design whose own part the section is. In 081.
 
 **The ratchet's review line.** cad-vocab's `pack` now puts 24 names into `api` against a review mark of 12, and the crate's public functions have gone 114, 116, 119 over two items. Each addition was needed and justified; the shape is what wants looking at. Row, with `Ty`: the brief's readers given a seam of their own, one small item after 081.
+
+## Owner (2026-12-16): why the public surface matters, and what good separation is
+
+On the vocabulary: "I would expect the vocab to expand: as we cover new domains they will have specialist draughting functions, and we only have a few domains; I would then expect it to taper off." (The lexicon, 87 words, did not grow in T9; what rose was cad-vocab's public functions, a different count.)
+
+On the audit: "this is the one thing that poisons ai coding - not as bad as java spring runtime di - but it doesn't help - and this is the primary reason I am focused on it - more than it's just lazy coding." And: "I want crates for domain capabilities - this is my thinking - and this is my definition of good functional separation."
+
+Recorded as stated. It bears on AGENTS rule 16, which today draws a crate boundary by a second consumer or a release cadence, not by capability; nothing is re-ruled until the owner says. Where the audit stands by the measure that fits his reason (what a session must read to find its seam): seven modules put more than 12 names into a crate's surface (cad-lower `model` 36, cad-engine `outcome` 32, cad-vocab `pack` 25, cad-board `assembly` 19, cad-vocab `check` 18, cad-board's re-export of board-core 17, cad-board `kinds` 16); cad-board as a whole is 321 functions and 201 names, judged "boundary right" by cad-core-072 and not challenged by the ruler.
