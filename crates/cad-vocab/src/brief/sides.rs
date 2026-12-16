@@ -185,12 +185,26 @@ pub(super) fn matched(c: &Concept, k: &Connection) -> Option<String> {
     // the footprint, in the plane of the host side's face, the coming side
     // turned as the click turns it
     let turn = k.turn_in(None);
-    let square = b
-        .node
-        .interface
-        .as_ref()
-        .and_then(|x| x.on)
-        .map(super::Face::axis);
+    // its own face, else the one every carrier gives; where both are said
+    // and differ, the carrier's governs and both are named (finding 4 of
+    // cad-core-096, as ruled)
+    let own = b.node.interface.as_ref().and_then(|x| x.on);
+    let carrying = c.carrying(to);
+    let governs = carrying
+        .iter()
+        .find_map(|(part, f)| f.map(|f| (*part, f)))
+        .filter(|_| own.is_some() || c.carried_face(to).is_some());
+    let mut both: Option<String> = None;
+    if let (Some(f), Some((part, g))) = (own, governs)
+        && f != g
+    {
+        both = Some(format!(
+            "`{to}` says it sits on its part's {}, and `{part}` carries it on its {}, which governs",
+            f.name(),
+            g.name()
+        ));
+    }
+    let square = governs.map(|(_, g)| g).or(own).map(super::Face::axis);
     match (turn.filter(|t| t.open()), square) {
         (Some(_), _) => open.push(format!("how far `{}` is turned is `?`", k.name)),
         (None, None) => open.push(format!("where `{to}` sits on its part is not said")),
@@ -263,11 +277,14 @@ pub(super) fn matched(c: &Concept, k: &Connection) -> Option<String> {
             crossing(b.crosses())
         ));
     }
-    let open = if open.is_empty() {
+    let mut open = if open.is_empty() {
         String::new()
     } else {
         format!("; open: {}", open.join("; "))
     };
+    if let Some(both) = both {
+        open.push_str(&format!("; {both}"));
+    }
     Some(if !differ.is_empty() {
         format!("do not match: {}{open}", differ.join("; "))
     } else if open.is_empty() {

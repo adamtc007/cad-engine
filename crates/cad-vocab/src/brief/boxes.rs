@@ -161,6 +161,11 @@ pub struct Arrangement {
     /// B2; cad-core-097): its label, the other's, and each face of the other
     /// it is past, by how much in mm.
     outside: Vec<(String, String, Past)>,
+    /// Each pair of parts both landed inside and joined directly whose
+    /// boxes overlap here (ruling 4 on cad-core-096): by path, in the order
+    /// of their boxes, and the connection joining them; reported once for
+    /// the pair, not in this arrangement's lines.
+    joined: Vec<(String, String, String)>,
 }
 
 impl Arrangement {
@@ -314,6 +319,12 @@ impl Arrangement {
     /// Whether the box of `label` is an interface's (cad-core-070).
     pub(super) fn is_side(&self, label: &str) -> bool {
         self.sides.iter().any(|j| j == label)
+    }
+
+    /// Each pair of parts inside, joined directly, whose boxes overlap here
+    /// (ruling 4 on cad-core-096): by path, and the connection joining them.
+    pub(super) fn joined(&self) -> &[(String, String, String)] {
+        &self.joined
     }
 
     /// Each part, or copy of one, not placed, and why.
@@ -1849,10 +1860,15 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     // each box landed inside another (cad-core-096, B2; cad-core-097): the
     // pair exempt from overlap, and each face of the other it is past
     let mut within: Vec<(String, String)> = Vec::new();
+    // each part landed inside another here, by path
+    let mut inners: Vec<&str> = Vec::new();
     let mut outside: Vec<(String, String, Past)> = Vec::new();
     for (ki, k) in active.iter().enumerate() {
         if !k.inside_in(when) || k.released_in(when) || uncarried(ki).is_some() {
             continue;
+        }
+        if !inners.contains(&k.ends.0.as_str()) {
+            inners.push(&k.ends.0);
         }
         for e in edges.get(ki).into_iter().flatten() {
             let (Some(sa), Some(sb)) = (at(e.a), at(e.b)) else {
@@ -1902,6 +1918,20 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             .iter()
             .any(|(a, b)| (a == p && b == q) || (a == q && b == p))
     };
+    // two parts inside, joined directly by a connection holding here: the
+    // connection, by name (ruling 4 on cad-core-096)
+    let joining = |a: &str, b: &str| {
+        if !inners.contains(&a) || !inners.contains(&b) {
+            return None;
+        }
+        active
+            .iter()
+            .enumerate()
+            .filter(|(ki, k)| uncarried(*ki).is_none() && !k.released_in(when))
+            .find(|(_, k)| (k.ends.0 == a && k.ends.1 == b) || (k.ends.0 == b && k.ends.1 == a))
+            .map(|(_, k)| k.name.clone())
+    };
+    let mut joined: Vec<(String, String, String)> = Vec::new();
     let mut overlaps = Vec::new();
     for (i, ((p, lo, hi), pp)) in boxes.iter().zip(&of).enumerate() {
         for ((q, lo2, hi2), qq) in boxes.iter().zip(&of).skip(i.saturating_add(1)) {
@@ -1914,7 +1944,15 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 hi_a.min(hi_b) - lo_a.max(lo_b) > TOLERANCE
             };
             if deep(l0, h0, m0, k0) && deep(l1, h1, m1, k1) && deep(l2, h2, m2, k2) {
-                overlaps.push((p.clone(), q.clone()));
+                match joining(pp, qq) {
+                    Some(k) => {
+                        let pair = ((*pp).to_owned(), (*qq).to_owned(), k);
+                        if !joined.contains(&pair) {
+                            joined.push(pair);
+                        }
+                    }
+                    None => overlaps.push((p.clone(), q.clone())),
+                }
             }
         }
     }
@@ -1994,6 +2032,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         afloat,
         spacing,
         outside,
+        joined,
     }
 }
 

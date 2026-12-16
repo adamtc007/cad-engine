@@ -336,3 +336,112 @@ fn a_part_landed_outside_is_not_exempt() {
     assert!(!report.contains("overlap"), "{report}");
     assert!(!report.contains("outside"), "{report}");
 }
+
+// ---------------------------------------------------------------------------
+// S4 (B4, and ruling 4 on cad-core-096): several off inside. Each copy is
+// checked to lie inside, the copies clear of each other; an inner part
+// overlapping another inner part it is joined to directly (a ring frame
+// round the spine) is reported once for each pair, by name, with no line for
+// each state.
+// ---------------------------------------------------------------------------
+
+/// The hull in two states, with three ring frames inside the skin, joined
+/// to the spine directly: the load path, placing nothing.
+const FRAMED: &str = "define boat :kind product
+define boat.sailing :kind state
+define boat.aground :kind state
+define boat.hull :kind assembly
+define boat.hull.skin :kind part :envelope 11900 mm 2440 mm 1890 mm
+define boat.hull.spine :kind part :envelope 11500 mm 300 mm 1080 mm
+connect boat.hull.spine :to boat.hull.skin :as spine-in-hull :inside :on bottom :at 0 mm 0 mm
+define boat.hull.frame :kind part :envelope 100 mm 2400 mm 1800 mm :off 3 :spaced 3000 mm :along length
+connect boat.hull.frame :to boat.hull.skin :as frames-in-skin :inside :on bottom
+connect boat.hull.frame :to boat.hull.spine :as ring-frames
+";
+
+#[test]
+fn frames_several_off_inside_stand_evenly_within_and_clear_of_each_other() {
+    let report = printed(&checked(FRAMED));
+    assert!(
+        report.contains(
+            "  boat.hull.frame[1]  x 2900..3000  y 20..2420  z 0..1800
+  boat.hull.frame[2]  x 5900..6000  y 20..2420  z 0..1800
+  boat.hull.frame[3]  x 8900..9000  y 20..2420  z 0..1800
+"
+        ),
+        "{report}"
+    );
+    assert_eq!(
+        report
+            .matches("  clear             boat.hull.frame: 2900 mm between copies\n")
+            .count(),
+        2,
+        "{report}"
+    );
+    assert!(!report.contains("outside"), "{report}");
+}
+
+/// Spaced so the end copies stand past the skin: each copy is checked.
+#[test]
+fn each_copy_inside_is_checked_to_lie_within() {
+    let report = printed(&checked(
+        &FRAMED.replace(":spaced 3000 mm", ":spaced 5950 mm"),
+    ));
+    assert!(
+        report.contains(
+            "  outside           boat.hull.frame[1]: past boat.hull.skin by 50 mm along its left\n"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "  outside           boat.hull.frame[3]: past boat.hull.skin by 50 mm along its right\n"
+        ),
+        "{report}"
+    );
+    assert!(!report.contains("boat.hull.frame[2]: past"), "{report}");
+}
+
+/// The frames round the spine: one line for the pair, by name, after the
+/// boxes; none in any state's boxes.
+#[test]
+fn inner_parts_joined_directly_and_overlapping_are_reported_once_for_the_pair() {
+    let report = printed(&checked(FRAMED));
+    assert!(
+        !report.contains("  overlap           boat.hull.spine and boat.hull.frame["),
+        "{report}"
+    );
+    assert_eq!(
+        report
+            .matches(
+                "  overlap           boat.hull.spine and boat.hull.frame: both inside, joined directly by boat.ring-frames\n"
+            )
+            .count(),
+        1,
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "inside one another, overlapping where joined, once for each pair\n  overlap           boat.hull.spine and boat.hull.frame"
+        ),
+        "{report}"
+    );
+}
+
+/// Not joined directly, two inner parts that overlap are reported in each
+/// state, as any two boxes are.
+#[test]
+fn inner_parts_not_joined_overlap_in_each_state() {
+    let report = printed(&checked(&FRAMED.replace(
+        "connect boat.hull.frame :to boat.hull.spine :as ring-frames\n",
+        "",
+    )));
+    assert_eq!(
+        report
+            .matches("  overlap           boat.hull.spine and boat.hull.frame[2]\n")
+            .count(),
+        2,
+        "{report}"
+    );
+    assert!(!report.contains("once for each pair"), "{report}");
+}

@@ -712,6 +712,54 @@ struct Carrier {
     exceptions: Vec<(String, Said)>,
 }
 
+impl Carrier {
+    /// The face it says the side it carries sits on: its line in every
+    /// state's, else, where it has none, each state's own, all saying one
+    /// (cad-core-097, finding 4 of cad-core-096); `None` where a line says
+    /// none.
+    fn face(&self) -> Option<Face> {
+        if let Some(s) = &self.every {
+            return s.landing.and_then(|l| l.on);
+        }
+        let mut faces = self
+            .exceptions
+            .iter()
+            .map(|(_, s)| s.landing.and_then(|l| l.on));
+        let first = faces.next().flatten()?;
+        faces.all(|f| f.is_some()).then_some(first)
+    }
+}
+
+impl Concept {
+    /// Each part that carries the interface `side`, by path, in the order
+    /// written, with the face it says the side sits on (cad-core-097,
+    /// finding 4 of cad-core-096): the carriers of each click made to it.
+    fn carrying(&self, side: &str) -> Vec<(&str, Option<Face>)> {
+        self.connections
+            .iter()
+            .filter(|k| {
+                k.sides
+                    .as_ref()
+                    .is_some_and(|(a, b)| a == side || b == side)
+            })
+            .flat_map(|k| k.carriers.iter())
+            .filter(|x| x.assembly == parent_of(side))
+            .map(|x| (x.part.as_str(), x.face()))
+            .collect()
+    }
+
+    /// The face every carrier of `side` gives, the first's, where there is
+    /// a carrier and each gives one: the side is then not asked its own
+    /// (finding 4 of cad-core-096, as ruled).
+    fn carried_face(&self, side: &str) -> Option<Face> {
+        let carrying = self.carrying(side);
+        if carrying.iter().any(|(_, f)| f.is_none()) {
+            return None;
+        }
+        carrying.first().and_then(|(_, f)| *f)
+    }
+}
+
 /// A line's own in `state`, else the one in every state.
 fn said_in<'a>(
     every: Option<&'a Said>,
@@ -2056,6 +2104,28 @@ impl fmt::Display for Shown<'_> {
         for a in this.arrangements.iter().filter(|_| !this.domain) {
             write!(f, "{a}")?;
         }
+        // two parts inside, joined directly, overlapping: once for each
+        // pair, by name, never a line for each state (ruling 4 on
+        // cad-core-096)
+        let mut joined: Vec<&(String, String, String)> = Vec::new();
+        for pair in this.arrangements.iter().flat_map(Arrangement::joined) {
+            if !joined.contains(&pair) {
+                joined.push(pair);
+            }
+        }
+        if !joined.is_empty() {
+            writeln!(
+                f,
+                "inside one another, overlapping where joined, once for each pair"
+            )?;
+            for (a, b, k) in joined {
+                writeln!(
+                    f,
+                    "  {:16}  {a} and {b}: both inside, joined directly by {k}",
+                    "overlap"
+                )?;
+            }
+        }
         // the alternatives side by side, where more than one is weighed
         let states: Vec<&str> = this.arrangements.iter().map(Arrangement::state).collect();
         let weighed = |s: &str| states.iter().filter(|x| **x == s).count() > 1;
@@ -2453,10 +2523,14 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             questions.push(format!("`{}`: its envelope's {open} `?`", n.path));
         }
         match n.interface.as_ref() {
-            Some(x) if x.on.is_none() => questions.push(format!(
-                "`{}`: where it sits on its part is not said yet (`:on`)",
-                n.path
-            )),
+            // a carried side every carrier places is not asked its own
+            // (finding 4 of cad-core-096, as ruled)
+            Some(x) if x.on.is_none() && c.carried_face(&n.path).is_none() => {
+                questions.push(format!(
+                    "`{}`: where it sits on its part is not said yet (`:on`)",
+                    n.path
+                ))
+            }
             Some(x) => {
                 if let Some(why) = x.open() {
                     figured.push(questions.len());

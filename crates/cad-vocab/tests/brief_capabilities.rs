@@ -930,3 +930,77 @@ fn a_carried_side_with_no_box_brings_the_beam_to_the_spine_and_the_overlap_is_sa
         "{report}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-097, S4 (receipt cad-core-096, finding 4, as ruled): a carried
+// side is not asked for its own `:on` where every carrier taken gives one;
+// where both are said and differ, the carrier's governs and the match line
+// names both.
+// ---------------------------------------------------------------------------
+
+/// The root saying no face of its own: the spine's carrier line says it.
+#[test]
+fn a_carried_side_is_not_asked_its_own_face_where_every_carrier_gives_one() {
+    let r = checked(&INNER.replace(
+        " :offers face :on back :envelope",
+        " :offers face :envelope",
+    ));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert!(
+        report.contains(
+            "              matched so far: face on face, 1 to 1, rigid, nothing crosses; open: the size of `boat.beam.foot` is not said\n"
+        ),
+        "{report}"
+    );
+    assert!(!report.contains("sits on its part is not said"), "{report}");
+    assert!(report.ends_with("open questions\n  none\n"), "{report}");
+    assert!(
+        report.contains("  boat.hull.root  x 5325..6575  y 1370..2440  z 415..665\n"),
+        "{report}"
+    );
+}
+
+/// A carrier that gives no face: the side is asked, as before.
+#[test]
+fn a_carried_side_is_asked_its_face_where_a_carrier_gives_none() {
+    let brief = INNER
+        .replace(
+            " :offers face :on back :envelope",
+            " :offers face :envelope",
+        )
+        .replace(
+            "connect boat.beam-root :carried-by boat.hull.spine :on back :at 0 mm 0 mm\n",
+            "connect boat.beam-root :carried-by boat.hull.spine\n",
+        );
+    let report = cad_vocab::api::brief::print::printed(&checked(&brief), None).unwrap();
+    assert!(
+        report.contains("`boat.hull.root`: where it sits on its part is not said yet (`:on`)"),
+        "{report}"
+    );
+    assert!(
+        report.contains("open: where `boat.hull.root` sits on its part is not said"),
+        "{report}"
+    );
+}
+
+/// Both said, and differing: the carrier's places it, and the match line
+/// names both.
+#[test]
+fn where_a_carried_side_and_its_carrier_differ_the_carriers_governs_and_both_are_named() {
+    let r = checked(&INNER.replace(
+        " :offers face :on back :envelope",
+        " :offers face :on top :envelope",
+    ));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert!(
+        report.contains(
+            "              matched so far: face on face, 1 to 1, rigid, nothing crosses; open: the size of `boat.beam.foot` is not said; `boat.hull.root` says it sits on its part's top, and `boat.hull.spine` carries it on its back, which governs\n"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains("  boat.hull.root  x 5325..6575  y 1370..2440  z 415..665\n"),
+        "{report}"
+    );
+}
