@@ -1018,3 +1018,19 @@ The session began before the owner's 21:35 ruling, designed nesting by where a t
 
 cad-core-103 builds it, after cad-core-101.
 
+## Rulings on cad-core-101 (2026-12-16): how a joint moves, direction and distance, limits, the old words (2 of 2)
+
+Accepted as built: slices S5a to S8 and the receipt f8ad027; not pushed by the session, others' commits lying under and between its own (rule 19). A freedom's direction carries its distance, several legs on one freedom where there is no single axis, the positive way printed; `:along path` and `limit … :from :to` are gone; a joint's place in a state comes from its freedom's value there. Stops come from a slideway's ends, a rope's reach is checked against its length, "held more than once" is noted; the halyard is green. A joint's value places its part where the turn is a quarter turn, and says why where it is not. In a brief that states a joint, `:locked-to`, the match line and realise read the derivation, and a freedom no intent covers is an open question that keeps the design from standing fixed. `:allows` is still read; a brief that states no joint reads as before. Gate green once, 1,434 tests, no fact differing; both frozen briefs, both proa designs, the lathe's brief and the committed domains byte for byte as before. No stop condition met. **Row T9.6 is built**, the `:allows` refactor and the word `:driven` outstanding.
+
+**Deviations.** All accepted. 2 and 7 (tests not all seen red, the code having gone in a slice earlier) are noted, not waved through as a habit. 4 (a freedom with no value in a state drawn at rest) stands for now.
+
+**Open questions**
+
+1. *The proa's `:when folded` lines, for the `:allows` item.* A joint's value moves the part that carries it, as it moves a part joined directly; a carrier line may still say which part carries in a state, and where it sits comes from the value. The item stops if a line maps to neither.
+2. *Where a slide rests on a slideway,* and 3. *about what a turn turns:* put to the owner.
+4. *Several legs in the first leg's unit.* As built.
+5. *The rope by rank, in tension.* As built, the line saying a rope pulls and does not push; a one-way reading is carried to T10.
+6. *"Held more than once".* Printed only where a freedom is held. In the next item.
+
+Pushed by the ruler on this acceptance.
+
