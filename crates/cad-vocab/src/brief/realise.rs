@@ -68,7 +68,7 @@ impl Realisable {
 /// or `path[n]` for copy n of several, as the brief's boxes are labelled),
 /// and the mates it names.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Realised {
+pub struct Realisation {
     text: String,
     path: String,
     kind: Realisable,
@@ -78,7 +78,7 @@ pub struct Realised {
     loc: Loc,
 }
 
-impl Realised {
+impl Realisation {
     /// The line as written, its words one space apart: what its verdict
     /// names.
     #[cfg(any(test, feature = "test-fixtures"))]
@@ -104,7 +104,7 @@ impl Realised {
 /// assembly's always; a connection's where the connection says its
 /// envelope and the line names its fittings (cad-core-060). A connection
 /// with no size has no box, and its line no verdict, as before.
-fn boxed(c: &Concept, r: &Realised) -> bool {
+fn boxed(c: &Concept, r: &Realisation) -> bool {
     r.kind == Realisable::Interface
         || !r.is_connection()
         || (!r.instances.is_empty()
@@ -261,7 +261,7 @@ impl Machine<'_> {
                 .find(|(x, _)| *x == i)
                 .map(|(_, n)| n.clone())
         };
-        let mut out: Vec<Realised> = Vec::new();
+        let mut out: Vec<Realisation> = Vec::new();
         // each instance's path and copy, and the line that said it
         let mut taken: Vec<(String, String, Option<u32>, u32)> = Vec::new();
         // each assembly's alternative drawn, and the line that drew it
@@ -514,7 +514,7 @@ impl Machine<'_> {
             }
             text.push_str(" :by ");
             text.push_str(&w.by.join(" "));
-            out.push(Realised {
+            out.push(Realisation {
                 text,
                 path: w.path.clone(),
                 kind,
@@ -645,8 +645,8 @@ impl Machine<'_> {
         &self,
         concept: &Concept,
         w: &Written,
-        out: &[Realised],
-    ) -> Result<Realised, String> {
+        out: &[Realisation],
+    ) -> Result<Realisation, String> {
         let side = super::sides::Reading::of(concept, &w.path)
             .ok_or_else(|| format!("`{}` is no interface of the brief", w.path))?;
         let board = &self.board;
@@ -791,7 +791,7 @@ impl Machine<'_> {
         }
         text.push_str(" :by ");
         text.push_str(&w.by.join(" "));
-        Ok(Realised {
+        Ok(Realisation {
             text,
             path: w.path.clone(),
             kind: Realisable::Interface,
@@ -813,7 +813,7 @@ impl Machine<'_> {
 /// copy, the pair of that copy (the sides paired in copy order).
 fn clicked_by<'a>(
     c: &Concept,
-    r: &Realised,
+    r: &Realisation,
     mate: &str,
     (sa, sb): (&str, &str),
     ends: [&str; 2],
@@ -1141,7 +1141,7 @@ pub fn judged(
     }
     for k in &concept.connections {
         let copies = copies_of(concept, &k.name).unwrap_or(1);
-        let lines: Vec<&Realised> = realised.iter().filter(|r| r.path == k.name).collect();
+        let lines: Vec<&Realisation> = realised.iter().filter(|r| r.path == k.name).collect();
         if copies <= 1 {
             if lines.is_empty() {
                 not_drawn.push(k.name.clone());

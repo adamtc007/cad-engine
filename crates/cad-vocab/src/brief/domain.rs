@@ -869,8 +869,8 @@ pub fn designs_of(each: &[(&str, &Report, Option<&Report>)]) -> String {
             continue;
         }
         let standing = match c.standing() {
-            super::Standing::Outline => "outline",
-            super::Standing::Conceptual => "conceptual",
+            super::Stage::Outline => "outline",
+            super::Stage::Conceptual => "conceptual",
         };
         let theirs = domain
             .filter(|d| !refused(d))

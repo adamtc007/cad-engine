@@ -88,14 +88,14 @@ pub mod api {
         // better name is an open question on cad-core-084
         #[allow(clippy::module_inception)]
         pub mod brief {
-            pub use crate::brief::{Bound, Concept, Connection, Holding, Standing, Statement};
+            pub use crate::brief::{Bound, Concept, Connection, Holding, Stage, Statement};
         }
 
         /// The brief as the check prints it, the list alone of what it rests
         /// on, and the delta between the V&S it names and another version.
         pub mod print {
             pub use crate::brief::print::{
-                Asking, Delta, delta, listed, printed, printed_beside, printed_beside_later,
+                Asking, VsDelta, delta, listed, printed, printed_beside, printed_beside_later,
             };
         }
 
@@ -106,7 +106,7 @@ pub mod api {
 
         /// What the build realises of the brief, and how it is judged.
         pub mod realise {
-            pub use crate::brief::realise::{Judged, Realised, drawn_under, judged};
+            pub use crate::brief::realise::{Judged, Realisation, drawn_under, judged};
         }
 
         /// The domain a design was made from, beside the design.

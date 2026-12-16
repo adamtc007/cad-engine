@@ -110,7 +110,7 @@ pub struct Report {
     pub(crate) concept: Option<crate::brief::Concept>,
     /// The paths of the brief the design realises, as its `realise` lines
     /// say (cad-core-058), each checked.
-    pub(crate) realised: Vec<crate::brief::realise::Realised>,
+    pub(crate) realised: Vec<crate::brief::realise::Realisation>,
 }
 
 /// A part made in a file of its own, as `part` names it: the file as written
@@ -317,7 +317,7 @@ impl Report {
     /// The paths of the brief the design realises (`realise`, cad-core-058),
     /// each with the box each of its instances stands in: what the build
     /// judges.
-    pub fn realised(&self) -> &[crate::brief::realise::Realised] {
+    pub fn realised(&self) -> &[crate::brief::realise::Realisation] {
         &self.realised
     }
 
@@ -1737,7 +1737,7 @@ pub(crate) struct Machine<'a> {
     /// design is read whole.
     pub(crate) realises: Vec<crate::brief::Written>,
     /// The `realise` lines checked: what each realises, its instances' boxes.
-    pub(crate) realised: Vec<crate::brief::realise::Realised>,
+    pub(crate) realised: Vec<crate::brief::realise::Realisation>,
     /// Each `frame-at` as written, resolved once the mates have placed the
     /// instances (T7.3): the name, the axis and the face (an instance and the
     /// name of its interface each), the offset and where.

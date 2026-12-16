@@ -2,7 +2,7 @@
 //! report a brief standing by itself gives (`printed`, and beside the
 //! domain it names, `printed_beside` and `printed_beside_later`), the list
 //! alone of what it rests on (`listed`, as `Asking` asks), and the delta
-//! between the V&S it names and another version (`Delta`, `delta`).
+//! between the V&S it names and another version (`VsDelta`, `delta`).
 
 use super::{Concept, Shown, Source, domain, sections_of};
 use crate::check::Report;
@@ -160,7 +160,7 @@ pub fn listed(report: &Report, asking: &Asking) -> Result<String, String> {
 /// (cad-core-061; the owner's ruling of 2026-12-05): section by section, by
 /// number, the sections that read differently, those gone, those new, and
 /// how many read the same; with the brief's statements on each.
-pub struct Delta<'a> {
+pub struct VsDelta<'a> {
     concept: &'a Concept,
     named: String,
     against: String,
@@ -179,7 +179,7 @@ pub struct Delta<'a> {
 /// What is drawn under a section: how many lines, and their text.
 type Drawn<'a> = &'a dyn Fn(&str) -> (usize, String);
 
-impl Delta<'_> {
+impl VsDelta<'_> {
     /// The delta as the check prints it (cad-core-062): the counts, then
     /// one line for each section, by number and heading: how it reads
     /// (differently, gone, new, the same), how many statements rest on it
@@ -315,7 +315,7 @@ pub fn delta<'a>(
     named: &str,
     against: &str,
     against_path: &str,
-) -> Result<Delta<'a>, String> {
+) -> Result<VsDelta<'a>, String> {
     printed(report, None)?;
     let concept = report
         .concept()
@@ -327,7 +327,7 @@ pub fn delta<'a>(
         ));
     };
     let (was, is) = (sections_of(named), sections_of(against));
-    let mut d = Delta {
+    let mut d = VsDelta {
         concept,
         named: named_path.to_owned(),
         against: against_path.to_owned(),

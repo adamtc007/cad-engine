@@ -88,7 +88,7 @@ mod sides;
 // the design; `copies_read` and `Written` are the `realise` lines read and
 // held for the build; the Machine's words are `brief` and `resolve_brief`
 // (here) and `realise` (realise.rs). The nouns the check's report carries
-// (`Statement`, `Concept`, `Realised`) are api::brief's own. Everything
+// (`Statement`, `Concept`, `Realisation`) are api::brief's own. Everything
 // else of the brief is the brief's alone.
 pub(crate) use realise::{Written, copies_read};
 
@@ -566,7 +566,7 @@ impl Holding {
 /// unchosen behind them; `conceptual` while any connection is considered,
 /// or an assembly's alternatives do not all carry the same connections.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Standing {
+pub enum Stage {
     Conceptual,
     Outline,
 }
@@ -1363,11 +1363,11 @@ impl Concept {
     /// `conceptual` while any connection is considered, or an assembly's
     /// alternatives not chosen do not all carry the same connections; else
     /// `outline`.
-    pub fn standing(&self) -> Standing {
+    pub fn standing(&self) -> Stage {
         if self.considered().is_empty() && self.differing().is_empty() {
-            Standing::Outline
+            Stage::Outline
         } else {
-            Standing::Conceptual
+            Stage::Conceptual
         }
     }
 
@@ -1860,18 +1860,18 @@ impl fmt::Display for Shown<'_> {
         };
         let design = if this.domain { "domain" } else { "design" };
         match this.standing() {
-            Standing::Outline if unchosen.is_empty() && this.domain => writeln!(
+            Stage::Outline if unchosen.is_empty() && this.domain => writeln!(
                 f,
                 "domain  outline: each design made from it gives its figures"
             )?,
-            Standing::Outline if unchosen.is_empty() => writeln!(f, "design  outline")?,
-            Standing::Outline => writeln!(
+            Stage::Outline if unchosen.is_empty() => writeln!(f, "design  outline")?,
+            Stage::Outline => writeln!(
                 f,
                 "{design}  outline: every connection fixed; {} not chosen behind them, private ({})",
                 plural(unchosen.len(), "alternative", "alternatives"),
                 marked.join("; ")
             )?,
-            Standing::Conceptual => {
+            Stage::Conceptual => {
                 let mut why: Vec<String> = Vec::new();
                 let considered = this.considered();
                 if !considered.is_empty() {
