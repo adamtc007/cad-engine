@@ -745,3 +745,77 @@ fn a_domains_summary_line_says_its_variations_are_each_designs() {
         "{design}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// A drawn design realises a path under a capability's variation as under an
+// assembly's (receipt cad-core-093, answer 6, "what could break": realise).
+// ---------------------------------------------------------------------------
+
+/// The boat drawn with the folding beam, its two halves realising the
+/// variation's parts by their paths under the capability.
+const DRAWN_FOLDING: &str = "brief \"b.cad\"
+tbd part :as hull :envelope 4000 mm 1000 mm 600 mm
+tbd part :as float :envelope 3000 mm 400 mm 400 mm
+tbd part :as half :envelope 400 mm 1200 mm 200 mm
+hull instance :as hull-1
+hull-1 ground
+float instance :as float-1
+half instance :as inner-1
+half instance :as outer-1
+realise boat.hull.hull :by hull-1
+realise boat.float.float :by float-1
+realise boat.beam.folding.inner :by inner-1
+realise boat.beam.folding.outer :by outer-1
+";
+
+/// The boat drawn with the fixed beam.
+const DRAWN_FIXED: &str = "brief \"b.cad\"
+tbd part :as hull :envelope 4000 mm 1000 mm 600 mm
+tbd part :as float :envelope 3000 mm 400 mm 400 mm
+tbd part :as bar :envelope 400 mm 2400 mm 200 mm
+hull instance :as hull-1
+hull-1 ground
+float instance :as float-1
+bar instance :as bar-1
+realise boat.hull.hull :by hull-1
+realise boat.float.float :by float-1
+realise boat.beam.fixed.bar :by bar-1
+";
+
+/// A drawn design checked with `brief` its brief, as `b.cad`.
+fn drawn_with(brief: &str, design: &str) -> Report {
+    let mut lex = Lexicon::base().expect("lexicon");
+    lex.add_library("b.cad", brief);
+    check(design, &lex)
+}
+
+/// Each drawn design realises its paths under the module's variation; one
+/// drawing the folding beam stands in `folded`, one drawing the fixed beam
+/// is told whose position `folded` is.
+#[test]
+fn a_drawn_design_realises_a_path_under_a_capabilitys_variation() {
+    use cad_vocab::api::brief::realise::judged;
+    let brief = boat();
+    let none = [("hull-1", [-2000.0, -500.0, -300.0], [2000.0, 500.0, 300.0])];
+    let r = drawn_with(&brief, DRAWN_FOLDING);
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let j = judged(&r, Some("folded"), &none).unwrap();
+    assert!(j.frame().is_ok(), "{:?}", j.frame());
+    let r = drawn_with(&brief, DRAWN_FIXED);
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let j = judged(&r, Some("folded"), &none).unwrap();
+    assert_eq!(
+        j.frame(),
+        Err("`folded` is a position of `boat.beam.folding`, which this design does not draw")
+    );
+    let j = judged(&r, Some("sailing"), &none).unwrap();
+    assert!(j.frame().is_ok(), "{:?}", j.frame());
+}
