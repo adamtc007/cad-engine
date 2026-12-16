@@ -1881,6 +1881,17 @@ fn kind_name(k: cad_board::api::assembly::InterfaceKind) -> &'static str {
         Taper => "taper",
         Gear => "gear",
         Dog => "dog",
+        // the seven kinds a brief says (cad-core-100): no drawn part offers
+        // one, so the walk never meets them
+        Hinge => "hinge",
+        Slideway => "slideway",
+        Spline => "spline",
+        Clamp => "clamp",
+        Eye => "eye",
+        RopeEnd => "rope-end",
+        Rope => "rope",
+        Sheave => "sheave",
+        Cleat => "cleat",
     }
 }
 

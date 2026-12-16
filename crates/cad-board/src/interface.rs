@@ -48,10 +48,30 @@ pub enum InterfaceKind {
     /// two whose planes are one are engaged (the dog row, T7.5b). The dog
     /// form is not modelled.
     Dog,
+    /// Two leaves on one pin: a turn about the pin (the seven kinds of a
+    /// brief, passed provisionally by the owner, 2026-12-16 20:11;
+    /// cad-core-100). Said in a brief; no drawn interface is one yet.
+    Hinge,
+    /// Ways, a track, a cassette: a slide along it.
+    Slideway,
+    /// Teeth along a shaft: a slide along it, the turn among them.
+    Spline,
+    /// What holds an axis where it is set, engaged or let go.
+    Clamp,
+    /// An eye a rope's end is made fast to: a shackle, a ring.
+    Eye,
+    /// A rope's end, spliced or shackled to an eye.
+    RopeEnd,
+    /// A rope's run, over a sheave or made fast on a cleat.
+    Rope,
+    /// A grooved wheel on a pin a rope runs over.
+    Sheave,
+    /// What a rope is made fast on.
+    Cleat,
 }
 
 impl InterfaceKind {
-    pub(crate) const ALL: [InterfaceKind; 10] = [
+    pub(crate) const ALL: [InterfaceKind; 19] = [
         InterfaceKind::Journal,
         InterfaceKind::Bore,
         InterfaceKind::Shoulder,
@@ -62,6 +82,15 @@ impl InterfaceKind {
         InterfaceKind::Taper,
         InterfaceKind::Gear,
         InterfaceKind::Dog,
+        InterfaceKind::Hinge,
+        InterfaceKind::Slideway,
+        InterfaceKind::Spline,
+        InterfaceKind::Clamp,
+        InterfaceKind::Eye,
+        InterfaceKind::RopeEnd,
+        InterfaceKind::Rope,
+        InterfaceKind::Sheave,
+        InterfaceKind::Cleat,
     ];
 
     pub fn name(self) -> &'static str {
@@ -76,6 +105,15 @@ impl InterfaceKind {
             InterfaceKind::Taper => "taper",
             InterfaceKind::Gear => "gear",
             InterfaceKind::Dog => "dog",
+            InterfaceKind::Hinge => "hinge",
+            InterfaceKind::Slideway => "slideway",
+            InterfaceKind::Spline => "spline",
+            InterfaceKind::Clamp => "clamp",
+            InterfaceKind::Eye => "eye",
+            InterfaceKind::RopeEnd => "rope-end",
+            InterfaceKind::Rope => "rope",
+            InterfaceKind::Sheave => "sheave",
+            InterfaceKind::Cleat => "cleat",
         }
     }
 
@@ -95,7 +133,16 @@ impl InterfaceKind {
             InterfaceKind::Face
             | InterfaceKind::Axis
             | InterfaceKind::Gear
-            | InterfaceKind::Dog => false,
+            | InterfaceKind::Dog
+            | InterfaceKind::Hinge
+            | InterfaceKind::Slideway
+            | InterfaceKind::Spline
+            | InterfaceKind::Clamp
+            | InterfaceKind::Eye
+            | InterfaceKind::RopeEnd
+            | InterfaceKind::Rope
+            | InterfaceKind::Sheave
+            | InterfaceKind::Cleat => false,
         }
     }
 }
@@ -832,6 +879,20 @@ impl Interface {
     pub fn check(&self, set: &ElementSet, largest_circle: Option<f64>) -> Result<(), Mismatch> {
         let kind = self.kind.name();
         match self.kind {
+            // the seven kinds of a brief (cad-core-100): said in a brief, no
+            // drawn interface is one yet
+            InterfaceKind::Hinge
+            | InterfaceKind::Slideway
+            | InterfaceKind::Spline
+            | InterfaceKind::Clamp
+            | InterfaceKind::Eye
+            | InterfaceKind::RopeEnd
+            | InterfaceKind::Rope
+            | InterfaceKind::Sheave
+            | InterfaceKind::Cleat => mismatch(
+                format!("a drawn interface; a {kind} is said in a brief and is not drawn yet"),
+                format!("a {kind}"),
+            ),
             // a seat of several faces is their common plane (T4.2); a dog
             // ring is the plane its dogs engage in (the dog row, T7.5b)
             InterfaceKind::Face | InterfaceKind::Dog => match common_plane(set) {

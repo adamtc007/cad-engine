@@ -50,6 +50,22 @@ pub enum Mating {
     /// one to one, the same sense (the dog row, T7.5b): a sleeve's dogs
     /// engaged with a loose wheel's. It removes no freedom and never places.
     Dogs,
+    /// A hinge on a hinge: the turn about the pin (the seven kinds of a
+    /// brief, passed provisionally, the owner 2026-12-16 20:11; cad-core-100).
+    /// Said in a brief; no drawn mate is one yet.
+    Hinges,
+    /// A slideway in a slideway: the slide along it.
+    Slideways,
+    /// A spline in a spline: the slide along it, the turn among the teeth.
+    Splines,
+    /// A clamp on a clamp: engaged, it holds where it is set.
+    Clamps,
+    /// A rope's end on an eye: three turns.
+    RopeEndOnEye,
+    /// A rope over a sheave: the run along its length, in equal to out.
+    RopeOverSheave,
+    /// A rope made fast on a cleat: nothing of the run.
+    RopeOnCleat,
 }
 
 impl Mating {
@@ -65,6 +81,13 @@ impl Mating {
             Mating::Tapers => "taper-in-taper",
             Mating::Gears => "gear-on-gear",
             Mating::Dogs => "dog-in-dog",
+            Mating::Hinges => "hinge-on-hinge",
+            Mating::Slideways => "slideway-in-slideway",
+            Mating::Splines => "spline-in-spline",
+            Mating::Clamps => "clamp-on-clamp",
+            Mating::RopeEndOnEye => "rope-end-on-eye",
+            Mating::RopeOverSheave => "rope-over-sheave",
+            Mating::RopeOnCleat => "rope-on-cleat",
         }
     }
 
@@ -75,7 +98,10 @@ impl Mating {
     /// journal in a bore threaded alike helical.
     pub fn joint(self) -> MateKind {
         match self {
-            Mating::Pressed => MateKind::Fixed,
+            Mating::Pressed | Mating::Clamps | Mating::RopeOnCleat => MateKind::Fixed,
+            Mating::Hinges => MateKind::Revolute,
+            Mating::Slideways | Mating::Splines | Mating::RopeOverSheave => MateKind::Prismatic,
+            Mating::RopeEndOnEye => MateKind::Ball,
             Mating::Threaded => MateKind::Screw,
             Mating::Tapers => MateKind::Revolute,
             Mating::JournalInBore | Mating::AxisOnAxis => MateKind::Cylindrical,
@@ -102,9 +128,17 @@ impl Mating {
             (Taper, Taper) => Some((Mating::Tapers, true)),
             (Gear, Gear) => Some((Mating::Gears, true)),
             (Dog, Dog) => Some((Mating::Dogs, true)),
+            // the seven kinds of a brief (cad-core-100)
+            (Hinge, Hinge) => Some((Mating::Hinges, true)),
+            (Slideway, Slideway) => Some((Mating::Slideways, true)),
+            (Spline, Spline) => Some((Mating::Splines, true)),
+            (Clamp, Clamp) => Some((Mating::Clamps, true)),
+            (RopeEnd, Eye) | (Eye, RopeEnd) => Some((Mating::RopeEndOnEye, true)),
+            (Rope, Sheave) | (Sheave, Rope) => Some((Mating::RopeOverSheave, true)),
+            (Rope, Cleat) | (Cleat, Rope) => Some((Mating::RopeOnCleat, true)),
             (
                 Journal | Bore | Shoulder | BoltCircle | BoltPattern | Face | Axis | Taper | Gear
-                | Dog,
+                | Dog | Hinge | Slideway | Spline | Clamp | Eye | RopeEnd | Rope | Sheave | Cleat,
                 _,
             ) => None,
         }
@@ -478,6 +512,20 @@ impl Mate {
                 None
             }
             Mating::FaceOnFace | Mating::AxisOnAxis | Mating::Dogs => None,
+            // the seven kinds of a brief (cad-core-100): said in a brief, no
+            // drawn mate is made of them yet
+            Mating::Hinges
+            | Mating::Slideways
+            | Mating::Splines
+            | Mating::Clamps
+            | Mating::RopeEndOnEye
+            | Mating::RopeOverSheave
+            | Mating::RopeOnCleat => {
+                return Err(MateRefusal::Kinds {
+                    a: x.kind,
+                    b: y.kind,
+                });
+            }
         };
         Ok(Mate {
             name: name.into(),

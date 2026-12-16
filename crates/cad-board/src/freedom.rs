@@ -128,6 +128,25 @@ impl Mating {
                 tie: Some("the two turns, one to one, the same sense"),
                 ..row(ALL_SIX)
             },
+            // the seven kinds, passed provisionally (the owner, 20:11)
+            Mating::Hinges => row(&[Motion::TurnAbout]),
+            Mating::Slideways | Mating::Splines => row(&[Motion::SlideAlong]),
+            Mating::Clamps => MateFreedoms {
+                ruled: Some("a clamp engaged holds where it is set"),
+                ..row(&[])
+            },
+            Mating::RopeEndOnEye => row(&[Motion::TurnAbout, Motion::TurnsAcross]),
+            Mating::RopeOverSheave => MateFreedoms {
+                one_way: Some("the rope bears inward only"),
+                tie: Some("the run in and the run out, equal"),
+                counted: false,
+                ..row(&[Motion::SlideAlong])
+            },
+            Mating::RopeOnCleat => MateFreedoms {
+                one_way: Some("a rope pulls, it does not push"),
+                counted: false,
+                ..row(&[])
+            },
         }
     }
 }

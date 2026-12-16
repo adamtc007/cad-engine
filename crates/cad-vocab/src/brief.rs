@@ -70,7 +70,7 @@ use crate::problem::{Problem, ProblemKind};
 use crate::reader;
 use crate::reader::{Token, TokenKind};
 use crate::types::{Count, Literal, Loc, Ty, Unit};
-use cad_board::api::assembly::{InstanceId, PartSource};
+use cad_board::api::assembly::{InstanceId, InterfaceKind, PartSource};
 use cad_board::api::board::PartId;
 use cad_board::api::core::{Hash, Ops};
 use std::fmt;
@@ -102,6 +102,13 @@ const VERBS: [&str; 6] = ["define", "limit", "require", "connect", "prefer", "ch
 /// The most combinations of alternatives not chosen a brief weighs at once
 /// (ruling 4 on cad-core-046).
 const MAX_COMBINATIONS: u64 = 16;
+
+/// The kinds a brief offers beyond a drawn interface's: the seven passed
+/// provisionally (the owner, 2026-12-16 20:11; cad-core-100), as the board
+/// names them.
+const PASSED: [&str; 9] = [
+    "hinge", "slideway", "spline", "clamp", "eye", "rope-end", "rope", "sheave", "cleat",
+];
 
 /// The envelope's sides, in the order `:envelope` gives them.
 const SIDES: [&str; 3] = ["length", "width", "height"];
@@ -2131,7 +2138,9 @@ impl fmt::Display for Shown<'_> {
             // a joint: what it leaves, and its positions beneath it
             // (cad-core-100; 099, answer 4)
             if let Some(j) = this.joints.iter().find(|j| j.name == c.name) {
-                let label = if c.holding == Holding::Fixed {
+                // fixed or private, it is a joint; its privacy is the
+                // module's list's to say
+                let label = if matches!(c.holding, Holding::Fixed | Holding::Private) {
                     "joint"
                 } else {
                     c.holding.name()
@@ -4278,18 +4287,25 @@ fn read_statement(
                 d.envelope = Some(sides);
                 k = at;
             }
+            // a brief's kinds are the board's, the seven passed among them
+            // (cad-core-100; the owner, 20:11): a drawn interface's are
+            // fewer, `expose`'s own
             (Ty::InterfaceKind, Some(TokenKind::Word(n))) => {
-                let Some(kind) = param
-                    .ty
-                    .names()
-                    .and_then(|ns| ns.iter().copied().find(|x| x == n))
-                else {
+                let Some(kind) = InterfaceKind::parse(n) else {
+                    let all: Vec<&str> = param
+                        .ty
+                        .names()
+                        .unwrap_or_default()
+                        .iter()
+                        .chain(PASSED.iter())
+                        .copied()
+                        .collect();
                     return Err(format!(
                         "`:{key}` names an interface-kind: {}",
-                        param.ty.names().unwrap_or_default().join(", ")
+                        all.join(", ")
                     ));
                 };
-                d.offers = Some(kind);
+                d.offers = Some(kind.name());
             }
             // what crosses: any names, as many as follow on the line, the
             // domain's to say (ruled on cad-core-078, answer 9; cad-core-079)

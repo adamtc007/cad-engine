@@ -309,6 +309,17 @@ fn geometry(
                 length: span.length,
             }))
         }
+        // the seven kinds a brief says (cad-core-100): no drawn interface is
+        // one yet, so none has a site
+        InterfaceKind::Hinge
+        | InterfaceKind::Slideway
+        | InterfaceKind::Spline
+        | InterfaceKind::Clamp
+        | InterfaceKind::Eye
+        | InterfaceKind::RopeEnd
+        | InterfaceKind::Rope
+        | InterfaceKind::Sheave
+        | InterfaceKind::Cleat => None,
         InterfaceKind::Face | InterfaceKind::Shoulder | InterfaceKind::Dog => {
             // one face, or a seat of several on one plane (checked so): the
             // plane, from the faces' outlines' centroid weighed by area

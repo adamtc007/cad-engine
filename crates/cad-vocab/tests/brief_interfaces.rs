@@ -186,7 +186,8 @@ define kit.hull.seat :kind interface :offers face :on top
             "`:crosses` names what crosses it, one name or more",
         ),
         (
-            "define kit.hull.pad :kind interface :on top :offers rope",
+            // a rope is one of the seven kinds passed (cad-core-100)
+            "define kit.hull.pad :kind interface :on top :offers string",
             "`:offers` names an interface-kind",
         ),
         (

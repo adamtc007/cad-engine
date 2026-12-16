@@ -256,7 +256,11 @@ impl Machine<'_> {
             return None;
         }
         // the kind was checked with the named values; what it needs is checked here
-        let kind = named_name(named, "kind").and_then(InterfaceKind::parse)?;
+        // a drawn kind only: the seven a brief says (cad-core-100) are not
+        // drawn yet, and the named values refused them
+        let kind = named_name(named, "kind")
+            .filter(|n| Ty::InterfaceKind.names().is_some_and(|ns| ns.contains(n)))
+            .and_then(InterfaceKind::parse)?;
         let fit = named_name(named, "fit").and_then(Fit::parse);
         // the designation was checked with the named values (T6.3)
         let thread = named_name(named, "thread").and_then(|t| Thread::parse(t).ok());
@@ -315,7 +319,16 @@ impl Machine<'_> {
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
             | InterfaceKind::Axis
-            | InterfaceKind::Dog => (&[], &[]),
+            | InterfaceKind::Dog
+            | InterfaceKind::Hinge
+            | InterfaceKind::Slideway
+            | InterfaceKind::Spline
+            | InterfaceKind::Clamp
+            | InterfaceKind::Eye
+            | InterfaceKind::RopeEnd
+            | InterfaceKind::Rope
+            | InterfaceKind::Sheave
+            | InterfaceKind::Cleat => (&[], &[]),
         };
         let needs: &[&str] = if tbd.is_some() { &[] } else { required };
         for key in needs {
@@ -365,7 +378,16 @@ impl Machine<'_> {
                     | InterfaceKind::Axis
                     | InterfaceKind::Taper
                     | InterfaceKind::Gear
-                    | InterfaceKind::Dog,
+                    | InterfaceKind::Dog
+                    | InterfaceKind::Hinge
+                    | InterfaceKind::Slideway
+                    | InterfaceKind::Spline
+                    | InterfaceKind::Clamp
+                    | InterfaceKind::Eye
+                    | InterfaceKind::RopeEnd
+                    | InterfaceKind::Rope
+                    | InterfaceKind::Sheave
+                    | InterfaceKind::Cleat,
                     _,
                 ) => wrong.push(named_problem("thread", NamedWhy::Unknown)),
             }
@@ -387,7 +409,16 @@ impl Machine<'_> {
                 | InterfaceKind::Axis
                 | InterfaceKind::Taper
                 | InterfaceKind::Gear
-                | InterfaceKind::Dog => false,
+                | InterfaceKind::Dog
+                | InterfaceKind::Hinge
+                | InterfaceKind::Slideway
+                | InterfaceKind::Spline
+                | InterfaceKind::Clamp
+                | InterfaceKind::Eye
+                | InterfaceKind::RopeEnd
+                | InterfaceKind::Rope
+                | InterfaceKind::Sheave
+                | InterfaceKind::Cleat => false,
             };
             if !fits {
                 wrong.push(ProblemKind::FitNotForKind {
@@ -494,7 +525,16 @@ impl Machine<'_> {
             | InterfaceKind::Bore
             | InterfaceKind::Shoulder
             | InterfaceKind::Axis
-            | InterfaceKind::Dog => None,
+            | InterfaceKind::Dog
+            | InterfaceKind::Hinge
+            | InterfaceKind::Slideway
+            | InterfaceKind::Spline
+            | InterfaceKind::Clamp
+            | InterfaceKind::Eye
+            | InterfaceKind::RopeEnd
+            | InterfaceKind::Rope
+            | InterfaceKind::Sheave
+            | InterfaceKind::Cleat => None,
         };
         let interface = Interface::new(
             name.clone(),

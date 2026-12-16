@@ -130,7 +130,6 @@ fn f2_an_intent_with_no_means_reads_no_means_said() {
 /// F1's intent as the connections list says it: a joint, its one freedom
 /// along a path, and its two positions on lines beneath it.
 #[test]
-#[ignore = "red until cad-core-100 S3: its fixture offers the passed kinds"]
 fn f1_the_joint_and_its_positions_are_listed() {
     let r = report(F1);
     has_lines(
@@ -162,7 +161,6 @@ fn f5_two_freedoms_left_and_one_carried_are_listed() {
 
 /// F6's joints are clicks: each is listed with its pairing.
 #[test]
-#[ignore = "red until cad-core-100 S3: its fixture offers the passed kinds"]
 fn f6_click_joints_are_listed_with_their_pairing() {
     let r = report(F6);
     has_lines(
@@ -176,7 +174,6 @@ fn f6_click_joints_are_listed_with_their_pairing() {
 
 /// F3's inclined freedom reads its tilt.
 #[test]
-#[ignore = "red until cad-core-100 S3: its fixture offers the passed kinds"]
 fn f3_an_inclined_freedom_reads_its_tilt() {
     let r = report(F3);
     has_lines(
@@ -358,7 +355,6 @@ fn a_brief_with_no_joint_has_no_movement() {
 /// The fixtures that use the seven kinds the owner passed provisionally
 /// read with no problem.
 #[test]
-#[ignore = "red until cad-core-100 S3"]
 fn the_seven_kinds_read() {
     for brief in [F1, F3, F4, F6, NOTHING] {
         report(brief);

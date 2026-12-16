@@ -7,14 +7,15 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)] // AGENTS rule 7: test code
 
-use cad_board::api::assembly::{MateFreedoms, Mating, Motion};
+use cad_board::api::assembly::{InterfaceKind, MateFreedoms, Mating, Motion};
 use cad_board::api::ledger::MateKind;
 
-/// Every pairing the board had before this row, each once: the match
-/// below has no wildcard, so a pairing added is a pairing listed.
-fn existing() -> Vec<Mating> {
+/// Every pairing, each once, the board's before this row or one of the
+/// seven kinds passed (S3): the match has no wildcard, so a pairing added
+/// is a pairing listed, and said which.
+fn all() -> Vec<(Mating, bool)> {
     use Mating::*;
-    let all = vec![
+    let all = [
         JournalInBore,
         FaceOnFace,
         BoltCircles,
@@ -25,14 +26,34 @@ fn existing() -> Vec<Mating> {
         Tapers,
         Gears,
         Dogs,
+        Hinges,
+        Slideways,
+        Splines,
+        Clamps,
+        RopeEndOnEye,
+        RopeOverSheave,
+        RopeOnCleat,
     ];
-    for m in &all {
-        match m {
-            JournalInBore | FaceOnFace | BoltCircles | BoltPatterns | AxisOnAxis | Pressed
-            | Threaded | Tapers | Gears | Dogs => {}
-        }
-    }
-    all
+    all.into_iter()
+        .map(|m| {
+            let existing = match m {
+                JournalInBore | FaceOnFace | BoltCircles | BoltPatterns | AxisOnAxis | Pressed
+                | Threaded | Tapers | Gears | Dogs => true,
+                Hinges | Slideways | Splines | Clamps | RopeEndOnEye | RopeOverSheave
+                | RopeOnCleat => false,
+            };
+            (m, existing)
+        })
+        .collect()
+}
+
+/// The board's pairings before this row.
+fn existing() -> Vec<Mating> {
+    all()
+        .into_iter()
+        .filter(|(_, e)| *e)
+        .map(|(m, _)| m)
+        .collect()
 }
 
 /// The joint of the board's table the movements a row leaves make, where
@@ -94,6 +115,13 @@ fn the_table_is_the_board_but_for_the_two_ruled() {
                 assert!(f.ruled().is_none(), "{}", m.name());
                 assert!(f.counted(), "{}", m.name());
             }
+            Mating::Hinges
+            | Mating::Slideways
+            | Mating::Splines
+            | Mating::Clamps
+            | Mating::RopeEndOnEye
+            | Mating::RopeOverSheave
+            | Mating::RopeOnCleat => panic!("{} is S3's, not the board's before", m.name()),
         }
     }
     assert_eq!(
@@ -112,4 +140,50 @@ fn one_way_holds_are_said() {
     assert!(Mating::FaceOnFace.freedoms().one_way().is_some());
     assert!(Mating::Tapers.freedoms().one_way().is_some());
     assert!(Mating::JournalInBore.freedoms().one_way().is_none());
+}
+
+/// S3: the seven kinds the owner passed provisionally (20:11), as interface
+/// kinds and pairings: each kind read by its name, each pair made either
+/// way round, and each row's reading what the table of 098 says.
+#[test]
+fn the_seven_kinds_are_rows_of_the_table() {
+    let pairs = [
+        ("hinge", "hinge", Mating::Hinges),
+        ("slideway", "slideway", Mating::Slideways),
+        ("spline", "spline", Mating::Splines),
+        ("clamp", "clamp", Mating::Clamps),
+        ("rope-end", "eye", Mating::RopeEndOnEye),
+        ("rope", "sheave", Mating::RopeOverSheave),
+        ("rope", "cleat", Mating::RopeOnCleat),
+    ];
+    for (a, b, m) in pairs {
+        let (x, y) = (
+            InterfaceKind::parse(a).expect(a),
+            InterfaceKind::parse(b).expect(b),
+        );
+        assert_eq!(x.mates_with(y), Some(m), "{a} with {b}");
+        assert_eq!(y.mates_with(x), Some(m), "{b} with {a}");
+    }
+    let new: Vec<Mating> = all()
+        .into_iter()
+        .filter(|(_, e)| !*e)
+        .map(|(m, _)| m)
+        .collect();
+    assert_eq!(new.len(), 7);
+    let reads = |m: Mating| as_joint(&m.freedoms());
+    assert_eq!(reads(Mating::Hinges), Some(MateKind::Revolute));
+    assert_eq!(reads(Mating::Slideways), Some(MateKind::Prismatic));
+    assert_eq!(reads(Mating::Splines), Some(MateKind::Prismatic));
+    assert_eq!(reads(Mating::Clamps), Some(MateKind::Fixed));
+    assert!(Mating::Clamps.freedoms().ruled().is_some());
+    assert_eq!(reads(Mating::RopeEndOnEye), Some(MateKind::Ball));
+    // a rope pulls one way: not counted by rank, its reach a limit's
+    for m in [Mating::RopeOverSheave, Mating::RopeOnCleat] {
+        assert!(!m.freedoms().counted(), "{}", m.name());
+        assert!(m.freedoms().one_way().is_some(), "{}", m.name());
+    }
+    // where the table counts a new row, the board's reading is the same
+    for m in new.into_iter().filter(|m| m.freedoms().counted()) {
+        assert_eq!(reads(m), Some(m.joint()), "{}", m.name());
+    }
 }
