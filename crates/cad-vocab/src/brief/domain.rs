@@ -17,7 +17,10 @@
 //! A domain's limits and requirements hold for every design of its kind
 //! (rulings on cad-core-079, open question 2; cad-core-080): they are
 //! compared as kinds are, by verb and path under the root (a limit's
-//! measure, a requirement's subject), each left out, the design's own, or
+//! measure, a requirement's subject), a requirement also by its conditions
+//! and its state (cad-core-089: a design's further requirement of the same
+//! thing in another state or under another condition is its own), each left
+//! out, the design's own, or
 //! departing where a statement of the domain at that path has no like in
 //! the design's, or one of the design's none in the domain's. A `?` in the
 //! domain's bound or gap is the design's to give. Departures are counted by
@@ -386,23 +389,79 @@ fn lands_apart(d: Landing, x: Landing) -> bool {
         || figures_depart(&d.at.unwrap_or(centre), &x.at.unwrap_or(centre))
 }
 
-/// A limit or a requirement by its verb and path under the root, in the
-/// order written: the limits, then the requirements.
-fn statements(c: &Concept) -> Vec<(&'static str, &str, &Draft)> {
+/// What a limit or a requirement is matched to the domain's by
+/// (cad-core-089, the dispatch's finding 1): its verb and its path under the
+/// root (a limit's measure, a requirement's subject), and of a requirement
+/// also its conditions, each by its key and its node under the root, and its
+/// state. A limit's state is compared, not matched by.
+#[derive(Clone, PartialEq)]
+struct Key<'a> {
+    verb: &'static str,
+    path: &'a str,
+    conditions: Vec<(&'static str, String)>,
+    when: Option<&'a str>,
+}
+
+impl Key<'_> {
+    /// The key as the section lists it, each path under the design's root
+    /// (`xroot`): `limit raft.external-envelope.width`, `require
+    /// raft.beams.float locked to raft.hulls.hull when sailing`.
+    fn said(&self, xroot: &str) -> String {
+        let mut out = format!("{} {xroot}.{}", self.verb, self.path);
+        let conditions: Vec<String> = self
+            .conditions
+            .iter()
+            .map(|(k, n)| format!("{} {xroot}.{n}", k.replace('-', " ")))
+            .collect();
+        if !conditions.is_empty() {
+            out.push_str(&format!(" {}", conditions.join(", ")));
+        }
+        if let Some(w) = self.when {
+            out.push_str(&format!(" when {w}"));
+        }
+        out
+    }
+}
+
+/// A limit or a requirement by its key, in the order written: the limits,
+/// then the requirements. A condition's node not under the root is kept as
+/// written; one under it is said from the root.
+fn statements(c: &Concept) -> Vec<(Key<'_>, &Draft)> {
     let root = c.product.as_str();
     c.limits
         .iter()
         .chain(&c.required)
-        .filter_map(|d| under_root(&d.subject, root).map(|p| (d.verb, p, d)))
+        .filter_map(|d| {
+            let path = under_root(&d.subject, root)?;
+            let required = d.verb != "limit";
+            let conditions = if required {
+                d.conditions()
+                    .into_iter()
+                    .map(|(k, n)| (k, under_root(n, root).unwrap_or(n).to_owned()))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let when = d.when.as_deref().filter(|_| required);
+            Some((
+                Key {
+                    verb: d.verb,
+                    path,
+                    conditions,
+                    when,
+                },
+                d,
+            ))
+        })
         .collect()
 }
 
-/// Each verb and path once, in the order first written.
-fn grouped<'a>(all: &[(&'static str, &'a str, &Draft)]) -> Vec<(&'static str, &'a str)> {
-    let mut out: Vec<(&'static str, &'a str)> = Vec::new();
-    for (v, p, _) in all {
-        if !out.contains(&(*v, *p)) {
-            out.push((*v, *p));
+/// Each key once, in the order first written.
+fn grouped<'a>(all: &[(Key<'a>, &Draft)]) -> Vec<Key<'a>> {
+    let mut out: Vec<Key<'a>> = Vec::new();
+    for (k, _) in all {
+        if !out.contains(k) {
+            out.push(k.clone());
         }
     }
     out
@@ -463,13 +522,13 @@ fn alike(d: &Draft, x: &Draft, droot: &str, xroot: &str) -> bool {
         }
 }
 
-/// The design's limits and requirements beside the domain's, by verb and
-/// path: those left out, its own, and where they depart.
+/// The design's limits and requirements beside the domain's, by key (verb
+/// and path; of a requirement, also its conditions and state): those left
+/// out, its own, and where they depart.
 fn statements_compared(design: &Concept, domain: &Concept, s: &mut Section) {
     let (droot, xroot) = (domain.product.as_str(), design.product.as_str());
     let (theirs, mine) = (statements(domain), statements(design));
     let (their_groups, my_groups) = (grouped(&theirs), grouped(&mine));
-    let at = |v: &str, p: &str| format!("{v} {xroot}.{p}");
     s.statements = their_groups.len();
     let said = |d: &Draft| {
         if d.verb == "limit" {
@@ -478,16 +537,16 @@ fn statements_compared(design: &Concept, domain: &Concept, s: &mut Section) {
             required_said(d)
         }
     };
-    for (v, p) in &their_groups {
-        if !my_groups.contains(&(*v, *p)) {
-            s.statements_left_out.push(at(v, p));
+    for k in &their_groups {
+        if !my_groups.contains(k) {
+            s.statements_left_out.push(k.said(xroot));
             continue;
         }
         s.statements_here = s.statements_here.saturating_add(1);
-        let of = |all: &[(&'static str, &str, &Draft)]| -> Vec<Draft> {
+        let of = |all: &[(Key<'_>, &Draft)]| -> Vec<Draft> {
             all.iter()
-                .filter(|(w, q, _)| w == v && q == p)
-                .map(|(.., d)| (*d).clone())
+                .filter(|(j, _)| j == k)
+                .map(|(_, d)| (*d).clone())
                 .collect()
         };
         let (ds, xs) = (of(&theirs), of(&mine));
@@ -501,7 +560,7 @@ fn statements_compared(design: &Concept, domain: &Concept, s: &mut Section) {
             .filter(|x| !ds.iter().any(|d| alike(d, x, droot, xroot)))
             .map(said)
             .collect();
-        let verb = if *v == "limit" { "is" } else { "requires" };
+        let verb = if k.verb == "limit" { "is" } else { "requires" };
         let what = match (unlike_d.is_empty(), unlike_x.is_empty()) {
             (true, true) => continue,
             (false, false) => format!(
@@ -518,11 +577,11 @@ fn statements_compared(design: &Concept, domain: &Concept, s: &mut Section) {
                 unlike_x.join(" and ")
             ),
         };
-        s.departs.push((format!("{xroot}.{p}"), what));
+        s.departs.push((format!("{xroot}.{}", k.path), what));
     }
-    for (v, p) in &my_groups {
-        if !their_groups.contains(&(*v, *p)) {
-            s.statements_own.push(at(v, p));
+    for k in &my_groups {
+        if !their_groups.contains(k) {
+            s.statements_own.push(k.said(xroot));
         }
     }
 }

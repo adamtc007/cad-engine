@@ -265,7 +265,7 @@ fn a_design_that_leaves_a_module_out_and_adds_its_own_is_reported_so() {
   left out   boat.beams, boat.beams.beam, boat.beams.beam.socket, boat.beams.float, boat.seat, boat.float-mount: the domain's; this design has none
   its own    boat.rig, boat.rig.mast, boat.mast-step
   limits and requirements: 1 of its 2 here, 1 left out, 0 this design's own
-  left out   require boat.beams.float: the domain's; this design has none
+  left out   require boat.beams.float locked to boat.hulls.hull when sailing: the domain's; this design has none
 ",
         "{report}"
     );
@@ -607,9 +607,10 @@ fn kit_bounded() -> String {
     KIT.replacen("width :at-most ? mm", "width :at-most 2500 mm", 1)
 }
 
-/// Item 2: a design that departs on a requirement and a limit, adds a limit
-/// and a requirement of its own, and departs twice at one path: each line
-/// shown, the count by path.
+/// Item 2: a design that departs on a limit, adds a limit and a requirement
+/// of its own, and departs twice at one path: each line shown, the count by
+/// path. Its requirement in another state than the domain's is its own, the
+/// domain's left out (cad-core-089).
 #[test]
 fn limits_and_requirements_are_compared_as_kinds_are() {
     let design =
@@ -635,14 +636,14 @@ require raft.hulls.hull :needs trials :says \"it floats level with two aboard\"
     let report = printed_beside(&r, None, Some(&checked(&kit_bounded()))).unwrap();
     assert_eq!(
         section(&report),
-        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 4 depart
-  limits and requirements: 2 of its 2 here, 0 left out, 2 this design's own
-  its own    limit raft.external-envelope.length, require raft.hulls.hull
+        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 3 depart
+  limits and requirements: 1 of its 2 here, 1 left out, 3 this design's own
+  left out   require raft.beams.float locked to raft.hulls.hull when sailing: the domain's; this design has none
+  its own    limit raft.external-envelope.length, require raft.beams.float locked to raft.hulls.hull when folded, require raft.hulls.hull
   departs    raft.beams.beam.socket: the domain's offers face; here, bore
   departs    raft.beams.beam.socket: the domain's sits on its part's bottom; here, its top
   departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
   departs    raft.external-envelope.width: the domain's is at most 2500 mm when folded; here, at most 2600 mm when folded
-  departs    raft.beams.float: the domain's requires locked to kit.hulls.hull when sailing; here, locked to raft.hulls.hull when folded
 ",
         "{report}"
     );
@@ -650,7 +651,8 @@ require raft.hulls.hull :needs trials :says \"it floats level with two aboard\"
 
 /// Item 2: the domain's `?` is the design's to give, in a limit's bound and
 /// a requirement's gap alike: any figure there is not a departure; and two
-/// requirements at one path are held each to its like.
+/// requirements at one path are held each to its like, by condition and
+/// state (cad-core-089).
 #[test]
 fn a_question_mark_in_a_domains_limit_or_requirement_is_the_designs_to_give() {
     let domain =
@@ -664,17 +666,17 @@ fn a_question_mark_in_a_domains_limit_or_requirement_is_the_designs_to_give() {
     assert_eq!(
         section(&report),
         "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
-  limits and requirements: 2 of its 2 here, 0 left out, 0 this design's own
+  limits and requirements: 3 of its 3 here, 0 left out, 0 this design's own
   departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
 ",
         "{report}"
     );
-    // a design that keeps one of the two and not the other departs at the path
+    // a design that keeps one of the two and not the other leaves it out
     let one = RAFT.to_owned();
     let report = printed_beside(&checked(&one), None, Some(&checked(&domain))).unwrap();
     assert!(
         section(&report).contains(
-            "  departs    raft.beams.float: the domain's requires clear of kit.hulls.hull by ? mm when folded; here, none like it\n"
+            "  left out   require raft.beams.float clear of raft.hulls.hull when folded: the domain's; this design has none\n"
         ),
         "{report}"
     );
@@ -1348,4 +1350,72 @@ fn the_vs_delta_counts_a_designs_statements_as_resting_on_its_own_part() {
         d.contains("  2  The raft: the same, 0 statements rest on it\n"),
         "{d}"
     );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-089, item 1 (the dispatch's finding 1): a requirement is matched
+// to its domain's by its verb, its path, its condition and its state; a
+// design's further requirement of the same thing in another state or under
+// another condition is the design's own, not a departure.
+// ---------------------------------------------------------------------------
+
+/// The kit requires the float locked to the hull when sailing; the raft
+/// keeps that and adds that the float is clear of the hull when folded: its
+/// own, said with its condition and state; nothing departs but the movement.
+#[test]
+fn a_further_requirement_in_another_state_is_the_designs_own() {
+    let design = format!(
+        "{RAFT}require raft.beams.float :clear-of raft.hulls.hull :by 150 mm :when folded\n"
+    );
+    let r = checked(&design);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = printed_beside(&r, None, Some(&checked(KIT))).unwrap();
+    assert_eq!(
+        section(&report),
+        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
+  limits and requirements: 2 of its 2 here, 0 left out, 1 this design's own
+  its own    require raft.beams.float clear of raft.hulls.hull when folded
+  departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
+",
+        "{report}"
+    );
+}
+
+/// The same requirement in another state only: the domain's is left out and
+/// the design's is its own; and under another condition in the same state,
+/// the same.
+#[test]
+fn a_requirement_in_another_state_or_condition_is_not_the_domains() {
+    let kit = checked(KIT);
+    for (now, own) in [
+        (
+            "require raft.beams.float :locked-to raft.hulls.hull :when folded",
+            "require raft.beams.float locked to raft.hulls.hull when folded",
+        ),
+        (
+            "require raft.beams.float :bears-on raft.hulls.hull :when sailing",
+            "require raft.beams.float bears on raft.hulls.hull when sailing",
+        ),
+    ] {
+        let design = RAFT.replacen(
+            "require raft.beams.float :locked-to raft.hulls.hull :when sailing",
+            now,
+            1,
+        );
+        let r = checked(&design);
+        assert!(r.problems().is_empty(), "{now}: {:?}", problems(&r));
+        let report = printed_beside(&r, None, Some(&kit)).unwrap();
+        assert_eq!(
+            section(&report),
+            format!(
+                "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
+  limits and requirements: 1 of its 2 here, 1 left out, 1 this design's own
+  left out   require raft.beams.float locked to raft.hulls.hull when sailing: the domain's; this design has none
+  its own    {own}
+  departs    raft.float-mount: the domain's is rigid when folding; here, turn about y when folding
+"
+            ),
+            "{report}"
+        );
+    }
 }
