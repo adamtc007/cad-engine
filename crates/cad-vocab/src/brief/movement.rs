@@ -20,7 +20,7 @@
 //! arrangement.
 
 use super::boxes::Arrangement;
-use super::{Bound, Concept, Connection, EXTENTS, Freedom, Holding, How, Joint, spoken};
+use super::{Bound, Concept, Connection, EXTENTS, Freedom, Holding, Joint, spoken};
 use cad_board::api::assembly::{InterfaceKind, Mating, Motion};
 use std::fmt::Write as _;
 
@@ -160,7 +160,7 @@ fn axis(i: usize) -> [f64; 3] {
 
 /// A direction of a part: an extent, leaning `tilt` degrees toward
 /// another.
-fn direction(of: usize, tilt: Option<(f64, usize)>) -> [f64; 3] {
+pub(super) fn direction(of: usize, tilt: Option<(f64, usize)>) -> [f64; 3] {
     let base = axis(of);
     let Some((deg, toward)) = tilt else {
         return base;
@@ -696,17 +696,15 @@ impl Meant {
     }
 }
 
-/// A freedom's direction in the frame of the part the joint goes to.
+/// A freedom's direction in the frame of the part the joint goes to, where
+/// it has one leg; one of several legs has no single direction.
 fn freedom_twists(f: &Freedom) -> Option<(bool, [f64; 3])> {
-    match f.how {
-        How::About(a) => Some((true, direction(a, f.tilt))),
-        How::Along(a) => Some((false, direction(a, f.tilt))),
-        How::Path => None,
-    }
+    f.single().map(|(turn, a)| (turn, direction(a, f.tilt)))
 }
 
 /// Whether a span leaves a freedom: a turn about its direction, about any
-/// line; a slide along it; a path, any movement at all.
+/// line; a slide along it; a movement of several legs, any movement at all
+/// (where it ends is said, not its route: cad-core-101).
 fn leaves_freedom(space: &[Twist], f: &Freedom) -> bool {
     match freedom_twists(f) {
         Some((true, [x, y, z])) => {
@@ -729,10 +727,7 @@ fn words_of(j: &Joint) -> Vec<(String, [f64; 3])> {
         .filter_map(|f| {
             let (deg, toward) = f.tilt?;
             let (_, d) = freedom_twists(f)?;
-            let from = match f.how {
-                How::About(a) | How::Along(a) => a,
-                How::Path => return None,
-            };
+            let (_, from) = f.single()?;
             let name = |i: usize| {
                 EXTENTS
                     .iter()
@@ -751,22 +746,9 @@ fn words_of(j: &Joint) -> Vec<(String, [f64; 3])> {
         .collect()
 }
 
-/// How a freedom goes, with a path's two ends where its limit says them.
-fn freedom_said(j: &Joint, f: &Freedom, part: &str) -> String {
-    let mut out = format!("a freedom {}", f.said(part));
-    if f.how == How::Path
-        && let Some(l) = j
-            .limits
-            .iter()
-            .find(|l| l.subject == f.path && l.from.is_some() && l.to.is_some())
-    {
-        let _ = write!(
-            out,
-            ", from {} to {}",
-            l.from.as_deref().unwrap_or_default(),
-            l.to.as_deref().unwrap_or_default()
-        );
-    }
+/// How a freedom goes, each leg its direction and distance.
+fn freedom_said(f: &Freedom, part: &str) -> String {
+    let mut out = format!("a freedom {}", f.said(part, false));
     if f.carried {
         out.push_str(", carried");
     }
@@ -826,7 +808,7 @@ fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &
                 let mut line = format!(
                     "    {:10}  {}; found {is}",
                     f.name(),
-                    freedom_said(j, f, &part)
+                    freedom_said(f, &part)
                 );
                 if !ok {
                     verdict = "not met";
@@ -866,7 +848,7 @@ fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &
                 lines.push(format!(
                     "    {:10}  {}; not yet testable: {why}",
                     f.name(),
-                    freedom_said(j, f, &part)
+                    freedom_said(f, &part)
                 ));
             }
         }
@@ -1023,7 +1005,7 @@ fn no_means(j: &Joint, k: &Connection, state: &str) -> String {
             out,
             "    {:10}  {}; not yet testable: {why}",
             f.name(),
-            freedom_said(j, f, &part)
+            freedom_said(f, &part)
         );
     }
     for r in j

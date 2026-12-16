@@ -114,7 +114,7 @@ fn f2_an_intent_with_no_means_reads_no_means_said() {
         &r,
         &[
             "  joint       drive.azimuth, drive.duct to drive.pod: leaves 1 freedom, steer, about the pod's height, all round",
-            "              position in every state, on its bottom from the top at 0 mm 0 mm",
+            "              at rest, on its bottom from the top at 0 mm 0 mm",
         ],
     );
     let s = section(&r, "movement, every state");
@@ -127,17 +127,65 @@ fn f2_an_intent_with_no_means_reads_no_means_said() {
     );
 }
 
-/// F1's intent as the connections list says it: a joint, its one freedom
-/// along a path, and its two positions on lines beneath it.
+/// F1's intent as the connections list says it (cad-core-101 S5a; the
+/// owner, 20:35 to 20:39): a joint, its one freedom of three legs, each a
+/// direction and its distance, which way is positive printed; and where it
+/// rests, once, for every state.
 #[test]
-fn f1_the_joint_and_its_positions_are_listed() {
+fn f1_the_joint_its_legs_and_its_rest_are_listed() {
     let r = report(F1);
     has_lines(
         &r,
         &[
-            "  joint       proa.beam-fold, proa.beam.folding.ama-beam to proa.beam.folding.pod-beam: leaves 1 freedom, fold, along a path",
-            "              position when deployed, on its right from the left at 0 mm 0 mm",
-            "              position when folded, turned 90 deg about x, on its top from the bottom at 0 mm 0 mm",
+            "  joint       proa.beam-fold, proa.beam.folding.ama-beam to proa.beam.folding.pod-beam: leaves 1 freedom, fold, about the pod beam's length 90 deg (+ anticlockwise seen from its right), along its length -2400 mm (+ toward its right), along its height 275 mm (+ up)",
+            "              at rest, on its right from the left at 0 mm 0 mm",
+        ],
+    );
+    assert!(!r.contains("position when folded"), "{r}");
+}
+
+/// F4's: one leg, its distance the travel from rest to the far stop.
+#[test]
+fn f4_a_direction_carries_its_distance() {
+    let r = report(F4);
+    has_lines(
+        &r,
+        &[
+            "  joint       rig.hoist, rig.sail to rig.mast: leaves 1 freedom, luff, along the mast's height 5800 mm (+ up)",
+        ],
+    );
+}
+
+/// The part's place in a state comes from the freedom's value there, not
+/// from a position line (cad-core-101 S5a): F1's ama beam, at rest on the
+/// pod beam's right when deployed, and turned a quarter about its length,
+/// 2400 mm back along it and 275 mm up when folded, on the pod beam's top.
+#[test]
+fn f1_the_place_in_a_state_comes_from_the_value() {
+    let r = report(F1);
+    let deployed = section(&r, "boxes, deployed, taking proa.beam.folding");
+    has_lines(
+        &deployed,
+        &["  proa.beam.folding.ama-beam  x 2400..4800  y 0..300  z 0..250"],
+    );
+    let folded = section(&r, "boxes, folded, taking proa.beam.folding");
+    has_lines(
+        &folded,
+        &["  proa.beam.folding.ama-beam  x 0..2400  y 25..275  z 250..550"],
+    );
+}
+
+/// A movement of several legs is said in the unit of its first; F1's
+/// deployed and folded are its two ends.
+#[test]
+fn f1_the_freedom_reads_its_legs_in_the_movement() {
+    let r = report(F1);
+    let s = section(&r, "movement, when deployed, taking proa.beam.folding");
+    has_lines(
+        &s,
+        &[
+            "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; found held",
+            "    met         require proa.beam-fold.fold :held :at 0 deg :when deployed: found held",
         ],
     );
 }
@@ -166,7 +214,7 @@ fn f6_click_joints_are_listed_with_their_pairing() {
     has_lines(
         &r,
         &[
-            "  joint       box.select, box.clutch.splines to box.shaft.splines, spline in spline: leaves 1 freedom, travel, along the shaft's length, in steps; carries drive",
+            "  joint       box.select, box.clutch.splines to box.shaft.splines, spline in spline: leaves 1 freedom, travel, along the shaft's length (+ toward its right), in steps; carries drive",
             "  joint       box.first-on-shaft, box.first-gear.bore to box.shaft.first-seat, bore on journal: leaves 1 freedom, turn, about the shaft's length, all round",
         ],
     );
@@ -179,7 +227,7 @@ fn f3_an_inclined_freedom_reads_its_tilt() {
     has_lines(
         &r,
         &[
-            "  joint       head.second-swivel, head.spindle-carrier to head.body: leaves 1 freedom, b, about the body's height tilted 45 deg toward its length, all round",
+            "  joint       head.second-swivel, head.spindle-carrier to head.body: leaves 1 freedom, b, about the body's height tilted 45 deg toward its length (+ anticlockwise seen from above), all round",
         ],
     );
 }
@@ -240,11 +288,11 @@ fn the_form_refuses_what_it_cannot_read() {
         ),
         (
             azimuth("define drive.azimuth.tilt :kind freedom"),
-            "a freedom says how it goes: `:about` a direction (a turn), `:along` one (a slide) or `:along path`",
+            "a freedom says how it goes: `:about` a direction (a turn) or `:along` one (a slide), with its distance where it has one (`:along height 5800 mm`)",
         ),
         (
             azimuth("define drive.azimuth.tilt :kind freedom :about width :along height"),
-            "a freedom goes `:about` a direction or `:along` one, not both: two are two freedoms",
+            "a freedom of several legs gives each its distance, where the part ends from where it starts (`:about length 90 deg :along height 275 mm`): a leg with none is a freedom of its own",
         ),
         (
             azimuth("define drive.azimuth.angle :kind freedom :about width"),
@@ -252,7 +300,7 @@ fn the_form_refuses_what_it_cannot_read() {
         ),
         (
             azimuth("define drive.azimuth.lift :kind freedom :along height :all-round"),
-            "`:all-round` is a turn's: a slide or a path has two ends",
+            "`:all-round` is a turn's: a slide has two ends",
         ),
         (
             azimuth("define drive.azimuth.tilt :kind freedom :about width :tilted 10 deg"),
@@ -282,7 +330,58 @@ fn the_form_refuses_what_it_cannot_read() {
         ),
         (
             azimuth("limit drive.azimuth.steer :from x :to y"),
-            "`:from` and `:to` are a path's two ends, states: `drive.azimuth.steer` is no path",
+            "`limit` takes no `:from`",
+        ),
+        // direction and distance (cad-core-101 S5a; the owner, 20:35 to 20:39)
+        (
+            azimuth("define drive.azimuth.lift :kind freedom :along path"),
+            "`:along path` is gone: a movement with no single axis is several legs on the one freedom, each a direction and its distance (`:about length 90 deg :along height 275 mm`)",
+        ),
+        (
+            azimuth("define drive.azimuth.lift :kind freedom :along height 30 deg"),
+            "a slide's distance is a length, not an angle: `:along height 300 mm`",
+        ),
+        (
+            azimuth("define drive.azimuth.tilt :kind freedom :about width 30 mm"),
+            "a turn's distance is an angle, not a length: `:about width 30 deg`",
+        ),
+        (
+            azimuth("define drive.azimuth.roll :kind freedom :about width 360 deg :all-round"),
+            "`:all-round` goes all round: it has no distance",
+        ),
+        (
+            azimuth(
+                "define drive.azimuth.roll :kind freedom :about width 90 deg :along height 10 mm :all-round",
+            ),
+            "a freedom of several legs ends where its legs put it: no `:all-round`",
+        ),
+        (
+            azimuth(
+                "define drive.azimuth.roll :kind freedom :about width 90 deg :along height 10 mm :tilted 10 deg :toward length",
+            ),
+            "a freedom of several legs leans no leg: say a leaning leg by its components, or `:tilted` on a freedom of one leg",
+        ),
+        (
+            azimuth(
+                "define drive.azimuth.lift :kind freedom :along height 300 mm\nlimit drive.azimuth.lift :at-most 200 mm",
+            ),
+            "`drive.azimuth.lift` carries its distance, 300 mm from rest: a `limit` is for travel either side of rest, or a stop where no distance is said",
+        ),
+        (
+            azimuth("define drive.pod.lift :kind part :along height 300 mm"),
+            "a distance on `:along` is a freedom's: say it on `define <joint>.<name> :kind freedom`",
+        ),
+        (
+            azimuth(
+                "define drive.on :kind state\nconnect drive.azimuth :on top :from bottom :when on",
+            ),
+            "a joint's place in a state comes from its freedoms' values there (`require drive.azimuth.<freedom> :at <figure> :when <state>`): where it rests is said once, for every state",
+        ),
+        (
+            azimuth(
+                "define drive.on :kind state\ndefine drive.azimuth.roll :kind freedom :about width 90 deg :along height 10 mm\nrequire drive.azimuth.roll :at 5 mm :when on",
+            ),
+            "`drive.azimuth.roll` is said in the unit of its first leg, a turn: where it stands is an angle, not a length",
         ),
         (
             azimuth("limit drive.azimuth.angle :at-most 30 mm"),
@@ -380,10 +479,10 @@ fn f1_deployed_is_held_by_the_sockets_and_the_clamps() {
     has_lines(
         &j,
         &[
-            "    fold        a freedom along a path, from deployed to folded; found held",
+            "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; found held",
             "                because `proa.fold-sockets`, journal in bore, 4 off on parallel axes, about the pod beam's length: leaves the slide along the pod beam's length",
             "                and `proa.fold-clamps`, clamp on clamp, 4 off, engaged: takes all six (from the table, not the geometry: a clamp engaged holds where it is set)",
-            "    met         require proa.beam-fold.fold :held :when deployed: found held",
+            "    met         require proa.beam-fold.fold :held :at 0 deg :when deployed: found held",
             "    released    `proa.fold-linkage`",
         ],
     );
@@ -398,7 +497,7 @@ fn f1_folding_waits_on_the_linkage_considered() {
         &s,
         &[
             "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, free here: not yet testable",
-            "    fold        a freedom along a path, from deployed to folded; not yet testable: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
+            "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; not yet testable: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
             "    released    `proa.fold-sockets`, `proa.fold-clamps`",
         ],
     );
@@ -407,7 +506,7 @@ fn f1_folding_waits_on_the_linkage_considered() {
         &s,
         &[
             "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, held here: not yet testable",
-            "    not yet testable  require proa.beam-fold.fold :held :when folded: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
+            "    not yet testable  require proa.beam-fold.fold :held :at 90 deg :when folded: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
         ],
     );
 }
@@ -421,7 +520,7 @@ fn nothing_engaged_reads_six_free() {
         &s,
         &[
             "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, free here: not met",
-            "    fold        a freedom along a path, from deployed to folded; found free",
+            "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; found free",
             "    found       6 free: the ama beam is not attached to the pod beam: not met, 6 found, 1 intended",
             "    released    `proa.fold-sockets`, `proa.fold-clamps`, `proa.fold-linkage`: nothing engaged",
         ],

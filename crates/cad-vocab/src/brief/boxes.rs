@@ -630,6 +630,165 @@ fn unit(i: usize) -> [f64; 3] {
     }
 }
 
+/// Where a joint's freedoms put the part it comes from, in a state, from
+/// where it rests (cad-core-101; the owner, 2026-12-16 20:35 to 20:39): the
+/// turn about the part's own centre and the slide of that centre, both in
+/// the frame of the part it goes to; or why it cannot be placed.
+struct Moved {
+    /// The joint's path.
+    name: String,
+    /// The part the joint comes from, and the one it goes to.
+    from: String,
+    to: String,
+    how: Result<(Rot, [f64; 3]), String>,
+}
+
+/// The turn by `deg` about the unit direction `d`, right-handed.
+fn turn_about(d: [f64; 3], deg: f64) -> Rot {
+    let (s, c) = deg.to_radians().sin_cos();
+    let [x, y, z] = d;
+    let k = 1.0 - c;
+    [
+        [c + x * x * k, x * y * k - z * s, x * z * k + y * s],
+        [y * x * k + z * s, c + y * y * k, y * z * k - x * s],
+        [z * x * k - y * s, z * y * k + x * s, c + z * z * k],
+    ]
+}
+
+/// A turn that is a quarter-turn arrangement, each figure made exactly 0,
+/// 1 or -1; `None` where it is not (the boxes turn only by quarter turns).
+fn quarter(r: Rot) -> Option<Rot> {
+    let snap = |v: f64| {
+        [-1.0, 0.0, 1.0]
+            .into_iter()
+            .find(|q: &f64| (v - q).abs() < 1e-9)
+    };
+    let rows = r.map(|row| row.map(snap));
+    let mut out = IDENTITY;
+    for (o, row) in out.iter_mut().zip(rows) {
+        let [a, b, c] = row;
+        *o = [a?, b?, c?];
+    }
+    Some(out)
+}
+
+/// Which of a box's own axes lies along x, y and z, from its turn.
+fn axes_of(r: Rot) -> [usize; 3] {
+    r.map(|row| {
+        let [a, b, _] = row;
+        if a.abs() > 0.5 {
+            0
+        } else if b.abs() > 0.5 {
+            1
+        } else {
+            2
+        }
+    })
+}
+
+/// Each joint's movement in `state`, from the values its freedoms are set
+/// at there (`require … :at`, said `:when` the state or in every state): a
+/// freedom of one leg goes its value along or about its direction; one of
+/// several, each leg in step with the first; a freedom with no value here
+/// stands where it rests. Joints none of whose freedoms has a value here
+/// are left out.
+fn motions(c: &Concept, state: &str) -> Vec<Moved> {
+    let mut out = Vec::new();
+    for j in &c.joints {
+        let Some(k) = c.connections.iter().find(|k| k.name == j.name) else {
+            continue;
+        };
+        let mut rot = IDENTITY;
+        let mut slide = [0.0; 3];
+        let mut said = false;
+        let mut why: Option<String> = None;
+        for f in &j.freedoms {
+            let Some(r) = j.required.iter().find(|r| {
+                r.subject == f.path
+                    && r.figure.is_some()
+                    && r.when.as_deref().is_none_or(|w| w == state)
+            }) else {
+                continue;
+            };
+            said = true;
+            let Some(v) = r.figure.flatten() else {
+                why = why.or_else(|| Some(format!("where `{}` stands is `?`", f.path)));
+                continue;
+            };
+            // several legs move in step with the first
+            let step = match f.legs.as_slice() {
+                [_] => Some(v),
+                [first, ..] => match first.distance.flatten() {
+                    Some(d) if d.abs() > f64::EPSILON => Some(v / d),
+                    Some(_) | None => None,
+                },
+                [] => None,
+            };
+            let Some(step) = step else {
+                why = why.or_else(|| {
+                    Some(format!(
+                        "`{}`: its first leg's distance is `?`, so where the others stand is not known",
+                        f.path
+                    ))
+                });
+                continue;
+            };
+            for l in &f.legs {
+                let d = super::movement::direction(l.axis, f.tilt);
+                let by = if f.legs.len() == 1 {
+                    Some(step)
+                } else {
+                    l.distance.flatten().map(|x| x * step)
+                };
+                let Some(by) = by else {
+                    why = why.or_else(|| Some(format!("a leg of `{}` is `?`", f.path)));
+                    continue;
+                };
+                if l.turn {
+                    rot = mul(turn_about(d, by), rot);
+                } else {
+                    slide = add(slide, scale(d, by));
+                }
+            }
+        }
+        if !said {
+            continue;
+        }
+        let how = match why {
+            Some(w) => Err(w),
+            None => quarter(rot).map(|r| (r, slide)).ok_or_else(|| {
+                let set: Vec<String> = j
+                    .required
+                    .iter()
+                    .filter(|r| {
+                        matches!(r.figure, Some(Some(_)))
+                            && r.when.as_deref().is_none_or(|w| w == state)
+                    })
+                    .map(|r| {
+                        let unit = if r.angle { "deg" } else { "mm" };
+                        format!(
+                            "`{}` at {} {unit}",
+                            r.subject,
+                            r.figure.flatten().unwrap_or_default()
+                        )
+                    })
+                    .collect();
+                format!(
+                    "{} is not a quarter turn: the boxes turn only by quarter turns",
+                    set.join(" and ")
+                )
+            }),
+        };
+        out.push(Moved {
+            name: j.name.clone(),
+            from: k.ends.0.clone(),
+            to: k.ends.1.clone(),
+            how,
+        });
+    }
+    out
+}
+
 /// A node's row, read from its line: count, spacing, axis.
 fn row_of(n: &super::Node) -> Option<(u32, f64, usize)> {
     let r = n.row?;
@@ -1175,6 +1334,67 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         }
     }
     let turn = |k: &Connection| k.turn_in(when).map_or(UPRIGHT, super::Turn::axes);
+    // where a joint's freedoms put its part in this state (cad-core-101)
+    let moved = motions(c, state);
+    // the part an instance is of, and where it stands from that part's
+    // centre in the part's own frame
+    let part_local = |i: usize| -> Option<(&str, [f64; 3])> {
+        let x = instances.get(i)?;
+        let b = nodes.get(x.node)?;
+        match &b.side {
+            Some(side) => {
+                let local = mounts.iter().find(|(si, ..)| *si == i).map(|(.., l)| *l)?;
+                Some((nodes.get(side.part)?.path, local))
+            }
+            None => Some((b.path, [0.0; 3])),
+        }
+    };
+    // where `other` stands, read from `from` standing at `st`, `rest`
+    // being where it would stand at rest: moved as the joint between their
+    // two parts is in this state, the part it comes from turned about its
+    // own centre and slid, in the frame of the part it goes to; or why it
+    // cannot be placed; `rest` itself where no joint between them moves
+    let relate = |from: usize,
+                  st: Standing,
+                  other: usize,
+                  rest: Standing|
+     -> Result<Standing, (String, String)> {
+        let (Some((pf, lf)), Some((po, lo))) = (part_local(from), part_local(other)) else {
+            return Ok(rest);
+        };
+        let Some(m) = moved
+            .iter()
+            .find(|m| pf != po && ((m.from == po && m.to == pf) || (m.from == pf && m.to == po)))
+        else {
+            return Ok(rest);
+        };
+        let (q, slide) = m.how.clone().map_err(|why| (m.name.clone(), why))?;
+        let pose = |x: Standing, local: [f64; 3]| (x.rot, sub(x.centre, apply(x.rot, local)));
+        let other_comes = m.from == po;
+        let ((ra, ca), (rb, cb)) = if other_comes {
+            (pose(rest, lo), pose(st, lf))
+        } else {
+            (pose(st, lf), pose(rest, lo))
+        };
+        // the part it comes from, in the frame of the part it goes to, at
+        // rest and then moved
+        let r_rel = mul(q, mul(transpose(rb), ra));
+        let p_rel = add(apply(transpose(rb), sub(ca, cb)), slide);
+        let (rot, centre) = if other_comes {
+            let r = mul(rb, r_rel);
+            (r, add(cb, apply(rb, p_rel)))
+        } else {
+            let r = mul(ra, transpose(r_rel));
+            (r, sub(ca, apply(r, p_rel)))
+        };
+        Ok(Standing {
+            centre: add(centre, apply(rot, lo)),
+            axes: axes_of(rot),
+            rot,
+        })
+    };
+    // each instance a joint's movement keeps from its place, and why
+    let mut kept: Vec<(usize, String)> = Vec::new();
     // the landing's offset, cA − cB, with A and B standing as given
     let landed = |k: &Connection, e: &Edge, axes_a: [usize; 3], axes_b: [usize; 3]| {
         // a figure of `?` places nothing (cad-core-056-R2)
@@ -1330,6 +1550,17 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                         rot: mul(from.rot, transpose(r)),
                     }
                 };
+                let standing = match relate(u, from, other, standing) {
+                    Ok(s) => s,
+                    Err((name, why)) => {
+                        let why = format!("`{name}`: {why}");
+                        for (_, part, _) in mounts.iter().filter(|(si, ..)| *si == other) {
+                            kept.push((*part, why.clone()));
+                        }
+                        kept.push((other, why));
+                        continue;
+                    }
+                };
                 if let Some(slot) = placed.get_mut(other) {
                     *slot = Some(standing);
                 }
@@ -1354,6 +1585,17 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 };
                 let Ok(standing) = meet(k, (a, b), u == b, from) else {
                     continue;
+                };
+                let standing = match relate(u, from, other, standing) {
+                    Ok(s) => s,
+                    Err((name, why)) => {
+                        let why = format!("`{name}`: {why}");
+                        for (_, part, _) in mounts.iter().filter(|(si, ..)| *si == other) {
+                            kept.push((*part, why.clone()));
+                        }
+                        kept.push((other, why));
+                        continue;
+                    }
                 };
                 if let Some(slot) = placed.get_mut(other) {
                     *slot = Some(standing);
@@ -1453,7 +1695,9 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 continue;
             }
             match (at(a), at(b)) {
-                (Some(sa), Some(sb)) => match meet(k, (a, b), true, sb) {
+                (Some(sa), Some(sb)) => match meet(k, (a, b), true, sb)
+                    .and_then(|x| relate(b, sb, a, x).map_err(|(n, why)| format!("`{n}`: {why}")))
+                {
                     Err(why) => {
                         found = found.or(Some(Closure::Misaligned(why)));
                     }
@@ -1563,7 +1807,21 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             continue;
                         };
                         let t = turn(k);
-                        if sa.axes != compose(sb.axes, t) {
+                        let axes_a = compose(sb.axes, t);
+                        let Some(d) = landed(k, e, axes_a, sb.axes) else {
+                            continue;
+                        };
+                        // where it would stand from the other, moved as a
+                        // joint between the two is here (cad-core-101)
+                        let rest = Standing {
+                            centre: add(sb.centre, d),
+                            axes: axes_a,
+                            rot: mul(sb.rot, turned(k.turn_in(when))),
+                        };
+                        let Ok(expected) = relate(e.b, sb, e.a, rest) else {
+                            continue;
+                        };
+                        if sa.axes != expected.axes {
                             let said = k
                                 .turn_in(when)
                                 .map_or_else(|| "not turned".to_owned(), ToString::to_string);
@@ -1572,10 +1830,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             ))));
                             continue;
                         }
-                        let Some(d) = landed(k, e, sa.axes, sb.axes) else {
-                            continue;
-                        };
-                        let [g0, g1, g2] = sub(sub(sa.centre, sb.centre), d);
+                        let [g0, g1, g2] = sub(sa.centre, expected.centre);
                         if [g0, g1, g2].iter().any(|g| g.abs() > TOLERANCE) && found.is_none() {
                             // the middle of the face the part comes from
                             // lands with, where it should be and where it is
@@ -1591,7 +1846,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                                     scale(n, along(n, standing_extent(sa.axes, extent(e.a))) / 2.0);
                                 gaps.push((
                                     k.name.clone(),
-                                    sub(add(sb.centre, d), foot).map(clean),
+                                    sub(expected.centre, foot).map(clean),
                                     sub(sa.centre, foot).map(clean),
                                 ));
                             }
@@ -1668,15 +1923,21 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 }
                 None => unplaced.push((
                     b.label(copy),
-                    // the figure of `?` that keeps it from its place, where
-                    // one does (cad-core-056-R2)
-                    active
-                        .iter()
-                        .filter(|k| k.ends.0 == b.path || k.ends.1 == b.path)
-                        .find_map(|k| {
-                            k.open_in(when)
-                                .or_else(|| side_why(k))
-                                .map(|why| format!("`{}`: {why}", k.name))
+                    // a joint's movement that keeps it from its place
+                    // (cad-core-101); the figure of `?` that does, where one
+                    // does (cad-core-056-R2)
+                    inst(ni, copy)
+                        .and_then(|i| kept.iter().find(|(x, _)| *x == i))
+                        .map(|(_, why)| why.clone())
+                        .or_else(|| {
+                            active
+                                .iter()
+                                .filter(|k| k.ends.0 == b.path || k.ends.1 == b.path)
+                                .find_map(|k| {
+                                    k.open_in(when)
+                                        .or_else(|| side_why(k))
+                                        .map(|why| format!("`{}`: {why}", k.name))
+                                })
                         })
                         .unwrap_or_else(|| {
                             format!("no connection with a landing reaches it from `{root_name}`")

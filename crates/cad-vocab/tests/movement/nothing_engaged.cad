@@ -10,13 +10,10 @@ define proa.beam.folding.folded :kind state
 define proa.beam.folding.launching :kind state
 
 \ intent
-connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as beam-fold :freedoms 1
-connect proa.beam-fold :on right :from left :when deployed
-connect proa.beam-fold :on top :from bottom :turned 90 deg :about x :when folded
-define proa.beam-fold.fold :kind freedom :along path
-limit proa.beam-fold.fold :from deployed :to folded
-require proa.beam-fold.fold :held :when deployed
-require proa.beam-fold.fold :held :when folded
+connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as beam-fold :freedoms 1 :on right :from left
+define proa.beam-fold.fold :kind freedom :about length 90 deg :along length -2400 mm :along height 275 mm
+require proa.beam-fold.fold :held :at 0 deg :when deployed
+require proa.beam-fold.fold :held :at 90 deg :when folded
 
 \ means
 define proa.beam.folding.pod-beam.sockets :kind interface :offers bore :on right :off 4 :about length

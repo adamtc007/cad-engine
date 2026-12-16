@@ -220,8 +220,11 @@ struct Draft {
     /// How many freedoms a joint leaves (`:freedoms`, cad-core-100): `None`
     /// where not said, `Some(None)` where written `?`.
     freedoms: Option<Option<FreedomCount>>,
-    /// A freedom along a path with no axis (`:along path`, cad-core-100).
-    path: bool,
+    /// A freedom's legs, each a direction and its distance, in the order
+    /// written (cad-core-101; the owner, 2026-12-16 20:35 to 20:39); read on
+    /// any `define` and refused but on a freedom where there are two or a
+    /// distance is said.
+    legs: Vec<Leg>,
     /// The angle a direction leans (`:tilted`) and the extent it leans
     /// toward (`:toward`), by its axis (cad-core-100).
     tilted: Option<f64>,
@@ -242,6 +245,20 @@ struct Draft {
     /// measure (cad-core-100): the movement's, read by `movement`, never
     /// the boxes'.
     of_joint: bool,
+}
+
+/// One leg of a freedom (cad-core-101; the owner, 2026-12-16 20:35 to
+/// 20:39: "direction and distance", "in 3d"): a turn `:about` or a slide
+/// `:along` a direction of the part moved against (0 length, 1 width, 2
+/// height), and how far it goes from where the part rests to its far stop,
+/// an angle or a length; `None` where not said, `Some(None)` where `?`.
+/// Positive is toward the part's right, back or top, and a turn is
+/// right-handed about it: anticlockwise seen from that end.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Leg {
+    turn: bool,
+    axis: usize,
+    distance: Option<Option<f64>>,
 }
 
 /// How many freedoms a joint leaves, read from source (`:freedoms`,
@@ -1255,7 +1272,9 @@ struct Joint {
 #[derive(Clone, Debug, PartialEq)]
 struct Freedom {
     path: String,
-    how: How,
+    /// Its legs, each a direction and its distance (cad-core-101): one, or
+    /// several where it has no single axis; never none.
+    legs: Vec<Leg>,
     /// The angle its direction leans, in degrees, and the axis it leans
     /// toward.
     tilt: Option<(f64, usize)>,
@@ -1265,23 +1284,24 @@ struct Freedom {
     carried: bool,
 }
 
-/// How a freedom goes: about an axis of the part the joint goes to (0
-/// length, 1 width, 2 height), along one, or along a path with no axis.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum How {
-    About(usize),
-    Along(usize),
-    Path,
-}
-
 impl Freedom {
     fn name(&self) -> &str {
         last_name(&self.path)
     }
 
+    /// Its one leg, where it has one, as a turn or not and its direction.
+    fn single(&self) -> Option<(bool, usize)> {
+        match self.legs.as_slice() {
+            [one] => Some((one.turn, one.axis)),
+            _ => None,
+        }
+    }
+
     /// How it goes, as a drawing office says it, in the words of the part
-    /// the joint goes to (`about the pod's height, all round`).
-    fn said(&self, part: &str) -> String {
+    /// the joint goes to (`about the pod's height, all round`), each leg a
+    /// direction and its distance (cad-core-101), the part named once; and
+    /// where `signed`, which way is positive beside each leg.
+    fn said(&self, part: &str, signed: bool) -> String {
         let extent = |a: usize| {
             EXTENTS
                 .iter()
@@ -1291,11 +1311,31 @@ impl Freedom {
         let tilt = self.tilt.map_or_else(String::new, |(deg, toward)| {
             format!(" tilted {deg} deg toward its {}", extent(toward))
         });
-        let mut out = match self.how {
-            How::Path => "along a path".to_owned(),
-            How::About(a) => format!("about the {part}'s {}{tilt}", extent(a)),
-            How::Along(a) => format!("along the {part}'s {}{tilt}", extent(a)),
-        };
+        let legs: Vec<String> = self
+            .legs
+            .iter()
+            .enumerate()
+            .map(|(i, l)| {
+                let whose = if i == 0 {
+                    format!("the {part}'s")
+                } else {
+                    "its".to_owned()
+                };
+                let how = if l.turn { "about" } else { "along" };
+                let far = match l.distance {
+                    Some(Some(v)) => format!(" {v} {}", if l.turn { "deg" } else { "mm" }),
+                    Some(None) => " ?".to_owned(),
+                    None => String::new(),
+                };
+                let sign = if signed {
+                    format!(" (+ {})", positive(l.turn, l.axis))
+                } else {
+                    String::new()
+                };
+                format!("{how} {whose} {}{tilt}{far}{sign}", extent(l.axis))
+            })
+            .collect();
+        let mut out = legs.join(", ");
         if self.all_round {
             out.push_str(", all round");
         }
@@ -1303,6 +1343,20 @@ impl Freedom {
             out.push_str(", in steps");
         }
         out
+    }
+}
+
+/// Which way is positive along or about a direction of a part
+/// (cad-core-101; the owner, 20:35: "direction and distance"): toward its
+/// right, back or top; a turn right-handed, anticlockwise seen from there.
+fn positive(turn: bool, axis: usize) -> &'static str {
+    match (turn, axis) {
+        (false, 0) => "toward its right",
+        (false, 1) => "toward its back",
+        (false, _) => "up",
+        (true, 0) => "anticlockwise seen from its right",
+        (true, 1) => "anticlockwise seen from its back",
+        (true, _) => "anticlockwise seen from above",
     }
 }
 
@@ -1328,7 +1382,14 @@ impl Concept {
         };
         for (i, f) in left.iter().enumerate() {
             let sep = if i == 0 { ", " } else { "; " };
-            out.push_str(&format!("{sep}{}, {}", f.name(), f.said(&part)));
+            // which way is positive, where a figure says how far
+            // (cad-core-101)
+            let signed = f.legs.iter().any(|l| l.distance.is_some())
+                || j.limits.iter().any(|l| l.subject == f.path)
+                || j.required
+                    .iter()
+                    .any(|r| r.subject == f.path && matches!(r.figure, Some(Some(_))));
+            out.push_str(&format!("{sep}{}, {}", f.name(), f.said(&part, signed)));
         }
         if let Some(missing) = j
             .count
@@ -2107,6 +2168,33 @@ impl fmt::Display for Shown<'_> {
         if this.connections.is_empty() {
             writeln!(f, "  none")?;
         }
+        // each carrier of a connection, privately: where it lands and how
+        // it stands
+        let carried_by = |c: &Connection| -> Vec<String> {
+            let stands = |line: &Said, when: &str| {
+                let mut stood = match &line.turn {
+                    Some(t) => format!("{t}{when}"),
+                    None => when.trim_start().to_owned(),
+                };
+                if let Some(l) = &line.landing {
+                    stood.push_str(&format!(", {l}"));
+                }
+                stood
+            };
+            c.carriers
+                .iter()
+                .map(|x| {
+                    let mut carried: Vec<String> = Vec::new();
+                    if let Some(every) = &x.every {
+                        carried.push(stands(every, " in every state"));
+                    }
+                    for (state, s) in &x.exceptions {
+                        carried.push(stands(s, &format!(" when {state}")));
+                    }
+                    format!("carried by {}: {}", x.part, carried.join("; "))
+                })
+                .collect()
+        };
         for c in &this.connections {
             let how = |said: &Said, when: &str| {
                 let mut how = match (&said.movement, &said.turn, said.released) {
@@ -2164,12 +2252,17 @@ impl fmt::Display for Shown<'_> {
                 if let Some(m) = sides::matched(this, c) {
                     writeln!(f, "  {:10}  {m}", "")?;
                 }
+                // where it rests, once, for every state; its place in a
+                // state is its freedoms' values there (cad-core-101)
                 let every = c
                     .every
                     .iter()
                     .chain(c.position.iter())
-                    .map(|s| (" in every state".to_owned(), s));
-                let each = c.exceptions.iter().map(|(w, s)| (format!(" when {w}"), s));
+                    .map(|s| ("at rest".to_owned(), s));
+                let each = c
+                    .exceptions
+                    .iter()
+                    .map(|(w, s)| (format!("position when {w}"), s));
                 for (when, s) in every.chain(each) {
                     let turn = s
                         .turn
@@ -2178,10 +2271,15 @@ impl fmt::Display for Shown<'_> {
                         .unwrap_or_default();
                     let landing = s.landing.map(|l| format!(", {l}")).unwrap_or_default();
                     if s.released {
-                        writeln!(f, "  {:10}  released{when}", "")?;
+                        let w = when.trim_start_matches("position ");
+                        writeln!(f, "  {:10}  released {w}", "")?;
                     } else if !turn.is_empty() || !landing.is_empty() {
-                        writeln!(f, "  {:10}  position{when}{turn}{landing}", "")?;
+                        writeln!(f, "  {:10}  {when}{turn}{landing}", "")?;
                     }
+                }
+                // its carriers (rulings on cad-core-100, deviation 7)
+                for line in carried_by(c) {
+                    writeln!(f, "  {:10}    {line}", "")?;
                 }
                 continue;
             }
@@ -2213,31 +2311,8 @@ impl fmt::Display for Shown<'_> {
                 writeln!(f, "  {:10}  position{}", "", placed.join(";"))?;
             }
             // each carrier, privately: where it lands and how it stands
-            let stands = |line: &Said, when: &str| {
-                let mut stood = match &line.turn {
-                    Some(t) => format!("{t}{when}"),
-                    None => when.trim_start().to_owned(),
-                };
-                if let Some(l) = &line.landing {
-                    stood.push_str(&format!(", {l}"));
-                }
-                stood
-            };
-            for x in &c.carriers {
-                let mut carried: Vec<String> = Vec::new();
-                if let Some(every) = &x.every {
-                    carried.push(stands(every, " in every state"));
-                }
-                for (state, s) in &x.exceptions {
-                    carried.push(stands(s, &format!(" when {state}")));
-                }
-                writeln!(
-                    f,
-                    "  {:10}    carried by {}: {}",
-                    "",
-                    x.part,
-                    carried.join("; ")
-                )?;
+            for line in carried_by(c) {
+                writeln!(f, "  {:10}    {line}", "")?;
             }
         }
         for (alt, k) in this.not_carried() {
@@ -3108,18 +3183,12 @@ fn joints(drafts: &[Draft]) -> Vec<Joint> {
                     .iter()
                     .any(|r| r.verb == "require" && r.carried && r.subject == path)
             };
-            let axis =
-                |a: Option<&str>| EXTENTS.iter().find(|(e, _)| Some(*e) == a).map(|(_, x)| *x);
             let freedoms: Vec<Freedom> = drafts
                 .iter()
                 .filter(|f| f.node == Some(Kind::Freedom) && parent_of(&f.subject) == name)
                 .map(|f| Freedom {
                     path: f.subject.clone(),
-                    how: match (axis(f.about.as_deref()), f.along) {
-                        (Some(a), _) => How::About(a),
-                        (None, Some(a)) => How::Along(a),
-                        (None, None) => How::Path,
-                    },
+                    legs: f.legs.clone(),
                     tilt: f.tilted.zip(f.toward),
                     all_round: f.all_round,
                     in_steps: f.in_steps,
@@ -3767,6 +3836,46 @@ struct Section {
     text: Vec<String>,
 }
 
+/// The distance said after a freedom's direction, where one is
+/// (cad-core-101; the owner, 20:35: "direction and distance"): the token at
+/// `at`, an angle for a turn, a length for a slide, or `?`; `None` where the
+/// next token is no figure.
+fn leg_distance(
+    toks: &[&Token],
+    at: usize,
+    lines: &[&str],
+    bare: &mut Vec<Loc>,
+    (turn, name): (bool, &str),
+) -> Result<Option<Option<f64>>, String> {
+    let Some(t) = toks.get(at) else {
+        return Ok(None);
+    };
+    match &t.kind {
+        TokenKind::Literal(l) if l.ty() == Ty::Angle && turn => Ok(Some(l.value)),
+        TokenKind::Literal(l) if l.ty() == Ty::Length && !turn => Ok(Some(l.value)),
+        TokenKind::Literal(l) if l.ty() == Ty::Length => Err(format!(
+            "a turn's distance is an angle, not a length: `:about {name} 30 deg`"
+        )),
+        TokenKind::Literal(l) if l.ty() == Ty::Angle => Err(format!(
+            "a slide's distance is a length, not an angle: `:along {name} 300 mm`"
+        )),
+        TokenKind::BareNumber if as_written(lines, t) == "?" => {
+            bare.push(t.loc);
+            Ok(Some(None))
+        }
+        TokenKind::Literal(_)
+        | TokenKind::Choice(_)
+        | TokenKind::BareNumber
+        | TokenKind::Word(_)
+        | TokenKind::Named(_)
+        | TokenKind::Text(_)
+        | TokenKind::Comment(_)
+        | TokenKind::Stack(_)
+        | TokenKind::DefStart
+        | TokenKind::DefEnd => Ok(None),
+    }
+}
+
 /// A token's text as written, for a number the reader found no unit after.
 fn as_written(lines: &[&str], t: &Token) -> String {
     written(lines, &[t])
@@ -3842,7 +3951,7 @@ fn read_statement(
         offers: None,
         crosses: Vec::new(),
         freedoms: None,
-        path: false,
+        legs: Vec::new(),
         tilted: None,
         toward: None,
         all_round: false,
@@ -3881,7 +3990,9 @@ fn read_statement(
                 keys.join(", ")
             ));
         };
-        if seen.contains(key) {
+        // a freedom's legs repeat `:about` and `:along` (cad-core-101);
+        // anything else said twice of a freedom is refused below
+        if seen.contains(key) && !(verb == "define" && matches!(key.as_str(), "about" | "along")) {
             return Err(format!("`:{key}` is given twice"));
         }
         seen.push(key.clone());
@@ -3982,21 +4093,35 @@ fn read_statement(
                 };
                 d.toward = Some(axis);
             }
-            // a freedom along a path with no axis (cad-core-100)
+            // a path is gone: several legs on the one freedom
+            // (cad-core-101; the owner, 20:35: "'path' - too woolly")
             (Ty::Extent, Some(TokenKind::Word(n))) if key == "along" && n == "path" => {
-                d.path = true;
+                return Err(
+                    "`:along path` is gone: a movement with no single axis is several legs on the one freedom, each a direction and its distance (`:about length 90 deg :along height 275 mm`)"
+                        .to_owned(),
+                );
             }
             // an interface's axis, or a freedom's direction, in its part's
             // own length, width and height (ruled on cad-core-098;
-            // cad-core-100)
+            // cad-core-100), with its distance (cad-core-101)
             (Ty::Axis, Some(TokenKind::Word(n)))
                 if verb == "define" && EXTENTS.iter().any(|(e, _)| e == n) =>
             {
-                d.about = Some(n.clone());
+                if d.about.is_none() {
+                    d.about = Some(n.clone());
+                }
+                let axis = EXTENTS.iter().find(|(e, _)| e == n).map_or(0, |(_, a)| *a);
+                let distance = leg_distance(toks, k, lines, bare, (true, n))?;
+                if distance.is_some() {
+                    k = k.saturating_add(1);
+                }
+                d.legs.push(Leg {
+                    turn: true,
+                    axis,
+                    distance,
+                });
             }
             // a path's two ends, states (cad-core-100)
-            (Ty::State, Some(TokenKind::Word(n))) if key == "from" => d.from = Some(n.clone()),
-            (Ty::State, Some(TokenKind::Word(n))) if key == "to" => d.to = Some(n.clone()),
             // a figure not known is `?`, with its unit or without
             // (cad-core-056-R2): a row's spacing, a limit's bound, a turn
             (Ty::Length | Ty::Angle, Some(TokenKind::BareNumber))
@@ -4046,7 +4171,21 @@ fn read_statement(
                         "`:{key}` names a side of the box: length, width or height"
                     ));
                 };
-                d.along = Some(axis);
+                if d.along.is_none() {
+                    d.along = Some(axis);
+                }
+                // a freedom's slide, with its distance (cad-core-101)
+                if verb == "define" && key == "along" {
+                    let distance = leg_distance(toks, k, lines, bare, (false, n))?;
+                    if distance.is_some() {
+                        k = k.saturating_add(1);
+                    }
+                    d.legs.push(Leg {
+                        turn: false,
+                        axis,
+                        distance,
+                    });
+                }
             }
             (Ty::Length, Some(TokenKind::Literal(l))) if key == "by" && l.ty() == Ty::Length => {
                 if l.value.is_some_and(|b| b < 0.0) {
@@ -4377,11 +4516,20 @@ fn read_statement(
     };
     let first = "state the product first, once: `define proa :kind product`";
     if verb == "define" && d.node != Some(Kind::Freedom) {
-        for (key, said) in [
-            ("all-round", d.all_round),
-            ("in-steps", d.in_steps),
-            ("along path", d.path),
-        ] {
+        // a freedom's legs (cad-core-101): one direction, and no distance,
+        // on what is no freedom
+        if let Some(leg) = d.legs.iter().find(|l| l.distance.is_some()) {
+            return Err(format!(
+                "a distance on `:{}` is a freedom's: say it on `define <joint>.<name> :kind freedom`",
+                if leg.turn { "about" } else { "along" }
+            ));
+        }
+        for (key, turn) in [("about", true), ("along", false)] {
+            if d.legs.iter().filter(|l| l.turn == turn).count() > 1 {
+                return Err(format!("`:{key}` is given twice"));
+            }
+        }
+        for (key, said) in [("all-round", d.all_round), ("in-steps", d.in_steps)] {
             if said {
                 return Err(format!(
                     "`:{key}` is said on `define` only of a freedom (`define {}.<joint>.<name> :kind freedom`)",
@@ -4524,17 +4672,8 @@ fn read_statement(
                 if let Some(w) = &d.when {
                     state_declared(w, before)?;
                 }
-                for end in [&d.from, &d.to].into_iter().flatten() {
-                    state_declared(end, before)?;
-                }
                 d.of_joint = true;
                 return Ok(d);
-            }
-            if d.from.is_some() || d.to.is_some() {
-                return Err(format!(
-                    "`:from` and `:to` are a path's two ends, states: `{}` is no path",
-                    d.subject
-                ));
             }
             if let Some((b, Some(_))) = d.bound
                 && d.angle
@@ -5647,50 +5786,36 @@ fn joint_limit(d: &Draft, of: JointSubject<'_>) -> Result<(), String> {
     let figure = matches!(d.bound, Some((_, Some(_))));
     match of {
         JointSubject::Freedom(f) => {
-            if d.from.is_some() || d.to.is_some() {
-                if !f.path {
-                    return Err(format!(
-                        "`:from` and `:to` are a path's two ends, states: `{s}` is no path"
-                    ));
-                }
-                if d.from.is_none() || d.to.is_none() || d.bound.is_some() {
-                    return Err(format!(
-                        "a path's stops are its two ends, states, both said: `limit {s} :from <state> :to <state>`"
-                    ));
-                }
-                if d.when.is_some() {
-                    return Err("a path's two ends hold in every state: no `:when`".to_owned());
-                }
-                return Ok(());
-            }
-            if f.path {
-                return Err(format!(
-                    "a path's stops are its two ends, states, both said: `limit {s} :from <state> :to <state>`"
-                ));
-            }
             if d.bound.is_none() {
                 return Err("a limit has a bound: `:at-most` or `:at-least`".to_owned());
             }
             if f.all_round {
                 return Err(format!("`{s}` goes all round: it has no stop to limit"));
             }
-            if f.about.is_some() && figure && !d.angle {
+            // travel from rest to one stop is the direction's distance
+            // (cad-core-101; the owner, 20:35 to 20:39)
+            if let Some(leg) = f.legs.iter().find(|l| l.distance.is_some()) {
+                let far = leg.distance.flatten().map_or_else(
+                    || "?".to_owned(),
+                    |v| format!("{v} {}", if leg.turn { "deg" } else { "mm" }),
+                );
+                return Err(format!(
+                    "`{s}` carries its distance, {far} from rest: a `limit` is for travel either side of rest, or a stop where no distance is said"
+                ));
+            }
+            let turn = f.legs.first().is_some_and(|l| l.turn);
+            if turn && figure && !d.angle {
                 return Err(format!(
                     "`{s}` is a turn: its limit is an angle, not a length"
                 ));
             }
-            if f.about.is_none() && d.angle {
+            if !turn && d.angle {
                 return Err(format!(
                     "`{s}` is a slide: its limit is a length, not an angle"
                 ));
             }
         }
         JointSubject::Measure(m) => {
-            if d.from.is_some() || d.to.is_some() {
-                return Err(format!(
-                    "`:from` and `:to` are a path's two ends, states: `{s}` is no path"
-                ));
-            }
             if d.bound.is_none() {
                 return Err("a limit has a bound: `:at-most` or `:at-least`".to_owned());
             }
@@ -5736,20 +5861,22 @@ fn freedom_required(d: &Draft, f: &Draft, before: &[Draft]) -> Result<(), String
             "a requirement on a freedom says it is held (`require {s} :held`), where it stands (`:at`), or that the joint carries it (`:carried`)"
         ));
     }
-    if d.figure.is_some() && f.path {
-        return Err(format!(
-            "`{s}` is a path: it stands where the joint's own position lines put it, not at a figure"
-        ));
-    }
+    // several legs are said in the unit of the first (cad-core-101)
     if let Some(Some(_)) = d.figure {
-        if f.about.is_some() && !d.angle {
+        let turn = f.legs.first().is_some_and(|l| l.turn);
+        let of = if f.legs.len() > 1 {
+            format!("`{s}` is said in the unit of its first leg, a ")
+        } else {
+            format!("`{s}` is a ")
+        };
+        if turn && !d.angle {
             return Err(format!(
-                "`{s}` is a turn: where it stands is an angle, not a length"
+                "{of}turn: where it stands is an angle, not a length"
             ));
         }
-        if f.about.is_none() && d.angle {
+        if !turn && d.angle {
             return Err(format!(
-                "`{s}` is a slide: where it stands is a length, not an angle"
+                "{of}slide: where it stands is a length, not an angle"
             ));
         }
     }
@@ -5813,33 +5940,48 @@ fn freedom(d: &Draft, before: &[Draft]) -> Result<(), String> {
                 .to_owned(),
         );
     }
-    let along = d.along.is_some() || d.path;
-    match (d.about.as_deref(), along) {
-        (Some(_), true) => {
-            return Err(
-                "a freedom goes `:about` a direction or `:along` one, not both: two are two freedoms"
-                    .to_owned(),
-            );
-        }
-        (None, false) => {
-            return Err(
-                "a freedom says how it goes: `:about` a direction (a turn), `:along` one (a slide) or `:along path`"
-                    .to_owned(),
-            );
-        }
-        (Some(a), false) if !EXTENTS.iter().any(|(e, _)| *e == a) => {
-            return Err(
-                "a freedom's direction is the part's own, `length`, `width` or `height`: `:about height`"
-                    .to_owned(),
-            );
-        }
-        (Some(_) | None, _) => {}
+    // a direction in the part's own words, each leg with its distance
+    // (cad-core-101; the owner, 20:35 to 20:39)
+    if d.about
+        .as_deref()
+        .is_some_and(|a| !EXTENTS.iter().any(|(e, _)| *e == a))
+    {
+        return Err(
+            "a freedom's direction is the part's own, `length`, `width` or `height`: `:about height`"
+                .to_owned(),
+        );
     }
-    if d.all_round && along {
-        return Err("`:all-round` is a turn's: a slide or a path has two ends".to_owned());
+    let Some(first) = d.legs.first() else {
+        return Err(
+            "a freedom says how it goes: `:about` a direction (a turn) or `:along` one (a slide), with its distance where it has one (`:along height 5800 mm`)"
+                .to_owned(),
+        );
+    };
+    if d.legs.len() > 1 {
+        if d.legs.iter().any(|l| l.distance.is_none()) {
+            return Err(
+                "a freedom of several legs gives each its distance, where the part ends from where it starts (`:about length 90 deg :along height 275 mm`): a leg with none is a freedom of its own"
+                    .to_owned(),
+            );
+        }
+        if d.all_round {
+            return Err(
+                "a freedom of several legs ends where its legs put it: no `:all-round`".to_owned(),
+            );
+        }
+        if d.tilted.is_some() || d.toward.is_some() {
+            return Err(
+                "a freedom of several legs leans no leg: say a leaning leg by its components, or `:tilted` on a freedom of one leg"
+                    .to_owned(),
+            );
+        }
+        return Ok(());
     }
-    if d.path && (d.tilted.is_some() || d.toward.is_some()) {
-        return Err("a path has no direction to lean: no `:tilted` or `:toward`".to_owned());
+    if d.all_round && !first.turn {
+        return Err("`:all-round` is a turn's: a slide has two ends".to_owned());
+    }
+    if d.all_round && first.distance.is_some() {
+        return Err("`:all-round` goes all round: it has no distance".to_owned());
     }
     tilt_refusal(d)
 }
@@ -5885,6 +6027,15 @@ fn tilt_refusal(d: &Draft) -> Result<(), String> {
 fn joint_refusal(d: &Draft, before: &[Draft]) -> Result<(), String> {
     let s = &d.subject;
     let said_on_path = d.target.is_none() && joint_at(s, before).is_some();
+    // a joint's place in a state is its freedoms' values there
+    // (cad-core-101): where it rests is said once, for every state
+    let lands =
+        d.on.is_some() || d.from_face.is_some() || d.at.is_some() || d.turned.is_some() || d.inside;
+    if said_on_path && lands && d.when.is_some() {
+        return Err(format!(
+            "a joint's place in a state comes from its freedoms' values there (`require {s}.<freedom> :at <figure> :when <state>`): where it rests is said once, for every state"
+        ));
+    }
     if said_on_path && d.allows.is_some() {
         return Err(
             "say it once: `:freedoms`, and a freedom under it (`define <joint>.<name> :kind freedom :about height`), not `:allows`"
