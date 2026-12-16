@@ -865,3 +865,11 @@ Pushed by the ruler on this acceptance, with the design conversation's 34f372d (
 
 **The owner, 16:56, on question 3: "yes".** `:inside` is passed as cad-core-096's B1 has it: a flag on a connection's landing, the part it comes from lying inside the box of the part it goes to. cad-core-097 builds it.
 
+## The owner on the domain's fold (2026-12-16 16:34), and the finding it met
+
+"1 change the domain 2 folding is a version of a beam - and it has 2 positions deployed and folded." The proa's V&S v0.34 (a3a5f12) says so in 23.3; both designs name it (aafeb53).
+
+**The finding** (the design conversation, on build 0c1002c; note `receipts/inbox/proa-domain-v2.md`). The domain cannot say "joined; how it holds in each position is each design's". A connection that states no movement reads "rigid in every state", `:considered` does not change that and means undecided, not each design's; so a design's linkage departs from a domain that never said how the joint holds. `domains/proa_v3.cad` stays a draft, uncommitted, until the engine can say it. This is the row "undefined said for a choice that is not a figure", met for real.
+
+**The ruler's proposed form, for the owner's word.** `?` already stands for a figure not given, and in a domain reads "each design gives it". The same mark for how a joint moves: `:allows ?` on a connection or its position line. In a domain it reads "how it moves is each design's" and the comparison does not weigh the design's movement against it; in a design it is an open question. A connection that says nothing stays rigid, so no brief written today reads differently. No new word.
+
