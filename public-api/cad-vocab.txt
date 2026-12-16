@@ -560,10 +560,7 @@ pub const cad_vocab::api::check::QUERY_CODE: &str
 pub fn cad_vocab::api::check::check(&str, &cad_vocab::api::lexicon::Lexicon) -> cad_vocab::api::check::Report
 pub fn cad_vocab::api::check::check_assembly(&str, &cad_vocab::api::lexicon::Lexicon, &cad_vocab::api::check::Parts, &cad_vocab::api::check::Offers) -> cad_vocab::api::check::Report
 pub fn cad_vocab::api::check::check_assembly_drawn(&str, &cad_vocab::api::lexicon::Lexicon, &cad_vocab::api::check::Parts, &cad_vocab::api::check::Offers, &cad_vocab::api::check::Views) -> cad_vocab::api::check::Report
-pub fn cad_vocab::api::check::check_chosen<'a>(&str, &'a cad_vocab::api::lexicon::Lexicon, &cad_vocab::api::check::Known, core::option::Option<cad_vocab::api::check::Oracle<'a>>, &cad_vocab::api::check::Choose) -> cad_vocab::api::check::Report
 pub fn cad_vocab::api::check::check_on<'a>(cad_document::profile::KernelProfile, &str, &'a cad_vocab::api::lexicon::Lexicon, &cad_vocab::api::check::Known, core::option::Option<cad_vocab::api::check::Oracle<'a>>, &cad_vocab::api::check::Choose) -> cad_vocab::api::check::Report
-pub fn cad_vocab::api::check::check_resolved<'a>(&str, &'a cad_vocab::api::lexicon::Lexicon, &cad_vocab::api::check::Known, core::option::Option<cad_vocab::api::check::Oracle<'a>>) -> cad_vocab::api::check::Report
-pub fn cad_vocab::api::check::check_with(&str, &cad_vocab::api::lexicon::Lexicon, &cad_vocab::api::check::Known) -> cad_vocab::api::check::Report
 pub type cad_vocab::api::check::Choose = alloc::vec::Vec<usize>
 pub type cad_vocab::api::check::Known = std::collections::hash::map::HashMap<alloc::string::String, cad_board::board::Facts>
 pub type cad_vocab::api::check::Offers = alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<cad_board::assembly::PartInterface>>

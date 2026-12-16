@@ -18,7 +18,8 @@ use cad_board::api::shape::{
 use cad_document::api::part::{Body, Cons, Feature, Geom, Mm, Placement, Pos};
 use cad_lower::api::lower::{LowerError, lower, lower_prefix};
 use cad_vocab::api::{
-    check::{Known, Oracle, Report, Views, check, check_resolved},
+    check::{Known, Oracle, Report, Views, check},
+    fixtures::check_resolved,
     lexicon::Lexicon,
 };
 

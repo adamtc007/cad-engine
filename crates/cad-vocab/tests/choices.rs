@@ -20,7 +20,8 @@
 use cad_board::api::board::{ChoiceId, ChoicePoint};
 use cad_board::api::core::{Ops, Order};
 use cad_vocab::api::{
-    check::{Known, Report, check, check_chosen},
+    check::{Known, Report, check},
+    fixtures::check_chosen,
     lexicon::Lexicon,
     program::Item,
     read::{TokenKind, read},

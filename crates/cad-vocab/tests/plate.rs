@@ -288,7 +288,10 @@ const BOSS: &str = "xy sketch base :at 0 mm\n  origin 40 mm 20 mm rect\nend-sket
 #[test]
 fn known_facts_settle_an_unpredicted_feature() {
     use cad_board::api::{board::Facts, ledger::Euler};
-    use cad_vocab::api::check::{Known, ProblemKind, check_with};
+    use cad_vocab::api::{
+        check::{Known, ProblemKind},
+        fixtures::check_with,
+    };
     let alone = check(BOSS, &lexicon());
     assert_eq!(alone.unpredicted(), 2);
     assert!(alone.settled().is_empty());
@@ -332,7 +335,7 @@ fn known_facts_settle_an_unpredicted_feature() {
 #[test]
 fn known_facts_do_not_override_a_prediction() {
     use cad_board::api::{board::Facts, ledger::Euler};
-    use cad_vocab::api::check::{Known, check_with};
+    use cad_vocab::api::{check::Known, fixtures::check_with};
     let mut known = Known::new();
     known.insert(
         "pad".to_owned(),

@@ -462,11 +462,19 @@ pub type Views = BTreeMap<String, ViewGeometry>;
 
 /// Read and check `src` against the lexicon.
 pub fn check(src: &str, lexicon: &Lexicon) -> Report {
-    check_with(src, lexicon, &Known::new())
+    check_on(
+        KernelProfile::Occt,
+        src,
+        lexicon,
+        &Known::new(),
+        None,
+        &Choose::new(),
+    )
 }
 
 /// Read and check `src`, taking the kernel's facts for the features the board
 /// cannot predict (the execution loop: V&S, Planning and rehearsal).
+#[cfg(any(test, feature = "test-fixtures"))]
 pub fn check_with(src: &str, lexicon: &Lexicon, known: &Known) -> Report {
     check_resolved(src, lexicon, known, None)
 }
@@ -474,6 +482,7 @@ pub fn check_with(src: &str, lexicon: &Lexicon, known: &Known) -> Report {
 /// As `check_with`, and the references are resolved against the shapes an
 /// oracle reported: an Ambiguous or Lost one is recorded on the board and
 /// refuses the words that consume it.
+#[cfg(any(test, feature = "test-fixtures"))]
 pub fn check_resolved<'a>(
     src: &str,
     lexicon: &'a Lexicon,
@@ -489,6 +498,7 @@ pub type Choose = Vec<usize>;
 
 /// As `check_resolved`, taking the alternatives `choose` names at the choice
 /// points (`5 mm :or 3 mm`): a fork of the design, as rehearsal plays it.
+#[cfg(any(test, feature = "test-fixtures"))]
 pub fn check_chosen<'a>(
     src: &str,
     lexicon: &'a Lexicon,

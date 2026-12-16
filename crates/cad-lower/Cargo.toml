@@ -16,6 +16,8 @@ cad-document.workspace = true
 [dev-dependencies]
 # the board's per-layer calls the tests build it through (test-fixtures only)
 cad-board = { workspace = true, features = ["test-fixtures"] }
+# check_resolved, the check with an oracle's shapes (test-fixtures only; cad-core-084)
+cad-vocab = { workspace = true, features = ["test-fixtures"] }
 
 [features]
 # Sketch::rectangle and Sketch::circle, documents built by hand for the

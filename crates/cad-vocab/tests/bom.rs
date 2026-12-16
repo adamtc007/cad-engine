@@ -19,7 +19,8 @@
 use cad_board::api::core::Ops;
 use cad_board::api::{assembly::BomId, board::ChoiceId, drawing::SheetId};
 use cad_vocab::api::{
-    check::{Report, check, check_chosen},
+    check::{Report, check},
+    fixtures::check_chosen,
     lexicon::Lexicon,
 };
 

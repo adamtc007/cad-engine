@@ -62,10 +62,18 @@ pub mod api {
     pub mod check {
         pub use crate::check::{
             Choose, ErroredSketch, Known, Offers, Oracle, PartFile, Parts, QUERY_CODE, QueryItem,
-            Report, Views, check, check_assembly, check_assembly_drawn, check_chosen, check_on,
-            check_resolved, check_with,
+            Report, Views, check, check_assembly, check_assembly_drawn, check_on,
         };
         pub use crate::problem::{Missing, NamedWhy, Problem, ProblemKind};
+    }
+
+    /// The check's entries only tests use (feature `test-fixtures`, enabled
+    /// only as a dev-dependency; cad-core-084): `check_with` the kernel's
+    /// facts, `check_resolved` and an oracle's shapes, `check_chosen` and
+    /// the alternatives taken. Each is `check_on` with the rest defaulted.
+    #[cfg(any(test, feature = "test-fixtures"))]
+    pub mod fixtures {
+        pub use crate::check::{check_chosen, check_resolved, check_with};
     }
 
     /// A design brief (T8.10): its statements and its conceptual level
