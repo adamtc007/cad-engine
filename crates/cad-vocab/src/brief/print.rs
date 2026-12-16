@@ -188,8 +188,10 @@ impl VsDelta<'_> {
     /// and what is drawn (the part files and designs to rebuild). `in_full`
     /// prints, as before, each section that reads differently with the
     /// statements resting on it and what is drawn under it, each section
-    /// gone with the statements left resting on nothing that exists, each
-    /// section new, and the count of those that read the same.
+    /// gone with the statements left resting on nothing that exists (of a
+    /// design whose own part it is, its statements naming no section too,
+    /// cad-core-089), each section new, and the count of those that read the
+    /// same.
     pub fn printed(&self, drawn: Option<Drawn<'_>>, in_full: bool) -> String {
         let one =
             |n: usize, one: &str, more: &str| format!("{n} {}", if n == 1 { one } else { more });
@@ -229,11 +231,15 @@ impl VsDelta<'_> {
         for (n, title) in &self.gone {
             out.push_str(&format!("  {n}  {title}\n"));
             out.push_str("    left resting on nothing that exists\n");
+            // of a design whose own part of the V&S the section is, each
+            // statement naming no section rests on it (cad-core-089; rulings
+            // on cad-core-085, open question 1)
+            let own = self.concept.own.iter().any(|o| o == n);
             let left: Vec<&Source> = self
                 .concept
                 .sources
                 .iter()
-                .filter(|x| x.rests_on.iter().any(|s| s == n))
+                .filter(|x| x.rests_on.iter().any(|s| s == n) || (own && x.rests_on.is_empty()))
                 .collect();
             if left.is_empty() {
                 out.push_str("      none\n");

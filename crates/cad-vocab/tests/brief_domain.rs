@@ -1562,3 +1562,65 @@ fn the_scan_for_a_domains_designs_finds_each_by_its_product_line() {
     assert!(designs_made_from(&root.join("domains/none_v1.cad"), &root, &lexicon).is_empty());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-089, item 5 (rulings on cad-core-085, open question 1): the
+// `--in-full` list of what is gone includes a design's unsectioned
+// statements when the section that is its own part is gone.
+// ---------------------------------------------------------------------------
+
+/// The raft's own part is 2; its limit rests on 1.1 by name. A version of
+/// the V&S with 2 gone leaves each statement naming no section resting on
+/// nothing that exists, listed under 2 by its line; the limit is not, and
+/// 2.1, which is not its own part, lists none.
+#[test]
+fn the_in_full_delta_lists_a_designs_unsectioned_statements_when_its_own_part_is_gone() {
+    let raft = checked(&on_its_own(RAFT, "2").replacen(
+        ":at-most 2400 mm :when folded",
+        ":at-most 2400 mm :when folded :rests-on \"1.1\"",
+        1,
+    ));
+    assert!(raft.problems().is_empty(), "{:?}", problems(&raft));
+    let without = KIT_VS.replace("## 2. The raft\n\n### 2.1 Its sizes\n\n", "");
+    let d = delta(&raft, KIT_VS, &without, "kit-vs-2.md")
+        .unwrap()
+        .printed(None, true);
+    let gone = d
+        .split_once("gone\n")
+        .map(|(_, g)| g.split_once("reads the same\n").map_or(g, |(g, _)| g))
+        .unwrap_or_else(|| panic!("{d}"));
+    println!("{gone}");
+    let two = gone
+        .split_once("  2.1  Its sizes\n")
+        .map(|(a, _)| a)
+        .unwrap_or_else(|| panic!("{gone}"));
+    assert!(
+        two.starts_with("  2  The raft\n    left resting on nothing that exists\n      line 2  define raft.sailing :kind state\n"),
+        "{two}"
+    );
+    assert!(
+        two.ends_with(
+            "      line 15  require raft.beams.float :locked-to raft.hulls.hull :when sailing\n"
+        ),
+        "{two}"
+    );
+    assert_eq!(two.matches("\n      line ").count(), 14, "{two}");
+    assert!(!two.contains("limit"), "{two}");
+    assert!(
+        gone.ends_with("  2.1  Its sizes\n    left resting on nothing that exists\n      none\n"),
+        "{gone}"
+    );
+    // a design with no own part: as before, none under 2
+    let bare = checked(&RAFT.replacen(
+        ":domain \"../domains/kit_v1.cad\"",
+        ":domain \"../domains/kit_v1.cad\" :vision-and-scope \"kit-vs.md\"",
+        1,
+    ));
+    let d = delta(&bare, KIT_VS, &without, "kit-vs-2.md")
+        .unwrap()
+        .printed(None, true);
+    assert!(
+        d.contains("  2  The raft\n    left resting on nothing that exists\n      none\n"),
+        "{d}"
+    );
+}
