@@ -900,3 +900,5 @@ Asked what `:allows` was meant to say, the owner worked it through; his words in
 
 **The owner, 19:02:** "universal joints - sliding dog clutch on a gear shaft … any design with any movement parts needs to specify this intent." Two fixtures added to cad-core-098: F5, a universal joint between two shafts (two freedoms left, the turn carried through); F6, a dog clutch sliding on a gear shaft (one slide between positions, turning with the shaft; the gear free on the shaft in neutral, locked to it when the dogs engage: the interface engaged in a state deciding the movement, as the proa's sockets do).
 
+**The owner, 19:08:** "joint motion intent is one of the most critical aspects of any non static design - and tolerance needs to be added (later)." Carried as a row under T9.6: tolerance, the fit and play of a joint, after the intent, means and verdict are built. Not in cad-core-098.
+
