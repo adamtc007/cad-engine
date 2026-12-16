@@ -173,6 +173,7 @@ pub fn cad_vocab::api::brief::Statement::eq(&self, &Self) -> bool
 impl core::fmt::Debug for cad_vocab::api::brief::Statement
 pub fn cad_vocab::api::brief::Statement::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 pub fn cad_vocab::api::brief::delta<'a>(&'a cad_vocab::api::check::Report, &str, &str, &str) -> core::result::Result<cad_vocab::api::brief::Delta<'a>, alloc::string::String>
+pub fn cad_vocab::api::brief::designs_of(&[(&str, &cad_vocab::api::check::Report, core::option::Option<&cad_vocab::api::check::Report>)]) -> alloc::string::String
 pub fn cad_vocab::api::brief::domain_delta(&cad_vocab::api::check::Report, &cad_vocab::api::check::Report, &cad_vocab::api::check::Report, &str) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::drawn_under(&cad_vocab::api::check::Report, &str) -> alloc::vec::Vec<(u32, alloc::string::String, alloc::vec::Vec<alloc::string::String>)>
 pub fn cad_vocab::api::brief::judged(&cad_vocab::api::check::Report, core::option::Option<&str>, &[(&str, [f64; 3], [f64; 3])]) -> core::option::Option<cad_vocab::api::brief::Judged>

@@ -81,7 +81,7 @@ mod realise;
 mod sheet;
 mod sides;
 pub use boxes::{Arrangement, Closure, FromBoxes, Required};
-pub use domain::{domain_delta, later_version};
+pub use domain::{designs_of, domain_delta, later_version};
 pub use realise::{Judged, Realised, drawn_under, judged};
 pub(crate) use realise::{Written, copies_read};
 pub use sheet::sheets;
@@ -984,6 +984,14 @@ struct Source {
 }
 
 impl Concept {
+    /// Whether a statement rests on the V&S: it names a section, or it is a
+    /// design's that names its own part of the V&S, on which each of its
+    /// statements naming no section rests, as what lies under a module rests
+    /// on its capability (rulings on cad-core-080, open question 2).
+    fn rests(&self, x: &Source) -> bool {
+        !x.rests_on.is_empty() || !self.own.is_empty()
+    }
+
     /// How many statements (modules included) rest on the section
     /// numbered, or on one under it (cad-core-062).
     fn resting_on(&self, section: &str) -> usize {
@@ -1163,13 +1171,22 @@ impl Concept {
                         ),
                     );
                 }
+                // the design whose own part the section is (rulings on
+                // cad-core-080, open question 4)
+                if let Some(o) = self.own.iter().find(|o| section == *o || under(section, o)) {
+                    let at = self.made_from.as_ref().map_or(0, |(_, l)| *l);
+                    out.push_str(&format!(
+                        "whose own part  {}: its product's line (line {at}) names {o} as its own (:rests-on); each statement naming no section rests on it\n",
+                        self.product
+                    ));
+                }
             }
             Asking::Nothing => {
                 out.push_str("resting on nothing\n");
                 let none: Vec<&Source> = self
                     .sources
                     .iter()
-                    .filter(|x| x.rests_on.is_empty() && x.chosen.is_none())
+                    .filter(|x| !self.rests(x) && x.chosen.is_none())
                     .collect();
                 if none.is_empty() {
                     out.push_str("  none\n");
@@ -1278,16 +1295,12 @@ impl Concept {
     /// The report's line of what the statements rest on (cad-core-056).
     fn sources_line(&self) -> String {
         let all = self.sources.len();
-        let resting = self
-            .sources
-            .iter()
-            .filter(|x| !x.rests_on.is_empty())
-            .count();
+        let resting = self.sources.iter().filter(|x| self.rests(x)).count();
         let chosen = self.sources.iter().filter(|x| x.chosen.is_some()).count();
         let neither = self
             .sources
             .iter()
-            .filter(|x| x.rests_on.is_empty() && x.chosen.is_none())
+            .filter(|x| !self.rests(x) && x.chosen.is_none())
             .count();
         let (rest, hold, say) = (
             if resting == 1 { "rests" } else { "rest" },
@@ -1885,7 +1898,11 @@ impl fmt::Display for Shown<'_> {
         writeln!(f, "{}", this.sources_line())?;
         // a design's own part of the V&S (cad-core-080)
         if !this.own.is_empty() {
-            writeln!(f, "its own part of the V&S  {}", this.own.join(", "))?;
+            writeln!(
+                f,
+                "its own part of the V&S  {}: each statement naming no section rests on it",
+                this.own.join(", ")
+            )?;
         }
         // the design beside its domain (cad-core-079, answer 6)
         if let Some(d) = self.domain {

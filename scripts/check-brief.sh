@@ -16,8 +16,13 @@
 # within the project) and the version given, statement by statement by verb and path under the
 # root: each that reads differently (was, is), is gone (was) or is new (is), with the design's
 # statements at that path (here) or "none here", then how many read the same. A regrouping reads as
-# gone and new, never re-bound. The whole is always given; --in-full changes nothing. A design whose
-# domain has a later version beside it (`<name>_v<n>.cad`) says so in one line of its report.
+# gone and new, never re-bound. The whole is always given; --in-full changes nothing. Its closing
+# line names the version as the design would write it, from its own file (cad-core-081). A design
+# whose domain has a later version beside it (`<name>_v<n>.cad`) says so in one line of its report.
+#
+# A design's own part of the V&S (cad-core-080, cad-core-081): its product line's :rests-on. Each
+# of its statements naming no section rests on it, and `sources` counts them so; --rests-on asked
+# that section, or one under it, ends naming the design whose own part it is.
 #
 # The delta (cad-core-061): --against <another version of the V&S the brief names> compares the
 # two section by section (by number, which may end in a letter, 4.2a; a section's text is its

@@ -17,7 +17,8 @@
 
 use cad_vocab::api::{
     brief::{
-        Concept, domain_delta, later_version, printed, printed_beside, printed_beside_later, sheets,
+        Asking, Concept, designs_of, domain_delta, later_version, listed, printed, printed_beside,
+        printed_beside_later, sheets,
     },
     check::{Report, check},
     lexicon::Lexicon,
@@ -996,7 +997,7 @@ fn a_designs_product_line_takes_its_own_part_of_the_vs() {
         let report = printed_beside(&r, Some(KIT_VS), Some(&kit)).unwrap();
         assert!(
             report.contains(&format!(
-                "say neither\nits own part of the V&S  {own}\ndomain  kit"
+                "say neither\nits own part of the V&S  {own}: each statement naming no section rests on it\ndomain  kit"
             )),
             "{report}"
         );
@@ -1051,5 +1052,162 @@ fn an_own_section_the_vs_lacks_is_an_open_question() {
     assert!(
         report.contains("open questions\n  `9` is no numbered heading of `kit-vs.md` (line 1)\n"),
         "{report}"
+    );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-081, slice 1 (rulings on cad-core-080, open questions 1 to 4): a
+// design's statements count as resting on its own part of the V&S in
+// `sources`, as what lies under a module rests on its capability;
+// `--rests-on <section>` names the design whose own part the section is; the
+// delta's closing line gives the path as the design would write it; and a
+// design's statement resting on another design's own section is reported
+// where the other designs are in hand, the domain's designs listed.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn a_designs_statements_count_as_resting_on_its_own_part() {
+    let r = checked(&on_its_own(RAFT, "2"));
+    let report = printed(&r, Some(KIT_VS)).unwrap();
+    assert!(
+        report.contains(
+            "sources  of 15 statements, 15 rest on the V&S, 0 hold something chosen, 0 say neither
+its own part of the V&S  2: each statement naming no section rests on it
+"
+        ),
+        "{report}"
+    );
+    // and none rests on nothing
+    assert_eq!(
+        listed(&r, &Asking::Nothing).unwrap(),
+        "resting on nothing\n  none\n"
+    );
+    // a design with no own part reads as before
+    let report = printed(&checked(RAFT), None).unwrap();
+    assert!(
+        report.contains(
+            "sources  of 15 statements, 0 rest on the V&S, 0 hold something chosen, 15 say neither\ndomain  "
+        ) || report.contains(
+            "sources  of 15 statements, 0 rest on the V&S, 0 hold something chosen, 15 say neither\n"
+        ),
+        "{report}"
+    );
+    assert!(!report.contains("its own part"), "{report}");
+}
+
+#[test]
+fn rests_on_a_designs_own_section_names_the_design() {
+    let r = checked(&on_its_own(RAFT, "2"));
+    for section in ["2", "2.1"] {
+        let list = listed(&r, &Asking::RestsOn(section.to_owned())).unwrap();
+        assert!(
+            list.ends_with(
+                "whose own part  raft: its product's line (line 1) names 2 as its own (:rests-on); each statement naming no section rests on it\n"
+            ),
+            "{section}: {list}"
+        );
+    }
+    // a generic section is no design's own
+    let list = listed(&r, &Asking::RestsOn("1".to_owned())).unwrap();
+    assert!(!list.contains("whose own part"), "{list}");
+}
+
+#[test]
+fn the_deltas_closing_line_gives_the_path_from_the_designs_file() {
+    let delta = domain_delta(
+        &checked(RAFT),
+        &checked(KIT),
+        &checked(KIT_V2),
+        "domains/kit_v2.cad",
+    )
+    .unwrap();
+    assert!(
+        delta.starts_with(
+            "delta  ../domains/kit_v1.cad, the domain the design names, against domains/kit_v2.cad\n"
+        ),
+        "{delta}"
+    );
+    assert!(
+        delta.ends_with(
+            "each is changed or said to stand; only then does the design name ../domains/kit_v2.cad\n"
+        ),
+        "{delta}"
+    );
+}
+
+/// The boat, its own part §3, its mast resting by a slip on the raft's §2.1.
+fn boat_on_the_rafts_section() -> String {
+    on_its_own(BOAT, "3").replacen(
+        "define  boat.rig.mast :kind part :envelope 200 mm 200 mm 7000 mm",
+        "define  boat.rig.mast :kind part :envelope 200 mm 200 mm 7000 mm :rests-on \"2.1\"",
+        1,
+    )
+}
+
+#[test]
+fn a_designs_statement_resting_on_another_designs_own_section_is_reported() {
+    let kit = checked(&kit_on_its_vs());
+    let (boat, raft) = (
+        checked(&boat_on_the_rafts_section()),
+        checked(&on_its_own(RAFT, "2")),
+    );
+    assert!(boat.problems().is_empty(), "{:?}", problems(&boat));
+    assert_eq!(
+        designs_of(&[
+            ("briefs/boat.cad", &boat, Some(&kit)),
+            ("briefs/raft.cad", &raft, Some(&kit)),
+        ]),
+        "designs  2 made from it in the project
+  boat  briefs/boat.cad, on ../domains/kit_v1.cad: outline; 7 left out, 3 its own, 0 depart
+    on another's  line 9 rests on 2.1, raft's own part of the V&S (2): define boat.rig.mast :kind part :envelope 200 mm 200 mm 7000 mm
+  raft  briefs/raft.cad, on ../domains/kit_v1.cad: outline; 0 left out, 0 its own, 1 departs
+"
+    );
+}
+
+#[test]
+fn two_designs_of_one_root_name_are_both_listed_and_neither_chosen() {
+    let kit = checked(KIT);
+    let raft = checked(RAFT);
+    let list = designs_of(&[
+        ("briefs/raft-again.cad", &raft, Some(&kit)),
+        ("briefs/raft.cad", &raft, Some(&kit)),
+    ]);
+    assert!(
+        list.starts_with("designs  2 made from it in the project\n  raft  briefs/raft-again.cad, "),
+        "{list}"
+    );
+    assert!(list.contains("\n  raft  briefs/raft.cad, "), "{list}");
+    assert!(
+        list.ends_with(
+            "ambiguous  raft: briefs/raft-again.cad and briefs/raft.cad name the same root; neither is chosen\n"
+        ),
+        "{list}"
+    );
+    assert_eq!(
+        designs_of(&[]),
+        "designs  none made from it in the project\n"
+    );
+}
+
+#[test]
+fn a_design_refused_or_whose_domain_is_not_read_is_listed_so() {
+    let raft = checked(RAFT);
+    let refused = checked(&RAFT.replacen(
+        ":kind part :envelope 4000",
+        ":kind nonesuch :envelope 4000",
+        1,
+    ));
+    let list = designs_of(&[
+        ("briefs/a.cad", &raft, None),
+        ("briefs/b.cad", &refused, Some(&checked(KIT))),
+    ]);
+    assert_eq!(
+        list,
+        "designs  2 made from it in the project
+  raft  briefs/a.cad, on ../domains/kit_v1.cad: outline; its domain is not read
+  raft  briefs/b.cad, on ../domains/kit_v1.cad: refused: check it by itself
+ambiguous  raft: briefs/a.cad and briefs/b.cad name the same root; neither is chosen
+"
     );
 }

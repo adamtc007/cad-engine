@@ -806,8 +806,141 @@ pub fn domain_delta(
     }
     if n_changed > 0 || n_gone > 0 || n_new > 0 {
         out.push_str(&format!(
-            "each is changed or said to stand; only then does the design name {against_path}\n"
+            "each is changed or said to stand; only then does the design name {}\n",
+            as_the_design_names(file, against_path)
         ));
     }
     Ok(out)
+}
+
+/// The version given (`against`, a path as the caller has it) as the design
+/// would write it, from its own file (rulings on cad-core-080, open
+/// question 3): a version of the domain it names lies beside that domain
+/// (ruled on cad-core-078: a new version beside the old), so its file's name
+/// under the directory the design names; any other path as given.
+fn as_the_design_names(named: &str, against: &str) -> String {
+    let file = |p: &str| p.rsplit('/').next().unwrap_or(p).to_owned();
+    let stem = |f: &str| {
+        f.strip_suffix(".cad")
+            .and_then(|s| s.rsplit_once("_v"))
+            .map(|(s, _)| s.to_owned())
+    };
+    let (mine, theirs) = (file(named), file(against));
+    match (stem(&mine), stem(&theirs)) {
+        (Some(a), Some(b)) if a == b => match named.rsplit_once('/') {
+            Some((dir, _)) => format!("{dir}/{theirs}"),
+            None => theirs,
+        },
+        _ => against.to_owned(),
+    }
+}
+
+/// The designs made from a domain in the project, as the `domain` tool
+/// lists them (cad-core-081; receipt cad-core-078, answer 7): each given by
+/// its file as the caller names it, its report checked and the domain it
+/// names, checked, where the caller read it (`None` where not). Each by its
+/// root's name, its file and the version of the domain it names, where it
+/// stands, and its counts beside that domain: left out and its own (kinds,
+/// limits and requirements together) and the paths that depart. A design
+/// statement resting on a section another design names as its own part of
+/// the V&S is said under it (rulings on cad-core-080, open question 1).
+/// Two designs of one root name are both listed and said to be ambiguous;
+/// neither is chosen (Law 10). The caller finds them by each file's own
+/// product line; api::brief opens no file.
+pub fn designs_of(each: &[(&str, &Report, Option<&Report>)]) -> String {
+    let refused = |r: &Report| r.problems().iter().any(crate::problem::Problem::is_error);
+    let mut out = match each.len() {
+        0 => "designs  none made from it in the project\n".to_owned(),
+        n => format!("designs  {n} made from it in the project\n"),
+    };
+    let concepts: Vec<(&str, Option<&Concept>)> = each
+        .iter()
+        .map(|(f, r, _)| (*f, if refused(r) { None } else { r.concept() }))
+        .collect();
+    for (i, (file, report, domain)) in each.iter().enumerate() {
+        let Some(c) = report.concept() else {
+            out.push_str(&format!("  ?  {file}: no brief\n"));
+            continue;
+        };
+        let named = c.domain().unwrap_or("no domain");
+        out.push_str(&format!("  {}  {file}, on {named}: ", c.product));
+        if refused(report) {
+            out.push_str("refused: check it by itself\n");
+            continue;
+        }
+        let standing = match c.standing() {
+            super::Standing::Outline => "outline",
+            super::Standing::Conceptual => "conceptual",
+        };
+        let theirs = domain
+            .filter(|d| !refused(d))
+            .and_then(|d| d.concept())
+            .filter(|d| d.domain);
+        match theirs {
+            None => out.push_str(&format!("{standing}; its domain is not read\n")),
+            Some(d) => {
+                let s = compared(c, d, named);
+                let n = s.departing();
+                out.push_str(&format!(
+                    "{standing}; {} left out, {} its own, {n} {}\n",
+                    s.left_out.len().saturating_add(s.statements_left_out.len()),
+                    s.own.len().saturating_add(s.statements_own.len()),
+                    if n == 1 { "departs" } else { "depart" }
+                ));
+            }
+        }
+        // resting on another design's own part of the V&S
+        for x in &c.sources {
+            for r in &x.rests_on {
+                if c.own.iter().any(|o| r == o || under(r, o)) {
+                    continue;
+                }
+                for (j, (_, other)) in concepts.iter().enumerate() {
+                    let Some(other) = other.filter(|_| j != i) else {
+                        continue;
+                    };
+                    if let Some(o) = other.own.iter().find(|o| r == *o || under(r, o)) {
+                        out.push_str(&format!(
+                            "    on another's  line {} rests on {r}, {}'s own part of the V&S ({o}): {}\n",
+                            x.line,
+                            other.product,
+                            c.shown(x)
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    // two designs of one root name: both listed, neither chosen
+    let mut seen: Vec<&str> = Vec::new();
+    for (_, c) in &concepts {
+        let Some(name) = c.map(|c| c.product.as_str()) else {
+            continue;
+        };
+        if seen.contains(&name) {
+            continue;
+        }
+        seen.push(name);
+        let files: Vec<&str> = each
+            .iter()
+            .filter(|(_, r, _)| r.concept().is_some_and(|k| k.product == name))
+            .map(|(f, ..)| *f)
+            .collect();
+        if files.len() > 1 {
+            out.push_str(&format!(
+                "ambiguous  {name}: {} name the same root; neither is chosen\n",
+                and_list(&files)
+            ));
+        }
+    }
+    out
+}
+
+/// Names joined as a sentence says them: `a`, `a and b`, `a, b and c`.
+fn and_list(all: &[&str]) -> String {
+    match all.split_last() {
+        None => String::new(),
+        Some((last, [])) => (*last).to_owned(),
+        Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+    }
 }
