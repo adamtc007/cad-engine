@@ -1870,7 +1870,31 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             if !by.is_empty() {
                 outside.push((inner.clone(), outer.clone(), by));
             }
-            within.push((inner, outer));
+            within.push((inner, outer.clone()));
+            // each box of an interface the inner part carries (B3): on its
+            // face, inside, exempt from the part it lies inside and checked
+            // to end within it; not a part's own interface, which B2 does
+            // not name
+            for (si, ..) in mounts.iter().filter(|(_, pi, _)| *pi == e.a) {
+                let carried = instances
+                    .get(*si)
+                    .and_then(|x| nodes.get(x.node))
+                    .and_then(|n| {
+                        let x = n.side.as_ref().filter(|x| x.sized)?;
+                        let host = nodes.get(x.part)?;
+                        (super::parent_of(n.path) != host.path).then_some(())
+                    })
+                    .is_some();
+                let Some(st) = at(*si).filter(|_| carried) else {
+                    continue;
+                };
+                let side = label_of(*si);
+                let beyond = past(span(st, *si), span(sb, e.b));
+                if !beyond.is_empty() {
+                    outside.push((side.clone(), outer.clone(), beyond));
+                }
+                within.push((side, outer.clone()));
+            }
         }
     }
     let exempt = |p: &str, q: &str| {

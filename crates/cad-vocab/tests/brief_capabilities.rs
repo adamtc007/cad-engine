@@ -856,3 +856,77 @@ fn a_capabilitys_interface_placed_while_its_carrier_is_not_names_its_capability(
         "{report}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-097, S3 (receipt cad-core-096, B3): an interface carried by a
+// part that lies inside another. The side is placed on the carrier's face,
+// inside; its box stands outward from that face and is exempt from overlap
+// with the part the carrier lies inside, and is checked to end within it.
+// ---------------------------------------------------------------------------
+
+/// A hull whose spine lies inside its skin, and the beam's root, the hull's
+/// interface, carried by the spine on its back: the root's box runs across
+/// the hull from the spine to the skin, and the beam lands just outside.
+const INNER: &str = "define boat :kind product
+define boat.sailing :kind state
+define boat.hull :kind assembly
+define boat.hull.skin :kind part :envelope 11900 mm 2440 mm 1890 mm
+define boat.hull.spine :kind part :envelope 11500 mm 300 mm 1080 mm
+define boat.hull.root :kind interface :offers face :on back :envelope 1250 mm 1070 mm 250 mm
+define boat.beam :kind part :envelope 1000 mm 3000 mm 250 mm
+define boat.beam.foot :kind interface :offers face :on front
+connect boat.hull.spine :to boat.hull.skin :as spine-in-hull :inside :on bottom
+connect boat.beam.foot :to boat.hull.root :as beam-root
+connect boat.beam-root :carried-by boat.hull.spine :on back :at 0 mm 0 mm
+";
+
+#[test]
+fn a_side_carried_by_a_part_inside_another_stands_within_it_and_overlaps_nothing() {
+    let r = checked(INNER);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert!(
+        report.contains(
+            "  boat.hull.spine  x 200..11700  y 1070..1370  z 0..1080
+  boat.beam  x 5450..6450  y 2440..5440  z 415..665
+  boat.hull.root  x 5325..6575  y 1370..2440  z 415..665
+  places            boat.spine-in-hull: boat.hull.spine
+  places            boat.beam-root: boat.beam
+  envelope          11900 mm 5440 mm 1890 mm
+"
+        ),
+        "{report}"
+    );
+    assert!(!report.contains("overlap"), "{report}");
+    assert!(!report.contains("outside"), "{report}");
+}
+
+/// Its box past the skin's face: an `outside` line, as a part inside is.
+#[test]
+fn a_carried_sides_box_past_the_part_its_carrier_lies_inside_is_reported() {
+    let r = checked(&INNER.replace("1250 mm 1070 mm 250 mm", "1250 mm 1100 mm 250 mm"));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert!(
+        report.contains(
+            "  outside           boat.hull.root: past boat.hull.skin by 30 mm along its back\n"
+        ),
+        "{report}"
+    );
+    assert!(!report.contains("overlap"), "{report}");
+}
+
+/// Without its own box, the beam lands on the spine's face, inside the
+/// skin, and that overlap is reported: true of the boxes as written.
+#[test]
+fn a_carried_side_with_no_box_brings_the_beam_to_the_spine_and_the_overlap_is_said() {
+    let r = checked(&INNER.replace(" :envelope 1250 mm 1070 mm 250 mm", ""));
+    let report = cad_vocab::api::brief::print::printed(&r, None).unwrap();
+    assert!(
+        report.contains("  boat.beam  x 5450..6450  y 1370..4370  z 415..665\n"),
+        "{report}"
+    );
+    assert!(
+        report.contains("  overlap           boat.hull.skin and boat.beam\n"),
+        "{report}"
+    );
+}
