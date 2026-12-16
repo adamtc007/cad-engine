@@ -35,7 +35,10 @@
 //! re-bound (Law 10).
 
 use super::print::{Asking, listed};
-use super::{Concept, Connection, Draft, Landing, Node, Said, Spacing, limit_said, printed, under};
+use super::{
+    Concept, Connection, Draft, Landing, Mark, Node, Said, Spacing, limit_said, parent_of, printed,
+    under,
+};
 use crate::check::{Report, check};
 use crate::lexicon::Lexicon;
 use std::fmt;
@@ -64,6 +67,13 @@ pub(super) struct Section {
     statements_own: Vec<String>,
     /// Each departure, by the design's path, and both values.
     departs: Vec<(String, String)>,
+    /// Each capability's variation the design chose, or its variations
+    /// not chosen yet, each compared (cad-core-092): said after the
+    /// section's first line.
+    chose: Vec<String>,
+    /// Each capability the design has none of the domain's variations of,
+    /// the domain's named once, as guidance, and not counted (cad-core-092).
+    variations: Vec<String>,
     /// A later version of the domain beside it, its path (cad-core-080).
     later: Option<String>,
     /// Each statement of the domain resting on a section the design names
@@ -100,10 +110,200 @@ fn kinds(c: &Concept) -> Vec<(&str, Kind<'_>)> {
         .collect()
 }
 
-/// The design beside its domain, compared by path under the root.
+/// The domain's variations a design does not take (cad-core-092; receipt
+/// cad-core-090, answer 4; the owner's ruling of 2026-12-16), each by its
+/// path under the root, with the names `:when` takes its positions by: what
+/// belongs to one is not compared. And the lines saying, of each capability
+/// with variations in the domain, what the design took: the variation it
+/// chose, the domain's or its own; the domain's it weighs, not chosen yet,
+/// each compared; or, where it has none of them, the domain's, as guidance.
+struct Taken<'a> {
+    not_taken: Vec<&'a str>,
+    positions: Vec<String>,
+    chose: Vec<String>,
+    variations: Vec<String>,
+}
+
+impl Taken<'_> {
+    /// Whether a path under the root lies in a variation not taken.
+    fn outside(&self, p: &str) -> bool {
+        self.not_taken.iter().any(|t| p == *t || under(p, t))
+    }
+
+    /// Whether a connection belongs to a variation not taken: either end in
+    /// one, or every line it holds by held only in one's positions.
+    fn connection_outside(&self, k: &Connection, root: &str) -> bool {
+        let end = |e: &str| under_root(e, root).is_some_and(|p| self.outside(p));
+        end(&k.ends.0)
+            || end(&k.ends.1)
+            || (k.every.is_none()
+                && k.position.is_none()
+                && !k.exceptions.is_empty()
+                && k.exceptions.iter().all(|(w, _)| self.positions.contains(w)))
+    }
+
+    /// Whether a limit or a requirement belongs to a variation not taken:
+    /// its subject or a condition's node in one, or its state one's
+    /// position.
+    fn statement_outside(&self, d: &Draft, root: &str) -> bool {
+        let node = |n: &str| under_root(n, root).is_some_and(|p| self.outside(p));
+        node(&d.subject)
+            || d.conditions().into_iter().any(|(_, n)| node(n))
+            || d.when.as_ref().is_some_and(|w| self.positions.contains(w))
+    }
+}
+
+/// What the design takes of the domain's variations (cad-core-092).
+fn taken<'a>(design: &Concept, domain: &'a Concept) -> Taken<'a> {
+    let (droot, xroot) = (domain.product.as_str(), design.product.as_str());
+    // the domain's variations, by assembly, each by its path under the root
+    let mut by: Vec<(&str, Vec<&str>)> = Vec::new();
+    for n in domain.nodes.iter().filter(|n| n.kind == "alternative") {
+        let (Some(alt), Some(assembly)) = (
+            under_root(&n.path, droot),
+            under_root(parent_of(&n.path), droot),
+        ) else {
+            continue;
+        };
+        match by.iter_mut().find(|(a, _)| *a == assembly) {
+            Some((_, alts)) => alts.push(alt),
+            None => by.push((assembly, vec![alt])),
+        }
+    }
+    let weighed = design.unchosen();
+    let last = |p: &str| p.rsplit('.').next().unwrap_or(p).to_owned();
+    let names = |all: &[&str]| all.iter().map(|a| last(a)).collect::<Vec<_>>().join(", ");
+    let mut taking: Vec<&str> = Vec::new();
+    let (mut chose, mut variations) = (Vec::new(), Vec::new());
+    for (assembly, alts) in &by {
+        let mine: Vec<&Node> = design
+            .nodes
+            .iter()
+            .filter(|n| {
+                n.kind == "alternative" && under_root(parent_of(&n.path), xroot) == Some(*assembly)
+            })
+            .collect();
+        let at = format!("{xroot}.{assembly}");
+        let chosen = mine
+            .iter()
+            .find(|n| matches!(n.mark, Some(Mark::Chosen(_))))
+            .and_then(|n| under_root(&n.path, xroot));
+        if let Some(c) = chosen {
+            match alts.iter().find(|a| **a == c) {
+                Some(a) => {
+                    taking.push(a);
+                    chose.push((
+                        *assembly,
+                        format!("chose      {xroot}.{c}, the domain's variation of {at}"),
+                    ));
+                }
+                None => chose.push((
+                    *assembly,
+                    format!("chose      {xroot}.{c}, this design's own variation of {at}"),
+                )),
+            }
+            continue;
+        }
+        let here: Vec<&str> = alts
+            .iter()
+            .copied()
+            .filter(|a| {
+                mine.iter().any(|n| {
+                    under_root(&n.path, xroot) == Some(*a) && weighed.contains(&n.path.as_str())
+                })
+            })
+            .collect();
+        if here.is_empty() {
+            variations.push((
+                *assembly,
+                format!(
+                    "variations {at}: the domain's {} ({}); this design has none of them",
+                    alts.len(),
+                    names(alts)
+                ),
+            ));
+            continue;
+        }
+        taking.extend(&here);
+        let said = match (here.len(), alts.len()) {
+            (1, 1) => format!(
+                "the domain's variation ({}) is here, compared",
+                names(&here)
+            ),
+            (h, n) if h == n => format!(
+                "the domain's {n} variations ({}) are here, each compared",
+                names(&here)
+            ),
+            (h, n) => format!(
+                "{h} of the domain's {n} variations ({}) here, each compared",
+                names(&here)
+            ),
+        };
+        chose.push((*assembly, format!("not chosen {at}: {said}")));
+    }
+    let not_taken: Vec<&str> = by
+        .iter()
+        .flat_map(|(_, alts)| alts.iter().copied())
+        .filter(|a| !taking.contains(a))
+        .collect();
+    let positions = domain
+        .states()
+        .into_iter()
+        .filter(|(_, alt)| {
+            alt.and_then(|a| under_root(a, droot))
+                .is_some_and(|a| not_taken.contains(&a))
+        })
+        .map(|(w, _)| w)
+        .collect();
+    let mut t = Taken {
+        not_taken,
+        positions,
+        chose: Vec::new(),
+        variations: Vec::new(),
+    };
+    // a capability inside a variation not taken is not spoken of
+    t.chose = chose
+        .into_iter()
+        .filter(|(a, _)| !t.outside(a))
+        .map(|(_, l)| l)
+        .collect();
+    t.variations = variations
+        .into_iter()
+        .filter(|(a, _)| !t.outside(a))
+        .map(|(_, l)| l)
+        .collect();
+    t
+}
+
+/// Each kind of a concept, as `kinds` gives them, less those of a
+/// variation not taken (cad-core-092).
+fn kept<'a>(c: &'a Concept, t: &Taken<'_>) -> Vec<(&'a str, Kind<'a>)> {
+    let root = c.product.as_str();
+    kinds(c)
+        .into_iter()
+        .filter(|(p, k)| match k {
+            Kind::Node(_) => !t.outside(p),
+            Kind::Connection(k) => !t.connection_outside(k, root),
+        })
+        .collect()
+}
+
+/// Each limit and requirement of a concept, as `statements` gives them,
+/// less those of a variation not taken (cad-core-092).
+fn statements_kept<'a>(c: &'a Concept, t: &Taken<'_>) -> Vec<(Key<'a>, &'a Draft)> {
+    let root = c.product.as_str();
+    statements(c)
+        .into_iter()
+        .filter(|(_, d)| !t.statement_outside(d, root))
+        .collect()
+}
+
+/// The design beside its domain, compared by path under the root: of a
+/// capability with variations, only the variations the design takes
+/// (cad-core-092).
 pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Section {
-    let mine = kinds(design);
-    let theirs = kinds(domain);
+    let t = taken(design, domain);
+    let (mine, theirs) = (kept(design, &t), kept(domain, &t));
     let root = design.product.as_str();
     let at = |p: &str| format!("{root}.{p}");
     let mut s = Section {
@@ -118,6 +318,8 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
         statements_left_out: Vec::new(),
         statements_own: Vec::new(),
         departs: Vec::new(),
+        chose: t.chose.clone(),
+        variations: t.variations.clone(),
         later: None,
         on_own: Vec::new(),
     };
@@ -129,7 +331,9 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
         s.here = s.here.saturating_add(1);
         let said = match (d, x) {
             (Kind::Node(d), Kind::Node(x)) => node_departs(d, x),
-            (Kind::Connection(d), Kind::Connection(x)) => connection_departs(d, x, design, domain),
+            (Kind::Connection(d), Kind::Connection(x)) => {
+                connection_departs(d, x, design, domain, &t.positions)
+            }
             (Kind::Node(d), Kind::Connection(_)) => {
                 vec![format!("the domain's is {}; here, a connection", a(d.kind))]
             }
@@ -144,7 +348,7 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
             s.own.push(at(p));
         }
     }
-    statements_compared(design, domain, &mut s);
+    statements_compared(design, domain, &t, &mut s);
     // the domain's statements resting on the design's own part of the V&S
     for x in &domain.sources {
         for r in &x.rests_on {
@@ -335,6 +539,7 @@ fn connection_departs(
     x: &Connection,
     design: &Concept,
     domain: &Concept,
+    not_taken: &[String],
 ) -> Vec<String> {
     let mut out = Vec::new();
     let (droot, xroot) = (domain.product.as_str(), design.product.as_str());
@@ -354,7 +559,8 @@ fn connection_departs(
     let mut states: Vec<Option<&str>> = vec![None];
     for k in [d, x] {
         for (w, s) in &k.exceptions {
-            if !s.position && !states.contains(&Some(w.as_str())) {
+            // a position of a variation not taken is not compared
+            if !s.position && !states.contains(&Some(w.as_str())) && !not_taken.contains(w) {
                 states.push(Some(w.as_str()));
             }
         }
@@ -529,9 +735,10 @@ fn alike(d: &Draft, x: &Draft, droot: &str, xroot: &str) -> bool {
 /// The design's limits and requirements beside the domain's, by key (verb,
 /// path and state; of a requirement, also its conditions): those left
 /// out, its own, and where they depart.
-fn statements_compared(design: &Concept, domain: &Concept, s: &mut Section) {
+fn statements_compared(design: &Concept, domain: &Concept, t: &Taken<'_>, s: &mut Section) {
     let (droot, xroot) = (domain.product.as_str(), design.product.as_str());
-    let (theirs, mine) = (statements(domain), statements(design));
+    // of a variation not taken, neither side's is compared (cad-core-092)
+    let (theirs, mine) = (statements_kept(domain, t), statements_kept(design, t));
     let (their_groups, my_groups) = (grouped(&theirs), grouped(&mine));
     s.statements = their_groups.len();
     let said = |d: &Draft| {
@@ -632,7 +839,11 @@ impl fmt::Display for Section {
             && self.statements_own.is_empty()
         {
             writeln!(f, "every kind here; nothing departs")?;
-            return self.noted(f);
+            self.noted(f)?;
+            for l in self.chose.iter().chain(&self.variations) {
+                writeln!(f, "  {l}")?;
+            }
+            return Ok(());
         }
         let (n, kinds) = (
             self.departing(),
@@ -648,6 +859,9 @@ impl fmt::Display for Section {
             if n == 1 { "departs" } else { "depart" }
         )?;
         self.noted(f)?;
+        for l in &self.chose {
+            writeln!(f, "  {l}")?;
+        }
         if !self.left_out.is_empty() {
             writeln!(
                 f,
@@ -657,6 +871,9 @@ impl fmt::Display for Section {
         }
         if !self.own.is_empty() {
             writeln!(f, "  its own    {}", self.own.join(", "))?;
+        }
+        for l in &self.variations {
+            writeln!(f, "  {l}")?;
         }
         if self.statements > 0 || !self.statements_own.is_empty() {
             writeln!(

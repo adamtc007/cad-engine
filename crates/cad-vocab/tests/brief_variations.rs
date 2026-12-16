@@ -16,7 +16,14 @@
 )] // AGENTS rule 7: test code
 
 use cad_vocab::api::{
-    brief::{boxes::FromBoxes, concept::Concept, print::printed, realise::judged, sheet::sheets},
+    brief::{
+        boxes::FromBoxes,
+        concept::Concept,
+        domain::designs_of,
+        print::{printed, printed_beside},
+        realise::judged,
+        sheet::sheets,
+    },
     check::{Report, check},
     lexicon::Lexicon,
 };
@@ -571,5 +578,182 @@ fn a_drawn_state_is_matched_to_a_position_by_its_last_name() {
         Err(
             "the brief has two states whose last name is `folded`, `boat.beam.beam.fixed.folded` and `boat.beam.beam.folding.folded`: a drawn state is matched by its last name, and this one names neither alone"
         )
+    );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-092, slice 1: the comparison by variation (receipt cad-core-090,
+// answer 4; the owner's ruling of 2026-12-16: "when a design chooses one
+// variation, then that's the current design decision: the comparison doesn't
+// then do anything"). The domain's kinds and statements that belong to a
+// variation are compared only where the design takes it; the totals count
+// the domain's common kinds and those of the variations taken; nothing is
+// said of the others.
+// ---------------------------------------------------------------------------
+
+const KIT_FILE: &str = "../domains/kit_v1.cad";
+
+/// A design made from the kit, as the start text gives it, under `name`.
+fn made(name: &str) -> String {
+    KIT.replace("kit.", &format!("{name}.")).replacen(
+        "define kit :kind domain",
+        &format!("define {name} :kind product :domain \"{KIT_FILE}\""),
+        1,
+    )
+}
+
+/// `text` less every line holding any of `gone`.
+fn without(text: &str, gone: &[&str]) -> String {
+    text.lines()
+        .filter(|l| !gone.iter().any(|g| l.contains(g)))
+        .map(|l| format!("{l}\n"))
+        .collect()
+}
+
+/// The report's domain section: its line, and the lines under it.
+fn domain_section(report: &str) -> String {
+    let start = report.find("\ndomain  kit").expect("a domain section") + 1;
+    let mut lines = report[start..].lines();
+    let mut out = format!("{}\n", lines.next().unwrap());
+    for l in lines.take_while(|l| l.starts_with("  ")) {
+        out.push_str(l);
+        out.push('\n');
+    }
+    out
+}
+
+/// The design beside the kit: its domain section, and its line in the
+/// `domain` tool's list of designs.
+fn beside_kit(design: &str) -> (String, String) {
+    let (r, kit) = (checked(design), checked(KIT));
+    assert!(
+        r.problems().iter().all(|p| !p.is_error()),
+        "{:?}",
+        problems(&r)
+    );
+    let report = printed_beside(&r, None, Some(&kit)).unwrap();
+    let listed = designs_of(&[("boats/b.cad", &r, Some(&kit))], &[]);
+    (domain_section(&report), listed)
+}
+
+/// Chose a variation the domain has: every kind of the common part and of
+/// the variation taken is here, and the other variation is not spoken of,
+/// kept or deleted.
+#[test]
+fn a_design_that_chose_the_folding_beam_is_compared_with_it_alone() {
+    let chose = "choose folds.beam.beam.folding :because \"it folds to trailer\"\n";
+    let (kept, listed) = beside_kit(&format!("{}{chose}", made("folds")));
+    assert_eq!(
+        kept,
+        "domain  kit (../domains/kit_v1.cad): every kind here; nothing departs
+  chose      folds.beam.beam.folding, the domain's variation of folds.beam.beam
+"
+    );
+    assert!(
+        listed.contains("folds  boats/b.cad, on ../domains/kit_v1.cad: outline; 0 left out, 0 its own, 0 depart\n"),
+        "{listed}"
+    );
+    // the fixed beam deleted: the same
+    let deleted = without(&format!("{}{chose}", made("folds")), &["beam.beam.fixed"]);
+    assert_eq!(beside_kit(&deleted).0, kept);
+}
+
+/// Chose the fixed beam: the folding beam's parts, hinge, positions and the
+/// limit held only when folded are not compared, kept or deleted.
+#[test]
+fn a_design_that_chose_the_fixed_beam_is_compared_with_it_alone() {
+    let chose = "choose fixed.beam.beam.fixed :because \"it is simplest\"\n";
+    let (kept, listed) = beside_kit(&format!("{}{chose}", made("fixed")));
+    assert_eq!(
+        kept,
+        "domain  kit (../domains/kit_v1.cad): every kind here; nothing departs
+  chose      fixed.beam.beam.fixed, the domain's variation of fixed.beam.beam
+"
+    );
+    assert!(
+        listed.contains(": outline; 0 left out, 0 its own, 0 depart\n"),
+        "{listed}"
+    );
+    let deleted = without(
+        &format!("{}{chose}", made("fixed")),
+        &["beam.beam.folding", "hinge", ":when folded"],
+    );
+    assert_eq!(beside_kit(&deleted).0, kept);
+}
+
+/// Chose none yet: the domain's variations here, each compared.
+#[test]
+fn a_design_that_chose_none_has_each_of_the_domains_variations_compared() {
+    let (section, _) = beside_kit(&made("neither"));
+    assert_eq!(
+        section,
+        "domain  kit (../domains/kit_v1.cad): every kind here; nothing departs
+  not chosen neither.beam.beam: the domain's 2 variations (fixed, folding) are here, each compared
+"
+    );
+}
+
+/// A variation of its own: the domain's common kinds are counted, its
+/// variations are not, and the design's variation is its own.
+#[test]
+fn a_design_with_a_variation_of_its_own_counts_the_common_kinds_alone() {
+    let own = format!(
+        "{}define own.beam.beam.telescopic :kind alternative
+define own.beam.beam.telescopic.tube :kind part :envelope ? ? ?
+connect own.beam-root :carried-by own.beam.beam.telescopic.tube :on back :from front
+connect own.float-root :carried-by own.beam.beam.telescopic.tube :on bottom :from top :at ? ?
+choose own.beam.beam.telescopic :because \"it slides\"
+",
+        without(
+            &made("own"),
+            &[
+                "beam.beam.fixed",
+                "beam.beam.folding",
+                "hinge",
+                ":when folded"
+            ]
+        )
+    );
+    let (section, listed) = beside_kit(&own);
+    assert_eq!(
+        section,
+        "domain  kit (../domains/kit_v1.cad): 9 of its 9 kinds here, 0 left out, 2 this design's own, 0 depart
+  chose      own.beam.beam.telescopic, this design's own variation of own.beam.beam
+  its own    own.beam.beam.telescopic, own.beam.beam.telescopic.tube
+  limits and requirements: 1 of its 1 here, 0 left out, 0 this design's own
+"
+    );
+    assert!(
+        listed.contains(": outline; 0 left out, 2 its own, 0 depart\n"),
+        "{listed}"
+    );
+}
+
+/// Silent on the capability: its common kinds left out, the domain's
+/// variations named once, as guidance, and not counted.
+#[test]
+fn a_design_silent_on_a_capability_is_given_the_domains_variations_once() {
+    let silent = without(
+        &made("silent"),
+        &[
+            "beam.beam",
+            "beam-root",
+            "float-root",
+            "hinge",
+            ":when folded",
+        ],
+    );
+    let (section, listed) = beside_kit(&silent);
+    assert_eq!(
+        section,
+        "domain  kit (../domains/kit_v1.cad): 6 of its 9 kinds here, 3 left out, 0 this design's own, 0 depart
+  left out   silent.beam.beam, silent.beam-root, silent.float-root: the domain's; this design has none
+  variations silent.beam.beam: the domain's 2 (fixed, folding); this design has none of them
+  limits and requirements: 1 of its 1 here, 0 left out, 0 this design's own
+"
+    );
+    assert!(
+        listed.contains(": outline; 3 left out, 0 its own, 0 depart\n"),
+        "{listed}"
     );
 }
