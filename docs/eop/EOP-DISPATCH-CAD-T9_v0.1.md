@@ -969,3 +969,13 @@ Accepted as built: slices S0 to S4 and the receipt cd8d50f; not pushed by the se
 
 Pushed by the ruler on this acceptance.
 
+## The owner on nesting (2026-12-16 21:18 to 21:20): row T9.7 opened
+
+"so the s-expression function arguments nested ….."; asked which, nested values or nested statements: "both - the intent / context needs to be traceable back - thats the reason for nesting."
+
+**Read as.** A line of the brief is a function applied to its arguments, and an argument may itself be an expression. Two levels. A value is an expression: `(about length 90 deg)`, a direction and a distance as one thing. A statement sits inside the statement it belongs to: a freedom inside its joint, what is required of it inside the freedom. The reason is not brevity: what encloses a statement is its context, the intent it answers, and so the trail back from any line to why it is there is the nesting itself.
+
+**The ruler's case against, on record.** The reader, both frozen briefs, the corpus and both proa designs are one statement to a line; each statement is traced (`:rests-on`) and compared by its path, so a nested form must come to the same paths and statements or the audit it is for is broken. A tree gives a statement one context, and some have two: an interface is its part's and also the means of a joint. Which relation the nesting carries, and which stays a reference, is the design's hard question. Deep nesting reads badly.
+
+**Row T9.7: the brief written nested.** Entry cad-core-102, design only, on the six movement fixtures and a page of the 39 footer, both forms side by side for the owner. It does not change cad-core-101, whose meaning is the same in either form.
+
