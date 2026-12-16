@@ -1,5 +1,5 @@
 \ The 20 footer's conceptual brief, a design made from the proa's domain
-\ (domains/proa_v1.cad), after EOP-VS-PROA-001 v0.31 section 11 and the
+\ (domains/proa_v1.cad), after EOP-VS-PROA-001 v0.32 section 11 and the
 \ parts of 27 that 11.3 takes. Started from the domain's start text
 \ (owner, 2026-12-16 12:22Z, step 4); the fold, the beam sockets, the boards
 \ in cassettes, the spine-first structure, the lee collar and the foils
@@ -18,7 +18,7 @@
 \ accommodation (owner, 2026-12-16 13:03Z, against 11.3's "not taken"). It lies as a raft by being a proa, and
 \ it takes the ground (11, the v0.28 note).
 
-define proa-20 :kind product :domain "../domains/proa_v1.cad" :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.31.md" :rests-on "11, 27"
+define proa-20 :kind product :domain "../domains/proa_v1.cad" :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.32.md" :rests-on "11, 27"
 
 \ Sailing; folding and folded (the fold, 27.8); aground (27.6); raft (22).
 define proa-20.sailing :kind state :rests-on "22"
@@ -27,13 +27,15 @@ define proa-20.folded  :kind state :rests-on "27.8, 11.3"
 define proa-20.aground :kind state :rests-on "27.6, 11"
 define proa-20.raft :kind state :rests-on "22, 23.7"
 
-\ The main hull, its skin and form on the skeleton's frames (K): lee side
-\ at y 0, its windward edge at the flare at 1250 (11.2a); 6.1 m overall.
-\ No cabin roof (11.3); its depth is not given.
-define proa-20.skeleton :kind module :provides "carries every concentrated load to the spine, and its interfaces set the layout" :rests-on "27.2, 11.3"
-define proa-20.skeleton.spine :kind part :envelope ? ? ? :rests-on "27.2, 11.3"
-define proa-20.main-hull :kind module :provides "carries the rig, the crew and the helm; double-ended, either end the bow in turn" :rests-on "20, 23.1"
+\ The main hull: its skins and form, and inside them the skeleton that
+\ carries every load (owner, 2026-12-16 13:59Z: "spine first is how the
+\ main hull (a generic proa domain assembly) is designed to be
+\ manufactured"). Lee side at y 0, its windward edge at the flare at 1250
+\ (11.2a); 6.1 m overall. No cabin roof (11.3); its depth is not given.
+\ The skins are first, so the hull is the ground.
+define proa-20.main-hull :kind module :provides "carries the rig, the crew and the helm; double-ended, either end the bow in turn; its skeleton carries every load to the spine, and its interfaces set the layout" :rests-on "20, 23.1, 27.2"
 define proa-20.main-hull.main-hull :kind part :envelope 6100 mm 1250 mm ? mm :rests-on "23.1, 25.1, 11.2a"
+define proa-20.main-hull.spine :kind part :envelope ? ? ? :rests-on "27.2, 11.3"
 
 \ The lee collar: two floats on bolt ropes along the lee side (11.3, 11.2a).
 define proa-20.leeward-buoyancy :kind module :provides "carries buoyancy high and to leeward, so that the boat is not capsized when pressed" :rests-on "20, 21, 23.6"
@@ -46,24 +48,26 @@ connect proa-20.collar-bolt-ropes :released :when folded :rests-on "27.4"
 \ The skeleton (S): the spine and keel band, the ring frames, the pod beam
 \ with its four sockets, two end tubes, the mast step, the rig's attachment
 \ points, two dagger cassettes, the foil sockets; no double bottom, no
-\ jury-mast sockets (11.3). Its interfaces are said on the skeleton's own
-\ parts (owner, 2026-12-16 12:59Z and 13:03Z); the beam is still a beam,
-\ joined to the skeleton.
-define proa-20.skeleton.sleeping-pod :kind part :envelope ? ? ? :off 2 :spaced ? mm :along length :rests-on "27.2, 11.3" :chosen "the two end tubes of 11.3 are sleeping pods, one at each end, structural as well as accommodation (owner, 2026-12-16 13:03Z)."
+\ jury-mast sockets (11.3). It is the main hull's structure (owner,
+\ 2026-12-16 13:59Z): what the other capabilities join is said on the main
+\ hull, as the domain has it, each :chosen saying which inner part carries
+\ it (owner, 12:59Z and 13:03Z); the beam is still a beam, joined to it.
+define proa-20.main-hull.sleeping-pod :kind part :envelope ? ? ? :off 2 :spaced ? mm :along length :rests-on "27.2, 11.3" :chosen "the two end tubes of 11.3 are sleeping pods, one at each end, structural as well as accommodation (owner, 2026-12-16 13:03Z)."
 \ The ring frames, to take the hull skins: about 3 ft apart for now (owner,
 \ 2026-12-16 13:03Z); how many is not said.
-define proa-20.skeleton.ring-frame :kind part :envelope ? ? ? :off ? :spaced 914 mm :along length :rests-on "27.2, 11.3" :chosen "about 3 ft (914) apart, for now (owner, 2026-12-16 13:03Z)."
-\ The foil stations' ring frames: each carries its pair of sockets, one each
-\ side of the spine's web (27.10, ruled 2026-12-15 16:09Z; owner 13:03Z).
-define proa-20.skeleton.lifting-foil-frame :kind part :envelope ? ? ? :rests-on "27.2, 27.10, 11.3" :chosen "the ring frame at the lifting foil's station, amidships (owner, 2026-12-16 13:03Z)."
-define proa-20.skeleton.end-foil-frame :kind part :envelope ? ? ? :off 2 :spaced 3000 mm :along length :rests-on "27.2, 27.10, 11.2a" :chosen "the ring frames at the end foils' stations, x = ±1500 (owner, 2026-12-16 13:03Z)."
+define proa-20.main-hull.ring-frame :kind part :envelope ? ? ? :off ? :spaced 914 mm :along length :rests-on "27.2, 11.3" :chosen "about 3 ft (914) apart, for now (owner, 2026-12-16 13:03Z)."
+\ The foil stations' ring frames: each carries its station's pair of
+\ sockets, one each side of the spine's web (owner, 2026-12-16 13:03Z and
+\ 14:06Z: "hull sockets - through to ring frames").
+define proa-20.main-hull.lifting-foil-frame :kind part :envelope ? ? ? :rests-on "27.2, 27.10, 11.3" :chosen "the ring frame at the lifting foil's station, amidships (owner, 2026-12-16 13:03Z)."
+define proa-20.main-hull.end-foil-frame :kind part :envelope ? ? ? :off 2 :spaced 3000 mm :along length :rests-on "27.2, 27.10, 11.2a" :chosen "the ring frames at the fore and aft foils' stations, x = ±1500 (owner, 2026-12-16 13:03Z)."
 
 \ The ama and its folding beam (A).
 define proa-20.ama :kind module :provides "the smaller hull, always to windward" :rests-on "20, 23.2"
 \ Straight and round: 4.3 m long, 0.50 m across (11.2a).
 define proa-20.ama.ama :kind part :envelope 4300 mm 500 mm 500 mm :rests-on "23.2, 25.2, 11.2a"
 
-\ The pod beam, in the skeleton: what stands outboard of the hull's flare,
+\ The pod beam: what stands outboard of the hull's flare,
 \ to its end at 2030 from the lee side; 0.25 m deep (11.2a).
 define proa-20.beam :kind module :provides "joins the ama to the main hull" :rests-on "20, 23.3"
 define proa-20.beam.pod-beam :kind part :envelope 1250 mm 780 mm 250 mm :rests-on "27.8, 11.2a" :chosen "its box is the overhang beyond the hull's flare, y 1250 to 2030; its root runs on across the hull to the spine, inside the hull's box. 1250 fore and aft at the hull; it tapers to 940 at its end."
@@ -71,9 +75,9 @@ define proa-20.beam.pod-beam :kind part :envelope 1250 mm 780 mm 250 mm :rests-o
 define proa-20.beam.ama-beam :kind part :envelope ? mm 1160 mm ? mm :rests-on "27.8, 11.2a" :chosen "its box is the reach beyond the pod beam's end; the tines' lap of 620 lies in the pod beam's edge channels, inside the pod beam's box; the tines 940 apart at the end, 1170 at their tails."
 
 \ The pod beam's root: fixed, the one loaded joint into the hull.
-define proa-20.skeleton.spine.beam-root :kind interface :offers face :on back :at 0 mm ? mm :crosses load :rests-on "27.2, 27.8, 11.3" :chosen "on the skeleton (owner, 2026-12-16 12:59Z and 13:03Z)."
+define proa-20.main-hull.main-hull.beam-root :kind interface :offers face :on back :at 0 mm ? mm :crosses load :rests-on "20, 23.3, 27.2, 27.8, 11.3" :chosen "carried by the spine: the pod beam's root runs on across the hull to it (owner, 2026-12-16 12:59Z and 13:03Z: the beam's interface is the skeleton's; 13:59Z: the skeleton is the main hull's)."
 define proa-20.beam.pod-beam.beam-root :kind interface :offers face :on front :crosses load :rests-on "27.8"
-connect proa-20.beam.pod-beam.beam-root :to proa-20.skeleton.spine.beam-root :as beam-root :rests-on "27.8"
+connect proa-20.beam.pod-beam.beam-root :to proa-20.main-hull.main-hull.beam-root :as beam-root :rests-on "27.8"
 
 \ The beam sockets, 4 off, faceplates 0.15 m across with four screw pins
 \ each (11.2a). Locked sailing; let go to fold.
@@ -105,7 +109,7 @@ connect proa-20.rig.mast.mast-step :to proa-20.beam.pod-beam.mast-step :as mast-
 \ The shrouds, 4 off (11.2a), said in words: two to the pod beam's end at
 \ y 2030, x = ±470; two to the lee deck edge at x = ±2300.
 connect proa-20.rig.mast :to proa-20.beam.pod-beam :as ama-side-shrouds :rests-on "23.4, 24, 11.2a"
-connect proa-20.rig.mast :to proa-20.skeleton.spine :as hull-end-shrouds :rests-on "23.4, 24, 27.2, 11.2a" :chosen "to the skeleton at the lee deck edge (owner, 2026-12-16 12:59Z: the stays' interfaces are the skeleton's)."
+connect proa-20.rig.mast :to proa-20.main-hull.main-hull :as hull-end-shrouds :rests-on "23.4, 24, 27.2, 11.2a" :chosen "to the lee deck edge, carried through to the skeleton's stay points (owner, 2026-12-16 12:59Z: the skeleton has the mast stay interfaces)."
 connect proa-20.rig.mast :to proa-20.main-hull.main-hull :as stays :rests-on "24"
 
 \ The boards (11.3): two dagger rudders in the main hull, each in a crush
@@ -113,9 +117,9 @@ connect proa-20.rig.mast :to proa-20.main-hull.main-hull :as stays :rests-on "24
 \ board in the ama, 0.12 m2, in a cassette like the hull's.
 define proa-20.lateral-plane :kind module :provides "gives lateral plane and steers, working from either end" :rests-on "20, 23.5"
 define proa-20.lateral-plane.dagger-rudder :kind part :envelope ? ? ? :off 2 :spaced 2700 mm :along length :rests-on "23.5, 25.4, 27.9, 11.2a"
-define proa-20.skeleton.spine.dagger-cassettes :kind interface :offers face :on bottom :at 0 mm ? mm :off 2 :spaced 2700 mm :along length :allows slide :about z :crosses load :rests-on "27.2, 27.9, 11.2a, 11.3"
+define proa-20.main-hull.main-hull.dagger-cassettes :kind interface :offers face :on bottom :at 0 mm ? mm :off 2 :spaced 2700 mm :along length :allows slide :about z :crosses load :rests-on "27.2, 27.9, 11.2a, 11.3" :chosen "carried by the skeleton, bonded beside the spine's web (owner, 2026-12-16 12:59Z: the dagger board cassettes are the skeleton's)."
 define proa-20.lateral-plane.dagger-rudder.dagger-cassettes :kind interface :offers face :on top :allows slide :about z :crosses load :rests-on "27.9"
-connect proa-20.lateral-plane.dagger-rudder.dagger-cassettes :to proa-20.skeleton.spine.dagger-cassettes :as dagger-cassettes :allows slide :about z :rests-on "27.9, 11.2a"
+connect proa-20.lateral-plane.dagger-rudder.dagger-cassettes :to proa-20.main-hull.main-hull.dagger-cassettes :as dagger-cassettes :allows slide :about z :rests-on "27.9, 11.2a"
 connect proa-20.dagger-cassettes :released :when aground :rests-on "27.6"
 connect proa-20.dagger-cassettes :released :when raft :rests-on "22"
 define proa-20.lateral-plane.ama-board :kind part :envelope ? ? ? :rests-on "23.5, 25.4, 27.9, 11.2a"
@@ -127,42 +131,60 @@ connect proa-20.ama-board-cassette :released :when folded :rests-on "27.8"
 connect proa-20.ama-board-cassette :released :when aground :rests-on "27.6"
 connect proa-20.ama-board-cassette :released :when raft :rests-on "22"
 
-\ The foils, fitted after the first sailing (11.2a, 11.3): six sockets
-\ into the skeleton, a pair either side of the hull at each of three
-\ stations, fore, middle and aft (owner, 2026-12-16 13:03Z; 27.10), the end
-\ ones at x = ±1500 (11.2a). Two layouts, neither chosen until the 20 footer has tried them
-\ (27.10, ruled 2026-12-16 09:46Z): three self-pitching foils, the one
-\ amidships lifting (0.12 m2) and the two toward the ends (0.04 m2 each)
-\ controlling pitch; or the pair of C-foils toward the ends, one down at a
-\ time, in the end sockets. Each leg about 0.6 m (11.2a).
-define proa-20.foils :kind module :provides "lifts part of the hull's weight and steadies its pitch" :rests-on "27.10, 11.3"
-define proa-20.foils.layout :kind assembly :rests-on "27.10, 11.3, 11.5"
-define proa-20.foils.layout.self-pitching :kind alternative :rests-on "27.10, 11.3"
-define proa-20.foils.layout.self-pitching.lifting-foil :kind part :envelope ? mm ? mm 600 mm :rests-on "27.10, 11.2a"
-define proa-20.foils.layout.self-pitching.end-foil :kind part :envelope ? mm ? mm 600 mm :off 2 :spaced 3000 mm :along length :rests-on "27.10, 11.2a"
-define proa-20.foils.layout.c-foils :kind alternative :rests-on "27.10"
-define proa-20.foils.layout.c-foils.c-foil :kind part :envelope ? ? ? :off 2 :spaced 3000 mm :along length :rests-on "27.10, 11.2a"
-define proa-20.skeleton.lifting-foil-frame.lifting-foil-socket :kind interface :offers taper :on bottom :at 0 mm 0 mm :off 2 :spaced ? mm :along width :allows turn :about z :crosses load :rests-on "27.10, 11.3" :chosen "a pair, one each side of the hull (owner, 2026-12-16 13:03Z; 27.10); their spacing open."
-define proa-20.foils.layout.lifting-foil-socket :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "27.10, 11.3"
-connect proa-20.foils.layout.lifting-foil-socket :to proa-20.skeleton.lifting-foil-frame.lifting-foil-socket :as lifting-foil-socket :allows turn :about z :rests-on "27.10, 11.2a, 11.3"
-connect proa-20.lifting-foil-socket :carried-by proa-20.foils.layout.self-pitching.lifting-foil :on top :at 0 mm 0 mm :rests-on "27.10"
+\ The foils (V&S 27.10; owner, 2026-12-16 14:22Z, "t - make it so"): fitted after the first sailing (11.2a, 11.3); one
+\ foil for each socket, six, in three pairs, fore, mid and aft: an
+\ inverted T, wholly under water, on the sprung stanchion of 27.10. "the
+\ elastomeric sprung stanchion auto adjusts the foil tilt" (owner). Each
+\ stanchion is turned 180 degrees at the shunt in its socket's spindle,
+\ which stays, so the lifting part always meets the water nose first: its
+\ section may be asymmetric front to back, and cambered; the stanchion's
+\ own section is the same on both faces. Section, chord, span and area are
+\ not yet given. Each box is the foil with its stanchion, 600 mm of it.
+\ The sockets go through the hull's bottom to their station's ring frame,
+\ loading into the skeleton (owner, 2026-12-16 14:06Z).
+define proa-20.foils :kind module :provides "lifts part of the hull's weight and steadies its pitch" :rests-on "27.10, 11.2a, 11.3"
+
+\ The foil's form: the T chosen; the C set aside in its two kinds, kept in
+\ the record with the reasons (owner, 2026-12-16 14:16Z to 14:22Z). A
+\ continuous C held in two sockets cannot turn, so it would need a section
+\ the same at both edges and its tilt set by hand at each shunt, at a cost
+\ in drag and in reserve before the stall. A split C on turning stanchions
+\ has its tips pointing in on one tack and out on the other, and each half
+\ bends and twists its stanchion; its self-adjustment comes from crossing
+\ the surface, which a foil under the hull does not do while the hull is
+\ in the water, and the spring already does that work. The C is the one
+\ to return to if the hull is ever meant to fly.
+define proa-20.foils.form :kind assembly :rests-on "27.10"
+define proa-20.foils.form.t-foil :kind alternative :rests-on "27.10"
+define proa-20.foils.form.continuous-c :kind alternative :rests-on "27.10"
+define proa-20.foils.form.split-c :kind alternative :rests-on "27.10"
+choose proa-20.foils.form.t-foil :because "owner, 2026-12-16 14:22Z, t - make it so: one T to a socket turns 180 degrees at the shunt and its sprung stanchion sets its tilt; the continuous C cannot turn, so needs a symmetric section and hand-set tilt at each shunt, costing drag and stall reserve; the split C's tips point in on one tack and out on the other, each half bends and twists its stanchion, and its self-adjustment needs it to cross the surface, which it does not under the hull. The C is the one to return to if the hull is ever meant to fly." :rests-on "27.10"
+define proa-20.foils.fore-foil :kind part :envelope ? ? 600 mm :off 2 :spaced ? mm :along width :rests-on "27.10, 11.2a, 11.3" :chosen "a pair of inverted Ts at the fore station, one to each socket (owner, 2026-12-16 14:22Z); 600 mm of stanchion."
+define proa-20.main-hull.main-hull.fore-foil-sockets :kind interface :offers taper :on bottom :at 1500 mm ? mm :off 2 :spaced ? mm :along width :allows turn :about z :crosses load :rests-on "27.10, 11.2a, 11.3" :chosen "a pair, one each side of the hull's centreline, through the bottom to the fore end-foil frame, which carries them (owner, 2026-12-16 13:03Z and 14:06Z: hull sockets through to ring frames, the load into the skeleton); each a spindle turning its stanchion 180 degrees at the shunt; their spacing open."
+define proa-20.foils.fore-foil.fore-foil-sockets :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "27.10" :chosen "the stanchion's head, drawn into the socket's cone."
+connect proa-20.foils.fore-foil.fore-foil-sockets :to proa-20.main-hull.main-hull.fore-foil-sockets :as fore-foil-sockets :allows turn :about z :rests-on "27.10, 11.2a, 11.3" :chosen "the stanchion turned 180 degrees at the shunt; the elastomeric sprung stanchion auto adjusts the foil tilt (owner, 2026-12-16 14:22Z)."
+connect proa-20.fore-foil-sockets :released :when aground :rests-on "27.6"
+connect proa-20.fore-foil-sockets :released :when raft :rests-on "22"
+define proa-20.foils.lifting-foil :kind part :envelope ? ? 600 mm :off 2 :spaced ? mm :along width :rests-on "27.10, 11.2a, 11.3" :chosen "a pair of inverted Ts at amidships, one to each socket (owner, 2026-12-16 14:22Z); 600 mm of stanchion."
+define proa-20.main-hull.main-hull.lifting-foil-socket :kind interface :offers taper :on bottom :at 0 mm ? mm :off 2 :spaced ? mm :along width :allows turn :about z :crosses load :rests-on "27.10, 11.2a, 11.3" :chosen "a pair, one each side of the hull's centreline, through the bottom to the lifting-foil frame, which carries them (owner, 2026-12-16 13:03Z and 14:06Z: hull sockets through to ring frames, the load into the skeleton); each a spindle turning its stanchion 180 degrees at the shunt; their spacing open."
+define proa-20.foils.lifting-foil.lifting-foil-socket :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "27.10" :chosen "the stanchion's head, drawn into the socket's cone."
+connect proa-20.foils.lifting-foil.lifting-foil-socket :to proa-20.main-hull.main-hull.lifting-foil-socket :as lifting-foil-socket :allows turn :about z :rests-on "27.10, 11.2a, 11.3" :chosen "the stanchion turned 180 degrees at the shunt; the elastomeric sprung stanchion auto adjusts the foil tilt (owner, 2026-12-16 14:22Z)."
 connect proa-20.lifting-foil-socket :released :when aground :rests-on "27.6"
 connect proa-20.lifting-foil-socket :released :when raft :rests-on "22"
-define proa-20.skeleton.end-foil-frame.end-foil-sockets :kind interface :offers taper :on bottom :at 0 mm 0 mm :off 2 :spaced ? mm :along width :allows turn :about z :crosses load :rests-on "27.10, 11.3" :chosen "a pair on each end station's frame, one each side of the hull (owner, 2026-12-16 13:03Z; 27.10); their spacing open."
-define proa-20.foils.layout.end-foil-sockets :kind interface :offers taper :on top :off 2 :spaced 3000 mm :along length :allows turn :about z :crosses load :rests-on "27.10, 11.2a"
-connect proa-20.foils.layout.end-foil-sockets :to proa-20.skeleton.end-foil-frame.end-foil-sockets :as end-foil-sockets :rests-on "27.10, 11.2a, 11.3"
-connect proa-20.end-foil-sockets :carried-by proa-20.foils.layout.self-pitching.end-foil :on top :at 0 mm 0 mm :rests-on "27.10"
-connect proa-20.end-foil-sockets :carried-by proa-20.foils.layout.c-foils.c-foil :on top :at 0 mm 0 mm :rests-on "27.10"
-connect proa-20.end-foil-sockets :released :when aground :rests-on "27.6"
-connect proa-20.end-foil-sockets :released :when raft :rests-on "22"
+define proa-20.foils.aft-foil :kind part :envelope ? ? 600 mm :off 2 :spaced ? mm :along width :rests-on "27.10, 11.2a, 11.3" :chosen "a pair of inverted Ts at the aft station, one to each socket (owner, 2026-12-16 14:22Z); 600 mm of stanchion."
+define proa-20.main-hull.main-hull.aft-foil-sockets :kind interface :offers taper :on bottom :at -1500 mm ? mm :off 2 :spaced ? mm :along width :allows turn :about z :crosses load :rests-on "27.10, 11.2a, 11.3" :chosen "a pair, one each side of the hull's centreline, through the bottom to the aft end-foil frame, which carries them (owner, 2026-12-16 13:03Z and 14:06Z: hull sockets through to ring frames, the load into the skeleton); each a spindle turning its stanchion 180 degrees at the shunt; their spacing open."
+define proa-20.foils.aft-foil.aft-foil-sockets :kind interface :offers taper :on top :allows turn :about z :crosses load :rests-on "27.10" :chosen "the stanchion's head, drawn into the socket's cone."
+connect proa-20.foils.aft-foil.aft-foil-sockets :to proa-20.main-hull.main-hull.aft-foil-sockets :as aft-foil-sockets :allows turn :about z :rests-on "27.10, 11.2a, 11.3" :chosen "the stanchion turned 180 degrees at the shunt; the elastomeric sprung stanchion auto adjusts the foil tilt (owner, 2026-12-16 14:22Z)."
+connect proa-20.aft-foil-sockets :released :when aground :rests-on "27.6"
+connect proa-20.aft-foil-sockets :released :when raft :rests-on "22"
 
-\ The skeleton's own joins, in words until the frames are drawn.
-connect proa-20.skeleton.spine :to proa-20.main-hull.main-hull :as spine-in-hull :rests-on "27.2, 11.3" :chosen "on the hull's centreline, keel band to deck, inside the hull's box."
-connect proa-20.skeleton.sleeping-pod :to proa-20.skeleton.spine :as sleeping-pod-cells :rests-on "27.2, 11.3" :chosen "bonded to the frames and the topsides; placed when the frames are drawn."
-connect proa-20.skeleton.ring-frame :to proa-20.skeleton.spine :as ring-frames :rests-on "27.2" :chosen "each ring frame round the spine, at its station; placed when the stations are set."
-connect proa-20.skeleton.lifting-foil-frame :to proa-20.skeleton.spine :as lifting-foil-station :rests-on "27.2, 27.10" :chosen "amidships, round the spine."
-connect proa-20.skeleton.end-foil-frame :to proa-20.skeleton.spine :as end-foil-stations :rests-on "27.2, 27.10, 11.2a" :chosen "at x = ±1500, round the spine."
-connect proa-20.main-hull.main-hull :to proa-20.skeleton.spine :as skin-landings :rests-on "27.2, 11.3" :chosen "the skins laid over the ring frames as male formers and bonded to every one, panels for the ocean's loads, their torsion a bonus, not counted on (owner, 2026-12-16 13:26Z to 13:29Z); each frame's landing lines are drawn with the frame."
+\ The skeleton's own joins, inside the main hull, in words until the frames are drawn.
+connect proa-20.main-hull.spine :to proa-20.main-hull.main-hull :as spine-in-hull :rests-on "27.2, 11.3" :chosen "on the hull's centreline, keel band to deck, inside the hull's box."
+connect proa-20.main-hull.sleeping-pod :to proa-20.main-hull.spine :as sleeping-pod-cells :rests-on "27.2, 11.3" :chosen "bonded to the frames and the topsides; placed when the frames are drawn."
+connect proa-20.main-hull.ring-frame :to proa-20.main-hull.spine :as ring-frames :rests-on "27.2" :chosen "each ring frame round the spine, at its station; placed when the stations are set."
+connect proa-20.main-hull.lifting-foil-frame :to proa-20.main-hull.spine :as lifting-foil-station :rests-on "27.2, 27.10" :chosen "amidships, round the spine."
+connect proa-20.main-hull.end-foil-frame :to proa-20.main-hull.spine :as end-foil-stations :rests-on "27.2, 27.10, 11.2a" :chosen "the fore and aft stations, x = ±1500, round the spine."
+connect proa-20.main-hull.main-hull :to proa-20.main-hull.spine :as skin-landings :rests-on "27.2, 11.3" :chosen "the skins laid over the ring frames as male formers and bonded to every one, panels for the ocean's loads, their torsion a bonus, not counted on (owner, 2026-12-16 13:26Z to 13:29Z); each frame's landing lines are drawn with the frame."
 connect proa-20.skin-landings :considered "the ring frames' stations, set from the interfaces" :rests-on "27.2"
 
 \ The limits (11.2a: the initial sizes; 11.5 holds its limits as figures
@@ -177,9 +199,9 @@ limit proa-20.sailing-span :at-least 3440 mm :when sailing :rests-on "26, 11.2a"
 require proa-20.ama.ama :locked-to proa-20.main-hull.main-hull :when sailing :rests-on "27.8" :says "sailing, the ama's beam is down on its four sockets and locked"
 require proa-20.ama.ama :clear-of proa-20.main-hull.main-hull :when folded :rests-on "27.8" :says "folded, the ama lies under the pod beam's end, clear of the hull"
 require proa-20.beam.pod-beam :needs loads :says "the single beam is properly engineered: it is not designed to fail, and no second load path is sought" :rests-on "27.8"
-require proa-20.skeleton.spine :needs loads :says "the skeleton carries the bending, the torsion and every concentrated load without the skin; the skin's torsional stiffness is a bonus, not counted on" :rests-on "27.2, 11.1"
+require proa-20.main-hull.spine :needs loads :says "the skeleton carries the bending, the torsion and every concentrated load without the skin; the skin's torsional stiffness is a bonus, not counted on" :rests-on "27.2, 11.1"
 require proa-20.lateral-plane.dagger-rudder :needs loads :says "on a strike the board and its crush box fail before the cassette, and the cassette before the hull shell" :rests-on "27.9"
-require proa-20.foils.layout :needs loads :says "a foil can be lost to debris without damage to the hull" :rests-on "27.10"
+require proa-20.foils.lifting-foil :needs loads :says "a foil can be lost to debris without damage to the hull" :rests-on "27.10"
 require proa-20.foils :needs trials :says "the boat works well without its foils, and with one or both lost; the hull rides no more than 150 mm off calm water" :rests-on "27.10, 11.3"
 require proa-20.ama.ama :needs trials :says "the ama is not materially mismatched to the main hull: it neither leads nor lags the hull's motion" :rests-on "21, 11.2"
 require proa-20.beam :needs loads :says "the boat survives in raft mode, under bare poles on a drogue; the shared anchor and drogue hard points and the beams carry the drogue's load" :rests-on "21, 23.7"
