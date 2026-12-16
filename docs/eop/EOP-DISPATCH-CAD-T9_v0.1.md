@@ -778,3 +778,11 @@ The owner: "I am thinking t foil connected between the 2 stanchions - where the 
 
 **What follows.** The sockets no longer allow a turn; the joint that moves is the wing in its tip bearings, about the width, with positions that change by design (one for each bow, and neutral). The design conversation restates the foils from this, not from the T.
 
+## The owner on the foils' drive and control (2026-12-16 14:31 to 14:34)
+
+Asked: "Bowden cable?", then "pull pull and also dynamic strain gauges - to give lift feedback?", then "ok yes" to the ruler's proposal.
+
+**Ruled.** The drive is a closed pull-pull loop of Dyneema, round the pulley at the wing's tip and straight up inside the stanchion to a drum at its head; the drive and its sensing sit at the stanchion's head. Lift is read from the stanchions, each of a pair separately; the wing's pitch is read at the wing. The control holds a target lift by turning the wing, and lets go to neutral on any fault: with the pivot near the nose a slack loop lets the wing trail at no lift. How the gauges are fitted (bonded bridges, fibres in the laminate, or a load pin at each socket), the target and its limit are not yet given.
+
+**Set aside, with the reason.** A Bowden cable for the measured run: friction in the sheath makes the tension at the top differ from the tension at the wing, and small corrections lag; kept as a possibility only for a hand override led to the helm. Lift read from the cables: the cable feels the wing's twisting moment, not its lift.
+
