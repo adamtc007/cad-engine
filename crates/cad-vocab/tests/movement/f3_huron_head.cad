@@ -1,4 +1,4 @@
-; F3, a Huron milling head: two rotary joints in series, one inclined (cad-core-099, answer 4; build cad-core-100)
+\ F3, a Huron milling head: two rotary joints in series, one inclined (cad-core-099, answer 4; build cad-core-100)
 define head :kind product
 define head.ram :kind part :envelope 400 mm 400 mm 800 mm
 define head.body :kind part :envelope 350 mm 350 mm 300 mm
@@ -8,7 +8,7 @@ define head.vertical :kind state
 define head.horizontal :kind state
 define head.compound :kind state
 
-; intent
+\ intent
 connect head.body :to head.ram :as first-swivel :freedoms 1
 define head.first-swivel.a :kind freedom :about height :all-round
 require head.first-swivel.a :held :at 0 deg :when vertical
@@ -21,7 +21,7 @@ require head.second-swivel.b :held :at 0 deg :when vertical
 require head.second-swivel.b :held :at 180 deg :when horizontal
 require head.second-swivel.b :held :at 90 deg :when compound
 
-; means, first swivel
+\ means, first swivel
 define head.ram.seat :kind interface :offers bore :on bottom :about height
 define head.body.spigot :kind interface :offers journal :on top :about height
 connect head.body.spigot :to head.ram.seat :as first-ring
@@ -36,7 +36,7 @@ define head.body.clamp :kind interface :offers clamp :on top :about height
 connect head.body.clamp :to head.ram.clamp :as first-clamp
 connect head.first-clamp :released :when orienting
 
-; means, second swivel, on the body's inclined face, which no :on can name
+\ means, second swivel, on the body's inclined face, which no :on can name
 define head.body.seat :kind interface :offers bore :about height :tilted 45 deg :toward length
 define head.spindle-carrier.spigot :kind interface :offers journal :about height
 connect head.spindle-carrier.spigot :to head.body.seat :as second-ring

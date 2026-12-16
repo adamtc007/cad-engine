@@ -108,7 +108,6 @@ fn refused(brief: &str) -> Vec<String> {
 /// F2, an intent with no means: the joint in the connections, with its
 /// position; its movement in every state not yet testable, no means said.
 #[test]
-#[ignore = "red until cad-core-100 S1"]
 fn f2_an_intent_with_no_means_reads_no_means_said() {
     let r = report(F2);
     has_lines(
@@ -131,7 +130,7 @@ fn f2_an_intent_with_no_means_reads_no_means_said() {
 /// F1's intent as the connections list says it: a joint, its one freedom
 /// along a path, and its two positions on lines beneath it.
 #[test]
-#[ignore = "red until cad-core-100 S1"]
+#[ignore = "red until cad-core-100 S3: its fixture offers the passed kinds"]
 fn f1_the_joint_and_its_positions_are_listed() {
     let r = report(F1);
     has_lines(
@@ -146,7 +145,6 @@ fn f1_the_joint_and_its_positions_are_listed() {
 
 /// F5's: two freedoms left, and the turn about the input's length carried.
 #[test]
-#[ignore = "red until cad-core-100 S1"]
 fn f5_two_freedoms_left_and_one_carried_are_listed() {
     let r = report(F5);
     has_lines(
@@ -164,7 +162,7 @@ fn f5_two_freedoms_left_and_one_carried_are_listed() {
 
 /// F6's joints are clicks: each is listed with its pairing.
 #[test]
-#[ignore = "red until cad-core-100 S1"]
+#[ignore = "red until cad-core-100 S3: its fixture offers the passed kinds"]
 fn f6_click_joints_are_listed_with_their_pairing() {
     let r = report(F6);
     has_lines(
@@ -178,7 +176,7 @@ fn f6_click_joints_are_listed_with_their_pairing() {
 
 /// F3's inclined freedom reads its tilt.
 #[test]
-#[ignore = "red until cad-core-100 S1"]
+#[ignore = "red until cad-core-100 S3: its fixture offers the passed kinds"]
 fn f3_an_inclined_freedom_reads_its_tilt() {
     let r = report(F3);
     has_lines(
@@ -192,7 +190,6 @@ fn f3_an_inclined_freedom_reads_its_tilt() {
 /// The count, checked once the brief is read (099, answer 5): fewer
 /// freedoms said than left is an open question by name.
 #[test]
-#[ignore = "red until cad-core-100 S1"]
 fn a_freedom_not_said_is_an_open_question() {
     let brief = F5.replace(
         "define shafts.cardan.second-arm :kind freedom :about height\n",
@@ -207,7 +204,6 @@ fn a_freedom_not_said_is_an_open_question() {
 
 /// `:freedoms ?` is allowed, and reads "at least" what is said under it.
 #[test]
-#[ignore = "red until cad-core-100 S1"]
 fn freedoms_not_known_read_at_least() {
     let brief = F2.replace(":freedoms 1 :on", ":freedoms ? :on");
     let r = report(&brief);
@@ -220,7 +216,6 @@ fn freedoms_not_known_read_at_least() {
 /// The refusals of the form (099, answers 3 and 5, with the two rulings
 /// of 20:23 and those 099 lists for S1), each at its line.
 #[test]
-#[ignore = "red until cad-core-100 S1"]
 fn the_form_refuses_what_it_cannot_read() {
     let azimuth = |line: &str| format!("{F2}{line}\n");
     let cases: Vec<(String, &str)> = vec![
@@ -329,7 +324,6 @@ fn the_form_refuses_what_it_cannot_read() {
 /// The count over: refused at the first freedom past it, with the means to
 /// mend it (099, answer 5, `:carried` for "taken" as ruled at 20:23).
 #[test]
-#[ignore = "red until cad-core-100 S1"]
 fn more_freedoms_than_the_count_is_refused() {
     let brief = F5.replace("require shafts.cardan.drive :carried\n", "");
     let all = refused(&brief).join("\n");

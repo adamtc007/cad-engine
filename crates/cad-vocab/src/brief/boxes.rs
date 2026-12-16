@@ -1992,7 +1992,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     }
 
     let mut verdicts = Vec::new();
-    for d in drafts.iter().filter(|d| d.verb == "limit") {
+    // a joint's own limits are the movement's (cad-core-100)
+    for d in drafts.iter().filter(|d| d.verb == "limit" && !d.of_joint) {
         let holds = match (&d.when, when) {
             (None, _) => true,
             (Some(w), Some(s)) => w == s,
@@ -2006,7 +2007,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     }
     let requirements = drafts
         .iter()
-        .filter(|d| d.verb == "require" && holds_in(d, when))
+        .filter(|d| d.verb == "require" && !d.of_joint && holds_in(d, when))
         .filter(|d| {
             included(c, &d.subject, &taking)
                 && d.conditions().iter().all(|(_, o)| included(c, o, &taking))

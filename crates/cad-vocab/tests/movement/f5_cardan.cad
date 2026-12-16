@@ -1,10 +1,10 @@
-; F5, a universal joint between two shafts (cad-core-099, answer 4; build cad-core-100)
+\ F5, a universal joint between two shafts (cad-core-099, answer 4; build cad-core-100)
 define shafts :kind product
 define shafts.input :kind part :envelope 600 mm 40 mm 40 mm
 define shafts.cross :kind part :envelope 60 mm 60 mm 20 mm
 define shafts.output :kind part :envelope 600 mm 40 mm 40 mm
 
-; intent
+\ intent
 connect shafts.output :to shafts.input :as cardan :freedoms 2
 define shafts.cardan.first-arm :kind freedom :about width
 define shafts.cardan.second-arm :kind freedom :about height
@@ -12,7 +12,7 @@ define shafts.cardan.drive :kind freedom :about length
 require shafts.cardan.drive :carried
 limit shafts.cardan.angle :at-most 30 deg
 
-; means
+\ means
 define shafts.input.yoke :kind interface :offers bore :off 2 :about width
 define shafts.cross.first-arm :kind interface :offers journal :off 2 :about width
 connect shafts.cross.first-arm :to shafts.input.yoke :as input-trunnions

@@ -1,4 +1,4 @@
-; F2, an azimuth drive: intent with no means (cad-core-099, answer 4; build cad-core-100)
+\ F2, an azimuth drive: intent with no means (cad-core-099, answer 4; build cad-core-100)
 define drive :kind product
 define drive.pod :kind part :envelope 600 mm 600 mm 900 mm
 define drive.duct :kind part :envelope 1200 mm 1200 mm 700 mm

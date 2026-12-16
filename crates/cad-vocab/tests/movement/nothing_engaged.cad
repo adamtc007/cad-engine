@@ -1,4 +1,4 @@
-; Nothing engaged: F1 with a state, launching, in which all three connections are let go (cad-core-098, answer 3; in 099's form; build cad-core-100)
+\ Nothing engaged: F1 with a state, launching, in which all three connections are let go (cad-core-098, answer 3; in 099's form; build cad-core-100)
 define proa :kind product
 define proa.beam :kind module :provides "holds the ama to the hull"
 define proa.beam.folding :kind alternative
@@ -9,7 +9,7 @@ define proa.beam.folding.folding :kind state
 define proa.beam.folding.folded :kind state
 define proa.beam.folding.launching :kind state
 
-; intent
+\ intent
 connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as beam-fold :freedoms 1
 connect proa.beam-fold :on right :from left :when deployed
 connect proa.beam-fold :on top :from bottom :turned 90 deg :about x :when folded
@@ -18,7 +18,7 @@ limit proa.beam-fold.fold :from deployed :to folded
 require proa.beam-fold.fold :held :when deployed
 require proa.beam-fold.fold :held :when folded
 
-; means
+\ means
 define proa.beam.folding.pod-beam.sockets :kind interface :offers bore :on right :off 4 :about length
 define proa.beam.folding.ama-beam.spigots :kind interface :offers journal :on left :off 4 :about length
 connect proa.beam.folding.ama-beam.spigots :to proa.beam.folding.pod-beam.sockets :as fold-sockets

@@ -179,10 +179,18 @@ pub(crate) enum Ty {
     /// (`require … :needs loads`, `trials`; cad-core-066, rulings on
     /// cad-core-065): only as a named value.
     Referee,
+    /// A figure that is a length or an angle, as its subject is (`5800 mm`,
+    /// `30 deg`): a limit's bound, a freedom's setting (`require … :at`;
+    /// cad-core-100): only as a named value.
+    Figure,
+    /// How many freedoms a brief's joint leaves, 0 to 6, or `?` where not
+    /// decided (`connect … :freedoms 1`, cad-core-100): only as a named
+    /// value.
+    Freedoms,
 }
 
 impl Ty {
-    pub(crate) const ALL: [Ty; 54] = [
+    pub(crate) const ALL: [Ty; 56] = [
         Ty::Length,
         Ty::Angle,
         Ty::Diameter,
@@ -237,6 +245,8 @@ impl Ty {
         Ty::Extent,
         Ty::Names,
         Ty::Referee,
+        Ty::Figure,
+        Ty::Freedoms,
     ];
 
     pub(crate) fn name(self) -> &'static str {
@@ -295,6 +305,8 @@ impl Ty {
             Ty::Extent => "extent",
             Ty::Names => "names",
             Ty::Referee => "referee",
+            Ty::Figure => "figure",
+            Ty::Freedoms => "freedoms",
         }
     }
 
@@ -353,6 +365,7 @@ impl Ty {
                 "alternative",
                 "state",
                 "interface",
+                "freedom",
             ]),
             Ty::Movement => Some(&["turn", "slide", "turn-and-slide"]),
             Ty::Face => Some(&["top", "bottom", "front", "back", "left", "right"]),
@@ -394,6 +407,8 @@ impl Ty {
             | Ty::Node
             | Ty::Connection
             | Ty::Names
+            | Ty::Figure
+            | Ty::Freedoms
             | Ty::Flag => None,
         }
     }
