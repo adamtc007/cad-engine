@@ -736,3 +736,12 @@ Accepted as built: five slice commits and the receipt 8e7999b; not pushed by the
 3. *`locked-to` and a movement held in every state.* As it is; noted for when positions that move by design is taken up.
 
 1 and 2 go into cad-core-092.
+
+## The owner on the skeleton and the main hull (2026-12-16 13:59)
+
+"spine first is how the main hull (a generic proa domain assembly) is designed to be manufactured."
+
+**Read as:** the main hull is the domain's assembly, and the domain says nothing of how it is made. Spine first is a design's way of making it. So the skeleton is not a capability beside the main hull: its spine, frames, pods and tubes are the main hull's own parts, with the skins. The joints other capabilities make (the beam's root, the mast step, the stays, the cassettes, the foil sockets) are the main hull's interfaces, as the domain has them; which part inside carries each is the design's. Both designs today hold `proa.skeleton` as a module beside `proa.main-hull`, with those interfaces on the spine, which is why two of the domain's interfaces read left out and their joints depart.
+
+**What follows.** (i) The two designs are restated by the design conversation: the skeleton's parts under the main hull, the interfaces on the main hull. No domain change is needed for this. (ii) Carried to the build: whether a design can say which inner part carries an interface of its assembly (the load path, "all the loads are in the skeleton"), in the lexicon as it stands or by a word to be ruled. Not added to cad-core-092.
+
