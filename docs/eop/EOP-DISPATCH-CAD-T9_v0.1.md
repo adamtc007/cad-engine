@@ -693,3 +693,24 @@ Accepted as built: 66076c9, b47afb5, 22d3de5, 5dc7576 and the receipt, pushed un
 2. *The server built outside a repository.* `conduct` says in every case which project's domains it lists, and where it can find no project it says so and lists none.
 
 **Owner (2026-12-16 12:59):** "yes - agree - variation is where we specify position / orientation change options." Ruled: the positions a thing can take and the turns it can make are said of the variation that has them (the folding beam: folded, deployed), not of the whole product. Carried into cad-core-090's intent; and it is where the wider matter of positions that move by design starts from: movement belongs to the capability whose variation it is.
+
+## Rulings on cad-core-090 (2026-12-16): a capability's variations in a domain, entry (T9.5)
+
+An entry item: nothing built, the receipt alone; accepted. (The tree also held the owner's app's uncommitted edits to the two proa designs; the session read HEAD copies and touched neither.)
+
+**What it measured.** A domain can already hold a capability's variations as alternatives, and the start text already gives them all. But: the comparison cannot see a choice (choosing reads as not choosing; deleting what was not chosen reads "left out", piece by piece, against the owner's ruling); a domain with five two-way capabilities is refused outright (32 combinations, the cap 16); and **a design that chose the fixed beam is still judged in the folding beam's `folded` state**, its folded-width limit reading "not met", because a state is the whole product's. Against the real case: 44 of the 20 footer's 65 carried-over statements would have come from a domain holding the folding beam, the cassettes, the lee collar and the spine-first structure as variations; 61 with the foils.
+
+**The form, accepted by the ruler and put to the owner for his word before any build.** No new word. A variation is an alternative of the capability's assembly (`proa.beam.beam.folding`: the capability, the thing, the variation), and a state may sit under it (`proa.beam.beam.folding.folded`): the one widening. A design takes one with `choose`. Positions add and do not multiply: each is judged by itself with the rest of the product as it always stands, so two capabilities with positions give their sum, and no pairing is named. A statement held only in a position of a variation the design did not take is not judged and says so in one line. The comparison is with the variation taken, and nothing is said of the others.
+
+**Open questions**
+
+1. *The path.* `beam.beam.folding`, the receipt's form 1: the owner's `beam.folding` read as the capability and its variation, with the thing's own name between. Alternatives directly under a module would reverse the module's ruled shape (2026-12-03) for nothing gained.
+2. *Two positions or three.* The owner's.
+3. *A product state that takes positions of several variations* (`:takes`). Held until a design asks: the lathe, where "positions that move by design" is taken up.
+4. *A domain's variations judged each alone.* Yes: it follows from positions adding, and it lifts the cap for a domain only.
+5. *Structure as a variation.* The owner's, with the ruler's recommendation: a variation of the main hull's capability, the hull's interfaces being public on its assembly and carried by the variation's part (`:carried-by`), which is the ruling of 2026-12-03 doing what it was made for.
+6. *Aground, and the foils.* Aground stays each design's own product state (owner, 08:58: taking the ground is each design's). Whether the foils are a capability of the proa's domain, with variations, is the owner's.
+
+**Starting a design:** every variation, none chosen, as built: the choice is a named open question and the designer sees every known way.
+
+**The build, on the owner's word, as two items:** cad-core-091 (a limit matched by measure and state; `conduct` naming its project; a state under a variation; positions as arrangements: the receipt's S1 to S4) and cad-core-092 (the comparison by variation; a domain's variations each alone; the glosses and appendices: S5 to S7).
