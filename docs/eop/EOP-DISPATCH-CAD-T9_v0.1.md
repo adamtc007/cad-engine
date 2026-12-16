@@ -755,3 +755,16 @@ Worked through with the ruler, the owner deciding: "t - make it so."
 
 **What follows.** The design conversation restates the foils in both designs and writes the V&S's next version on the owner's word. The stanchion's turn at the shunt is a position that changes by design (two positions, one for each bow): a case for the row "positions that move by design".
 
+## Rulings on cad-core-092 (2026-12-16): a capability's variations, the comparison (2 of 2)
+
+Accepted as built: four slice commits and the receipt 4233c0f; not pushed by the session, the ruler's commit lying under its slices (rule 19). A design is compared with the domain's variations it takes and nothing is said of the others ("chose", "not chosen", its own variation, and one guidance line for a design that is silent); a domain's variations are each design's to choose, judged each alone and not crossed, so a domain is not capped; the start text gives every variation, none chosen; `nouns` shows variations and their positions. Gate green once, 1,339 tests, no fact differing; the frozen briefs and both proa designs read as before. No stop condition met. **T9.5 is built.**
+
+**Deviations.** All accepted. 4 (what belongs to a variation is wider than the entry's words) and 5 (a nested variation is taken with those it lies in) are the right readings.
+
+**Open questions**
+
+1. *A domain's stage line.* Yes: a domain's says its variations are each design's to choose. A wording item, with the next engine change.
+2. *A requirement through another capability, in a domain.* The other capabilities stand as each design's to choose, unjudged; "not yet testable" there would read as a fault the domain does not have. Held until the proa's domain with variations shows the case; then built with 1.
+
+**Next.** The proa's domain rewritten with variations (`domains/proa_v2.cad`, with the delta against v1), by the design conversation with the owner: the beam's variations first, since three of each design's four departures are the one beam of v1 against the two beams the designs hold.
+
