@@ -714,3 +714,5 @@ An entry item: nothing built, the receipt alone; accepted. (The tree also held t
 **Starting a design:** every variation, none chosen, as built: the choice is a named open question and the designer sees every known way.
 
 **The build, on the owner's word, as two items:** cad-core-091 (a limit matched by measure and state; `conduct` naming its project; a state under a variation; positions as arrangements: the receipt's S1 to S4) and cad-core-092 (the comparison by variation; a domain's variations each alone; the glosses and appendices: S5 to S7).
+
+**Owner (2026-12-16 13:30), to the variations' form: "yes".** The form stands as put; cad-core-091 is issued. Taken as his word on the form only: the three matters put with it (two positions or three for the folding beam; the spine-first structure as a variation of the main hull; the foils as a capability of the proa's domain) are about what the proa's domain says, not about the engine, are not answered, and do not hold up the build.
