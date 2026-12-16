@@ -3869,9 +3869,12 @@ fn node(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
             "an alternative is an assembly's: `{parent}` is {}",
             kind_name(other)
         )),
-        (Kind::State, None) => Ok(()),
-        (Kind::State, Some(_)) => Err(format!(
-            "a state is the product's, one name under it (`{p}.folded`), and `{parent}` is not the product"
+        // a variation's position (cad-core-091; receipt cad-core-090,
+        // answer 2): a state under an alternative
+        (Kind::State, None | Some(Kind::Alternative)) => position_named_above(s, before),
+        (Kind::State, Some(other)) => Err(format!(
+            "a state is the product's, one name under it (`{p}.folded`), or a variation's, one name under an alternative (`{p}.beam.beam.folding.folded`), and `{parent}` is {}",
+            kind_name(Some(other))
         )),
         (Kind::Module, None) => Ok(()),
         (Kind::Module, Some(_)) => Err(format!(
@@ -4501,18 +4504,80 @@ fn carrier(d: &Draft, part: &str, before: &[Draft]) -> Result<(), String> {
     Ok(())
 }
 
-/// `:when <state>` against the states declared above it.
-fn state_declared(w: &str, before: &[Draft]) -> Result<(), String> {
-    let last = |b: &Draft| b.subject.rsplit('.').next() == Some(w);
-    if before
+/// A state's path under the root (`beam.beam.folding.folded`).
+fn below_root(path: &str) -> &str {
+    path.split_once('.').map_or(path, |(_, rest)| rest)
+}
+
+/// A path's last name (`folded`).
+fn last_name(path: &str) -> &str {
+    path.rsplit('.').next().unwrap_or(path)
+}
+
+/// A state declared after a line above has named its last name with
+/// `:when`, where another state already has that last name, would change
+/// what that line names: refused (cad-core-091).
+fn position_named_above(s: &str, before: &[Draft]) -> Result<(), String> {
+    let last = last_name(s);
+    let Some(other) = before
         .iter()
-        .any(|b| b.node == Some(Kind::State) && last(b))
-    {
+        .find(|b| b.node == Some(Kind::State) && last_name(&b.subject) == last)
+    else {
         return Ok(());
+    };
+    if before.iter().any(|b| b.when.as_deref() == Some(last)) {
+        return Err(format!(
+            "`{s}` shares its last name with `{}`, and a line above names it `:when {last}`: declare both before any line names either",
+            other.subject
+        ));
+    }
+    Ok(())
+}
+
+/// `:when <state>` against the states declared above it, the product's and
+/// the variations' (cad-core-091): by its last name, refused where two
+/// states share it, naming both; then by its path under the root, which is
+/// taken only there.
+fn state_declared(w: &str, before: &[Draft]) -> Result<(), String> {
+    let states: Vec<&str> = before
+        .iter()
+        .filter(|b| b.node == Some(Kind::State))
+        .map(|b| b.subject.as_str())
+        .collect();
+    let sharing = |last: &str| -> Vec<&str> {
+        states
+            .iter()
+            .copied()
+            .filter(|s| last_name(s) == last)
+            .collect()
+    };
+    if w.contains('.') {
+        return match states.iter().find(|s| below_root(s) == w) {
+            Some(s) if sharing(last_name(s)).len() > 1 => Ok(()),
+            Some(s) => Err(format!(
+                "`:when {w}`: no other state is `{last}`, so it is named by its last name (`:when {last}`)",
+                last = last_name(s)
+            )),
+            None => Err(format!("`:when {w}` names no state declared above it")),
+        };
+    }
+    match sharing(w).as_slice() {
+        [_] => return Ok(()),
+        [a, b, ..] => {
+            let path = [a, b]
+                .into_iter()
+                .map(|s| below_root(s))
+                .find(|p| p.contains('.'))
+                .unwrap_or(w);
+            return Err(format!(
+                "`:when {w}` is the last name of two states, `{a}` and `{b}`: name the one meant by its path under the root (`:when {path}`)"
+            ));
+        }
+        [] => {}
     }
     if let Some(alt) = before
         .iter()
-        .find(|b| b.node == Some(Kind::Alternative) && last(b))
+        .find(|b| b.node == Some(Kind::Alternative) && last_name(&b.subject) == w)
     {
         return Err(format!(
             "`:when` takes a state, and `{w}` is an alternative (`{}`)",
