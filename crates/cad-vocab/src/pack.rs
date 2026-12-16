@@ -29,7 +29,7 @@ mod sketch;
 pub use brief::{
     Arrangement, Asking, Bound, Closure, Concept, Connection, Delta, FromBoxes, Holding, Judged,
     Realised, Required, Standing, Statement, delta, designs_of, domain_delta, drawn_under, judged,
-    later_version, listed, printed, printed_beside, printed_beside_later, sheets,
+    later_version, listed, nouns, printed, printed_beside, printed_beside_later, sheets, started,
 };
 pub(crate) use brief::{Brought, Written, as_brief, copies_read};
 pub(crate) use library::with_lets;

@@ -179,10 +179,12 @@ pub fn cad_vocab::api::brief::drawn_under(&cad_vocab::api::check::Report, &str) 
 pub fn cad_vocab::api::brief::judged(&cad_vocab::api::check::Report, core::option::Option<&str>, &[(&str, [f64; 3], [f64; 3])]) -> core::option::Option<cad_vocab::api::brief::Judged>
 pub fn cad_vocab::api::brief::later_version(&str, &[alloc::string::String]) -> core::option::Option<alloc::string::String>
 pub fn cad_vocab::api::brief::listed(&cad_vocab::api::check::Report, &cad_vocab::api::brief::Asking) -> core::result::Result<alloc::string::String, alloc::string::String>
+pub fn cad_vocab::api::brief::nouns(&cad_vocab::api::check::Report, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::printed(&cad_vocab::api::check::Report, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::printed_beside(&cad_vocab::api::check::Report, core::option::Option<&str>, core::option::Option<&cad_vocab::api::check::Report>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::printed_beside_later(&cad_vocab::api::check::Report, core::option::Option<&str>, core::option::Option<&cad_vocab::api::check::Report>, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::sheets(&cad_vocab::api::brief::Concept) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
+pub fn cad_vocab::api::brief::started(&cad_vocab::api::check::Report, &str, &str, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub mod cad_vocab::api::check
 pub enum cad_vocab::api::check::Missing
 pub cad_vocab::api::check::Missing::Example

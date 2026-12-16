@@ -6,6 +6,7 @@ pub fn cad_mcp::api::CadServer::bom_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::build_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::check_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::conduct_tool_attr() -> rmcp::model::tool::Tool
+pub fn cad_mcp::api::CadServer::domain_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::export_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::inspect_tool_attr() -> rmcp::model::tool::Tool
 pub fn cad_mcp::api::CadServer::interfaces_tool_attr() -> rmcp::model::tool::Tool

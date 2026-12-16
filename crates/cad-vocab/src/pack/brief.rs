@@ -81,7 +81,7 @@ mod realise;
 mod sheet;
 mod sides;
 pub use boxes::{Arrangement, Closure, FromBoxes, Required};
-pub use domain::{designs_of, domain_delta, later_version};
+pub use domain::{designs_of, domain_delta, later_version, nouns, started};
 pub use realise::{Judged, Realised, drawn_under, judged};
 pub(crate) use realise::{Written, copies_read};
 pub use sheet::sheets;
@@ -981,6 +981,9 @@ struct Source {
     position_of: Option<String>,
     rests_on: Vec<String>,
     chosen: Option<String>,
+    /// What it holds chosen as written (`:chosen`), apart from a choice's
+    /// reason: what a new design's text carries (cad-core-081).
+    held: Option<String>,
 }
 
 impl Concept {
@@ -2278,6 +2281,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 rests_on: d.rests_on.clone(),
                 // a choice's reason is what it holds chosen
                 chosen: d.chosen.clone().or_else(|| d.because.clone()),
+                held: d.chosen.clone(),
             })
             .collect(),
         product: product.subject.clone(),

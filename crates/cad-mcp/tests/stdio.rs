@@ -161,7 +161,7 @@ fn scratch(name: &str, text: &str) -> String {
 }
 
 #[tokio::test]
-async fn it_lists_exactly_its_twelve_tools() {
+async fn it_lists_exactly_its_thirteen_tools() {
     let mut c = Client::start().await;
     let r = c.request("tools/list", json!({})).await;
     let mut names: Vec<&str> = r["result"]["tools"]
@@ -178,6 +178,7 @@ async fn it_lists_exactly_its_twelve_tools() {
             "build",
             "check",
             "conduct",
+            "domain",
             "export",
             "inspect",
             "interfaces",
@@ -2059,7 +2060,7 @@ async fn the_conduct_is_a_tool_and_each_tool_that_reads_a_brief_sends_to_it() {
         }
     }
     naming.sort_unstable();
-    assert_eq!(naming, ["build", "check", "render"]);
+    assert_eq!(naming, ["build", "check", "domain", "render"]);
     let conduct = tools
         .iter()
         .find(|t| t["name"] == "conduct")
@@ -2071,4 +2072,262 @@ async fn the_conduct_is_a_tool_and_each_tool_that_reads_a_brief_sends_to_it() {
                 .is_some_and(|p| p.is_empty()),
         "{conduct}"
     );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-081 (receipt cad-core-078, answer 7 and slice S5; rulings on
+// cad-core-078 to 080): the session. The designer declares the domain, sees
+// its designs, opens one or starts one. `domain` gives a domain's nouns, the
+// designs made from it in the project and, asked `start`, the text of a new
+// design; the server holds no current domain and writes no file.
+// ---------------------------------------------------------------------------
+
+/// The kit, a small domain, its version and its V&S path left to fill.
+const KIT: &str = "define  kit :kind domain :vision-and-scope \"../docs/kit-vs.md\"
+define  kit.sailing :kind state
+define  kit.folding :kind state
+define  kit.folded :kind state
+define  kit.hulls :kind module :provides \"floats and carries the crew\" :rests-on \"1\"
+define  kit.hulls.hull :kind part :envelope ? ? ?
+define  kit.beams :kind module :provides \"holds the float at its width\" :rests-on \"1\"
+define  kit.beams.beam :kind part :envelope ? ? ?
+define  kit.beams.float :kind part :envelope ? ? ?
+define  kit.hulls.hull.seat :kind interface :offers face :on top :at ? ? :crosses load
+define  kit.beams.beam.socket :kind interface :offers face :on bottom :crosses load
+connect kit.beams.beam.socket :to kit.hulls.hull.seat :as seat
+connect kit.beams.float :to kit.beams.beam :as float-mount :on bottom :from top
+require kit.beams.float :locked-to kit.hulls.hull :when sailing
+limit   kit.external-envelope.width :at-most ? mm :when folded :rests-on \"1.1\"
+";
+
+/// The kit's V&S: the generic section, then the raft's.
+const KIT_VS: &str = "# The kit: vision and scope
+
+## 1. The kit
+
+### 1.1 Limits
+
+## 2. The raft
+
+### 2.1 Its sizes
+";
+
+/// A design made from the kit, its figures given; it turns its float when folding.
+const RAFT: &str = "define  raft :kind product :domain \"../domains/kit_v1.cad\" :vision-and-scope \"../docs/kit-vs.md\" :rests-on \"2\"
+define  raft.sailing :kind state
+define  raft.folding :kind state
+define  raft.folded :kind state
+define  raft.hulls :kind module :provides \"floats and carries the crew\" :rests-on \"1\"
+define  raft.hulls.hull :kind part :envelope 4000 mm 1000 mm 600 mm
+define  raft.beams :kind module :provides \"holds the float at its width\" :rests-on \"1\"
+define  raft.beams.beam :kind part :envelope 400 mm 2400 mm 200 mm
+define  raft.beams.float :kind part :envelope 3000 mm 400 mm 400 mm
+define  raft.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load
+define  raft.beams.beam.socket :kind interface :offers face :on bottom :crosses load
+connect raft.beams.beam.socket :to raft.hulls.hull.seat :as seat
+connect raft.beams.float :to raft.beams.beam :as float-mount :on bottom :from top
+connect raft.float-mount :allows turn :about y :when folding
+require raft.beams.float :locked-to raft.hulls.hull :when sailing
+limit   raft.external-envelope.width :at-most 2400 mm :when folded :rests-on \"1.1\"
+";
+
+/// A design made from the kit's second version that leaves the beams out
+/// and adds a rig.
+const BOAT: &str = "define  boat :kind product :domain \"../domains/kit_v2.cad\"
+define  boat.sailing :kind state
+define  boat.folding :kind state
+define  boat.folded :kind state
+define  boat.hulls :kind module :provides \"floats and carries the crew\"
+define  boat.hulls.hull :kind part :envelope 6000 mm 1200 mm 800 mm
+define  boat.hulls.hull.seat :kind interface :offers face :on top :at 0 mm 0 mm :crosses load
+define  boat.rig :kind module :provides \"drives the hull by wind\"
+define  boat.rig.mast :kind part :envelope 200 mm 200 mm 7000 mm
+connect boat.rig.mast :to boat.hulls.hull :as mast-step :on top :from bottom
+limit   boat.external-envelope.width :at-most 2500 mm :when folded
+";
+
+/// The scratch project: the kit in two versions, its V&S, and three designs
+/// (one on v1, two on v2, two sharing the root name `raft`), and a drawn
+/// part that is no brief.
+fn kit_project(name: &str) -> PathBuf {
+    let dir = project(name, &[".git"]);
+    for d in ["domains", "briefs", "docs"] {
+        std::fs::create_dir_all(dir.join(d)).unwrap();
+    }
+    let v2 = KIT
+        .replacen(
+            "define  kit.beams.float :kind part :envelope ? ? ?",
+            "define  kit.hulls.float :kind part :envelope ? ? ?",
+            1,
+        )
+        .replace("kit.beams.float :to", "kit.hulls.float :to")
+        .replace("require kit.beams.float", "require kit.hulls.float");
+    for (file, text) in [
+        ("domains/kit_v1.cad", KIT.to_owned()),
+        ("domains/kit_v2.cad", v2),
+        ("docs/kit-vs.md", KIT_VS.to_owned()),
+        ("briefs/raft.cad", RAFT.to_owned()),
+        ("briefs/boat.cad", BOAT.to_owned()),
+        (
+            "briefs/raft-b.cad",
+            RAFT.replace("kit_v1.cad", "kit_v2.cad"),
+        ),
+    ] {
+        std::fs::write(dir.join(file), text).unwrap();
+    }
+    dir
+}
+
+/// Every file under `dir`, by its path from it, sorted: what the server
+/// must leave as it found it.
+fn files(dir: &std::path::Path) -> Vec<(String, Vec<u8>)> {
+    let mut out = Vec::new();
+    let mut stack = vec![dir.to_path_buf()];
+    while let Some(d) = stack.pop() {
+        for e in std::fs::read_dir(&d).unwrap() {
+            let p = e.unwrap().path();
+            if p.is_dir() {
+                stack.push(p);
+            } else {
+                let rel = p.strip_prefix(dir).unwrap().to_string_lossy().into_owned();
+                out.push((rel, std::fs::read(&p).unwrap()));
+            }
+        }
+    }
+    out.sort();
+    out
+}
+
+#[tokio::test]
+async fn domain_gives_its_nouns_and_the_designs_made_from_it() {
+    let dir = kit_project("domain-designs");
+    let before = files(&dir);
+    let mut c = Client::start().await;
+    let v1 = dir
+        .join("domains/kit_v1.cad")
+        .to_string_lossy()
+        .into_owned();
+    let r = c.call("domain", json!({ "path": v1 })).await;
+    eprintln!("domain v1:\n{}", serde_json::to_string_pretty(&r).unwrap());
+    assert_eq!(r["domain"], "kit", "{r}");
+    assert_eq!(r["file"], "domains/kit_v1.cad", "{r}");
+    let nouns = r["nouns"].as_str().unwrap();
+    for said in [
+        "modules\n  hulls  provides \"floats and carries the crew\"\n",
+        "tree\n  kit  domain\n",
+        "        seat  interface, offers face, on its top at ? ?, crosses load\n",
+        "measures and limits\n  kit.external-envelope.width  the box round every instance, across y\n    at most ? mm when folded: each design gives it\n",
+        "connections\n  fixed       kit.seat, ",
+        "  met               require kit.beams.float :locked-to kit.hulls.hull :when sailing",
+        "rests on\n",
+        "  line 5  kit.hulls: 1\n",
+        "  line 6  kit.hulls.hull: nothing said\n",
+        "  line 15  kit.external-envelope.width: 1.1\n",
+    ] {
+        assert!(nouns.contains(said), "{said}\n---\n{nouns}");
+    }
+    let designs = r["designs"].as_str().unwrap();
+    assert!(
+        designs.starts_with("designs  3 made from it in the project\n  boat  briefs/boat.cad, on ../domains/kit_v2.cad: outline; "),
+        "{designs}"
+    );
+    assert!(
+        designs.contains("\n  raft  briefs/raft.cad, on ../domains/kit_v1.cad: outline; 0 left out, 0 its own, 1 departs\n"),
+        "{designs}"
+    );
+    assert!(
+        designs.contains("\n  raft  briefs/raft-b.cad, on ../domains/kit_v2.cad: outline; "),
+        "{designs}"
+    );
+    assert!(
+        designs.ends_with("ambiguous  raft: briefs/raft-b.cad and briefs/raft.cad name the same root; neither is chosen\n"),
+        "{designs}"
+    );
+    assert!(r["start"].is_null(), "{r}");
+    // asked of the second version, the same designs: each names its own version
+    let v2 = dir
+        .join("domains/kit_v2.cad")
+        .to_string_lossy()
+        .into_owned();
+    let r2 = c.call("domain", json!({ "path": v2 })).await;
+    assert_eq!(r2["designs"], r["designs"], "{r2}");
+    // a design is no domain
+    let raft = dir.join("briefs/raft.cad").to_string_lossy().into_owned();
+    let e = c.call_error("domain", json!({ "path": raft })).await;
+    assert!(
+        e["error"]["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("is no domain")),
+        "{e}"
+    );
+    // the server wrote nothing
+    assert_eq!(files(&dir), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test]
+async fn domain_with_start_gives_a_new_designs_text_that_checks_as_a_design() {
+    let dir = kit_project("domain-start");
+    let before = files(&dir);
+    let mut c = Client::start().await;
+    let v1 = dir
+        .join("domains/kit_v1.cad")
+        .to_string_lossy()
+        .into_owned();
+    let r = c
+        .call("domain", json!({ "path": v1, "start": "skiff" }))
+        .await;
+    eprintln!(
+        "domain v1, start skiff:\n{}",
+        serde_json::to_string_pretty(&r).unwrap()
+    );
+    assert_eq!(r["start"]["file"], "briefs/skiff.cad", "{r}");
+    let text = r["start"]["text"].as_str().unwrap();
+    assert!(
+        text.starts_with(
+            "define skiff :kind product :domain \"../domains/kit_v1.cad\" :vision-and-scope \"../docs/kit-vs.md\"\n"
+        ),
+        "{text}"
+    );
+    for said in [
+        "define skiff.hulls :kind module :provides \"floats and carries the crew\" :rests-on \"1\"\n",
+        "define skiff.hulls.hull :kind part :envelope ? ? ?\n",
+        "connect skiff.beams.float :to skiff.beams.beam :as float-mount :on bottom :from top\n",
+        "limit skiff.external-envelope.width :at-most ? mm :when folded :rests-on \"1.1\"\n",
+    ] {
+        assert!(text.contains(said), "{said}\n---\n{text}");
+    }
+    assert!(!text.contains("kit."), "{text}");
+    // the server wrote nothing; the caller writes the file, and it checks
+    assert_eq!(files(&dir), before);
+    let skiff = dir.join("briefs/skiff.cad");
+    std::fs::write(&skiff, text).unwrap();
+    let r = c
+        .call("check", json!({ "path": skiff.to_string_lossy() }))
+        .await;
+    assert_eq!(r["ok"], true, "{r}");
+    let report = r["brief"].as_str().unwrap();
+    assert!(
+        report
+            .contains("\ndomain  kit (../domains/kit_v1.cad): every kind here; nothing departs\n"),
+        "{report}"
+    );
+    // a fourth design now listed
+    let r = c.call("domain", json!({ "path": v1 })).await;
+    assert!(
+        r["designs"]
+            .as_str()
+            .unwrap()
+            .starts_with("designs  4 made from it in the project\n"),
+        "{r}"
+    );
+    // a name that is no name is refused
+    let e = c
+        .call_error("domain", json!({ "path": v1, "start": "Skiff 2" }))
+        .await;
+    assert!(
+        e["error"].is_object() || e["result"]["isError"] == json!(true),
+        "{e}"
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }

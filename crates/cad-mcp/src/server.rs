@@ -12,7 +12,7 @@ use cad_board::api::core::Cursor;
 use cad_board::api::ledger::KernelProfile;
 use cad_engine::api::build::{brief_delta, brief_list, check_design, check_design_on};
 use cad_vocab::api::{
-    brief::{Asking, listed},
+    brief::{Asking, designs_of, listed, nouns, started},
     check::check as check_source,
     lexicon::Lexicon,
 };
@@ -71,6 +71,18 @@ pub(crate) struct CheckArgs {
     /// statements resting on it, those gone, those new) instead of one line for each section.
     #[serde(default)]
     pub(crate) in_full: Option<bool>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub(crate) struct DomainArgs {
+    /// Path of a domain's `.cad` file (`define <name> :kind domain`, a file under
+    /// `domains/`), absolute or relative to the project root.
+    pub(crate) path: String,
+    /// A new design's name (`skiff`, `proa-20`): the answer carries, under `start`, the
+    /// text of a design made from this domain under that root, and the file to write it
+    /// to (`briefs/<name>.cad`). The server never writes it.
+    #[serde(default)]
+    pub(crate) start: Option<String>,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -365,6 +377,93 @@ impl CadServer {
             .await
             .map_err(|e| fault(format!("conduct task: {e}")))?;
         Ok(conducted(&standing))
+    }
+
+    #[tool(
+        description = "Before your first use of a brief in a conversation, call `conduct` and follow it. A domain (`define <name> :kind domain`, a file under domains/, its version in its name, `<name>_v<n>.cad`): the template for a kind of product, which a design is made from and names (`:domain`). Answered with its nouns, under `nouns`: its report as `check` gives it (its modules and what each provides, its tree with each interface's offer, face, movement and what crosses it, its measures and limits, its clicks, its states, its requirements and the figures each design gives), then what each statement rests on; and the designs made from it in the project, under `designs`: each brief whose own product line names this domain or another version of it beside it, by its root's name and file, the version it names, where it stands, and its counts beside that version (left out, its own, the paths that depart), a statement resting on another design's own part of the V&S said under it; two designs of one root name are both listed and said to be ambiguous, neither chosen. Asked start (a new design's name), also under `start` the text of a new design: every statement of the domain under the new root, each `?` kept, :rests-on carried, its product line naming the domain, and the file to write it to (briefs/<name>.cad); the server never writes it. The server holds no current domain: each call names its file. Runs no kernel."
+    )]
+    async fn domain(&self, Parameters(args): Parameters<DomainArgs>) -> Result<String, McpError> {
+        let path = self.paths.resolve(&args.path)?;
+        let src = read_source(&path)?;
+        let lexicon = lexicon()?;
+        let report = check_source(&src, &lexicon);
+        let vs = self.vision_and_scope(&report, &path);
+        let said = nouns(&report, vs.as_deref())
+            .map_err(|refused| invalid(format!("{}: {refused}", args.path)))?;
+        let name = report
+            .concept()
+            .and_then(|c| c.nodes().first().map(|(n, _)| (*n).to_owned()))
+            .unwrap_or_default();
+        let root = project_root(&path)
+            .or_else(|| path.parent().map(Path::to_path_buf))
+            .unwrap_or_default();
+        let from_root = |p: &Path| -> String {
+            let (p, r) = (
+                normalised(p).unwrap_or_else(|| p.to_path_buf()),
+                normalised(&root).unwrap_or_else(|| root.clone()),
+            );
+            p.strip_prefix(&r)
+                .map_or_else(|_| p.display().to_string(), |q| q.display().to_string())
+        };
+        // the designs: each brief whose own product line names this domain,
+        // or a version of it beside it (cad-core-081)
+        let mut found: Vec<(
+            String,
+            cad_vocab::api::check::Report,
+            Option<cad_vocab::api::check::Report>,
+        )> = Vec::new();
+        for file in cad_files(&root) {
+            let Ok(text) = std::fs::read_to_string(&file) else {
+                continue;
+            };
+            if !text.contains(":domain") {
+                continue;
+            }
+            let design = check_source(&text, &lexicon);
+            let Some(named) = design.concept().and_then(|c| c.domain()) else {
+                continue;
+            };
+            let at = file.parent().unwrap_or_else(|| Path::new(".")).join(named);
+            if !one_domain(&at, &path) {
+                continue;
+            }
+            let theirs = normalised(&at)
+                .and_then(|a| std::fs::read_to_string(a).ok())
+                .map(|t| check_source(&t, &lexicon));
+            found.push((from_root(&file), design, theirs));
+        }
+        found.sort_by(|a, b| a.0.cmp(&b.0));
+        let each: Vec<(
+            &str,
+            &cad_vocab::api::check::Report,
+            Option<&cad_vocab::api::check::Report>,
+        )> = found
+            .iter()
+            .map(|(f, r, d)| (f.as_str(), r, d.as_ref()))
+            .collect();
+        let mut answer = serde_json::json!({
+            "domain": name,
+            "file": from_root(&path),
+            "nouns": said,
+            "designs": designs_of(&each),
+        });
+        if let Some(start) = &args.start {
+            // paths as the design would write them, from briefs/
+            let from_briefs = |p: &Path| format!("../{}", from_root(p));
+            let vs_file = report
+                .concept()
+                .and_then(|c| c.vision_and_scope())
+                .map(|v| from_briefs(&path.parent().unwrap_or_else(|| Path::new(".")).join(v)));
+            let text = started(&report, start, &from_briefs(&path), vs_file.as_deref())
+                .map_err(|refused| invalid(format!("start {start}: {refused}")))?;
+            if let Some(o) = answer.as_object_mut() {
+                o.insert(
+                    "start".to_owned(),
+                    serde_json::json!({ "file": format!("briefs/{start}.cad"), "text": text }),
+                );
+            }
+        }
+        Ok(text(&answer))
     }
 
     #[tool(
@@ -715,6 +814,57 @@ impl CadServer {
         let report = check_source(&src, &lexicon()?);
         Ok(text(&answer::queries(report.queries())))
     }
+}
+
+/// Each `.cad` file under the project root, in no order: hidden directories
+/// and `target/` left out (cad-core-081). Reads; writes nothing.
+fn cad_files(root: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for e in entries.flatten() {
+            let p = e.path();
+            let name = e.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') {
+                continue;
+            }
+            match e.file_type() {
+                Ok(t) if t.is_dir() => {
+                    if name != "target" {
+                        stack.push(p);
+                    }
+                }
+                Ok(t) if t.is_file() && name.ends_with(".cad") => out.push(p),
+                Ok(_) | Err(_) => {}
+            }
+        }
+    }
+    out
+}
+
+/// A domain's file's family: its name less its version (`kit_v2.cad` →
+/// `kit`), or its whole name where it carries none.
+fn family(file: &Path) -> Option<String> {
+    let name = file.file_name()?.to_str()?.strip_suffix(".cad")?;
+    Some(match name.rsplit_once("_v") {
+        Some((stem, n)) if !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()) => {
+            stem.to_owned()
+        }
+        Some(_) | None => name.to_owned(),
+    })
+}
+
+/// Whether a design's named domain (`named`, the path it gives, from its
+/// file) is the domain at `domain` or a version of it beside it: the same
+/// directory and the same name less its version (ruled on cad-core-078: a
+/// new version beside the old, its version in its name).
+fn one_domain(named: &Path, domain: &Path) -> bool {
+    let dir = |p: &Path| p.parent().and_then(normalised);
+    dir(named).is_some_and(|d| Some(d) == dir(domain))
+        && family(named).is_some_and(|f| Some(f) == family(domain))
 }
 
 /// What a client is told on connecting: the tools.

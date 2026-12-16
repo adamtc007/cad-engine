@@ -944,3 +944,105 @@ fn and_list(all: &[&str]) -> String {
         Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
     }
 }
+
+/// A domain checked, as `nouns` and `started` take it: its refusal where it
+/// is refused or no brief, and why where it is no domain.
+fn the_domain(r: &Report) -> Result<&Concept, String> {
+    printed(r, None)?;
+    match r.concept() {
+        Some(c) if c.domain => Ok(c),
+        Some(c) => Err(format!(
+            "refused\n  `{}` is no domain: a domain says so in its product's place (`define <name> :kind domain`)\n",
+            c.product
+        )),
+        None => Err("refused\n  not a brief\n".to_owned()),
+    }
+}
+
+/// A domain's nouns, as the `domain` tool gives them (cad-core-081;
+/// receipt cad-core-078, answer 7): its report as `printed` gives it (its
+/// modules and what each provides, its tree with each interface's offer,
+/// face, movement and crossings, its measures and limits, its clicks, its
+/// structural verdicts and the figures each design gives), then what each
+/// statement rests on, by its line, as written in the domain. `vs` is the
+/// text of the V&S it names, where the caller read it. `Err` with the
+/// refusal where it is refused, no brief, or no domain.
+pub fn nouns(domain: &Report, vs: Option<&str>) -> Result<String, String> {
+    let c = the_domain(domain)?;
+    let mut out = printed(domain, vs)?;
+    out.push_str("rests on\n");
+    if c.sources.is_empty() {
+        out.push_str("  none\n");
+    }
+    for x in &c.sources {
+        let what = x.connection.as_deref().unwrap_or(&x.subject);
+        let on = if x.rests_on.is_empty() {
+            "nothing said".to_owned()
+        } else {
+            x.rests_on.join(", ")
+        };
+        out.push_str(&format!("  line {}  {what}: {on}\n", x.line));
+    }
+    Ok(out)
+}
+
+/// Whether a design's name is one: a lowercase letter, then lowercase
+/// letters, digits and single hyphens.
+fn a_name(name: &str) -> bool {
+    name.starts_with(|c: char| c.is_ascii_lowercase())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && !name.ends_with('-')
+        && !name.contains("--")
+}
+
+/// The text of a new design made from a domain, as the `domain` tool gives
+/// it with `start` (cad-core-081; receipt cad-core-078, answer 7): the
+/// product line naming the domain (`:domain`, `domain_file` its path from
+/// the design's file) and the V&S (`vs_file`, the same, where the domain
+/// names one), then every statement of the domain in the order written,
+/// each path under the new root, each `?` kept, its `:rests-on` and
+/// `:chosen` carried. A copy made once; nothing is inherited, and the
+/// caller writes the file. `Err` with the refusal where the domain is
+/// refused or no domain, or the name is no name.
+pub fn started(
+    domain: &Report,
+    name: &str,
+    domain_file: &str,
+    vs_file: Option<&str>,
+) -> Result<String, String> {
+    let c = the_domain(domain)?;
+    if !a_name(name) {
+        return Err(format!(
+            "refused\n  `{name}` is no design's name: a lowercase letter, then lowercase letters, digits and single hyphens\n"
+        ));
+    }
+    let root = c.product.as_str();
+    let renamed = |text: &str| -> String {
+        text.split(' ')
+            .map(|w| match under_root(w, root) {
+                Some(rest) => format!("{name}.{rest}"),
+                None if w == root => name.to_owned(),
+                None => w.to_owned(),
+            })
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let mut out = format!("define {name} :kind product :domain \"{domain_file}\"");
+    if let Some(v) = vs_file {
+        out.push_str(&format!(" :vision-and-scope \"{v}\""));
+    }
+    out.push('\n');
+    for x in &c.sources {
+        out.push_str(&renamed(&x.said));
+        if !x.rests_on.is_empty() {
+            out.push_str(&format!(" :rests-on \"{}\"", x.rests_on.join(", ")));
+        }
+        if let Some(h) = &x.held {
+            out.push_str(&format!(" :chosen \"{h}\""));
+        }
+        out.push('\n');
+    }
+    Ok(out)
+}
