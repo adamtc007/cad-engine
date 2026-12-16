@@ -617,3 +617,20 @@ Accepted as built: a33a72b, receipt 5a62076, pushed under rule 19. `public-api/c
 **Deviations.** Accepted. The item commit failed silently on an untracked file and the receipt went up first; seen and put right by the session, the log showing the receipt before the item. The reasons on the ceiling lines name the plan's items, which is what they are for.
 
 **Next:** cad-core-084, the brief's seam.
+
+## Rulings on cad-core-084 (2026-12-16): the brief's seam; `Ty` out of the surface
+
+Accepted as built: four slice commits and the receipt, pushed at 984a819 under rule 19. The brief is `crate::brief`, out from among the packs; `api::brief` is its one door in six groups of 6, 7, 4, 4, 5 and 1 names; the check's way in is the seven entries listed at the head of `brief.rs`, and the compiler holds that list, the brief's other crate-wide names being made private to it. `Ty` is out of the public surface, the three problem kinds carrying its printed name. cad-vocab's public functions 119; the `pack` ceiling gone; `check` at 15. Proved unchanged: the four briefs' reports, lists and 31 sheets; every problem text on 127 corpus files and on 242 mutated copies (2,855 texts of the three kinds touched); 1,300 tests; 0 facts differing. No stop condition met.
+
+**One thing that should not have happened, owned up to by the session:** a helper of its own copied `briefs/proa.cad` back over itself while the owner's app was working in that file. The bytes were the same and the ruler has checked the file since: it names v0.30 and holds the owner's five rulings on what rests where. But a session wrote to an owner's file. AGENTS rule 20 gains a clause: an owner's file is compared from a copy and never written, even with its own bytes.
+
+**Deviations.** Otherwise accepted: the budget and ceiling lines moved in the commit that changed each count, as the ratchet now requires; `Report::stack()`, a test's reader of `Ty` the audit missed, returns printed names.
+
+**The renames.** `Delta` to `VsDelta` (the delta between two versions of a V&S; a domain's is `domain_delta`), `Standing` to `Stage`, `Realised` to `Realisation`: accepted.
+
+**Open questions**
+
+1. *`api::brief::brief`.* Renamed `api::brief::concept`; the local allow goes.
+2. *The methods after the renames.* `Concept::stage()` and `Report::realisations()`, in cad-core-085.
+
+**Next:** cad-core-085, the behaviour ruled and waiting.
