@@ -13,8 +13,8 @@ use cad_board::api::ledger::KernelProfile;
 use cad_engine::api::build::{brief_delta, brief_list, check_design, check_design_on};
 use cad_vocab::api::{
     brief::{
-        domain::{designs_of, later_version, nouns, started},
-        print::{Asking, listed},
+        domain::{designs_of, later_version, listed_with_designs, nouns, started},
+        print::Asking,
     },
     check::check as check_source,
     lexicon::Lexicon,
@@ -416,42 +416,8 @@ impl CadServer {
         let root = project_root(&path)
             .or_else(|| path.parent().map(Path::to_path_buf))
             .unwrap_or_default();
-        let from_root = |p: &Path| -> String {
-            let (p, r) = (
-                normalised(p).unwrap_or_else(|| p.to_path_buf()),
-                normalised(&root).unwrap_or_else(|| root.clone()),
-            );
-            p.strip_prefix(&r)
-                .map_or_else(|_| p.display().to_string(), |q| q.display().to_string())
-        };
-        // the designs: each brief whose own product line names this domain,
-        // or a version of it beside it (cad-core-081)
-        let mut found: Vec<(
-            String,
-            cad_vocab::api::check::Report,
-            Option<cad_vocab::api::check::Report>,
-        )> = Vec::new();
-        for file in cad_files(&root) {
-            let Ok(text) = std::fs::read_to_string(&file) else {
-                continue;
-            };
-            if !text.contains(":domain") {
-                continue;
-            }
-            let design = check_source(&text, &lexicon);
-            let Some(named) = design.concept().and_then(|c| c.domain()) else {
-                continue;
-            };
-            let at = file.parent().unwrap_or_else(|| Path::new(".")).join(named);
-            if !one_domain(&at, &path) {
-                continue;
-            }
-            let theirs = normalised(&at)
-                .and_then(|a| std::fs::read_to_string(a).ok())
-                .map(|t| check_source(&t, &lexicon));
-            found.push((from_root(&file), design, theirs));
-        }
-        found.sort_by(|a, b| a.0.cmp(&b.0));
+        let from_root = |p: &Path| from_root(p, &root);
+        let found = designs_made_from(&path, &root, &lexicon);
         let each: Vec<(
             &str,
             &cad_vocab::api::check::Report,
@@ -627,11 +593,25 @@ impl CadServer {
         };
         if let Some(asking) = asking {
             let brief = {
-                let report = check_source(&src, &lexicon()?);
-                report
-                    .concept()
-                    .is_some()
-                    .then(|| listed(&report, &asking).unwrap_or_else(|refused| refused))
+                let lexicon = lexicon()?;
+                let report = check_source(&src, &lexicon);
+                // asked of a domain, the designs made from it in the
+                // project: those whose own part the section is are named
+                // (cad-core-085; rulings on cad-core-081, open question 4)
+                let found = if nouns(&report, None).is_ok() {
+                    let root = project_root(&path)
+                        .or_else(|| path.parent().map(Path::to_path_buf))
+                        .unwrap_or_default();
+                    designs_made_from(&path, &root, &lexicon)
+                } else {
+                    Vec::new()
+                };
+                let designs: Vec<(&str, &cad_vocab::api::check::Report)> =
+                    found.iter().map(|(f, r, _)| (f.as_str(), r)).collect();
+                report.concept().is_some().then(|| {
+                    listed_with_designs(&report, &asking, &designs)
+                        .unwrap_or_else(|refused| refused)
+                })
             };
             if let Some(list) = brief {
                 return Ok(text(&serde_json::json!({ "list": list })));
@@ -1005,6 +985,55 @@ fn one_domain(named: &Path, domain: &Path) -> bool {
     let dir = |p: &Path| p.parent().and_then(normalised);
     dir(named).is_some_and(|d| Some(d) == dir(domain))
         && family(named).is_some_and(|f| Some(f) == family(domain))
+}
+
+/// `p` by its path from the project root `root`, as the tools name files;
+/// as given where it lies outside.
+fn from_root(p: &Path, root: &Path) -> String {
+    let (p, r) = (
+        normalised(p).unwrap_or_else(|| p.to_path_buf()),
+        normalised(root).unwrap_or_else(|| root.to_path_buf()),
+    );
+    p.strip_prefix(&r)
+        .map_or_else(|_| p.display().to_string(), |q| q.display().to_string())
+}
+
+/// The designs made from the domain at `domain` in the project at `root`
+/// (cad-core-081): each brief whose own product line names this domain, or
+/// a version of it beside it, by its file from the root, checked, with the
+/// version it names, checked, where read; in the order of their files.
+fn designs_made_from(
+    domain: &Path,
+    root: &Path,
+    lexicon: &Lexicon,
+) -> Vec<(
+    String,
+    cad_vocab::api::check::Report,
+    Option<cad_vocab::api::check::Report>,
+)> {
+    let mut found = Vec::new();
+    for file in cad_files(root) {
+        let Ok(text) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        if !text.contains(":domain") {
+            continue;
+        }
+        let design = check_source(&text, lexicon);
+        let Some(named) = design.concept().and_then(|c| c.domain()) else {
+            continue;
+        };
+        let at = file.parent().unwrap_or_else(|| Path::new(".")).join(named);
+        if !one_domain(&at, domain) {
+            continue;
+        }
+        let theirs = normalised(&at)
+            .and_then(|a| std::fs::read_to_string(a).ok())
+            .map(|t| check_source(&t, lexicon));
+        found.push((from_root(&file, root), design, theirs));
+    }
+    found.sort_by(|a, b| a.0.cmp(&b.0));
+    found
 }
 
 /// Names joined as a sentence says them: `a`, `a and b`, `a, b and c`.

@@ -1005,9 +1005,16 @@ impl Concept {
     }
 
     /// How many statements (modules included) rest on the section
-    /// numbered, or on one under it (cad-core-062).
+    /// numbered, or on one under it (cad-core-062): of a design naming its
+    /// own part of the V&S, each statement naming no section rests on that
+    /// part, as `sources` counts it (cad-core-085; rulings on cad-core-081,
+    /// open question 5).
     fn resting_on(&self, section: &str) -> usize {
-        self.sources.iter().filter(|x| x.rests_on(section)).count()
+        let own = self.own.iter().any(|o| o == section || under(o, section));
+        self.sources
+            .iter()
+            .filter(|x| x.rests_on(section) || (own && x.rests_on.is_empty()))
+            .count()
     }
 }
 

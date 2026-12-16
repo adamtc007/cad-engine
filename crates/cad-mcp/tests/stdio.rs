@@ -2520,3 +2520,37 @@ async fn start_given_a_name_a_design_already_has_is_refused() {
     assert_eq!(files(&dir), before);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `check` asked rests_on of a domain names the designs whose own part of
+/// the V&S the section is (cad-core-085; rulings on cad-core-081, open
+/// question 4): the raft names §2 as its own, in either version.
+#[tokio::test]
+async fn rests_on_asked_of_a_domain_names_the_designs_whose_own_part_it_is() {
+    let dir = kit_project("domain-rests-on");
+    let before = files(&dir);
+    let mut c = Client::start().await;
+    let v1 = dir
+        .join("domains/kit_v1.cad")
+        .to_string_lossy()
+        .into_owned();
+    let r = c
+        .call("check", json!({ "path": v1, "rests_on": "2.1" }))
+        .await;
+    let list = r["list"].as_str().unwrap();
+    assert_eq!(
+        list,
+        "resting on 2.1\n  none\nmodules whose capability rests on 2.1\n  none\n\
+whose own part  raft  briefs/raft-b.cad: its product's line (line 1) names 2 as its own (:rests-on); each statement naming no section rests on it\n\
+whose own part  raft  briefs/raft.cad: its product's line (line 1) names 2 as its own (:rests-on); each statement naming no section rests on it\n",
+        "{r}"
+    );
+    let r = c
+        .call("check", json!({ "path": v1, "rests_on": "1" }))
+        .await;
+    assert!(
+        !r["list"].as_str().unwrap().contains("whose own part"),
+        "{r}"
+    );
+    assert_eq!(files(&dir), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}

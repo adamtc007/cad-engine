@@ -18,8 +18,8 @@
 use cad_vocab::api::{
     brief::{
         brief::Concept,
-        domain::{designs_of, domain_delta, later_version},
-        print::{Asking, listed, printed, printed_beside, printed_beside_later},
+        domain::{designs_of, domain_delta, later_version, listed_with_designs},
+        print::{Asking, delta, listed, printed, printed_beside, printed_beside_later},
         sheet::sheets,
     },
     check::{Report, check},
@@ -385,19 +385,22 @@ fn a_domain_named_that_is_none_is_refused() {
 }
 
 /// Every brief that names no domain prints as before, beside a domain or
-/// not: the four briefs of the repository, byte for byte.
+/// not: the briefs of the repository that name none, byte for byte.
+/// `briefs/proa.cad` names its domain since b70ccfe (the 39 footer made a
+/// design from `domains/proa_v1.cad`), so it is out of this test's premise
+/// (cad-core-085); the premise is checked of each brief here, not assumed.
 #[test]
 fn a_brief_naming_no_domain_is_printed_as_before() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
     let kit = checked(KIT);
     for file in [
-        "briefs/proa.cad",
         "briefs/toolroom-lathe.cad",
         "crates/cad-vocab/tests/toolroom-lathe-brief.cad",
         "examples/proa/proa-brief.cad",
     ] {
         let src = std::fs::read_to_string(format!("{root}/{file}")).unwrap();
         let r = checked(&src);
+        assert_eq!(concept(&r).domain(), None, "{file} names a domain");
         assert_eq!(
             printed_beside(&r, None, Some(&kit)),
             printed(&r, None),
@@ -1242,4 +1245,107 @@ fn a_design_naming_an_older_version_is_marked_in_the_list() {
         "{list}"
     );
     assert_eq!(list.matches("    older  ").count(), 1, "{list}");
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-085, slice 3 (rulings on cad-core-081, open questions 4 and 5):
+// `--rests-on <section>` asked of a domain names the designs whose own part
+// of the V&S that section is; the V&S delta counts a design's statements
+// naming no section as resting on its own part, as `sources` does.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn rests_on_asked_of_a_domain_names_the_designs_whose_own_part_it_is() {
+    let kit = checked(&kit_on_its_vs());
+    let (raft, boat) = (
+        checked(&on_its_own(RAFT, "2")),
+        checked(&on_its_own(BOAT, "3")),
+    );
+    let designs = [("briefs/raft.cad", &raft), ("briefs/boat.cad", &boat)];
+    let asked = |s: &str| {
+        let asking = Asking::RestsOn(s.to_owned());
+        (
+            listed(&kit, &asking).unwrap(),
+            listed_with_designs(&kit, &asking, &designs).unwrap(),
+        )
+    };
+    for (section, design) in [
+        (
+            "2",
+            "raft  briefs/raft.cad: its product's line (line 1) names 2",
+        ),
+        (
+            "2.1",
+            "raft  briefs/raft.cad: its product's line (line 1) names 2",
+        ),
+        (
+            "3",
+            "boat  briefs/boat.cad: its product's line (line 1) names 3",
+        ),
+    ] {
+        let (alone, with) = asked(section);
+        assert_eq!(
+            with,
+            format!(
+                "{alone}whose own part  {design} as its own (:rests-on); each statement naming no section rests on it\n"
+            ),
+            "{section}"
+        );
+    }
+    // a generic section is no design's own: the list as before
+    let (alone, with) = asked("1");
+    assert_eq!(with, alone);
+    // asked of a design, or asked anything else, the list as `listed` gives it
+    let asking = Asking::RestsOn("2".to_owned());
+    assert_eq!(
+        listed_with_designs(&raft, &asking, &designs),
+        listed(&raft, &asking)
+    );
+    assert_eq!(
+        listed_with_designs(&kit, &Asking::Nothing, &designs),
+        listed(&kit, &Asking::Nothing)
+    );
+}
+
+#[test]
+fn the_vs_delta_counts_a_designs_statements_as_resting_on_its_own_part() {
+    // the raft's own part 2; its limit rests on 1.1 by name
+    let raft = checked(&on_its_own(RAFT, "2").replacen(
+        ":at-most 2400 mm :when folded",
+        ":at-most 2400 mm :when folded :rests-on \"1.1\"",
+        1,
+    ));
+    assert!(raft.problems().is_empty(), "{:?}", problems(&raft));
+    let report = printed(&raft, Some(KIT_VS)).unwrap();
+    assert!(
+        report.contains("sources  of 15 statements, 15 rest on the V&S,"),
+        "{report}"
+    );
+    let later = KIT_VS.replace("### 2.1 Its sizes\n", "### 2.1 Its sizes\n\nFour metres.\n");
+    let d = delta(&raft, KIT_VS, &later, "kit-vs-2.md")
+        .unwrap()
+        .printed(None, false);
+    println!("{d}");
+    for said in [
+        "  1  The kit: the same, 1 statement rests on it\n",
+        "  1.1  Limits: the same, 1 statement rests on it\n",
+        "  2  The raft: the same, 14 statements rest on it\n",
+        "  2.1  Its sizes: reads differently, 0 statements rest on it\n",
+        "  3  The boat: the same, 0 statements rest on it\n",
+    ] {
+        assert!(d.contains(said), "{said}\n---\n{d}");
+    }
+    // a design with no own part counts as before
+    let bare = checked(&RAFT.replacen(
+        ":domain \"../domains/kit_v1.cad\"",
+        ":domain \"../domains/kit_v1.cad\" :vision-and-scope \"kit-vs.md\"",
+        1,
+    ));
+    let d = delta(&bare, KIT_VS, &later, "kit-vs-2.md")
+        .unwrap()
+        .printed(None, false);
+    assert!(
+        d.contains("  2  The raft: the same, 0 statements rest on it\n"),
+        "{d}"
+    );
 }

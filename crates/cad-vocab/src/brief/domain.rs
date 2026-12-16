@@ -31,6 +31,7 @@
 //! at that path or "none here". A regrouping reads as gone and new, never
 //! re-bound (Law 10).
 
+use super::print::{Asking, listed};
 use super::{Concept, Connection, Draft, Landing, Node, Said, Spacing, limit_said, printed, under};
 use crate::check::Report;
 use std::fmt;
@@ -1052,6 +1053,41 @@ pub fn started(
             out.push_str(&format!(" :chosen \"{h}\""));
         }
         out.push('\n');
+    }
+    Ok(out)
+}
+
+/// What a domain rests on, as asked, with the designs made from it in hand
+/// (cad-core-085; rulings on cad-core-081, open question 4): the list
+/// `listed` gives, and asked a section, one line more for each design whose
+/// own part of the V&S that section is (it names the section, or one above
+/// it, on its product line), by its root's name and file. `designs` are the
+/// designs made from the domain, each by its file as the caller names it;
+/// api::brief opens no file. Of a design, or asked anything else, the list
+/// as `listed` gives it.
+pub fn listed_with_designs(
+    report: &Report,
+    asking: &Asking,
+    designs: &[(&str, &Report)],
+) -> Result<String, String> {
+    let mut out = listed(report, asking)?;
+    let (Some(c), Asking::RestsOn(section)) = (report.concept(), asking) else {
+        return Ok(out);
+    };
+    if !c.domain {
+        return Ok(out);
+    }
+    for (file, r) in designs {
+        let Some(d) = r.concept() else {
+            continue;
+        };
+        if let Some(o) = d.own.iter().find(|o| section == *o || under(section, o)) {
+            let at = d.made_from.as_ref().map_or(0, |(_, l)| *l);
+            out.push_str(&format!(
+                "whose own part  {}  {file}: its product's line (line {at}) names {o} as its own (:rests-on); each statement naming no section rests on it\n",
+                d.product
+            ));
+        }
     }
     Ok(out)
 }

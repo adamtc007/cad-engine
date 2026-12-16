@@ -141,6 +141,7 @@ pub mod cad_vocab::api::brief::domain
 pub fn cad_vocab::api::brief::domain::designs_of(&[(&str, &cad_vocab::api::check::Report, core::option::Option<&cad_vocab::api::check::Report>)], &[alloc::string::String]) -> alloc::string::String
 pub fn cad_vocab::api::brief::domain::domain_delta(&cad_vocab::api::check::Report, &cad_vocab::api::check::Report, &cad_vocab::api::check::Report, &str) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::domain::later_version(&str, &[alloc::string::String]) -> core::option::Option<alloc::string::String>
+pub fn cad_vocab::api::brief::domain::listed_with_designs(&cad_vocab::api::check::Report, &cad_vocab::api::brief::print::Asking, &[(&str, &cad_vocab::api::check::Report)]) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::domain::nouns(&cad_vocab::api::check::Report, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn cad_vocab::api::brief::domain::started(&cad_vocab::api::check::Report, &str, &str, core::option::Option<&str>) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub mod cad_vocab::api::brief::print
