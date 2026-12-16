@@ -41,3 +41,22 @@ Design conversation, 2026-12-16. Server build 0c1002c847c4 (conduct: current, tr
 - A domain cannot be asked for its delta against another version of itself, only through a design, and that delta reads reversed.
 - "interface proa-20.beam.ama-root: placed, on `proa-20.ama.ama.ama-root`; its part `proa-20.beam` is not" calls the module its part.
 - Known: a carried side is still asked for its own `:on`.
+
+## The domain's fold, v3: stopped (2026-12-16 ~16:50Z)
+
+The owner's word at 16:34Z: "1 change the domain 2 folding is a version of a beam - and it has 2 positions deployed and folded". The domain should say only that the ama beam folds on the pod beam, in two positions, and that how the joint holds in each position is each design's.
+
+Drafts are written but not committed: `domains/proa_v3.cad` (v2 with the fold changed; names V&S v0.34) and `docs/eop/EOP-VS-PROA-001_v0.34.md` (one 23.3 bullet in the owner's words, a how-differs mark and a revision row; nothing else changed). The briefs were pointed at v3 and checked, then put back on v2 and v0.33.
+
+**What was tried, and what the engine printed (build 0c1002c847c4)**
+
+1. `connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as fold :considered "…"` on one line was refused: "a connection is said considered on a line on its own path: `connect <name> :considered \"what is undecided\"`, not on `proa.beam.folding.ama-beam`'s".
+2. A plain join, `connect … :as fold`, with no landing and no movement, then `connect proa.fold :considered "how the joint holds deployed and folded, a linkage or a socket, is each design's"`.
+   - v3 alone: 0 errors. The engine reads it as "considered  proa.fold, … : rigid in every state", and the domain's stage drops to "conceptual: 1 connection considered (proa.fold)".
+   - Both designs: 0 errors. The fold now departs on three lines instead of two:
+     - "the domain's is rigid in every state; here, not said in every state"
+     - "the domain's is rigid when folding; here, turn about x when folding"
+     - "the domain's is rigid when folded; here, rigid, turned 270 deg about x when folded"
+   - 39 footer: 27 of 29 kinds, 2 left out, 66 own, 2 depart. 20 footer: 28 of 29, 1 left out, 64 own, 2 depart.
+
+**Finding for the engine.** A connection that states no movement reads "rigid in every state", and `:considered` does not change that. It also says "undecided", not "each design's". The lexicon has no way to say "joined, how it holds in each position is each design's". So a design's linkage departs from a domain that never said how the joint holds. Stopped here, as instructed.
