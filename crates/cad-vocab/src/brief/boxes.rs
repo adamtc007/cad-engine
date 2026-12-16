@@ -615,27 +615,39 @@ impl Boxed<'_> {
     }
 }
 
-/// Every arrangement of the concept: each state (one, unnamed, where none
-/// is declared) with each combination of the alternatives taken. `None` to
-/// arrange where the brief defines no part or assembly.
+/// Every arrangement of the concept: each of the product's states (one,
+/// unnamed, where none is declared) with each combination of the
+/// alternatives taken; then, for each combination, each position of each
+/// variation it takes, one arrangement each, not crossed with the product's
+/// states or with each other (cad-core-091; receipt cad-core-090, answer
+/// 2 (c)). `None` to arrange where the brief defines no part or assembly.
 pub(super) fn arrange(c: &Concept, drafts: &[Draft]) -> Vec<Arrangement> {
     let boxy = |kind: &str| kind == "part" || kind == "assembly";
     if !c.nodes.iter().any(|n| boxy(n.kind)) {
         return Vec::new();
     }
-    let mut states: Vec<String> = c
-        .nodes
+    let all = c.states();
+    let mut states: Vec<&str> = all
         .iter()
-        .filter(|n| n.kind == "state")
-        .map(|n| n.path.rsplit('.').next().unwrap_or_default().to_owned())
+        .filter(|(_, a)| a.is_none())
+        .map(|(s, _)| s.as_str())
         .collect();
     if states.is_empty() {
-        states.push(String::new());
+        states.push("");
     }
+    let combos = combinations(c);
     let mut out = Vec::new();
     for state in &states {
-        for taking in combinations(c) {
-            out.push(arrangement(c, drafts, state, taking));
+        for taking in &combos {
+            out.push(arrangement(c, drafts, state, taking.clone()));
+        }
+    }
+    for taking in &combos {
+        for (position, _) in all
+            .iter()
+            .filter(|(_, a)| a.is_some_and(|a| taking.iter().any(|t| t == a)))
+        {
+            out.push(arrangement(c, drafts, position, taking.clone()));
         }
     }
     not_fitted_here(&mut out);
@@ -1255,7 +1267,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         }
     }
     let at = |i: usize| placed.get(i).copied().flatten();
-    let named_states: Vec<&str> = states_of(c);
+    let every = every_state(c, &taking);
+    let named_states: Vec<&str> = every.iter().map(String::as_str).collect();
     // what is joined to what, each by its connection and whether it moves
     // in this state; an interface tied to its part, rigid (cad-core-070)
     let mut joins: Vec<(usize, bool, usize, usize)> = Vec::new();
@@ -2254,12 +2267,14 @@ fn not_fitted_here(arrangements: &mut [Arrangement]) {
     }
 }
 
-/// The product's states, by name, in the order declared.
-fn states_of(c: &Concept) -> Vec<&str> {
-    c.nodes
-        .iter()
-        .filter(|n| n.kind == "state")
-        .map(|n| n.path.rsplit('.').next().unwrap_or_default())
+/// Every state of an arrangement taking `taking`, by the name `:when` takes
+/// it by, in the order declared: the product's, and the positions of the
+/// variations it takes (cad-core-091).
+fn every_state(c: &Concept, taking: &[String]) -> Vec<String> {
+    c.states()
+        .into_iter()
+        .filter(|(_, a)| a.is_none_or(|a| taking.iter().any(|t| t == a)))
+        .map(|(s, _)| s)
         .collect()
 }
 

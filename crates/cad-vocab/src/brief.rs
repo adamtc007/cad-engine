@@ -1036,6 +1036,10 @@ pub struct Concept {
     connections: Vec<Connection>,
     questions: Vec<String>,
     arrangements: Vec<Arrangement>,
+    /// Each statement said only `:when` a position of a variation no
+    /// arrangement takes, not judged, with the line saying why
+    /// (cad-core-091).
+    not_judged: Vec<String>,
     /// What each statement rests on, in the order written (cad-core-056).
     sources: Vec<Source>,
     /// The product's name, and its V&S's path from the brief's file.
@@ -1390,12 +1394,29 @@ impl Concept {
     /// The connections an alternative carries: those made to its assembly
     /// that it carries, and those from outside its assembly to a node inside
     /// it.
+    ///
+    /// A connection every line of which holds only in the alternative's own
+    /// positions is the variation's own, and carried by no other
+    /// (cad-core-091; receipt cad-core-090, answer 2 (e)).
     fn carries(&self, alternative: &str) -> Vec<&str> {
         let assembly = parent_of(alternative);
         let inside = |p: &str| p == alternative || under(p, alternative);
         let outside = |p: &str| p != assembly && !under(p, assembly);
+        let positions: Vec<String> = self
+            .states()
+            .into_iter()
+            .filter(|(_, a)| *a == Some(alternative))
+            .map(|(s, _)| s)
+            .collect();
+        let own = |k: &Connection| {
+            k.every.is_none()
+                && k.position.is_none()
+                && !k.exceptions.is_empty()
+                && k.exceptions.iter().all(|(w, _)| positions.contains(w))
+        };
         self.connections
             .iter()
+            .filter(|k| !own(k))
             .filter(|k| {
                 k.carriers.iter().any(|c| c.alternative == alternative)
                     || (inside(&k.ends.0) && outside(&k.ends.1))
@@ -1441,6 +1462,28 @@ impl Concept {
             }
         }
         out
+    }
+
+    /// Each state by the name `:when` takes it by, in the order declared,
+    /// with the alternative it is a position of, `None` for the product's
+    /// (cad-core-091): its last name, or where another state shares that,
+    /// its path under the root.
+    pub(super) fn states(&self) -> Vec<(String, Option<&str>)> {
+        let all: Vec<&Node> = self.nodes.iter().filter(|n| n.kind == "state").collect();
+        all.iter()
+            .map(|n| {
+                let last = last_name(&n.path);
+                let shared = all.iter().filter(|o| last_name(&o.path) == last).count() > 1;
+                let name = if shared { below_root(&n.path) } else { last };
+                let parent = parent_of(&n.path);
+                let position = self
+                    .nodes
+                    .iter()
+                    .find(|p| p.path == parent && p.kind == "alternative")
+                    .map(|p| p.path.as_str());
+                (name.to_owned(), position)
+            })
+            .collect()
     }
 
     /// The alternatives still weighed, by path: neither chosen nor set aside,
@@ -2028,6 +2071,13 @@ impl fmt::Display for Shown<'_> {
                 }
             }
         }
+        // a statement held only with a variation not taken (cad-core-091)
+        if !this.not_judged.is_empty() {
+            writeln!(f, "not judged")?;
+            for l in &this.not_judged {
+                writeln!(f, "  {l}")?;
+            }
+        }
         // what is required, where there is no box to judge it on
         // (cad-core-066): recorded all the same
         if this.arrangements.is_empty() {
@@ -2136,6 +2186,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         connections: Vec::new(),
         questions: Vec::new(),
         arrangements: Vec::new(),
+        not_judged: Vec::new(),
         sources: drafts
             .iter()
             .filter(|d| !d.product)
@@ -2582,7 +2633,50 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
         c.questions = questions;
     }
     c.arrangements = boxes::arrange(&c, drafts);
+    c.not_judged = not_judged(&c, drafts);
     Some(c)
+}
+
+/// Each statement said `:when` a position of a variation that no
+/// arrangement takes (cad-core-091; receipt cad-core-090, answer 2 (d)):
+/// not judged, and said so in one line, the variation it holds with and the
+/// alternatives of that assembly the design takes. Not a gap, not a fault.
+fn not_judged(c: &Concept, drafts: &[Draft]) -> Vec<String> {
+    if c.arrangements.is_empty() {
+        return Vec::new();
+    }
+    let states = c.states();
+    let mut taken: Vec<&str> = Vec::new();
+    for t in c.arrangements.iter().flat_map(Arrangement::taking) {
+        if !taken.contains(&t.as_str()) {
+            taken.push(t);
+        }
+    }
+    drafts
+        .iter()
+        .filter_map(|d| {
+            let w = d.when.as_deref()?;
+            let alt = states.iter().find(|(s, _)| s == w)?.1?;
+            if taken.contains(&alt) {
+                return None;
+            }
+            let assembly = parent_of(alt);
+            let mine: Vec<&str> = taken
+                .iter()
+                .copied()
+                .filter(|t| parent_of(t) == assembly)
+                .collect();
+            let takes = if mine.is_empty() {
+                format!("none of `{assembly}`'s alternatives")
+            } else {
+                mine.join(", ")
+            };
+            Some(format!(
+                "{}: held only with {alt}; this design takes {takes}",
+                d.text
+            ))
+        })
+        .collect()
 }
 
 impl Machine<'_> {

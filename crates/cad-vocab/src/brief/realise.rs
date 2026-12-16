@@ -1207,14 +1207,35 @@ pub fn judged(
                 .filter(|t| !set_aside.iter().any(|(s, _)| s == *t))
                 .all(|t| a.taking().contains(t))
         });
-    let states: Vec<&str> = concept
-        .nodes
-        .iter()
-        .filter(|n| n.kind == "state")
-        .map(|n| n.path.rsplit('.').next().unwrap_or_default())
-        .collect();
+    // the brief's states by the names `:when` takes them by, a variation's
+    // positions among them (cad-core-091)
+    let named = concept.states();
+    let states: Vec<&str> = named.iter().map(|(s, _)| s.as_str()).collect();
+    let last = |n: &str| n.rsplit('.').next().unwrap_or(n).to_owned();
     let Some(arrangement) = arrangement else {
+        let sharing: Vec<String> = state
+            .map(|s| {
+                states
+                    .iter()
+                    .filter(|n| last(n) == s)
+                    .map(|n| format!("{}.{n}", concept.product))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let position = state.and_then(|s| named.iter().find(|(n, _)| n == s)?.1);
         let why = match state {
+            Some(s) if sharing.len() > 1 => format!(
+                "the brief has two states whose last name is `{s}`, {}: a drawn state is matched by its last name, and this one names neither alone",
+                sharing
+                    .iter()
+                    .map(|p| format!("`{p}`"))
+                    .collect::<Vec<_>>()
+                    .join(" and ")
+            ),
+            Some(s) if position.is_some() => format!(
+                "`{s}` is a position of `{}`, which this design does not draw",
+                position.unwrap_or_default()
+            ),
             Some(s) if !states.contains(&s) => format!(
                 "the brief has no state `{s}` (its states: {})",
                 states.join(", ")
