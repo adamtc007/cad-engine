@@ -680,3 +680,16 @@ Ruled, in his words: (1) a variation is an alternative under its capability, hel
 **Row T9.5 — a capability's variations in a domain. Entry first: cad-core-090.**
 
 **Positions that move by design: noted as the owner's, to be considered, not yet a row with a form.** Where the engine stands, so the gap can be seen: a brief has states, and in each state a connection may be placed differently, turned, released, or allowed a turn or a slide about an axis; requirements are judged state by state; "free to move" is said where a movement is allowed in one state only. So a design with a few named positions is covered (the proa sailing, folding, folded). What is not: states belong to the whole product, not to the capability or variation whose they are, so two things that move independently multiply (a gearbox: which gear, and the clutch in or out); a movement has no range and nothing is checked along it, only at the states; movements are not coupled (a ratio between two shafts); and a movement that is not a turn or a slide about x, y or z cannot be placed (finding 4 of the proa's run). The lathe, with its gearbox and sliding dogs, is the design that will ask for it; the drawn level already has a travel along a mate's freedom.
+
+## Rulings on cad-core-089 (2026-12-16): three faults found in use
+
+Accepted as built: 66076c9, b47afb5, 22d3de5, 5dc7576 and the receipt, pushed under rule 19. A requirement is matched to its domain's by verb, path, condition and state, a further one being the design's own; `conduct` called before any path lists the domains of the repository the server was built from and names it; no test reads `briefs/` or `domains/`, and a test now fails if one names a file there; the scan for a domain's designs is one function; the `--in-full` list of what is gone takes in a design's unsectioned statements. cad-vocab's public functions 121. Gate green once: 1,314 tests; 0 facts differing; the two frozen briefs byte for byte as before. No stop condition met. On the two proa designs, read from copies: the `ama.ama` departure is gone, the ama's two requirements read as the design's own, departures 4 to 3; nothing else changed.
+
+**Deviations.** Accepted: the tests whose expectations the ruling changes; a `test-fixtures` feature on cad-mcp so a test can name a scratch repository as the one built from.
+
+**Open questions**
+
+1. *A limit is matched by its measure alone, its state compared after.* The ruler was wrong to say limits were already matched by measure and state. They should be: a design's further limit on the same measure in another state is its own. With the variations' build.
+2. *The server built outside a repository.* `conduct` says in every case which project's domains it lists, and where it can find no project it says so and lists none.
+
+**Owner (2026-12-16 12:59):** "yes - agree - variation is where we specify position / orientation change options." Ruled: the positions a thing can take and the turns it can make are said of the variation that has them (the folding beam: folded, deployed), not of the whole product. Carried into cad-core-090's intent; and it is where the wider matter of positions that move by design starts from: movement belongs to the capability whose variation it is.
