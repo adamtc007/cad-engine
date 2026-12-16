@@ -821,3 +821,95 @@ connect kit.swing :carried-by kit.arm.long.link :on top :from bottom
         "{r}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// S6 (cad-core-101): the boxes from the intent
+// ---------------------------------------------------------------------------
+
+/// F3 set compound: the first swivel at 30 deg is no quarter turn, so the
+/// body is not placed, and every means of the joint says why.
+#[test]
+fn f3_a_setting_not_a_quarter_turn_is_not_placed() {
+    let r = report(F3);
+    let s = section(&r, "boxes, compound");
+    let why = "`head.first-swivel`: `head.first-swivel.a` at 30 deg is not a quarter turn: the boxes turn only by quarter turns";
+    has_lines(
+        &s,
+        &[
+            &format!("  not placed        head.body: {why}"),
+            &format!("  not placed        head.first-ring: {why}"),
+        ],
+    );
+    // vertical and horizontal, the first swivel at 0 deg: placed as at rest
+    has_lines(
+        &section(&r, "boxes, horizontal"),
+        &["  head.body  x 25..375  y 25..375  z -300..0"],
+    );
+}
+
+/// Two joints in series, each set a quarter turn: the second's direction
+/// turns with the first, and the boxes compose them.
+#[test]
+fn settings_in_series_compose() {
+    let brief = "define kit :kind product
+define kit.base :kind part :envelope 400 mm 400 mm 100 mm
+define kit.arm :kind part :envelope 300 mm 100 mm 50 mm
+define kit.hand :kind part :envelope 100 mm 60 mm 20 mm
+define kit.rest :kind state
+define kit.set :kind state
+connect kit.arm :to kit.base :as swing :freedoms 1 :on top :from bottom
+define kit.swing.turn :kind freedom :about height :all-round
+require kit.swing.turn :at 90 deg :when set
+connect kit.hand :to kit.arm :as wrist :freedoms 1 :on top :from bottom
+define kit.wrist.roll :kind freedom :about length :all-round
+require kit.wrist.roll :at 90 deg :when set
+";
+    let r = report(brief);
+    has_lines(
+        &section(&r, "boxes, rest"),
+        &[
+            "  kit.arm  x 50..350  y 150..250  z 100..150",
+            "  kit.hand  x 150..250  y 170..230  z 150..170",
+        ],
+    );
+    has_lines(
+        &section(&r, "boxes, set"),
+        &[
+            "  kit.arm  x 150..250  y 50..350  z 100..150",
+            "  kit.hand  x 190..210  y 150..250  z 130..190",
+        ],
+    );
+}
+
+/// A turn about a leaning direction: half a turn is a quarter-turn
+/// arrangement and is placed; a quarter of one is not, and says why.
+#[test]
+fn a_leaning_turn_is_placed_where_it_is_a_quarter_turn() {
+    let brief = "define kit :kind product
+define kit.base :kind part :envelope 400 mm 400 mm 100 mm
+define kit.head :kind part :envelope 200 mm 100 mm 50 mm
+define kit.up :kind state
+define kit.over :kind state
+define kit.half :kind state
+connect kit.head :to kit.base :as swivel :freedoms 1 :on top :from bottom
+define kit.swivel.b :kind freedom :about height :tilted 45 deg :toward length :all-round
+require kit.swivel.b :held :at 0 deg :when up
+require kit.swivel.b :held :at 180 deg :when over
+require kit.swivel.b :held :at 90 deg :when half
+";
+    let r = report(brief);
+    has_lines(
+        &section(&r, "boxes, up"),
+        &["  kit.head  x 100..300  y 150..250  z 100..150"],
+    );
+    has_lines(
+        &section(&r, "boxes, over"),
+        &["  kit.head  x 175..225  y 150..250  z 25..225"],
+    );
+    has_lines(
+        &section(&r, "boxes, half"),
+        &[
+            "  not placed        kit.head: `kit.swivel`: `kit.swivel.b` at 90 deg is not a quarter turn: the boxes turn only by quarter turns",
+        ],
+    );
+}

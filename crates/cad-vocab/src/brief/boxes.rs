@@ -1655,6 +1655,9 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         })
         .collect();
 
+    // why a joint's movement keeps an instance from its place
+    // (cad-core-101)
+    let kept_why = |i: usize| kept.iter().find(|(x, _)| *x == i).map(|(_, w)| w.clone());
     // a side that cannot stand, the side gone to first: why
     let side_why = |k: &Connection| -> Option<String> {
         let (sa, sb) = k.sides.as_ref()?;
@@ -1735,20 +1738,28 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                     }
                 },
                 (Some(placed_side), None) | (None, Some(placed_side)) => {
-                    // why the other did not follow: the two do not meet, or
-                    // nothing reaches it
-                    let why = meet(k, (a, b), at(b).is_some(), placed_side).err();
-                    if found.is_none() && why.is_none() {
-                        let short = if at(a).is_none() { a } else { b };
-                        if let Some((_, l)) = part_of(short) {
-                            unreached.push((k.name.clone(), l));
-                        }
+                    // why the other did not follow: the two do not meet, a
+                    // joint's movement keeps it from its place
+                    // (cad-core-101), or nothing reaches it
+                    let short = if at(a).is_none() { a } else { b };
+                    let why = meet(k, (a, b), at(b).is_some(), placed_side)
+                        .err()
+                        .or_else(|| kept_why(short));
+                    if found.is_none()
+                        && why.is_none()
+                        && let Some((_, l)) = part_of(short)
+                    {
+                        unreached.push((k.name.clone(), l));
                     }
                     found = found.or(Some(Closure::NotPlaced(why.unwrap_or_else(|| {
                         format!("no connection with a landing reaches it from `{root_name}`")
                     }))));
                 }
                 (None, None) => {
+                    if let Some(why) = kept_why(a).or_else(|| kept_why(b)) {
+                        found = found.or(Some(Closure::NotPlaced(why)));
+                        continue;
+                    }
                     if found.is_none()
                         && let Some((_, l)) = part_of(a)
                     {
@@ -1801,14 +1812,17 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             continue;
                         }
                         let (Some(sa), Some(sb)) = (at(e.a), at(e.b)) else {
-                            if found.is_none() {
-                                let short = if at(e.a).is_none() { e.a } else { e.b };
-                                if let Some(l) = instances
+                            let short = if at(e.a).is_none() { e.a } else { e.b };
+                            if let Some(why) = kept_why(short) {
+                                found = found.or(Some(Closure::NotPlaced(why)));
+                                continue;
+                            }
+                            if found.is_none()
+                                && let Some(l) = instances
                                     .get(short)
                                     .and_then(|x| Some(nodes.get(x.node)?.label(x.copy)))
-                                {
-                                    unreached.push((k.name.clone(), l));
-                                }
+                            {
+                                unreached.push((k.name.clone(), l));
                             }
                             found = found.or(Some(Closure::NotPlaced(format!(
                                 "no connection with a landing reaches it from `{root_name}`"
