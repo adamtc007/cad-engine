@@ -1734,7 +1734,12 @@ impl Concept {
     /// alternatives not chosen do not all carry the same connections; else
     /// `outline`.
     pub fn stage(&self) -> Stage {
-        if self.considered().is_empty() && self.differing().is_empty() {
+        // a freedom no stated intent covers keeps it from standing fixed
+        // (cad-core-101 S8; the owner, 20:11, answer 3)
+        if self.considered().is_empty()
+            && self.differing().is_empty()
+            && movement::uncovered(self).is_empty()
+        {
             Stage::Outline
         } else {
             Stage::Conceptual
@@ -2379,6 +2384,13 @@ impl fmt::Display for Shown<'_> {
                     why.push(format!(
                         "`{assembly}`'s alternatives do not carry the same connections ({})",
                         said.join(", ")
+                    ));
+                }
+                let uncovered = movement::uncovered(this);
+                if !uncovered.is_empty() {
+                    why.push(format!(
+                        "{} no stated intent covers",
+                        plural(uncovered.len(), "freedom", "freedoms")
                     ));
                 }
                 writeln!(f, "{design}  conceptual: {}", why.join("; "))?;
@@ -3070,6 +3082,8 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             ));
         }
     }
+    // a freedom found that no stated intent covers (cad-core-101 S8)
+    questions.extend(movement::uncovered(&c));
     // an interface not decided
     for k in &c.connections {
         if let (Some(what), true) = (&k.considered, k.holding != Holding::SetAside) {

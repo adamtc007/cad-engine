@@ -168,6 +168,115 @@ pub(super) fn free_parts(c: &Concept, state: &str) -> Vec<(String, String)> {
     out
 }
 
+/// Each freedom found that no stated intent covers (cad-core-101 S8; the
+/// owner, 2026-12-16 20:11, answer 3): in a brief that states a joint, two
+/// parts a click joins directly, neither the pair of a joint nor any of the
+/// joints' means, that what is engaged between them leaves free to move in
+/// a state; one line to a pair, with its states. It is an open question,
+/// and the design does not stand fixed. A brief that states no joint has
+/// none (099, answer 6, S8: the owner's before and after first).
+pub(super) fn uncovered(c: &Concept) -> Vec<String> {
+    if c.joints.is_empty() {
+        return Vec::new();
+    }
+    let joined: Vec<(&str, &str)> = c
+        .joints
+        .iter()
+        .filter_map(|j| c.connections.iter().find(|k| k.name == j.name))
+        .map(|k| (k.ends.0.as_str(), k.ends.1.as_str()))
+        .collect();
+    let means: Vec<&str> = c
+        .joints
+        .iter()
+        .filter_map(|j| c.connections.iter().find(|k| k.name == j.name))
+        .flat_map(|k| ways(c, k))
+        .map(|m| m.name.as_str())
+        .collect();
+    let states: Vec<String> = {
+        let named: Vec<String> = c.states().into_iter().map(|(s, _)| s).collect();
+        if named.is_empty() {
+            vec![String::new()]
+        } else {
+            named
+        }
+    };
+    // each pair, its first finding, and the states it holds in
+    let mut found: Vec<((String, String), String, Vec<String>)> = Vec::new();
+    for k in c
+        .connections
+        .iter()
+        .filter(|k| k.sides.is_some() && k.holding != Holding::SetAside)
+    {
+        let (p, q) = (k.ends.0.as_str(), k.ends.1.as_str());
+        let covered = |a: &str, b: &str| {
+            joined
+                .iter()
+                .any(|(x, y)| (*x == a && *y == b) || (*x == b && *y == a))
+        };
+        if p == q || covered(p, q) || means.contains(&k.name.as_str()) {
+            continue;
+        }
+        if found
+            .iter()
+            .any(|((x, y), ..)| (x == p && y == q) || (x == q && y == p))
+        {
+            continue;
+        }
+        for state in &states {
+            let st = (!state.is_empty()).then_some(state.as_str());
+            let direct: Vec<&Connection> = c
+                .connections
+                .iter()
+                .filter(|m| m.sides.is_some() && m.holding != Holding::SetAside)
+                .filter(|m| (m.ends.0 == p && m.ends.1 == q) || (m.ends.0 == q && m.ends.1 == p))
+                .filter(|m| !m.released_in(st) && m.holds_in(st))
+                .collect();
+            if direct.is_empty() {
+                continue;
+            }
+            let Ok(f) = found_by(c, &direct, (p, q), &[]) else {
+                continue;
+            };
+            if f.space.is_empty() || f.nothing {
+                continue;
+            }
+            let when = if state.is_empty() {
+                "every state".to_owned()
+            } else {
+                format!("when {state}")
+            };
+            match found.iter_mut().find(|((x, y), ..)| x == p && y == q) {
+                Some((.., whens)) => whens.push(when),
+                None => {
+                    let by: Vec<String> = direct.iter().map(|m| format!("`{}`", m.name)).collect();
+                    let against = Against {
+                        part: &spoken(q),
+                        words: &[],
+                        axis: None,
+                    };
+                    let said = against.described(&f.space);
+                    let left = said.strip_prefix("leaves ").unwrap_or(&said).to_owned();
+                    let verb = if by.len() == 1 { "leaves" } else { "leave" };
+                    found.push((
+                        (p.to_owned(), q.to_owned()),
+                        format!("{} {verb} {left}", and(&by)),
+                        vec![when],
+                    ));
+                }
+            }
+        }
+    }
+    found
+        .into_iter()
+        .map(|((p, q), what, whens)| {
+            format!(
+                "`{p}` is free against `{q}` {}: {what}; no joint states it: say what it is meant to do (`connect … :freedoms`)",
+                and(&whens)
+            )
+        })
+        .collect()
+}
+
 // ---------------------------------------------------------------------------
 // six-vectors
 // ---------------------------------------------------------------------------

@@ -950,3 +950,43 @@ fn the_match_line_reads_the_table() {
     );
     assert!(!r.contains(", rigid,"), "{r}");
 }
+
+// ---------------------------------------------------------------------------
+// S8 (cad-core-101): a freedom found that no stated intent covers
+// ---------------------------------------------------------------------------
+
+/// A shift lever hinged to F6's clutch, no joint stating it: the hinge
+/// leaves a turn no intent covers, an open question, and the design does
+/// not stand fixed (the owner, 20:11, answer 3).
+#[test]
+fn a_freedom_no_intent_covers_is_an_open_question() {
+    let lever = "define box.lever :kind part :envelope 100 mm 20 mm 20 mm
+define box.lever.pin :kind interface :offers hinge :about width
+define box.clutch.fork :kind interface :offers hinge :about width
+connect box.lever.pin :to box.clutch.fork :as fork-pin
+";
+    let r = report(&format!("{F6}{lever}"));
+    has_lines(
+        &r,
+        &[
+            "design  conceptual: 1 freedom no stated intent covers",
+            "  `box.lever` is free against `box.clutch` when first, when neutral and when second: `box.fork-pin` leaves the turn about the clutch's width; no joint states it: say what it is meant to do (`connect … :freedoms`)",
+        ],
+    );
+}
+
+/// Only in a brief that states a joint (099, answer 6, S8): a brief that
+/// states none reads as it did, its hinge no question, its design fixed.
+#[test]
+fn a_brief_with_no_joint_is_not_asked() {
+    let brief = "define kit :kind product
+define kit.a :kind part :envelope 100 mm 100 mm 100 mm
+define kit.b :kind part :envelope 100 mm 100 mm 100 mm
+define kit.a.pin :kind interface :offers hinge :on top :about width
+define kit.b.eye :kind interface :offers hinge :on bottom :about width
+connect kit.b.eye :to kit.a.pin :as hinge
+";
+    let r = report(brief);
+    assert!(r.contains("design  outline"), "{r}");
+    assert!(!r.contains("no joint states it"), "{r}");
+}
