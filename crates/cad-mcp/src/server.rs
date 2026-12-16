@@ -178,6 +178,10 @@ struct Paths {
     cwd: PathBuf,
     /// `None` until an absolute path in a project is seen; then the root.
     root: Mutex<Option<PathBuf>>,
+    /// The repository the server was built from (`CAD_MCP_REPO`), empty
+    /// where the build ran outside one: whose domains `conduct` lists until
+    /// a path has fixed the root (cad-core-089).
+    built: PathBuf,
 }
 
 /// The project root of `file`: the nearest ancestor with `.git`, else with `Cargo.toml`.
@@ -223,6 +227,29 @@ impl Paths {
         root.clone()
             .or_else(|| within(&self.cwd))
             .unwrap_or_else(|| self.cwd.clone())
+    }
+
+    /// The project whose domains `conduct` lists, and the heading that says
+    /// which (cad-core-089; the dispatch's finding 3): the root once a path
+    /// has fixed it; until then the repository the server was built from,
+    /// named; where the build ran outside a repository, or it is gone, the
+    /// base as `base` gives it.
+    fn listed(&self) -> (PathBuf, String) {
+        let fixed = self
+            .root
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        match fixed {
+            None if self.built.is_dir() => (
+                self.built.clone(),
+                format!(
+                    "DOMAINS IN THE REPOSITORY THIS SERVER WAS BUILT FROM, {} (no path has fixed the project yet)",
+                    self.built.display()
+                ),
+            ),
+            Some(_) | None => (self.base(), "DOMAINS IN THIS PROJECT".to_owned()),
+        }
     }
 
     fn resolve(&self, given: &str) -> Result<PathBuf, McpError> {
@@ -288,9 +315,33 @@ impl CadServer {
             paths: Arc::new(Paths {
                 cwd,
                 root: Mutex::new(None),
+                built: PathBuf::from(env!("CAD_MCP_REPO")),
             }),
             kernel: Held::default(),
             kept: false,
+        }
+    }
+}
+
+#[cfg(feature = "test-fixtures")]
+impl CadServer {
+    /// The server, as far as `conduct` knows built from the repository at
+    /// `repo` (cad-core-089): a test names a scratch repository, so that no
+    /// test reads the owner's domains/. Test fixtures only.
+    pub fn built_in(self, repo: PathBuf) -> Self {
+        let root = self
+            .paths
+            .root
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        Self {
+            paths: Arc::new(Paths {
+                cwd: self.paths.cwd.clone(),
+                root: Mutex::new(root),
+                built: repo,
+            }),
+            ..self
         }
     }
 }
@@ -385,16 +436,17 @@ fn lexicon() -> Result<Lexicon, McpError> {
 #[tool_router]
 impl CadServer {
     #[tool(
-        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running and how it stands: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head and, on the line after it, whether the running server is current, a newer build is on disk, it is behind its source, or that it cannot tell and why; then the project's domains, each file under domains/ whose product line is `:kind domain`, by name and file, the latest version of each marked. Takes nothing."
+        description = "How to conduct a design from a brief, in conversation with a designer, and which build of this server is running and how it stands: the whole of the server's instructions, the same text a client is sent on connecting (a conversation that reaches the server over a link is not sent them), the build at its head and, on the line after it, whether the running server is current, a newer build is on disk, it is behind its source, or that it cannot tell and why; then the project's domains, each file under domains/ whose product line is `:kind domain`, by name and file, the latest version of each marked; before any path has fixed the project, those of the repository the server was built from, which it names. Takes nothing."
     )]
     async fn conduct(&self) -> Result<String, McpError> {
         let standing = tokio::task::spawn_blocking(standing_now)
             .await
             .map_err(|e| fault(format!("conduct task: {e}")))?;
+        let (root, heading) = self.paths.listed();
         Ok(format!(
             "{}\n\n{}",
             conducted(&standing),
-            domains_in(&self.paths.base(), &lexicon()?)
+            domains_in(&root, &heading, &lexicon()?)
         ))
     }
 
@@ -886,11 +938,12 @@ fn cad_files(root: &Path) -> Vec<PathBuf> {
 }
 
 /// The project's domains, as `conduct` lists them (cad-core-081; receipt
-/// cad-core-078, answer 7): each `.cad` file under `domains/` whose product
-/// line is `:kind domain`, by its name and its file from the project root,
-/// in the order of their names and versions, the latest version of each
-/// marked. A domain refused is listed and said to be so.
-fn domains_in(root: &Path, lexicon: &Lexicon) -> String {
+/// cad-core-078, answer 7): under `heading`, which says whose they are
+/// (cad-core-089), each `.cad` file under `domains/` whose product line is
+/// `:kind domain`, by its name and its file from the project root, in the
+/// order of their names and versions, the latest version of each marked. A
+/// domain refused is listed and said to be so.
+fn domains_in(root: &Path, heading: &str, lexicon: &Lexicon) -> String {
     // each: its family, its version, its name, its file, and whether refused
     let mut found: Vec<(String, u64, String, String, bool)> = Vec::new();
     let dir = root.join("domains");
@@ -946,7 +999,7 @@ fn domains_in(root: &Path, lexicon: &Lexicon) -> String {
         ));
     }
     found.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
-    let mut out = "DOMAINS IN THIS PROJECT\n".to_owned();
+    let mut out = format!("{heading}\n");
     if found.is_empty() {
         out.push_str("  none: no file under domains/ says `:kind domain`\n");
     }

@@ -2060,7 +2060,13 @@ async fn the_server_names_its_build() {
 /// names a brief begins by sending the reader to it.
 #[tokio::test]
 async fn the_conduct_is_a_tool_and_each_tool_that_reads_a_brief_sends_to_it() {
-    let mut c = Client::start().await;
+    // built, as far as conduct knows, from a scratch repository with no
+    // domains: no test reads the owner's domains/ (cad-core-089)
+    let built = project("conduct-tool", &[".git"]);
+    let mut c = Client::serving(
+        CadServer::with_cwd(std::env::current_dir().unwrap()).built_in(built.clone()),
+    )
+    .await;
     let told = c.instructions.clone();
     let said = c.call_text("conduct", json!({})).await;
     let (build, rest) = told.split_once('\n').unwrap();
@@ -2068,12 +2074,16 @@ async fn the_conduct_is_a_tool_and_each_tool_that_reads_a_brief_sends_to_it() {
         .strip_prefix(&format!("{build}\n"))
         .and_then(|s| s.split_once('\n'))
         .unwrap_or_else(|| panic!("{said}"));
-    // the instructions, then the project's domains (cad-core-081): this
-    // repository's, whatever domains/ holds when the test runs
+    // the instructions, then the domains (cad-core-081): before any path,
+    // the build's repository's, named (cad-core-089)
     assert!(
-        after.starts_with(&format!("{rest}\n\nDOMAINS IN THIS PROJECT\n  ")),
+        after.ends_with(&format!(
+            "{rest}\n\nDOMAINS IN THE REPOSITORY THIS SERVER WAS BUILT FROM, {} (no path has fixed the project yet)\n  none: no file under domains/ says `:kind domain`\n",
+            built.display()
+        )),
         "{after}"
     );
+    let _ = std::fs::remove_dir_all(&built);
     assert!(said.starts_with("Build: commit "), "{said}");
     assert!(said.contains(&format!("\n\n{DESIGNING}\n\n")), "{said}");
     // one of the four, whichever this test's own build is
@@ -2383,7 +2393,8 @@ async fn domain_with_start_gives_a_new_designs_text_that_checks_as_a_design() {
 }
 
 /// `conduct` lists the project's domains, by name and file, the latest
-/// version marked (cad-core-081): the project the server's paths resolve in.
+/// version marked (cad-core-081): the project a path has fixed
+/// (cad-core-089: before one has, the build's repository's).
 #[tokio::test]
 async fn conduct_lists_the_projects_domains() {
     let dir = kit_project("conduct-domains");
@@ -2394,6 +2405,8 @@ async fn conduct_lists_the_projects_domains() {
     )
     .unwrap();
     let mut c = Client::start_in(dir.clone()).await;
+    let first = dir.join("first.cad").to_string_lossy().into_owned();
+    assert_eq!(c.call("check", json!({ "path": first })).await["ok"], true);
     let said = c.call_text("conduct", json!({})).await;
     eprintln!(
         "conduct, its domains:\n{}",
@@ -2408,6 +2421,8 @@ async fn conduct_lists_the_projects_domains() {
     // none, where domains/ holds no domain
     let bare = project("conduct-none", &[".git"]);
     let mut c = Client::start_in(bare.clone()).await;
+    let first = bare.join("first.cad").to_string_lossy().into_owned();
+    assert_eq!(c.call("check", json!({ "path": first })).await["ok"], true);
     let said = c.call_text("conduct", json!({})).await;
     assert!(
         said.ends_with(
@@ -2417,6 +2432,54 @@ async fn conduct_lists_the_projects_domains() {
     );
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&bare);
+}
+
+/// `conduct` called first, before any path has fixed the project, lists the
+/// domains of the repository the server was built from, and says which it
+/// is listing (cad-core-089; the dispatch's finding 3): the server started
+/// in a directory that is not the project, the build's repository a scratch
+/// one. Once a path has fixed the project, that project's, as before.
+#[tokio::test]
+async fn conduct_called_first_lists_the_domains_of_the_repository_it_was_built_from() {
+    let built = kit_project("conduct-built");
+    let elsewhere =
+        std::env::temp_dir().join(format!("cad-mcp-conduct-cwd-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&elsewhere);
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    let before = files(&built);
+    let mut c =
+        Client::serving(CadServer::with_cwd(elsewhere.clone()).built_in(built.clone())).await;
+    let said = c.call_text("conduct", json!({})).await;
+    let listed = said.rsplit("\n\n").next().unwrap();
+    eprintln!("conduct, called first:\n{listed}");
+    assert_eq!(
+        listed,
+        format!(
+            "DOMAINS IN THE REPOSITORY THIS SERVER WAS BUILT FROM, {} (no path has fixed the project yet)\n  kit  domains/kit_v1.cad\n  kit  domains/kit_v2.cad, the latest\n",
+            built.display()
+        ),
+        "{said}"
+    );
+    // a path fixes the project: its domains, as before
+    let other = project("conduct-fixed", &[".git"]);
+    std::fs::create_dir_all(other.join("domains")).unwrap();
+    std::fs::write(
+        other.join("domains/skiff_v1.cad"),
+        KIT.replace("kit", "skiff"),
+    )
+    .unwrap();
+    let first = other.join("first.cad").to_string_lossy().into_owned();
+    let r = c.call("check", json!({ "path": first })).await;
+    assert_eq!(r["ok"], true, "{r}");
+    let said = c.call_text("conduct", json!({})).await;
+    assert!(
+        said.ends_with("\n\nDOMAINS IN THIS PROJECT\n  skiff  domains/skiff_v1.cad, the latest\n"),
+        "{said}"
+    );
+    assert_eq!(files(&built), before, "conduct writes nothing");
+    let _ = std::fs::remove_dir_all(&built);
+    let _ = std::fs::remove_dir_all(&other);
+    let _ = std::fs::remove_dir_all(&elsewhere);
 }
 
 /// A design whose domain has a later version beside it says so in its
@@ -2576,7 +2639,11 @@ whose own part  raft  briefs/raft.cad: its product's line (line 1) names 2 as it
 /// paragraph on the build and the paragraph on domains.
 #[tokio::test]
 async fn conduct_says_the_shape_a_products_vs_takes() {
-    let mut c = Client::start().await;
+    let built = project("conduct-vs", &[".git"]);
+    let mut c = Client::serving(
+        CadServer::with_cwd(std::env::current_dir().unwrap()).built_in(built.clone()),
+    )
+    .await;
     let said = c.call_text("conduct", json!({})).await;
     let para = "THE V&S. A product's V&S is the designer's document; never change a\nfigure in it. It is in three parts: the kind (what it is and must do,\nthen how it breaks down, interfaces first, with no figures); the\ndesigns (each its mission, limits and sizes, what it adds and what it\nleaves out, with what several designs choose alike said once between\nthe kind and the designs); and working material. The domain states the\nneed; a design chooses how to meet it: a proa needs a beam joining its\nhulls, and that the beam folds is a design's choice. A domain does not\nprescribe: a design may leave something out, be silent on it, or add\nwhat it likes, and still be one of the kind. A statement rests on the\npassage that holds the sentence it answers, on the kind for the need\nand on the design for the choice, and may rest on both. Asked to\nrestructure a V&S, move whole paragraphs, add no word, make it a\nversion of its own, and show that nothing was lost.\n";
     assert!(
@@ -2586,4 +2653,5 @@ async fn conduct_says_the_shape_a_products_vs_takes() {
         "{said}"
     );
     assert_eq!(said.matches("THE V&S. ").count(), 1, "{said}");
+    let _ = std::fs::remove_dir_all(&built);
 }

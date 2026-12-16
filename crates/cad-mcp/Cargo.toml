@@ -14,6 +14,12 @@ path = "src/lib.rs"
 name = "cad-mcp"
 path = "src/main.rs"
 
+[features]
+# `CadServer::built_in` (cad-core-089): the repository the server was built
+# from, as `conduct` lists its domains before a path fixes the project, named
+# by a test so that no test reads the owner's domains/
+test-fixtures = []
+
 [dependencies]
 cad-board.workspace = true
 cad-vocab.workspace = true
@@ -32,6 +38,8 @@ tokio = { workspace = true, features = ["sync", "io-std"] }
 tokio-util = { version = "0.7", features = ["codec"] }
 
 [dev-dependencies]
+# its own integration tests name the build's repository through test-fixtures
+cad-mcp = { path = ".", features = ["test-fixtures"] }
 tokio = { workspace = true, features = ["time"] }
 
 [lints]
