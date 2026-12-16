@@ -916,3 +916,10 @@ The design is accepted in substance (receipt committed by the session, no code):
 
 cad-core-099 restates the form, design only.
 
+**The owner, 20:11, on the four held questions:** "1 - yes - provisionally - lets start with that 2 agree 3 agree 4 agree."
+
+1. The table of causes and its seven kinds (hinge, slideway, spline, clamp, rope end on an eye, rope over a sheave, cleat) are passed provisionally, as the place to start; they are expected to be tuned in use.
+2. A taper driven home reads as fixed, held one way along its axis; something meant to turn on a cone is a bearing and is said as one. A bolted joint, bolts made up with a face on a face, reads as rigid.
+3. A freedom found that no stated intent covers keeps the design from standing fixed, and is listed as an open question.
+4. The two frozen briefs: the build reads the old word until its last slice; the owner sees their before and after and decides then.
+
