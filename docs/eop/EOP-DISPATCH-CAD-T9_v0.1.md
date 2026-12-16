@@ -391,3 +391,59 @@ Recorded as stated. It bears on AGENTS rule 16, which today draws a crate bounda
 "I want you to review the latest proa v&s: the structure of these, for a cad draughting project, needs to align to the domain / board definition capability; they have a flow together." And: "the reason for domain board differences will come down to the structure 'shape' that will end up being draughted, and how that is broken down (into assemblies and parts, and interfaces) … there has to be a reason why one domain / board doesn't suit all, and it comes down to not starting with a completely blank canvas? which we should still be able to do btw; but a pre-defined domain board is a massive time saver."
 
 Taken from it: (1) a domain is a breakdown, kept: how a kind of thing is divided into assemblies, parts and interfaces; domains differ because breakdowns do. (2) The blank canvas stays: a design that names no domain is whole, as every brief is today. (3) A product's V&S is shaped to its domain: a generic part the domain rests on, and a part for each design. The ruler's review of EOP-VS-PROA-001 v0.24 against that was given to the owner the same morning (the 20 footer defined by reference to the 39; generic and design-specific mixed in every section; the capabilities stated only in the brief; four assemblies in the V&S against six modules in the brief; sections too large to trace against; history inside the statements); a move map is offered, nothing in the proa V&S changed.
+
+## Owner (2026-12-16 08:50): two phases, and undefined as a first-class state
+
+"most of the proa time was me refining and clarifying the definition of a proa, and then allocating and breaking down into assemblies and parts for manufacture (this is the second phase really); and to do that the domain model / board must accommodate 'tbd', and the interfaces or connectors come before the rest of the assembly parts are defined … it has to handle undefined as a first class state. This is a little nebulous, but it is how good designers think: they ignore detail, go after the big picture, then drill into details; and cad doesn't really like that."
+
+Taken from it: (1) a domain is made in two phases, the **definition** of the kind of thing (what it is, what it must do, how it behaves) and then its **breakdown** for manufacture (interfaces first, then assemblies and parts); the ruler's "a domain is a breakdown, kept" was half of it. (2) Undefined is a state a design is allowed to be in, said and not hidden. Where the engine stands on (2): built for a figure (`?`), a part with no size, an assembly with nothing in it, a part not yet designed but placed by its interface, a connection still considered, alternatives, verdicts "met so far" and "not yet testable". **Not built: a choice that is not a figure cannot be said to be undefined.** A face, a movement, a kind left out is read as its default (the centre, rigid, one off), so "not yet decided" and "decided: the default" read the same (cad-core-078, answer 2). Row added: undefined said for a choice, not only for a figure; entry first.
+
+## The proa V&S: move map, v0.24 to the domain's shape (ruler, 2026-12-16; for the owner's word; nothing in the proa V&S is changed)
+
+What v0.24 is, by measure: 44,591 words; a design log kept by topic, with rulings, thoughts, proposals, studies and superseded material interleaved in each section (one paragraph of 4.4 is 6,391 words; 4.1 has 52 paragraphs of which about a dozen are superseded). Sections 1 to 10 are written as the 39 footer; section 11 says what the 20 footer takes from it.
+
+**The shape proposed (v0.25, a restructure only: no ruling and no figure changes)**
+
+- **Part A, the proa: the domain. No figures.**
+  - *A-I, the definition* (phase one): A1 what it is; A2 what it must do; A3 its states; A4 its capabilities, a section each (skeleton; ama and its fold; skins; rig; boards and steering; foils and their sockets), each saying what it provides, how it works as ruled, and what is still thought or open.
+  - *A-II, the breakdown* (phase two): A5 the interfaces, first; A6 each capability's kinds of part, undefined allowed; A7 the measures that are bounded, named without bounds; A8 how it is built and proved.
+- **Part B, the designs, as peers:** B0 the designs and their order; B1 the 39 footer; B2 the 20 footer. Each: its mission, its limits and sizes, what it has beyond the domain, what it leaves out, its own requirements, its studies' figures.
+- **Part C, working material:** C1 open questions, each marked domain, 39 or 20; C2 superseded and withdrawn; C3 the reconciliation, worked off and then removed; C4 the revision record, with the "was …" history lifted out of the statements into it.
+
+**The map**
+
+| v0.24 | Goes to | Note |
+|---|---|---|
+| 1 Vision | A1 (a Pacific proa that folds afloat, owner-drawn, wave-piercing, lee collar, the ama in the water); B1 (the Atlantic, the crew, why 39 ft) | Splits |
+| 2 Limits | A7 (the measures: length, sailing width, folded width, ama width); B1 (every figure) | Splits; the history to C4 |
+| 3 assemblies table | A4 headings and A6 | "R, the removable parts" is replaced by the brief's capabilities: rig, boards, foils |
+| 3 part tables | A6 (the kind, what it is for); B1, B2 (how many, envelope) | "4 on the 39 footer; 2 on the 20" becomes a line in each design |
+| 3.1 Initial sizes | B1 | Whole |
+| 3.2 Interfaces | A5 | Nearly whole; the "Where" column to B1 |
+| 3.3 Superseded parts | C2 | Whole |
+| 3.4 Reconciliation | C3 | Whole |
+| 4 what moves; states | A3 | Sailing, folding, folded to A3; aground and raft: the owner's call (below) |
+| 4.1 The beam and its fold | A4 ama and its fold (the ruled fold, the sockets' form, one main beam, the lee collar to A4 skins, the stays to A4 rig); B1 (the widths across the boat, the 39 ft arithmetic); C2 (the sliding beam, the fold path, the knee) | 52 paragraphs: about 22 ruled or known, 12 thought or proposed, 12 superseded, 6 figures |
+| 4.2 The beam joint | C2 | Written for the sliding beam; superseded 2026-12-11 |
+| 4.2a Propulsion and power | B1 | Parked; not taken by the 20 footer |
+| 4.3 Hull structure and build | A4 skeleton (the spine takes the primary loads, load paths, ring bulkheads, keel band); A4 skins (hull form); A8 (build); B1 (the spine's sizing, rescaled to 39 ft, frames' stations, end tubes, double bottom, cabin and roof, accommodation) | 26 paragraphs, about half principle and half the 39's study figures |
+| 4.4 Boards and foils | A4 boards (dagger rudders, the ama board); A4 foils (the one 6,391-word paragraph, broken into ruled, thought and each boat's part) | The largest job |
+| 4.4a Steering | A4 boards and steering; B1 (the crossing's self-steering) | |
+| 4.4b Raft mode | B1 | Not taken by the 20 footer |
+| 4.4c Jury rig | B1, as thought | Not taken by the 20 footer |
+| 4.4d Righting from inversion | A4, as thought | To be proved on the 20 footer, so it is the kind's |
+| 4.5 Build and verification | A8 (the structural core first; the test plan); B0 (the 20 footer is the structural test) | |
+| 5 Ruled choices | Each line to the capability it rules in A4; build to A8; the 39's own (watermaker, thrusters, raft, double bottom) to B1 | The section dissolves: a ruled choice is said once, where it applies |
+| 6 Requirements | A2 (folds afloat; takes the ground; the spine carries the bending; a board strike fails the board first; a foil lost without hull damage; works without its foils; the ama not mismatched); B1 (the crossing, the mooring at Bembridge, watermaker, self-steering, hurricane, unsinkable); B0 (the proof of concept is the structural test) | Splits by line |
+| 7 Guidance | A4 skeleton (spine first) | |
+| 8 Load cases | B1 | |
+| 9 Reference design | B1 | Madness scaled is the 39's reference for size |
+| 10 Open questions | C1, each marked | |
+| 11.1, 11.2, 11.2a, 11.4a, 11.5 | B2 | |
+| 11.3 What it takes from the 39 footer | B2, restated as what it leaves out of the domain and what it adds | The inheritance goes |
+| 11.4 Its brief | B0, restated: each design has its own brief naming the domain | |
+| Revision record | C4 | |
+
+**For the owner to say before it is done:** (1) aground and raft: states of every proa of the kind, or the 39 footer's; (2) foils: a capability of the kind that a design may leave out; (3) the lee collar, spine first and the foam-sandwich build: the kind's rulings, both boats taking them; (4) thought and proposed material stays inside its capability's section under "open", not moved to Part C, undefined being first class; (5) the V&S takes the brief's six capabilities in place of "removable parts"; (6) who does the restructure, the ruler or the app.
+
+**How it is proved to have changed nothing:** every sentence of v0.24 is found in v0.25 (by script); every figure of v0.24 is found in v0.25; the brief's `:rests-on` are moved to the new numbers in the same commit and every one is found; the brief's report is otherwise the same. The delta of v0.24 against v0.25 will read every section as different, once, the numbers having changed.
