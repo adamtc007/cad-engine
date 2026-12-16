@@ -534,3 +534,15 @@ On the owner's rulings of 09:46Z given in the app (section 20 as drafted less th
 **Left for the owner by v0.28's own note:** where unsinkability belongs ("Flooded, with its crew …" in 21 and "Unsinkable:" in 23.7); righting from inversion (23.8) and the jury mast sockets (in 24) still where v0.26 put them; the open questions not yet marked by whose they are. **Then:** the brief re-pointed to v0.28 statement by statement (section 33), and `domains/` cut from it.
 
 **Owner (2026-12-16 10:02):** "Yes a boat can be a proa without being unsinkable. The jury mast sockets are an instance design detail - on proa 39 only - a proa does not need a jury rig to be a proa." **`docs/eop/EOP-VS-PROA-001_v0.29.md`**, by the ruler: v0.28 with three moves and nothing else (checked line for line): "Flooded, with its crew …" from 21 to 28.1; "Unsinkable:" from 23.7 to 28.10; the jury mast sockets' row from the interfaces (24) to 28.7; each marked where it now stands. Righting from inversion (23.8) is left in Part A, the owner not having ruled on it.
+
+## Rulings on cad-core-076 (2026-12-16): the kernel's document becomes a crate, 1 of 2
+
+Accepted as built: 970f6f3, receipt 7a36671, pushed under rule 19. `crates/cad-document` exists and depends on no other crate of the workspace; `model.rs`, `kernel.rs` and `counts.rs` moved as renames; `KernelProfile` in it, the board depending on it and re-exporting it where it was; cad-lower re-exports every moved name, so no consumer changed. Budgets as ruled: cad-document 15, cad-lower 11, cad-board 319; the total unchanged. Test count unchanged; both emitters' golden tests byte for byte; 0 facts differing in the three corpora. No stop condition met. No note store read or written.
+
+**Deviations.** All five accepted. On 1: the ruler's prompt said the item gate would run from a cold store; the step gate ran first and took the cold run (723 s, of which 655 s rebuilding from source), so the item gate was warm (159 s). The facts compared were made from source by this commit, in this session.
+
+**Open question.** *Is that proof enough, or should 077's gate run with the store off?* Enough. A second cold run would test nothing the first did not, and the gate is the gate. 077 changes the salt again, so its first gate after the change runs cold by itself; no store-off run is asked for.
+
+**The measured cost of a cold run: about 12 minutes.** The ruler's estimate to the owner was 20 to 40.
+
+**Next:** cad-core-077 (smaller model): the consumers' imports, the dependency edges removed, the re-exports dropped, the comments. Law 13's sentence is restated by the ruler when 077 is ruled.
