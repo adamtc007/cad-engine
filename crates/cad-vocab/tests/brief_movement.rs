@@ -151,7 +151,7 @@ fn f4_a_direction_carries_its_distance() {
     has_lines(
         &r,
         &[
-            "  joint       rig.hoist, rig.sail to rig.mast: leaves 1 freedom, luff, along the mast's height 5800 mm (+ up)",
+            "  joint       rig.hoist, rig.sail to rig.mast: leaves 1 freedom, luff, along the mast's height -5800 mm (+ up)",
         ],
     );
 }
@@ -480,10 +480,9 @@ fn f1_deployed_is_held_by_the_sockets_and_the_clamps() {
         &j,
         &[
             "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; found held",
-            "                because `proa.fold-sockets`, journal in bore, 4 off on parallel axes, about the pod beam's length: leaves the slide along the pod beam's length",
+            "                because `proa.fold-sockets`, journal in bore, 4 off on parallel axes, about the pod beam's length: leaves the slide along it",
             "                and `proa.fold-clamps`, clamp on clamp, 4 off, engaged: takes all six (from the table, not the geometry: a clamp engaged holds where it is set)",
             "    met         require proa.beam-fold.fold :held :at 0 deg :when deployed: found held",
-            "    released    `proa.fold-linkage`",
         ],
     );
 }
@@ -498,7 +497,6 @@ fn f1_folding_waits_on_the_linkage_considered() {
         &[
             "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, free here: not yet testable",
             "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; not yet testable: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
-            "    released    `proa.fold-sockets`, `proa.fold-clamps`",
         ],
     );
     let s = section(&r, "movement, when folded, taking proa.beam.folding");
@@ -666,14 +664,160 @@ fn a_taper_said_to_slide_is_not_met_by_the_tables_reading() {
     );
 }
 
-/// F4, the owner's test, is the limits' and the rope's: cad-core-101's S5.
+// ---------------------------------------------------------------------------
+// S5b (cad-core-101): limits and notes; and the terser cause, "released"
+// that changes the verdict, a tilted face's slides in plain words
+// ---------------------------------------------------------------------------
+
+/// F4, the owner's test: hoisted, the sail is held, down by the halyard
+/// made fast on the cleat, read in tension, up by nothing but where it is
+/// set; its stops are the track's two ends; the halyard reaches. Lowered,
+/// the cleat let go, it is free along the track.
 #[test]
-#[ignore = "red until cad-core-101 S5: a rope's reach, one way only, a slideway's ends"]
 fn f4_the_halyard_holds_the_sail_hoisted() {
     let r = report(F4);
     let s = section(&r, "movement, when hoisted");
     has_lines(
         &s,
-        &["  rig.hoist, sail to mast: leaves 1 freedom, held here: met"],
+        &[
+            "  rig.hoist, sail to mast: leaves 1 freedom, held here: met",
+            "    luff        a freedom along the mast's height -5800 mm; found held",
+            "                because `rig.luff-track`, slideway in slideway, about the mast's height: leaves the slide along it",
+            "    met         require rig.hoist.luff :held :at 0 mm :when hoisted: found held",
+            "    stops       -5800 mm and 0 mm: the ends of `rig.mast.track`, 5800 mm long: met",
+            "    reach       `rig.halyard`, 14000 mm, runs 6709 mm from `rig.sail.head` over `rig.mast.sheave` to `rig.mast.cleat`: met",
+            "    note        held one way by `rig.halyard-sheave` and `rig.halyard-cleat`: a rope holds only while it is in tension",
+        ],
+    );
+    assert!(
+        s.contains("`rig.halyard-cleat`, rope on cleat, engaged: takes all six (a rope, read in tension: it pulls, it does not push)"),
+        "{s}"
+    );
+    let s = section(&r, "movement, when lowered");
+    has_lines(
+        &s,
+        &[
+            "  rig.hoist, sail to mast: leaves 1 freedom, free here: met",
+            "    luff        a freedom along the mast's height -5800 mm; found free",
+            "    met         require rig.hoist.luff :at -5800 mm :when lowered: within its limits",
+            "    reach       `rig.halyard`, 14000 mm, runs 12501 mm from `rig.sail.head` over `rig.mast.sheave` to `rig.mast.cleat`: met",
+            "    released    `rig.halyard-cleat`",
+        ],
+    );
+    // lowered, the sail is placed 5800 mm down, as its value says
+    has_lines(
+        &section(&r, "boxes, lowered"),
+        &["  rig.sail  x -1175..1325  y 180..190  z -5300..500"],
+    );
+}
+
+/// A rope too short to reach is not met, by how much.
+#[test]
+fn a_rope_too_short_does_not_reach() {
+    let brief = F4.replace(
+        "define rig.halyard :kind part :envelope 14000 mm 8 mm 8 mm",
+        "define rig.halyard :kind part :envelope 10000 mm 8 mm 8 mm",
+    );
+    let r = report(&brief);
+    let s = section(&r, "movement, when lowered");
+    has_lines(
+        &s,
+        &[
+            "  rig.hoist, sail to mast: leaves 1 freedom, free here: not met",
+            "    reach       `rig.halyard`, 10000 mm, runs 12501 mm from `rig.sail.head` over `rig.mast.sheave` to `rig.mast.cleat`: not met, 2501 mm short",
+        ],
+    );
+}
+
+/// A slideway shorter than the travel intended stops it short.
+#[test]
+fn a_track_too_short_stops_the_travel() {
+    let brief = F4.replace(
+        ":about height :envelope 20 mm 30 mm 5800 mm",
+        ":about height :envelope 20 mm 30 mm 4000 mm",
+    );
+    let r = report(&brief);
+    has_lines(
+        &section(&r, "movement, when hoisted"),
+        &[
+            "    stops       -5800 mm and 0 mm: the ends of `rig.mast.track`, 4000 mm long, stop it at 4000 mm of travel: not met",
+        ],
+    );
+}
+
+/// Stops the means say nothing of are not yet testable (F6's travel).
+#[test]
+fn stops_with_no_cause_in_the_means_are_not_yet_testable() {
+    let r = report(F6);
+    has_lines(
+        &section(&r, "movement, when first"),
+        &[
+            "    stops       -8 mm and 8 mm: nothing in the means says what stops it: not yet testable",
+        ],
+    );
+}
+
+/// Held more than once: what each means takes less what all take (098,
+/// answer 5): F1's sockets take five, its clamps six, all six.
+#[test]
+fn held_more_than_once_is_a_note() {
+    let r = report(F1);
+    has_lines(
+        &section(&r, "movement, when deployed, taking proa.beam.folding"),
+        &["    note        held more than once: 5 more than needed"],
+    );
+}
+
+/// "released" lists only the means whose engaging would change the
+/// verdict (rulings on cad-core-100, open question 4): folding, the clamps
+/// would hold the fold; the sockets, beside a linkage still considered,
+/// would leave it not yet testable, as it is.
+#[test]
+fn released_lists_only_what_would_change_the_verdict() {
+    let r = report(F1);
+    let s = section(&r, "movement, when folding, taking proa.beam.folding");
+    has_lines(&s, &["    released    `proa.fold-clamps`"]);
+    let s = section(&r, "movement, when deployed, taking proa.beam.folding");
+    assert!(!s.contains("released"), "{s}");
+}
+
+/// A cause line names a direction once (cad-core-101, for terseness), and
+/// a tilted face's slides are said in plain words (rulings on cad-core-100,
+/// open question 5).
+#[test]
+fn a_cause_names_its_direction_once() {
+    let r = report(F6);
+    let s = section(&r, "movement, when first");
+    assert!(
+        s.contains("because `box.first-on-shaft`, bore on journal, about the shaft's length: leaves the turn about and the slide along it"),
+        "{s}"
+    );
+    let r = report(F3);
+    let s = section(&r, "movement, when orienting");
+    assert!(
+        s.contains("and `head.second-seat`, shoulder on face, about the body's height tilted 45 deg toward its length: leaves the turn about and the slides across it"),
+        "{s}"
+    );
+    assert!(!r.contains("1 more"), "{r}");
+}
+
+/// A joint made to an assembly prints its `carried by` lines (rulings on
+/// cad-core-100, deviation 7).
+#[test]
+fn a_joints_carriers_are_printed() {
+    let brief = "define kit :kind product
+define kit.base :kind part :envelope 100 mm 100 mm 100 mm
+define kit.arm :kind assembly
+define kit.arm.long :kind alternative
+define kit.arm.long.link :kind part :envelope 300 mm 20 mm 20 mm
+connect kit.arm :to kit.base :as swing :freedoms 1
+define kit.swing.turn :kind freedom :about height :all-round
+connect kit.swing :carried-by kit.arm.long.link :on top :from bottom
+";
+    let r = report(brief);
+    assert!(
+        r.lines()
+            .any(|l| l.trim_start().starts_with("carried by kit.arm.long.link")),
+        "{r}"
     );
 }

@@ -169,9 +169,18 @@ pub struct Arrangement {
     /// The label of each box landed inside another, or of an interface an
     /// inner part carries (cad-core-097): drawn dashed on the sheets.
     inside: Vec<String>,
+    /// Where each interface's first copy stands, placed, by path, in mm:
+    /// what a rope's reach is read over (cad-core-101).
+    sites: Vec<(String, [f64; 3])>,
 }
 
 impl Arrangement {
+    /// Where an interface's first copy stands here, where placed
+    /// (cad-core-101).
+    pub(super) fn site(&self, path: &str) -> Option<[f64; 3]> {
+        self.sites.iter().find(|(p, _)| p == path).map(|(_, x)| *x)
+    }
+
     /// The state, by name; empty where the brief declares none.
     pub fn state(&self) -> &str {
         &self.state
@@ -1861,6 +1870,13 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         closures.push((k.name.clone(), closure));
     }
 
+    // where each interface's first copy stands (cad-core-101)
+    let sites: Vec<(String, [f64; 3])> = nodes
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| b.side.is_some())
+        .filter_map(|(ni, b)| Some((b.path.to_owned(), inst(ni, 0).and_then(at)?.centre)))
+        .collect();
     let mut boxes: Vec<(String, [f64; 3], [f64; 3])> = Vec::new();
     // the base path of each box, for what lies under what
     let mut of: Vec<&str> = Vec::new();
@@ -2310,6 +2326,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         outside,
         joined,
         inside,
+        sites,
     }
 }
 

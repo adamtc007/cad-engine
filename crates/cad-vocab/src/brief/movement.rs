@@ -64,7 +64,7 @@ pub(super) fn movement(c: &Concept, a: &Arrangement) -> String {
             out.push_str(&no_means(j, k, state));
             continue;
         }
-        out.push_str(&judged(c, j, k, &ways, state));
+        out.push_str(&judged(c, a, (j, k), &ways, state));
     }
     out
 }
@@ -265,12 +265,17 @@ enum Reading {
     Unknown(String),
 }
 
-/// A way between two parts in the reduction: its reading and its causes.
+/// A way between two parts in the reduction: its reading and its causes;
+/// how many movements its means take, each counted alone, where they lie
+/// side by side between its two ends (098, answer 5: held more than once);
+/// and the ropes read in tension on it, by name.
 #[derive(Clone, Debug)]
 struct Way {
     ends: (String, String),
     reading: Reading,
     causes: Vec<String>,
+    takes_each: usize,
+    ropes: Vec<String>,
 }
 
 impl Way {
@@ -386,6 +391,8 @@ fn read(c: &Concept, k: &Connection, words: &[(String, [f64; 3])]) -> Way {
         ends: ends.clone(),
         reading: Reading::Unknown(why),
         causes: vec![cause],
+        takes_each: 0,
+        ropes: Vec::new(),
     };
     if let Some(what) = &k.considered {
         let why = format!("`{}` is still considered (\"{what}\")", k.name);
@@ -430,19 +437,16 @@ fn read(c: &Concept, k: &Connection, words: &[(String, [f64; 3])]) -> Way {
             head.push_str(" on parallel axes");
         }
     }
-    if let Some(said) = axis_said(b, &host).or_else(|| axis_said(a, &spoken(&k.ends.0))) {
+    let said = axis_said(b, &host).or_else(|| axis_said(a, &spoken(&k.ends.0)));
+    if let Some(said) = &said {
         let _ = write!(head, ", {said}");
     }
     if matches!(mating, Mating::Clamps | Mating::Dogs | Mating::RopeOnCleat) {
         head.push_str(", engaged");
     }
-    if !row.counted() {
-        let why = format!(
-            "`{}`, {pairing}: a rope pulls one way; what it holds is read with its reach (cad-core-101)",
-            k.name
-        );
-        return unknown(why.clone(), why);
-    }
+    // a rope is read in tension, by rank as any pairing, and said so: it
+    // pulls, it does not push (cad-core-101 S5b)
+    let rope = !row.counted();
     let Some(d) = d.or((!needs_axis).then_some([0.0, 0.0, 1.0])) else {
         let why = format!("`{}`: the axis of `{to}` is not said (`:about`)", k.name);
         return unknown(why.clone(), why);
@@ -474,7 +478,24 @@ fn read(c: &Concept, k: &Connection, words: &[(String, [f64; 3])]) -> Way {
         });
     }
     let space = space.unwrap_or_default();
-    let mut cause = format!("{head}: {}", described(&space, &host, words));
+    let name = |i: usize| {
+        EXTENTS
+            .iter()
+            .find(|(_, x)| *x == i)
+            .map_or("", |(e, _)| *e)
+            .to_owned()
+    };
+    // the click's axis, as its line says it or as the face it sits on does
+    let axis_words = match (&said, b.axis.as_deref().or(a.axis.as_deref())) {
+        (Some(_), _) => Some((d, String::new(), true)),
+        (None, _) => b.on.or(a.on).map(|f| (d, name(f.axis()), false)),
+    };
+    let against = Against {
+        part: &host,
+        words,
+        axis: axis_words,
+    };
+    let mut cause = format!("{head}: {}", against.described(&space));
     if mating == Mating::Dogs {
         cause.push_str(
             " (from the table, not the geometry: dogs engaged tie the two turns one to one, the same sense)",
@@ -485,56 +506,141 @@ fn read(c: &Concept, k: &Connection, words: &[(String, [f64; 3])]) -> Way {
     } else if let Some(why) = row.ruled() {
         let _ = write!(cause, " (from the table, not the geometry: {why})");
     }
+    if rope {
+        cause.push_str(" (a rope, read in tension: it pulls, it does not push)");
+    }
     Way {
         ends,
+        takes_each: 6_usize.saturating_sub(space.len()),
         reading: Reading::Known(space),
         causes: vec![cause],
+        ropes: if rope {
+            vec![k.name.clone()]
+        } else {
+            Vec::new()
+        },
     }
 }
 
-/// The movements a span leaves, said in the words of `part` (`the slide
-/// along the shaft's length`), or what it takes where it leaves most.
-fn described(space: &[Twist], part: &str, words: &[(String, [f64; 3])]) -> String {
-    match space.len() {
-        0 => "takes all six".to_owned(),
-        6 => "leaves all six".to_owned(),
-        4 | 5 => format!("leaves all but {}", named(&complement(space), part, words)),
-        _ => format!("leaves {}", named(space, part, words)),
+/// What a span is said against: the part's extents and the directions a
+/// joint's freedoms say, in the words of `part`; and the click's axis, where
+/// it has one, said on its line (then "it") or read from the face it sits
+/// on (then named once, by the extent). A direction is named once on a line
+/// (cad-core-101: "do not repeat 'the shaft's length'").
+struct Against<'a> {
+    part: &'a str,
+    words: &'a [(String, [f64; 3])],
+    axis: Option<([f64; 3], String, bool)>,
+}
+
+/// What a candidate movement is said against.
+#[derive(Clone, PartialEq)]
+enum Target {
+    Axis,
+    Named(String),
+}
+
+impl Against<'_> {
+    /// The movements a span leaves, or what it takes where it leaves most.
+    fn described(&self, space: &[Twist]) -> String {
+        match space.len() {
+            0 => "takes all six".to_owned(),
+            6 => "leaves all six".to_owned(),
+            4 | 5 => format!("leaves all but {}", self.named(&complement(space))),
+            _ => format!("leaves {}", self.named(space)),
+        }
+    }
+
+    /// The movements of a span by name, as many as span it: about and along
+    /// the click's axis and across it, then the part's extents and the
+    /// freedoms' directions; each direction once, its movements together
+    /// (`the turn about and the slide along it`).
+    fn named(&self, space: &[Twist]) -> String {
+        let mut candidates: Vec<(&str, Target, Vec<Twist>)> = Vec::new();
+        if let Some((d, _, _)) = &self.axis {
+            let (u, w) = across(*d);
+            let o = [0.0; 3];
+            candidates.push(("the turn about", Target::Axis, vec![turn(*d, o)]));
+            candidates.push(("the slide along", Target::Axis, vec![slide(*d)]));
+            candidates.push(("the slides across", Target::Axis, vec![slide(u), slide(w)]));
+            candidates.push((
+                "the turns across",
+                Target::Axis,
+                vec![turn(u, o), turn(w, o)],
+            ));
+        }
+        for (name, d) in self
+            .words
+            .iter()
+            .cloned()
+            .chain(EXTENTS.iter().map(|(e, i)| ((*e).to_owned(), axis(*i))))
+        {
+            candidates.push((
+                "the turn about",
+                Target::Named(name.clone()),
+                vec![turn(d, [0.0; 3])],
+            ));
+            candidates.push(("the slide along", Target::Named(name), vec![slide(d)]));
+        }
+        let mut chosen: Vec<Twist> = Vec::new();
+        let mut said: Vec<(&str, Target)> = Vec::new();
+        for (what, target, ts) in candidates {
+            if chosen.len() >= space.len() {
+                break;
+            }
+            let with = basis(chosen.iter().copied().chain(ts.iter().copied()));
+            if ts.iter().all(|t| contains(space, t))
+                && with.len() == chosen.len().saturating_add(ts.len())
+            {
+                chosen = with;
+                said.push((what, target));
+            }
+        }
+        // each direction once: its movements together, the part named once
+        let mut groups: Vec<(Vec<&str>, Target)> = Vec::new();
+        for (what, target) in said {
+            match groups.last_mut() {
+                Some((whats, t)) if *t == target => whats.push(what),
+                _ => groups.push((vec![what], target)),
+            }
+        }
+        let mut part_named = false;
+        let mut axis_named = self.axis.as_ref().is_some_and(|(_, _, on_line)| *on_line);
+        let mut out: Vec<String> = groups
+            .into_iter()
+            .map(|(whats, target)| {
+                let movements = and(&whats.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>());
+                let to = match target {
+                    Target::Axis if axis_named => "it".to_owned(),
+                    Target::Axis => {
+                        axis_named = true;
+                        part_named = true;
+                        let name = self.axis.as_ref().map_or("", |(_, n, _)| n.as_str());
+                        format!("the {}'s {name}", self.part)
+                    }
+                    Target::Named(n) if part_named => format!("its {n}"),
+                    Target::Named(n) => {
+                        part_named = true;
+                        format!("the {}'s {n}", self.part)
+                    }
+                };
+                format!("{movements} {to}")
+            })
+            .collect();
+        if let Some(more) = space.len().checked_sub(chosen.len()).filter(|m| *m > 0) {
+            out.push(format!("{more} more"));
+        }
+        if out.is_empty() {
+            return "nothing".to_owned();
+        }
+        and(&out)
     }
 }
 
-/// The movements of a span by name: turns about and slides along the
-/// part's extents and the directions a joint's freedoms say, as many as
-/// span it.
-fn named(space: &[Twist], part: &str, words: &[(String, [f64; 3])]) -> String {
-    let mut candidates: Vec<(String, Twist)> = Vec::new();
-    for (name, d) in words
-        .iter()
-        .cloned()
-        .chain(EXTENTS.iter().map(|(e, i)| ((*e).to_owned(), axis(*i))))
-    {
-        candidates.push((
-            format!("the turn about the {part}'s {name}"),
-            turn(d, [0.0; 3]),
-        ));
-        candidates.push((format!("the slide along the {part}'s {name}"), slide(d)));
-    }
-    let mut chosen: Vec<Twist> = Vec::new();
-    let mut said: Vec<String> = Vec::new();
-    for (name, t) in candidates {
-        if chosen.len() == space.len() {
-            break;
-        }
-        if contains(space, &t) && !contains(&basis(chosen.iter().copied()), &t) {
-            chosen.push(t);
-            said.push(name);
-        }
-    }
-    if let Some(more) = space.len().checked_sub(said.len()).filter(|m| *m > 0) {
-        said.push(format!("{more} more"));
-    }
-    match said.as_slice() {
-        [] => "nothing".to_owned(),
+/// Items said as a list: `a`, `a and b`, `a, b and c`.
+fn and(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
         [one] => one.clone(),
         [init @ .., last] => format!("{} and {last}", init.join(", ")),
     }
@@ -553,6 +659,9 @@ fn parallel_ways(a: Way, b: Way) -> Way {
     }
     let mut causes = a.causes.clone();
     causes.extend(b.causes.clone());
+    let takes_each = a.takes_each.saturating_add(b.takes_each);
+    let mut ropes = a.ropes.clone();
+    ropes.extend(b.ropes.clone());
     let reading = match (a.reading, b.reading) {
         (Reading::Known(x), Reading::Known(y)) => Reading::Known(intersect(&x, &y)),
         (Reading::Known(x), Reading::Unknown(_)) if x.is_empty() => Reading::Known(x),
@@ -566,6 +675,8 @@ fn parallel_ways(a: Way, b: Way) -> Way {
         ends,
         reading,
         causes,
+        takes_each,
+        ropes,
     }
 }
 
@@ -584,6 +695,12 @@ fn series(a: Way, b: Way, node: &str, from: &str) -> Way {
         (Reading::Known(x), Reading::Known(y)) => Reading::Known(sum(&x, &y)),
         (Reading::Unknown(w), _) | (_, Reading::Unknown(w)) => Reading::Unknown(w),
     };
+    // a way in series is one means where it lies beside others
+    let takes_each = match &reading {
+        Reading::Known(s) => 6_usize.saturating_sub(s.len()),
+        Reading::Unknown(_) => 0,
+    };
+    let ropes: Vec<String> = first.ropes.iter().chain(&second.ropes).cloned().collect();
     let mut through = format!("through `{}`: ", spoken(node).replace(' ', "-"));
     let all: Vec<String> = first.causes.into_iter().chain(second.causes).collect();
     through.push_str(&all.join("; "));
@@ -591,6 +708,8 @@ fn series(a: Way, b: Way, node: &str, from: &str) -> Way {
         ends,
         reading,
         causes: vec![through],
+        takes_each,
+        ropes,
     }
 }
 
@@ -755,46 +874,110 @@ fn freedom_said(f: &Freedom, part: &str) -> String {
     out
 }
 
+/// What the means engaged leave between a joint's two parts: the causes,
+/// the movements left, how many they take more than once, and the ropes
+/// read in tension; or why it cannot be told.
+struct Found {
+    causes: Vec<String>,
+    space: Vec<Twist>,
+    over: usize,
+    ropes: Vec<String>,
+    /// Nothing is engaged between them.
+    nothing: bool,
+}
+
+/// What `engaged` leave between `x` and `y`.
+fn found_by(
+    c: &Concept,
+    engaged: &[&Connection],
+    (x, y): (&str, &str),
+    words: &[(String, [f64; 3])],
+) -> Result<Found, String> {
+    let read: Vec<Way> = engaged.iter().map(|m| read(c, m, words)).collect();
+    match reduce(read, x, y) {
+        Ok(w) => match w.reading {
+            Reading::Known(space) => {
+                let over = w
+                    .takes_each
+                    .saturating_sub(6_usize.saturating_sub(space.len()));
+                Ok(Found {
+                    causes: w.causes,
+                    space,
+                    over,
+                    ropes: w.ropes,
+                    nothing: false,
+                })
+            }
+            Reading::Unknown(why) => Err(why),
+        },
+        // nothing engaged: all six free
+        Err(None) => Ok(Found {
+            causes: Vec::new(),
+            space: (0..6).map(unit).collect(),
+            over: 0,
+            ropes: Vec::new(),
+            nothing: true,
+        }),
+        Err(Some(why)) => Err(why),
+    }
+}
+
+/// Whether two readings differ: one told and the other not, or two spans
+/// that are not the same.
+fn differ(a: &Result<Found, String>, b: &Result<Found, String>) -> bool {
+    match (a, b) {
+        (Ok(p), Ok(q)) => {
+            p.space.len() != q.space.len() || !p.space.iter().all(|t| contains(&q.space, t))
+        }
+        (Err(_), Err(_)) => false,
+        (Ok(_), Err(_)) | (Err(_), Ok(_)) => true,
+    }
+}
+
 /// The verdict on one joint in one state, from its means.
-fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &str) -> String {
+fn judged(
+    c: &Concept,
+    a: &Arrangement,
+    (j, k): (&Joint, &Connection),
+    ways: &[&Connection],
+    state: &str,
+) -> String {
     let st = (!state.is_empty()).then_some(state);
     let words = words_of(j);
     let (x, y) = (k.ends.0.as_str(), k.ends.1.as_str());
-    let engaged: Vec<&&Connection> = ways
+    let engaged: Vec<&Connection> = ways
         .iter()
+        .copied()
         .filter(|m| !m.released_in(st) && m.holds_in(st))
         .collect();
-    let released: Vec<String> = ways
-        .iter()
-        .filter(|m| m.released_in(st))
-        .map(|m| format!("`{}`", m.name))
-        .collect();
-    let read: Vec<Way> = engaged.iter().map(|m| read(c, m, &words)).collect();
     let part = spoken(y);
-    let reduced = reduce(read, x, y);
     let meant: Vec<(&Freedom, Meant)> = j
         .freedoms
         .iter()
         .map(|f| (f, Meant::of(j, f, state)))
         .collect();
     let free_here = meant.iter().any(|(_, m)| *m == Meant::Free);
+    let found = found_by(c, &engaged, (x, y), &words);
+    // let go here: only those whose engaging would change what is found
+    // (rulings on cad-core-100, open question 4)
+    let released: Vec<String> = ways
+        .iter()
+        .copied()
+        .filter(|m| m.released_in(st))
+        .filter(|m| {
+            let mut with = engaged.clone();
+            with.push(m);
+            differ(&found, &found_by(c, &with, (x, y), &words))
+        })
+        .map(|m| format!("`{}`", m.name))
+        .collect();
     let mut lines: Vec<String> = Vec::new();
     let mut verdict = "met";
-    // what each freedom is found, or why it cannot be told
-    let found: Result<(Vec<String>, Vec<Twist>), String> = match &reduced {
-        Ok(w) => match &w.reading {
-            Reading::Known(s) => Ok((w.causes.clone(), s.clone())),
-            Reading::Unknown(why) => Err(why.clone()),
-        },
-        // nothing engaged: all six free
-        Err(None) => Ok((Vec::new(), (0..6).map(unit).collect())),
-        Err(Some(why)) => Err(why.clone()),
-    };
     let mut found_free: Vec<&str> = Vec::new();
     match &found {
-        Ok((causes, space)) => {
-            for (i, (f, m)) in meant.iter().enumerate() {
-                let free = leaves_freedom(space, f);
+        Ok(f) => {
+            for (i, (fr, m)) in meant.iter().enumerate() {
+                let free = leaves_freedom(&f.space, fr);
                 // held where it is meant held; else taken (099, answer 4)
                 let is = match (free, m) {
                     (true, _) => "free",
@@ -802,13 +985,13 @@ fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &
                     (false, Meant::Free | Meant::Carried) => "taken",
                 };
                 if free {
-                    found_free.push(f.name());
+                    found_free.push(fr.name());
                 }
                 let ok = free == (*m == Meant::Free);
                 let mut line = format!(
                     "    {:10}  {}; found {is}",
-                    f.name(),
-                    freedom_said(f, &part)
+                    fr.name(),
+                    freedom_said(fr, &part)
                 );
                 if !ok {
                     verdict = "not met";
@@ -817,38 +1000,43 @@ fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &
                 lines.push(line);
                 // the causes, once, under the first freedom
                 if i == 0 {
-                    for (n, cause) in causes.iter().enumerate() {
+                    for (n, cause) in f.causes.iter().enumerate() {
                         let lead = if n == 0 { "because" } else { "and" };
                         lines.push(format!("                {lead} {cause}"));
                     }
                 }
             }
-            let extra = space.len().saturating_sub(found_free.len());
+            let extra = f.space.len().saturating_sub(found_free.len());
             if extra > 0 {
                 verdict = "not met";
-                if reduced.is_err() {
-                    let intended = j.freedoms.iter().filter(|f| !f.carried).count();
+                if f.nothing {
+                    let intended = j.freedoms.iter().filter(|fr| !fr.carried).count();
                     lines.push(format!(
                         "    {:10}  6 free: the {} is not attached to the {part}: not met, 6 found, {intended} intended",
                         "found",
                         spoken(x),
                     ));
                 } else {
+                    let against = Against {
+                        part: &part,
+                        words: &words,
+                        axis: None,
+                    };
                     lines.push(format!(
                         "    {:10}  {extra} more free, not intended: {}: not met",
                         "found",
-                        described(space, &part, &words)
+                        against.described(&f.space)
                     ));
                 }
             }
         }
         Err(why) => {
             verdict = "not yet testable";
-            for (f, _) in &meant {
+            for (fr, _) in &meant {
                 lines.push(format!(
                     "    {:10}  {}; not yet testable: {why}",
-                    f.name(),
-                    freedom_said(f, &part)
+                    fr.name(),
+                    freedom_said(fr, &part)
                 ));
             }
         }
@@ -859,13 +1047,13 @@ fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &
         .iter()
         .filter(|r| holds_in(r.when.as_deref(), state))
     {
-        let Some((f, _)) = meant.iter().find(|(f, _)| f.path == r.subject) else {
+        let Some((fr, _)) = meant.iter().find(|(f, _)| f.path == r.subject) else {
             continue;
         };
         let (is, why) = match &found {
             Err(why) => ("not yet testable", why.clone()),
             Ok(_) => {
-                let free = found_free.contains(&f.name());
+                let free = found_free.contains(&fr.name());
                 if r.carried {
                     if free {
                         ("not met", "found free".to_owned())
@@ -879,7 +1067,7 @@ fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &
                         ("met", "found held".to_owned())
                     }
                 } else {
-                    within(j, f, r.figure.flatten())
+                    within(j, fr, r.figure.flatten())
                 }
             }
         };
@@ -887,6 +1075,39 @@ fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &
             verdict = "not met";
         }
         lines.push(format!("    {is:10}  {}: {why}", r.text));
+    }
+    // the stops, from the means where they give them (cad-core-101 S5b)
+    for (fr, _) in &meant {
+        if let Some((is, line)) = stops(c, j, fr, &engaged, (x, y)) {
+            if is == "not met" {
+                verdict = "not met";
+            }
+            lines.push(format!("    {:10}  {line}", "stops"));
+        }
+    }
+    // a rope's reach, one way: at most its length (cad-core-101 S5b)
+    for (is, line) in reach(c, a, ways) {
+        if is == "not met" {
+            verdict = "not met";
+        }
+        lines.push(format!("    {:10}  {line}", "reach"));
+    }
+    if let Ok(f) = &found {
+        let holds = meant.iter().any(|(fr, _)| !found_free.contains(&fr.name()));
+        if !f.ropes.is_empty() && holds {
+            let ropes: Vec<String> = f.ropes.iter().map(|r| format!("`{r}`")).collect();
+            lines.push(format!(
+                "    {:10}  held one way by {}: a rope holds only while it is in tension",
+                "note",
+                and(&ropes)
+            ));
+        }
+        if f.over > 0 {
+            lines.push(format!(
+                "    {:10}  held more than once: {} more than needed",
+                "note", f.over
+            ));
+        }
     }
     if !released.is_empty() {
         let nothing = if engaged.is_empty() {
@@ -912,18 +1133,219 @@ fn judged(c: &Concept, j: &Joint, k: &Connection, ways: &[&Connection], state: &
     out
 }
 
+/// A freedom's stops, from where it rests: its distance's two ends, or its
+/// limits; `None` where it has none, goes all round, or has several legs.
+fn stops_of(j: &Joint, f: &Freedom) -> Option<(Option<f64>, Option<f64>)> {
+    let [leg] = f.legs.as_slice() else {
+        return None;
+    };
+    if f.all_round {
+        return None;
+    }
+    if let Some(d) = leg.distance {
+        let d = d?;
+        return Some((Some(d.min(0.0)), Some(d.max(0.0))));
+    }
+    let bound = |b: Bound| {
+        j.limits
+            .iter()
+            .filter(|l| l.subject == f.path)
+            .find_map(|l| l.bound.filter(|(x, _)| *x == b).and_then(|(_, v)| v))
+    };
+    let (lo, hi) = (bound(Bound::AtLeast), bound(Bound::AtMost));
+    (lo.is_some() || hi.is_some()).then_some((lo, hi))
+}
+
+/// Where the means stop a freedom (cad-core-101 S5b): a slideway's two
+/// ends, the track's length less the slider's along the slide; else
+/// nothing in the means says what stops it.
+fn stops(
+    c: &Concept,
+    j: &Joint,
+    f: &Freedom,
+    engaged: &[&Connection],
+    (x, y): (&str, &str),
+) -> Option<(&'static str, String)> {
+    let (lo, hi) = stops_of(j, f)?;
+    let (turn, along) = f.single()?;
+    let unit = if turn { "deg" } else { "mm" };
+    let fig = |v: Option<f64>| v.map_or_else(|| "none".to_owned(), |v| format!("{v} {unit}"));
+    let said = format!("{} and {}", fig(lo), fig(hi));
+    let length = |p: &str| {
+        c.nodes
+            .iter()
+            .find(|n| n.path == p)
+            .and_then(|n| n.envelope)
+            .and_then(|e| e.get(along).copied().flatten())
+    };
+    let track = engaged.iter().find_map(|m| {
+        let (sa, sb) = m.sides.as_ref()?;
+        let between = (m.ends.0 == x && m.ends.1 == y) || (m.ends.0 == y && m.ends.1 == x);
+        let slideway = |p: &str| spec(c, p).and_then(|s| s.offers) == Some("slideway");
+        (between && !turn && slideway(sa) && slideway(sb)).then_some((sa, sb))
+    });
+    let Some((sa, sb)) = track else {
+        return Some((
+            "not yet testable",
+            format!("{said}: nothing in the means says what stops it: not yet testable"),
+        ));
+    };
+    let (long, short) = match (length(sb), length(sa)) {
+        (Some(p), q) if p >= q.unwrap_or(0.0) => ((sb, p), q.unwrap_or(0.0)),
+        (p, Some(q)) => ((sa, q), p.unwrap_or(0.0)),
+        (Some(p), None) => ((sb, p), 0.0),
+        (None, None) => {
+            return Some((
+                "not yet testable",
+                format!("{said}: how long `{sb}` is is not said (`:envelope`): not yet testable"),
+            ));
+        }
+    };
+    let travel = long.1 - short;
+    let (Some(lo), Some(hi)) = (lo, hi) else {
+        return Some((
+            "not yet testable",
+            format!(
+                "{said}: `{}` runs {travel} mm; where it rests along it is not read: not yet testable",
+                long.0
+            ),
+        ));
+    };
+    let meant = hi - lo;
+    Some(if (meant - travel).abs() <= NEAR {
+        (
+            "met",
+            format!("{said}: the ends of `{}`, {} mm long: met", long.0, long.1),
+        )
+    } else if meant > travel {
+        (
+            "not met",
+            format!(
+                "{said}: the ends of `{}`, {} mm long, stop it at {travel} mm of travel: not met",
+                long.0, long.1
+            ),
+        )
+    } else {
+        (
+            "not yet testable",
+            format!(
+                "{said}: `{}` runs {travel} mm; nothing in the means stops it at {meant} mm: not yet testable",
+                long.0
+            ),
+        )
+    })
+}
+
+/// Each rope among a joint's means, read for its reach (cad-core-101 S5b; 098,
+/// answer 5): a part with a side that offers a rope or a rope's end; its
+/// sides in the order defined, each where the side it is made to stands
+/// here; the run between them against the rope's length, its envelope's;
+/// one way: a rope reaches at most its length.
+fn reach(c: &Concept, a: &Arrangement, ways: &[&Connection]) -> Vec<(&'static str, String)> {
+    let mut out = Vec::new();
+    let mut ropes: Vec<&str> = Vec::new();
+    for m in ways {
+        let Some((sa, _)) = &m.sides else {
+            continue;
+        };
+        let rope = matches!(
+            spec(c, sa).and_then(|s| s.offers),
+            Some("rope" | "rope-end")
+        );
+        let part = super::parent_of(sa);
+        if rope && !ropes.contains(&part) {
+            ropes.push(part);
+        }
+    }
+    for rope in ropes {
+        let Some(length) = c
+            .nodes
+            .iter()
+            .find(|n| n.path == rope)
+            .and_then(|n| n.envelope)
+            .and_then(|e| e.first().copied().flatten())
+        else {
+            continue;
+        };
+        // its sides in the order defined, each to the side it is made to
+        let ends: Vec<&str> = c
+            .nodes
+            .iter()
+            .filter(|n| super::parent_of(&n.path) == rope && n.interface.is_some())
+            .filter_map(|n| {
+                ways.iter()
+                    .find_map(|m| m.sides.as_ref().filter(|(sa, _)| *sa == n.path))
+                    .map(|(_, sb)| sb.as_str())
+            })
+            .collect();
+        if ends.len() < 2 {
+            continue;
+        }
+        let named: Vec<String> = ends.iter().map(|e| format!("`{e}`")).collect();
+        let over = match named.as_slice() {
+            [first, middle @ .., last] if !middle.is_empty() => {
+                format!("from {first} over {} to {last}", middle.join(", "))
+            }
+            [first, .., last] => format!("from {first} to {last}"),
+            _ => String::new(),
+        };
+        let at: Vec<Option<[f64; 3]>> = ends.iter().map(|e| a.site(e)).collect();
+        if let Some(i) = at.iter().position(Option::is_none) {
+            out.push((
+                "not yet testable",
+                format!(
+                    "`{rope}`, {length} mm, {over}: `{}` is not placed: not yet testable",
+                    ends.get(i).copied().unwrap_or_default()
+                ),
+            ));
+            continue;
+        }
+        let points: Vec<[f64; 3]> = at.into_iter().flatten().collect();
+        let run: f64 = points
+            .windows(2)
+            .map(|w| match w {
+                [[p, q, r], [u, v, z]] => {
+                    ((u - p).powi(2) + (v - q).powi(2) + (z - r).powi(2)).sqrt()
+                }
+                _ => 0.0,
+            })
+            .sum();
+        let run = run.round();
+        out.push(if run <= length + NEAR {
+            (
+                "met",
+                format!("`{rope}`, {length} mm, runs {run} mm {over}: met"),
+            )
+        } else {
+            (
+                "not met",
+                format!(
+                    "`{rope}`, {length} mm, runs {run} mm {over}: not met, {} mm short",
+                    run - length
+                ),
+            )
+        })
+    }
+    out
+}
+
 /// Where a freedom is set, against its stops (`require … :at`): within
 /// them, or past one; met where no limit says otherwise.
 fn within(j: &Joint, f: &Freedom, at: Option<f64>) -> (&'static str, String) {
     let Some(at) = at else {
         return ("not yet testable", "where it stands is `?`".to_owned());
     };
-    let stops: Vec<(Bound, f64)> = j
+    // its limits, or its distance's two ends (cad-core-101)
+    let mut stops: Vec<(Bound, f64)> = j
         .limits
         .iter()
         .filter(|l| l.subject == f.path)
         .filter_map(|l| l.bound.and_then(|(b, v)| v.map(|v| (b, v))))
         .collect();
+    if let Some((lo, hi)) = stops_of(j, f).filter(|_| stops.is_empty()) {
+        stops.extend(lo.map(|v| (Bound::AtLeast, v)));
+        stops.extend(hi.map(|v| (Bound::AtMost, v)));
+    }
     if stops.is_empty() {
         return ("met", "set here; no limit says otherwise".to_owned());
     }

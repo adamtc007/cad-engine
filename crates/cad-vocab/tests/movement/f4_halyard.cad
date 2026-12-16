@@ -8,13 +8,14 @@ define rig.lowered :kind state
 
 \ intent
 connect rig.sail :to rig.mast :as hoist :freedoms 1
-define rig.hoist.luff :kind freedom :along height 5800 mm
-require rig.hoist.luff :held :at 5800 mm :when hoisted
-require rig.hoist.luff :at 0 mm :when lowered
+\ the sail rests where it is drawn, hoisted, its luff in the track; lowered, it comes down the track's length
+define rig.hoist.luff :kind freedom :along height -5800 mm
+require rig.hoist.luff :held :at 0 mm :when hoisted
+require rig.hoist.luff :at -5800 mm :when lowered
 
 \ means
-define rig.mast.track :kind interface :offers slideway :on back :at 0 mm -100 mm :envelope 5800 mm 30 mm 20 mm
-define rig.sail.luff :kind interface :offers slideway :on front
+define rig.mast.track :kind interface :offers slideway :on back :at 0 mm -100 mm :about height :envelope 20 mm 30 mm 5800 mm
+define rig.sail.luff :kind interface :offers slideway :on front :about height
 connect rig.sail.luff :to rig.mast.track :as luff-track
 define rig.sail.head :kind interface :offers eye :on top
 define rig.halyard.head-end :kind interface :offers rope-end
