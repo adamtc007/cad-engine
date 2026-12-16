@@ -811,3 +811,12 @@ Accepted as the design (receipt b3a6061, no code). No stop condition met: no new
 
 **Next.** cad-core-094 builds slices S1 to S5 as the receipt has them, with its six stop conditions.
 
+## Rulings on cad-core-094 (2026-12-16): halted at S1, rightly
+
+The session stopped on its fourth stop condition: S1 changes seven existing assertions, and cad-core-093's receipt listed five (the ruler's prompt said six, by miscount). The two unlisted are `brief_interfaces.rs` lines 135 and 147: cases that stay refused, whose refusal's wording changes from "a part's or an assembly's" to "a part's, an assembly's or a capability's". Nothing built was committed. Measured before stopping: with S1 in, 592 tests pass and the two frozen briefs, both proa designs, the lathe's brief and the proa's domain read byte for byte as a build of HEAD.
+
+1. *Lines 135 and 147.* They take the new wording: the old would be untrue once a capability can hold an interface. Seven assertions change, those seven and no others.
+2. *The count.* Seven, as named in the halt receipt.
+
+Added to the build: a click from a capability's interface to one inside that capability is refused, as a plain connection is (the gap the receipt's notes name). cad-core-095 resumes from S1.
+
