@@ -760,18 +760,87 @@ fn a_track_too_short_stops_the_travel() {
 
 /// A slider that would go below where it rests, the track's start, is
 /// stopped there (rulings on cad-core-106): its stops are nought to the
-/// travel.
+/// travel. A freedom written with no distance, bounded by its limits, so
+/// the track's start is the end its own direction leaves from (cad-core-107
+/// wrote this with a negative distance, which now rests at the far end:
+/// rulings on cad-core-107, open question 1).
 #[test]
 fn a_slider_rests_at_its_track_s_start() {
     let brief = F4
-        .replace(":along height 5600 mm", ":along height -5600 mm")
-        .replace(":held :at 5600 mm", ":held :at -5600 mm");
+        .replace(
+            ":along height 5600 mm",
+            ":along height\nlimit rig.hoist.luff :at-least -100 mm\nlimit rig.hoist.luff :at-most 5600 mm",
+        )
+        .replace(":held :at 5600 mm", ":held :at -100 mm");
     let r = report(&brief);
     has_lines(
         &section(&r, "movement, when hoisted"),
         &[
-            "    stops       -5600 mm and 0 mm: the ends of `rig.mast.track`, 5800 mm long, less the 200 mm of `rig.head`, stop it at 0 mm, where it rests at the track's start: not met",
+            "    stops       -100 mm and 5600 mm: the ends of `rig.mast.track`, 5800 mm long, less the 200 mm of `rig.head`, stop it at 0 mm, where it rests at the track's start: not met",
         ],
+    );
+}
+
+/// A freedom written against its track's own direction rests at the far
+/// end: the start is the end positive travel leaves from, by the freedom
+/// (rulings on cad-core-107, open question 1). F4 written downward: the
+/// head rests at the track's top, hoisted at nought, and comes down the
+/// travel to the foot, lowered; its stops are the track's two ends.
+#[test]
+fn a_freedom_against_its_track_rests_at_the_far_end() {
+    let brief = F4
+        .replace(":along height 5600 mm", ":along height -5600 mm")
+        .replace(
+            ":held :at 5600 mm :when hoisted",
+            ":held :at 0 mm :when hoisted",
+        )
+        .replace(":at 0 mm :when lowered", ":at -5600 mm :when lowered");
+    let r = report(&brief);
+    has_lines(
+        &section(&r, "movement, when hoisted"),
+        &[
+            "    stops       -5600 mm and 0 mm: the ends of `rig.mast.track`, 5800 mm long, less the 200 mm of `rig.head`: met",
+        ],
+    );
+    has_lines(
+        &section(&r, "boxes, hoisted"),
+        &["  rig.head  x -75..225  y 180..190  z 6100..6300"],
+    );
+    has_lines(
+        &section(&r, "boxes, lowered"),
+        &["  rig.head  x -75..225  y 180..190  z 500..700"],
+    );
+}
+
+/// The slider's length along its track is its own side's envelope where
+/// one is given, the whole part's where not (rulings on cad-core-107, open
+/// question 2): the head's luff said 100 mm high, the travel is the
+/// track's 5800 less those 100; the luff, centred on the head's front,
+/// rests with its foot on the track's foot, so the head stands 50 mm below
+/// (and 10 mm further out, the luff's own depth now standing between).
+#[test]
+fn a_slider_s_length_is_its_side_s_where_given() {
+    let brief = F4
+        .replace(
+            "define rig.head.luff :kind interface :offers slideway :on front :about height",
+            "define rig.head.luff :kind interface :offers slideway :on front :about height :envelope 20 mm 10 mm 100 mm",
+        )
+        .replace(":along height 5600 mm", ":along height 5700 mm")
+        .replace(":held :at 5600 mm", ":held :at 5700 mm");
+    let r = report(&brief);
+    has_lines(
+        &section(&r, "movement, when hoisted"),
+        &[
+            "    stops       0 mm and 5700 mm: the ends of `rig.mast.track`, 5800 mm long, less the 100 mm of `rig.head.luff`: met",
+        ],
+    );
+    has_lines(
+        &section(&r, "boxes, lowered"),
+        &["  rig.head  x -75..225  y 190..200  z 450..650"],
+    );
+    has_lines(
+        &section(&r, "boxes, hoisted"),
+        &["  rig.head  x -75..225  y 190..200  z 6150..6350"],
     );
 }
 

@@ -172,11 +172,14 @@ pub struct Arrangement {
     /// Where each interface's first copy stands, placed, by path, in mm:
     /// what a rope's reach is read over (cad-core-101).
     sites: Vec<(String, [f64; 3])>,
-    /// Each slideway click whose two sides are placed here, by name: the
-    /// part that slides, by path, the track's length and the slider's along
-    /// it, in mm (rulings on cad-core-106; cad-core-107): what its stops
-    /// are judged by, nought to the one less the other.
-    tracks: Vec<(String, String, f64, f64)>,
+    /// Each slideway click whose two sides are placed here, by name: what
+    /// slides, by path (its side where the side's envelope is given, else
+    /// its part), the track's length and the slider's along it, in mm, and
+    /// whether the freedom runs against the track's own direction, so that
+    /// the slider rests at the far end (rulings on cad-core-106 and
+    /// cad-core-107): what its stops are judged by, nought to the one less
+    /// the other, in the freedom's sense.
+    tracks: Vec<(String, String, f64, f64, bool)>,
 }
 
 impl Arrangement {
@@ -187,13 +190,14 @@ impl Arrangement {
     }
 
     /// A slideway click's track here, where both its sides are placed
-    /// (cad-core-107): the part that slides, by path, the track's length and
-    /// the slider's along it, in mm.
-    pub(super) fn track(&self, click: &str) -> Option<(&str, f64, f64)> {
+    /// (cad-core-107; cad-core-105): what slides, by path, the track's
+    /// length and the slider's along it, in mm, and whether the freedom
+    /// runs against the track's own direction.
+    pub(super) fn track(&self, click: &str) -> Option<(&str, f64, f64, bool)> {
         self.tracks
             .iter()
             .find(|(k, ..)| k == click)
-            .map(|(_, p, t, s)| (p.as_str(), *t, *s))
+            .map(|(_, p, t, s, x)| (p.as_str(), *t, *s, *x))
     }
 
     /// The state, by name; empty where the brief declares none.
@@ -381,6 +385,20 @@ fn scale(a: [f64; 3], k: f64) -> [f64; 3] {
 }
 
 /// The extent of `e` along the direction `n` (a unit axis, either way).
+/// Where a slider clicked to a slideway rests (cad-core-107; cad-core-105):
+/// how far along the track it is moved from where the click puts the two
+/// sides' middles level, the direction travel leaves its start in, the
+/// track's length and the slider's along it, whether the freedom runs
+/// against the track's own direction, and what slides, by path.
+struct Rest {
+    shift: f64,
+    dir: [f64; 3],
+    track: f64,
+    slider: f64,
+    against: bool,
+    named: String,
+}
+
 fn along(n: [f64; 3], e: [f64; 3]) -> f64 {
     let ([n0, n1, n2], [e0, e1, e2]) = (n, e);
     n0.abs() * e0 + n1.abs() * e1 + n2.abs() * e2
@@ -1534,31 +1552,111 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     // click puts the two sides' middles level, how far along the track the
     // slider is to move, the track's direction as it stands, the track's
     // length and the slider's part's along it, and that part's instance;
-    // `None` where the pair is not slideway in slideway
-    let at_start = |k: &Connection,
-                    (a, b): (usize, usize),
-                    sa: Standing,
-                    sb: Standing|
-     -> Option<(f64, [f64; 3], f64, f64, usize)> {
-        let (pa, pb) = k.sides.as_ref()?;
-        let spec = |p: &str| {
-            c.nodes
-                .iter()
-                .find(|n| n.path == p)
-                .and_then(|n| n.interface.as_ref())
+    // `None` where the pair is not slideway in slideway. Where the joint
+    // between the two parts has a freedom written against the track's own
+    // direction, the start is the far end, the end positive travel leaves
+    // from by the freedom (rulings on cad-core-107, 1); the slider's length
+    // is its side's own envelope where one is given, its part's where not
+    // (rulings on cad-core-107, 2), and the slider is named by that
+    let at_start =
+        |k: &Connection, (a, b): (usize, usize), sa: Standing, sb: Standing| -> Option<Rest> {
+            let (pa, pb) = k.sides.as_ref()?;
+            let spec = |p: &str| {
+                c.nodes
+                    .iter()
+                    .find(|n| n.path == p)
+                    .and_then(|n| n.interface.as_ref())
+            };
+            let slideway = |p: &str| spec(p).and_then(|s| s.offers) == Some("slideway");
+            if !(slideway(pa) && slideway(pb)) {
+                return None;
+            }
+            let track_dir = apply(sb.rot, super::movement::interface_axis(spec(pb)?)?);
+            let track = along(track_dir, standing_extent(sb.axes, extent(b)));
+            let (_, part, local) = mounts.iter().copied().find(|(si, ..)| *si == a)?;
+            let path_of = |i: usize| {
+                instances
+                    .get(i)
+                    .and_then(|x| nodes.get(x.node))
+                    .map(|n| n.path)
+            };
+            let sized = instances
+                .get(a)
+                .and_then(|x| nodes.get(x.node))
+                .and_then(|n| n.side.as_ref())
+                .is_some_and(|x| x.sized);
+            let (slider, named) = if sized {
+                (
+                    along(track_dir, standing_extent(sa.axes, extent(a))),
+                    pa.clone(),
+                )
+            } else {
+                (
+                    along(track_dir, standing_extent(sa.axes, extent(part))),
+                    path_of(part)?.to_owned(),
+                )
+            };
+            let against = {
+                let slider_part = path_of(part)?;
+                let track_part = mounts
+                    .iter()
+                    .find(|(si, ..)| *si == b)
+                    .and_then(|(_, p, _)| path_of(*p))?;
+                c.joints.iter().find_map(|j| {
+                    let jk = c.connections.iter().find(|x| x.name == j.name)?;
+                    // the freedom moves the joint's subject against the part it
+                    // goes to: where the slider is that part, the other way
+                    let (rot, flip) = if jk.ends == (slider_part.to_owned(), track_part.to_owned())
+                    {
+                        (sb.rot, 1.0)
+                    } else if jk.ends == (track_part.to_owned(), slider_part.to_owned()) {
+                        (sa.rot, -1.0)
+                    } else {
+                        return None;
+                    };
+                    j.freedoms.iter().find_map(|f| {
+                        let [leg] = f.legs.as_slice() else {
+                            return None;
+                        };
+                        if leg.turn {
+                            return None;
+                        }
+                        let along_track = dot(
+                            apply(rot, super::movement::direction(leg.axis, f.tilt)),
+                            track_dir,
+                        );
+                        if along_track.abs() < 0.5 {
+                            return None;
+                        }
+                        let sense = match leg.distance {
+                            Some(Some(d)) if d < 0.0 => -1.0,
+                            Some(_) | None => 1.0,
+                        };
+                        Some(sense * flip * along_track < 0.0)
+                    })
+                })
+            }
+            .unwrap_or(false);
+            let dir = if against {
+                scale(track_dir, -1.0)
+            } else {
+                track_dir
+            };
+            let centre = if sized {
+                sa.centre
+            } else {
+                sub(sa.centre, apply(sa.rot, local))
+            };
+            let shift = dot(sb.centre, dir) - track / 2.0 + slider / 2.0 - dot(centre, dir);
+            Some(Rest {
+                shift,
+                dir,
+                track,
+                slider,
+                against,
+                named,
+            })
         };
-        let slideway = |p: &str| spec(p).and_then(|s| s.offers) == Some("slideway");
-        if !(slideway(pa) && slideway(pb)) {
-            return None;
-        }
-        let dir = apply(sb.rot, super::movement::interface_axis(spec(pb)?)?);
-        let track = along(dir, standing_extent(sb.axes, extent(b)));
-        let (_, part, local) = mounts.iter().copied().find(|(si, ..)| *si == a)?;
-        let slider = along(dir, standing_extent(sa.axes, extent(part)));
-        let centre = sub(sa.centre, apply(sa.rot, local));
-        let shift = dot(sb.centre, dir) - track / 2.0 + slider / 2.0 - dot(centre, dir);
-        Some((shift, dir, track, slider, part))
-    };
     // two sides of a click face to face (cad-core-070): where the one not
     // yet placed stands from `from`, the one that is (the side gone to,
     // where `from_b`), as the part that comes stands turned on the other;
@@ -1621,7 +1719,8 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                 },
             )
         };
-        let shift = at_start(k, (a, b), sa, sb).map_or([0.0; 3], |(by, dir, ..)| scale(dir, by));
+        let shift =
+            at_start(k, (a, b), sa, sb).map_or([0.0; 3], |rest| scale(rest.dir, rest.shift));
         Ok(if from_b {
             Standing {
                 centre: add(sa.centre, shift),
@@ -2046,15 +2145,20 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         .filter_map(|(ni, b)| Some((b.path.to_owned(), inst(ni, 0).and_then(at)?.centre)))
         .collect();
     // each slideway click's track and slider, both placed (cad-core-107)
-    let tracks: Vec<(String, String, f64, f64)> = active
+    let tracks: Vec<(String, String, f64, f64, bool)> = active
         .iter()
         .enumerate()
         .filter(|(_, k)| !k.released_in(when))
         .filter_map(|(ki, k)| {
             let (a, b) = clicks.get(ki)?.first().copied()?;
-            let (_, _, track, slider, part) = at_start(k, (a, b), at(a)?, at(b)?)?;
-            let path = instances.get(part).and_then(|x| nodes.get(x.node))?.path;
-            Some((k.name.clone(), path.to_owned(), clean(track), clean(slider)))
+            let rest = at_start(k, (a, b), at(a)?, at(b)?)?;
+            Some((
+                k.name.clone(),
+                rest.named,
+                clean(rest.track),
+                clean(rest.slider),
+                rest.against,
+            ))
         })
         .collect();
     let mut boxes: Vec<(String, [f64; 3], [f64; 3])> = Vec::new();

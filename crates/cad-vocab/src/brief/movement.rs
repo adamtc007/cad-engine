@@ -1394,7 +1394,7 @@ fn stops(
             format!("{said}: nothing in the means says what stops it: not yet testable"),
         ));
     };
-    let Some((slider, long, short)) = a.track(&m.name) else {
+    let Some((slider, long, short, against)) = a.track(&m.name) else {
         return Some((
             "not yet testable",
             format!(
@@ -1412,6 +1412,15 @@ fn stops(
             ),
         ));
     };
+    // in the freedom's sense, from where the slider rests: written against
+    // the track, it rests at the far end and its values run down from nought
+    // (rulings on cad-core-107, 1)
+    let (sense, lo, hi) = if against {
+        (-1.0, -hi, -lo)
+    } else {
+        (1.0, lo, hi)
+    };
+    let far = sense * travel;
     Some(if lo < -NEAR {
         (
             "not met",
@@ -1422,7 +1431,7 @@ fn stops(
     } else if hi > travel + NEAR {
         (
             "not met",
-            format!("{said}: {ends}, stop it at {travel} mm of travel: not met"),
+            format!("{said}: {ends}, stop it at {far} mm of travel: not met"),
         )
     } else if lo <= NEAR && (hi - travel).abs() <= NEAR {
         ("met", format!("{said}: {ends}: met"))
@@ -1430,11 +1439,11 @@ fn stops(
         (
             "not yet testable",
             format!(
-                "{said}: `{sb}` runs {travel} mm from where `{slider}` rests; nothing in the means stops it at {}: not yet testable",
+                "{said}: `{sb}` runs {far} mm from where `{slider}` rests; nothing in the means stops it at {}: not yet testable",
                 if lo > NEAR {
-                    fig(Some(lo))
+                    fig(Some(sense * lo))
                 } else {
-                    fig(Some(hi))
+                    fig(Some(sense * hi))
                 }
             ),
         )
