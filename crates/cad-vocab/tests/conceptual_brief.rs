@@ -1200,6 +1200,7 @@ connections
   fixed       boat.clamp, boat.float to boat.hull: rigid in every state, on its back from the front at 0 mm 0 mm
 design  outline
 sources  of 5 statements, 0 rest on the V&S, 0 hold something chosen, 5 say neither
+laid out from  boat.hull, the first sized part written: no `:datum` is stated
 boxes, folded
   boat.hull  x 0..4000  y 0..1000  z 0..500
   boat.float  x 500..3500  y 1000..1400  z 50..450

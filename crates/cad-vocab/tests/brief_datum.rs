@@ -101,13 +101,13 @@ fn a_stated_datum_gives_the_same_boxes_in_either_order() {
 }
 
 /// Not stated, the layout starts from the first sized part written, as
-/// before: the boxes stand from it, and the report reads as before.
+/// before: the boxes stand from it, and no datum is named.
 #[test]
 fn with_no_datum_the_layout_starts_from_the_first_sized_part() {
     let a = printed(&checked(TOP_FIRST));
     let b = printed(&checked(VICE_FIRST));
-    assert!(!a.contains("laid out from"), "{a}");
-    assert!(!b.contains("laid out from"), "{b}");
+    assert!(!a.contains("the datum (`:datum`)"), "{a}");
+    assert!(!b.contains("the datum (`:datum`)"), "{b}");
     assert!(
         boxes(&a).contains(&"  bench.top  x 0..1800  y 0..700  z 0..40".to_owned()),
         "{a}"
@@ -123,10 +123,9 @@ fn with_no_datum_the_layout_starts_from_the_first_sized_part() {
 }
 
 /// Not stated, the report names the starting part and says it was not
-/// stated: the ruled line, held, both frozen briefs gaining it (the halt of
-/// cad-core-108; its receipt gives the line and where).
+/// stated: the ruled line, every brief's alike, both frozen briefs gaining
+/// it (rulings on cad-core-108: the owner, 2026-12-17 14:40).
 #[test]
-#[ignore = "held: the not-stated line would change both frozen briefs' reports (cad-core-108 halt)"]
 fn with_no_datum_the_report_names_the_starting_part() {
     let a = printed(&checked(TOP_FIRST));
     let b = printed(&checked(VICE_FIRST));

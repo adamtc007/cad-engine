@@ -2439,15 +2439,16 @@ impl fmt::Display for Shown<'_> {
                 }
             }
         }
-        // where the layout starts (cad-core-108; rulings on cad-core-105):
-        // the datum, or why nothing is placed; once, each arrangement named
-        // where they differ. The ruled line for a brief stating no datum
-        // (the first sized part written, named, and that no datum is stated)
-        // is held: both frozen briefs would gain it (the halt of cad-core-108)
+        // where the layout starts (cad-core-108; rulings on cad-core-105
+        // and cad-core-108): the datum, the first sized part written where
+        // none is stated, or why nothing is placed; once, each arrangement
+        // named where they differ; every brief's alike
         if !this.domain {
             let said = |g: &Result<(String, bool), String>| match g {
                 Ok((p, true)) => Some(format!("{p}, the datum (`:datum`)")),
-                Ok((_, false)) => None,
+                Ok((p, false)) => Some(format!(
+                    "{p}, the first sized part written: no `:datum` is stated"
+                )),
                 Err(why) => Some(format!("nothing: {why}")),
             };
             let grounds: Vec<(String, &Arrangement)> = this
