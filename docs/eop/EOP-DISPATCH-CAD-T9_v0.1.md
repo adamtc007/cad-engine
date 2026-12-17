@@ -1159,3 +1159,21 @@ Pushed by the ruler on this acceptance, with the design conversation's and the a
 
 **The rewrite.** The design conversation writes the proa's V&S clean, in the shape agreed at 14:54, from the audit's list of what is current and these rulings; the two designs stay on v0.38 until they are rewritten once, after the `:allows` word is gone.
 
+## Rulings on cad-core-110 (2026-12-17): the rewriting printer built; halted at S3, rightly
+
+Accepted: S1 (605463c), gate green once (1,479 tests, no fact differing). `--print flat|nested` writes `:allows` in the form that replaces it, only where the rewritten brief still checks and every box, closure and limit verdict stays the same; any other use is left and named with its line and reason; a brief with no `:allows` prints byte for byte. S2 not needed by S3 and not built; S3 and S4 measured, nothing applied; S5 not done.
+
+**The halt.** Rewriting the engine's own test briefs changed verdicts that are not about movement: a design's departure from its domain vanished, the comparison reading no freedom; a design's stage moved from outline to conceptual, the uncovered-freedom check switching on once a joint is stated; and `:locked-to` read met across a joint whose freedom is free and has no means said. Measured besides: the lathe's frozen brief's eight lines all map; the proa's frozen brief's three do not (a fold joint's half turn about where it lands lays one half on the other; the sockets' quarter turn is one alternative's alone, and a joint's value is every alternative's). Of the owner's files, 9 of 13 lines rewrite in each design, all 8 in the lathe's brief, all 3 in each domain.
+
+**Open questions**
+
+1. *The comparison reads no freedom.* It is to read them: a freedom is a noun under its joint and is compared by its path as any kind is, here, left out, its own; a joint's count of freedoms and how each goes (about or along, its direction, its distance) are compared where both say, a `?` in the domain being each design's to give. Where one side says `:allows` and the other a joint's freedoms, the comparison says the movement cannot be compared until both are in one form, and names the printer. Built before any fixture is rewritten.
+2. *`:locked-to` across a joint with no means said.* A fault of cad-core-101's: it reads not yet testable there, as the derivation does.
+3. *The uncovered-freedom check switching on.* A movement finding, and the rewrite may change it: a brief that now states a joint is judged as one. Its count goes in the receipt for each file; the owner sees the frozen briefs' before and after (his ruling of 2026-12-16 20:23).
+4. *The proa's frozen brief's folded lines.* In order: the joint landed where the hinge is, at the halves' edge, so one turn about it gives the folded place (the owner: a simple hinge is one turn about where the joint is); failing that, legs; and where a value holds in one alternative only, a state under that alternative (cad-core-091's form). If none gives the frozen boxes, the three lines are left, listed, and the file stops there.
+5. *A joint's value moving its carrier.* Built with 4.
+6. *The tests of the old word.* Those that test a behaviour that remains are converted now to the freedoms' readings; those that test only the word's reading go when the word goes.
+7. *A `?` turn not placed before and after, for a different reason.* The same layout.
+
+Pushed by the ruler, the halt being settled. cad-core-111 builds the three mends, then the rewrites.
+
