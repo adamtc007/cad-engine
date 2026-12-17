@@ -1075,3 +1075,13 @@ Accepted: S1 (b47c273) and S2 (23fa369), gate green once (1,450 tests, no fact d
 
 Pushed by the ruler, the halt being settled. cad-core-107 builds S3 as ruled and S4, with cad-core-105's remainder of the nested reader after it.
 
+## Rulings on cad-core-107 (2026-12-17): a slider rests at its track's start; the notes
+
+Accepted as built and pushed by the session on its green gate (1,452 tests, no fact differing): a slider clicked to a slideway rests with its end at the track's start, the freedom's nought, the stops judged from there to the track's length less the slider's; the halyard's slider is the sail's head, lowered at the track's foot and hoisted `:along height 5600 mm`; "held more than once" only where a freedom is held; the two kit fixtures hinged at an edge, nothing overlapping. Every slice's tests seen red first. The owner's files and their reports unchanged. No stop condition met.
+
+**Deviations.** All accepted.
+
+**Open questions.** 1: where a freedom is written against the track's own direction, the slider rests at the far end: the start is the end positive travel leaves from, by the freedom, as ruled. 2: the slider's length is its own side's envelope where one is given, the whole part's where not. Both small; built with cad-core-105.
+
+**Row T9.6 stands built** but for the word `:driven` (in 105) and the `:allows` refactor.
+
