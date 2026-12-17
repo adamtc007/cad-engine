@@ -1123,3 +1123,13 @@ Accepted: S1 (7e986f6), gate green once (1,460 tests, no fact differing). `:datu
 
 Pushed by the ruler, the halt being settled. cad-core-109 builds the rest.
 
+## The owner on the proa's V&S (2026-12-17 14:46 to 14:51): to be rewritten clean
+
+"so the proa - there have been a lot of mind changing - I don't think it is necessary to keep history - I know how we got here. also its essential we have the generic proa capabilities there - and the generic proa assemblies - then a clear pivot to the proa instance design - 20 and 39 footers in this case - again - the domain <> board and the V&S struct - domain top - we are designing a proa - then proa design instance - with the actual draughtable assemblies."
+
+**Read as.** The proa's V&S is rewritten as what holds now. Superseded text and the marks of how each passage changed go; the versions are in the repository's history. Its order follows the domain and its designs: first the proa as such, its capabilities and its generic assemblies; then a plain turn to the designs, the 39 footer and the 20 footer, each with the assemblies that can be drawn. This is the shape the cad V&S gives a product's V&S, with the working material no longer carried.
+
+**How, and by whom.** An audit by a session that has not seen the document (prompt `proa-vs-audit-v0.38`, read only) lists what is current, what contradicts, what is missing. The owner rules on its findings. The design conversation writes the clean version. The ruler checks it: every figure that is current in v0.38 is in the new version or is named as retired. The two designs are then rewritten once, against the new section numbers, with the nested form, the datum and the joints.
+
+**The ruler's points, put to the owner:** a choice's reason, and why an alternative was not taken, are not history and stay, briefly, beside the choice (his rule of 2026-11-10); what both designs choose alike is said once, not twice; the section numbers change, so every statement's `:rests-on` in both designs is remapped in the same pass.
+
