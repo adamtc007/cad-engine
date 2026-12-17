@@ -25,7 +25,7 @@ use cad_vocab::api::{
 };
 
 /// Each fixture: its name, the flat brief and its nested twin.
-const TWINS: [(&str, &str, &str); 6] = [
+const TWINS: [(&str, &str, &str); 7] = [
     (
         "F1",
         include_str!("movement/f1_folding_beam.cad"),
@@ -55,6 +55,11 @@ const TWINS: [(&str, &str, &str); 6] = [
         "F6",
         include_str!("movement/f6_dog_clutch.cad"),
         include_str!("nested/f6_dog_clutch.cad"),
+    ),
+    (
+        "hatch",
+        include_str!("movement/hatch.cad"),
+        include_str!("nested/hatch.cad"),
     ),
 ];
 
@@ -410,11 +415,12 @@ fn the_printer_writes_each_twin_and_reads_it_back() {
 
 /// Flat to nested to flat gives the flat brief's statements, each the same,
 /// in the order of the tree; the statements moved are listed, as many as
-/// cad-core-102 measured (answer 1: 5, 0, 16, 8, 8, 16).
+/// cad-core-102 measured (answer 1: 5, 0, 16, 8, 8, 16), and none of the
+/// hatch's (cad-core-106), written in the order of its tree.
 #[test]
 fn flat_to_nested_to_flat_keeps_every_statement() {
     let lex = Lexicon::base().unwrap();
-    for ((name, flat, _), count) in TWINS.iter().zip([5, 0, 16, 8, 8, 16]) {
+    for ((name, flat, _), count) in TWINS.iter().zip([5, 0, 16, 8, 8, 16, 0]) {
         let (nested, moved) = in_nested_form(flat, &lex);
         assert_eq!(moved.len(), count, "{name}: {moved:#?}");
         let mut a = statement_lines(flat);

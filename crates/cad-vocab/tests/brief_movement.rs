@@ -31,6 +31,7 @@ const F5: &str = include_str!("movement/f5_cardan.cad");
 const F6: &str = include_str!("movement/f6_dog_clutch.cad");
 const TAPER: &str = include_str!("movement/contradiction_taper.cad");
 const NOTHING: &str = include_str!("movement/nothing_engaged.cad");
+const HATCH: &str = include_str!("movement/hatch.cad");
 
 fn checked(brief: &str) -> Report {
     check(brief, &Lexicon::base().expect("lexicon"))
@@ -848,7 +849,13 @@ fn f3_a_setting_not_a_quarter_turn_is_not_placed() {
 }
 
 /// Two joints in series, each set a quarter turn: the second's direction
-/// turns with the first, and the boxes compose them.
+/// turns with the first, and the boxes compose them. Each turns about where
+/// its joint lands (cad-core-106): the arm about the line up through the
+/// middle of the base's top, its own centre line, so as before; the hand
+/// about the line along the arm through the middle of the arm's top, the
+/// hand's underside, so it rolls off its centre, a half of it into the arm:
+/// set, the hand stood `x 190..210  y 150..250  z 130..190` about its own
+/// centre, and stands `x 200..220  y 150..250  z 120..180`.
 #[test]
 fn settings_in_series_compose() {
     let brief = "define kit :kind product
@@ -876,13 +883,18 @@ require kit.wrist.roll :at 90 deg :when set
         &section(&r, "boxes, set"),
         &[
             "  kit.arm  x 150..250  y 50..350  z 100..150",
-            "  kit.hand  x 190..210  y 150..250  z 130..190",
+            "  kit.hand  x 200..220  y 150..250  z 120..180",
         ],
     );
 }
 
 /// A turn about a leaning direction: half a turn is a quarter-turn
-/// arrangement and is placed; a quarter of one is not, and says why.
+/// arrangement and is placed; a quarter of one is not, and says why. The
+/// half turn is about the leaning line through where the joint lands, the
+/// middle of the base's top (cad-core-106): over, the head stood
+/// `x 175..225  y 150..250  z 25..225` about its own centre, and stands
+/// `x 200..250  y 150..250  z 0..200`, its underside's middle still on the
+/// line.
 #[test]
 fn a_leaning_turn_is_placed_where_it_is_a_quarter_turn() {
     let brief = "define kit :kind product
@@ -904,7 +916,7 @@ require kit.swivel.b :held :at 90 deg :when half
     );
     has_lines(
         &section(&r, "boxes, over"),
-        &["  kit.head  x 175..225  y 150..250  z 25..225"],
+        &["  kit.head  x 200..250  y 150..250  z 0..200"],
     );
     has_lines(
         &section(&r, "boxes, half"),
@@ -989,4 +1001,61 @@ connect kit.b.eye :to kit.a.pin :as hinge
     let r = report(brief);
     assert!(r.contains("design  outline"), "{r}");
     assert!(!r.contains("no joint states it"), "{r}");
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-106 S1: a turn is about the line through where the joint lands
+// (the owner, 2026-12-16 22:06)
+// ---------------------------------------------------------------------------
+
+/// The hatch, 600 mm by 400 mm by 20 mm, shut on a coaming 600 by 400 by
+/// 100, hinged at the right-hand edge of each (x 600, z 100). Opened a
+/// quarter turn about the coaming's width, it turns about the hinge, as a
+/// door does: it stands on the hinge's line, its underside toward the
+/// opening, x 600..620, z 100..700. Turned about its own centre, as the
+/// boxes turned it before, it stood x 290..310, z -190..410, half of it
+/// down through the coaming: wrong.
+#[test]
+fn a_hatch_turns_about_its_hinge() {
+    let r = report(HATCH);
+    has_lines(
+        &section(&r, "boxes, shut"),
+        &[
+            "  deck.coaming  x 0..600  y 0..400  z 0..100",
+            "  deck.hatch  x 0..600  y 0..400  z 100..120",
+        ],
+    );
+    let open = section(&r, "boxes, open");
+    has_lines(&open, &["  deck.hatch  x 600..620  y 0..400  z 100..700"]);
+    // not about the hatch's own centre
+    assert!(
+        !open.contains("  deck.hatch  x 290..310  y 0..400  z -190..410"),
+        "{open}"
+    );
+    assert!(!open.contains("overlap"), "{open}");
+}
+
+/// Where the joint has no landing yet, the line its turn is about is not
+/// said, and the part is not placed where it is turned, saying why: the
+/// hatch's joint written between the parts, with no `:on`, the hinge a means
+/// of it (the owner, 2026-12-16 22:06). Shut, at 0 deg, it is not turned
+/// and stands where the hinge puts it.
+#[test]
+fn a_turn_with_no_landing_is_not_placed() {
+    let brief = HATCH
+        .replace(
+            "connect deck.hatch.hinge :to deck.coaming.hinge :as lid :freedoms 1",
+            "connect deck.hatch :to deck.coaming :as lid :freedoms 1\nconnect deck.hatch.hinge :to deck.coaming.hinge :as hinge-pin",
+        );
+    let r = report(&brief);
+    has_lines(
+        &section(&r, "boxes, open"),
+        &[
+            "  not placed        deck.hatch: `deck.lid`: where it lands is not said yet: a turn is about the line through the place where its two parts meet",
+        ],
+    );
+    has_lines(
+        &section(&r, "boxes, shut"),
+        &["  deck.hatch  x 0..600  y 0..400  z 100..120"],
+    );
 }

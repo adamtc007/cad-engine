@@ -639,17 +639,29 @@ fn unit(i: usize) -> [f64; 3] {
     }
 }
 
+/// One leg of a joint's movement, in the frame of the part it goes to: a
+/// turn, about the line through where the joint lands where it is a
+/// freedom's one leg (a hinge, as a door turns; the owner, 2026-12-16
+/// 22:06), or about the part's own centre, as it stands, where it is one of
+/// several legs (a linkage, the legs along saying where it ends; rulings on
+/// cad-core-104); or a slide.
+#[derive(Clone, Copy)]
+enum Step {
+    Turn { by: Rot, about_landing: bool },
+    Slide([f64; 3]),
+}
+
 /// Where a joint's freedoms put the part it comes from, in a state, from
-/// where it rests (cad-core-101; the owner, 2026-12-16 20:35 to 20:39): the
-/// turn about the part's own centre and the slide of that centre, both in
-/// the frame of the part it goes to; or why it cannot be placed.
+/// where it rests (cad-core-101; the owner, 2026-12-16 20:35 to 20:39): its
+/// legs in order, each in the frame of the part it goes to; or why it
+/// cannot be placed.
 struct Moved {
     /// The joint's path.
     name: String,
     /// The part the joint comes from, and the one it goes to.
     from: String,
     to: String,
-    how: Result<(Rot, [f64; 3]), String>,
+    how: Result<Vec<Step>, String>,
 }
 
 /// The turn by `deg` about the unit direction `d`, right-handed.
@@ -708,7 +720,7 @@ fn motions(c: &Concept, state: &str) -> Vec<Moved> {
             continue;
         };
         let mut rot = IDENTITY;
-        let mut slide = [0.0; 3];
+        let mut steps: Vec<Step> = Vec::new();
         let mut said = false;
         let mut why: Option<String> = None;
         for f in &j.freedoms {
@@ -754,9 +766,15 @@ fn motions(c: &Concept, state: &str) -> Vec<Moved> {
                     continue;
                 };
                 if l.turn {
-                    rot = mul(turn_about(d, by), rot);
+                    let by = turn_about(d, by);
+                    rot = mul(by, rot);
+                    steps.push(Step::Turn {
+                        // a turn that is a quarter turn, made exact
+                        by: quarter(by).unwrap_or(by),
+                        about_landing: f.legs.len() == 1,
+                    });
                 } else {
-                    slide = add(slide, scale(d, by));
+                    steps.push(Step::Slide(scale(d, by)));
                 }
             }
         }
@@ -765,7 +783,7 @@ fn motions(c: &Concept, state: &str) -> Vec<Moved> {
         }
         let how = match why {
             Some(w) => Err(w),
-            None => quarter(rot).map(|r| (r, slide)).ok_or_else(|| {
+            None => quarter(rot).map(|_| steps).ok_or_else(|| {
                 let set: Vec<String> = j
                     .required
                     .iter()
@@ -1358,11 +1376,55 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             None => Some((b.path, [0.0; 3])),
         }
     };
+    // where the joint `m` lands, in the frame of the part it goes to
+    // standing at `rb`, the part it comes from standing at `ra`, its centre
+    // `apart` from that part's: the place where the two parts meet, which
+    // the line a turn of one leg is about passes through (the owner,
+    // 2026-12-16 22:06; cad-core-106); `None` where it is not said
+    let landing_of = |m: &Moved, ra: Rot, rb: Rot, apart: [f64; 3]| -> Option<[f64; 3]> {
+        let k = active
+            .iter()
+            .copied()
+            .find(|k| k.name == m.name)
+            .or_else(|| c.connections.iter().find(|k| k.name == m.name))?;
+        // a click: where the side it goes to stands on its part
+        if let Some((_, to_side)) = &k.sides {
+            let i = inst(node_of(to_side)?, 0)?;
+            return part_local(i).map(|(_, l)| l);
+        }
+        if k.open_in(when).is_some() {
+            return None;
+        }
+        let landing = k.landing_in(when)?;
+        let (on, ..) = landing.faces()?;
+        let n = normal(on);
+        let axes_a = axes_of(ra);
+        let ea = nodes
+            .get(node_of(&m.from)?)?
+            .extent
+            .as_ref()
+            .ok()
+            .copied()?;
+        let between = k
+            .envelope()
+            .flatten()
+            .map_or(0.0, |size| along(n, standing_extent(axes_a, size)));
+        let back = scale(n, along(n, standing_extent(axes_a, ea)) / 2.0 + between);
+        // on the face of the part it goes to: the part it comes from stands
+        // off it, or, inside, flush on it from within
+        let meet = if landing.inside {
+            add(apart, back)
+        } else {
+            sub(apart, back)
+        };
+        Some(apply(transpose(rb), meet))
+    };
     // where `other` stands, read from `from` standing at `st`, `rest`
     // being where it would stand at rest: moved as the joint between their
-    // two parts is in this state, the part it comes from turned about its
-    // own centre and slid, in the frame of the part it goes to; or why it
-    // cannot be placed; `rest` itself where no joint between them moves
+    // two parts is in this state, leg by leg in the frame of the part it
+    // goes to, a turn of one leg about where the joint lands and one of
+    // several about the part's own centre; or why it cannot be placed;
+    // `rest` itself where no joint between them moves
     let relate = |from: usize,
                   st: Standing,
                   other: usize,
@@ -1377,7 +1439,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         else {
             return Ok(rest);
         };
-        let (q, slide) = m.how.clone().map_err(|why| (m.name.clone(), why))?;
+        let steps = m.how.clone().map_err(|why| (m.name.clone(), why))?;
         let pose = |x: Standing, local: [f64; 3]| (x.rot, sub(x.centre, apply(x.rot, local)));
         let other_comes = m.from == po;
         let ((ra, ca), (rb, cb)) = if other_comes {
@@ -1386,9 +1448,27 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             (pose(st, lf), pose(rest, lo))
         };
         // the part it comes from, in the frame of the part it goes to, at
-        // rest and then moved
-        let r_rel = mul(q, mul(transpose(rb), ra));
-        let p_rel = add(apply(transpose(rb), sub(ca, cb)), slide);
+        // rest and then moved leg by leg
+        let mut r_rel = mul(transpose(rb), ra);
+        let mut p_rel = apply(transpose(rb), sub(ca, cb));
+        for step in steps {
+            match step {
+                Step::Turn { by, about_landing } => {
+                    r_rel = mul(by, r_rel);
+                    if about_landing && by != IDENTITY {
+                        let at = landing_of(m, ra, rb, sub(ca, cb)).ok_or_else(|| {
+                            (
+                                m.name.clone(),
+                                "where it lands is not said yet: a turn is about the line through the place where its two parts meet".to_owned(),
+                            )
+                        })?;
+                        p_rel = add(at, apply(by, sub(p_rel, at)));
+                    }
+                }
+                Step::Slide(d) => p_rel = add(p_rel, d),
+            }
+        }
+        let r_rel = quarter(r_rel).unwrap_or(r_rel);
         let (rot, centre) = if other_comes {
             let r = mul(rb, r_rel);
             (r, add(cb, apply(rb, p_rel)))

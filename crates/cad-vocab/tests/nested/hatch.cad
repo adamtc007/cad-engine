@@ -1,0 +1,14 @@
+\ A hatch on a hinge at its edge, nested (build cad-core-106): the twin of movement/hatch.cad
+define deck :kind product
+(define coaming :kind part :envelope 600 mm 400 mm 100 mm
+  (define hinge :kind interface :offers hinge (on top :at 300 mm 0 mm) :about width))
+(define hatch :kind part :envelope 600 mm 400 mm 20 mm
+  (define hinge :kind interface :offers hinge (on bottom :at 300 mm 0 mm) :about width))
+(define shut :kind state)
+(define open :kind state)
+
+\ intent; the joint is a click on the hinge's two sides, at the right-hand edge of each part, off its centre, so it is also its own means
+(connect deck.hatch.hinge :to deck.coaming.hinge :as lid :freedoms 1
+  (define swing :kind freedom (about width 90 deg)
+    (require :at 0 deg :when shut)
+    (require :at 90 deg :when open)))

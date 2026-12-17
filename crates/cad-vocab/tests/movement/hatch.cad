@@ -1,0 +1,14 @@
+\ A hatch on a hinge at its edge: one turn about where the joint lands, as a door turns about its hinge (the owner, 2026-12-16 22:06; build cad-core-106)
+define deck :kind product
+define deck.coaming :kind part :envelope 600 mm 400 mm 100 mm
+define deck.coaming.hinge :kind interface :offers hinge :on top :at 300 mm 0 mm :about width
+define deck.hatch :kind part :envelope 600 mm 400 mm 20 mm
+define deck.hatch.hinge :kind interface :offers hinge :on bottom :at 300 mm 0 mm :about width
+define deck.shut :kind state
+define deck.open :kind state
+
+\ intent; the joint is a click on the hinge's two sides, at the right-hand edge of each part, off its centre, so it is also its own means
+connect deck.hatch.hinge :to deck.coaming.hinge :as lid :freedoms 1
+define deck.lid.swing :kind freedom :about width 90 deg
+require deck.lid.swing :at 0 deg :when shut
+require deck.lid.swing :at 90 deg :when open
