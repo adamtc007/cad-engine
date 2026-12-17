@@ -2068,7 +2068,8 @@ limit   boat.external-envelope.width :at-most 1200 mm :when folded :rests-on \"2
 
 /// The report gains one line after where the design stands: how many
 /// statements rest on the V&S, how many hold something chosen, how many say
-/// neither. The product's own line is not counted.
+/// neither. The product's own line is not counted. The float, naming no
+/// section, rests on its module's by its path (cad-core-109 S4).
 #[test]
 fn the_report_says_how_many_statements_rest_on_the_v_and_s() {
     let r = checked(SOURCED);
@@ -2076,14 +2077,15 @@ fn the_report_says_how_many_statements_rest_on_the_v_and_s() {
     let printed = cad_vocab::api::brief::print::printed(&r, None).expect("the brief checks");
     assert!(
         printed.contains(
-            "design  outline\nsources  of 6 statements, 4 rest on the V&S, 2 hold something chosen, 1 says neither\n"
+            "design  outline\nsources  of 6 statements, 5 rest on the V&S, 2 hold something chosen, 1 says neither\n"
         ),
         "{printed}"
     );
 }
 
 /// Asked, the check lists the statements resting on a section (and on the
-/// sections under it), and the modules whose capability does.
+/// sections under it), and the modules whose capability does; the float by
+/// its module's, inherited by its path (cad-core-109 S4).
 #[test]
 fn the_statements_resting_on_a_section_are_listed() {
     use cad_vocab::api::brief::print::{Asking, listed};
@@ -2092,6 +2094,7 @@ fn the_statements_resting_on_a_section_are_listed() {
         listed(&r, &Asking::RestsOn("4.1".to_owned())).as_deref(),
         Ok("resting on 4.1
   line 4  define boat.hulls.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+  line 5  define boat.hulls.float :kind part :envelope 3000 mm 400 mm 400 mm
 modules whose capability rests on 4.1
   line 3  boat.hulls provides \"floats\": what is under it rests on its capability
 ")

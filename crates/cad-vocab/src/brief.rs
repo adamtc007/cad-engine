@@ -1172,6 +1172,10 @@ struct Source {
     /// (cad-core-068).
     position_of: Option<String>,
     rests_on: Vec<String>,
+    /// Where it names no section: what the nearest thing its path is under
+    /// rests on, as written or inherited (rulings on cad-core-102, question
+    /// 2; cad-core-109).
+    inherited: Vec<String>,
     chosen: Option<String>,
     /// What it holds chosen as written (`:chosen`), apart from a choice's
     /// reason: what a new design's text carries (cad-core-081).
@@ -1184,7 +1188,7 @@ impl Concept {
     /// statements naming no section rests, as what lies under a module rests
     /// on its capability (rulings on cad-core-080, open question 2).
     fn rests(&self, x: &Source) -> bool {
-        !x.rests_on.is_empty() || !self.own.is_empty()
+        !x.sections().is_empty() || !self.own.is_empty()
     }
 
     /// How many statements (modules included) rest on the section
@@ -1196,7 +1200,7 @@ impl Concept {
         let own = self.own.iter().any(|o| o == section || under(o, section));
         self.sources
             .iter()
-            .filter(|x| x.rests_on(section) || (own && x.rests_on.is_empty()))
+            .filter(|x| x.rests_on(section) || (own && x.sections().is_empty()))
             .count()
     }
 }
@@ -1204,9 +1208,19 @@ impl Concept {
 impl Source {
     /// Whether it rests on the section numbered, or on one under it.
     fn rests_on(&self, section: &str) -> bool {
-        self.rests_on
+        self.sections()
             .iter()
             .any(|s| s == section || under(s, section))
+    }
+
+    /// The sections it rests on: those it names, else those it inherits by
+    /// its path.
+    fn sections(&self) -> &[String] {
+        if self.rests_on.is_empty() {
+            &self.inherited
+        } else {
+            &self.rests_on
+        }
     }
 }
 
@@ -2013,6 +2027,50 @@ fn open_sides(e: &[Option<f64>; 3]) -> Option<String> {
     }
 }
 
+/// What each statement naming no section rests on by its path (rulings on
+/// cad-core-102, question 2; cad-core-109), in the order given: the
+/// sections of the nearest thing its path is under, a `define` or a
+/// joining connection, as that one names them or inherits them; the
+/// product's own part aside. A maker looks from the thing above it, any
+/// other statement from the thing its path is (a connection's own line from
+/// the connection). Empty where it names its own.
+fn inherited(drafts: &[&Draft], product: &str) -> Vec<Vec<String>> {
+    let mut makers: std::collections::HashMap<&str, Vec<String>> = std::collections::HashMap::new();
+    let mut out = Vec::with_capacity(drafts.len());
+    for d in drafts {
+        let makes = d.verb == "define" || (d.verb == "connect" && d.name.is_some());
+        let path = match (d.verb, &d.name) {
+            ("connect", Some(name)) => name.as_str(),
+            _ => d.subject.as_str(),
+        };
+        let mut at = if makes { parent_of(path) } else { path };
+        let mut found: Vec<String> = Vec::new();
+        while !at.is_empty() && at != product {
+            if let Some(s) = makers.get(at) {
+                found.clone_from(s);
+                break;
+            }
+            at = parent_of(at);
+        }
+        let inherited = if d.rests_on.is_empty() {
+            found
+        } else {
+            Vec::new()
+        };
+        if makes {
+            makers.entry(path).or_insert_with(|| {
+                if d.rests_on.is_empty() {
+                    inherited.clone()
+                } else {
+                    d.rests_on.clone()
+                }
+            });
+        }
+        out.push(inherited);
+    }
+    out
+}
+
 fn parent_of(path: &str) -> &str {
     path.rsplit_once('.').map_or("", |(above, _)| above)
 }
@@ -2712,16 +2770,18 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             stack.push((c.subject.clone(), depth.saturating_add(1)));
         }
     }
+    let statements: Vec<&Draft> = drafts.iter().filter(|d| !d.product).collect();
+    let inherited = inherited(&statements, &product.subject);
     let mut c = Concept {
         nodes,
         connections: Vec::new(),
         questions: Vec::new(),
         arrangements: Vec::new(),
         not_judged: Vec::new(),
-        sources: drafts
+        sources: statements
             .iter()
-            .filter(|d| !d.product)
-            .map(|d| Source {
+            .zip(inherited)
+            .map(|(d, inherited)| Source {
                 line: d.line,
                 said: d.text.clone(),
                 subject: d.subject.clone(),
@@ -2729,6 +2789,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
                 connection: d.name.clone(),
                 position_of: (d.verb == "connect" && position_only(d)).then(|| d.subject.clone()),
                 rests_on: d.rests_on.clone(),
+                inherited,
                 // a choice's reason is what it holds chosen
                 chosen: d.chosen.clone().or_else(|| d.because.clone()),
                 held: d.chosen.clone(),

@@ -1,0 +1,17 @@
+\ `:rests-on` inherited by path (cad-core-109 S4; rulings on cad-core-102, question 2): a statement naming no section rests on what the nearest thing its path is under rests on.
+define boat :kind product
+define boat.hull :kind part :envelope 6000 mm 1500 mm 800 mm :rests-on "3"
+\ written the same as the hull's: the nested print leaves it out
+define boat.hull.mast-step :kind interface :offers face :on top :rests-on "3"
+define boat.rig :kind module :provides "drives the boat" :rests-on "4"
+\ the mast and its heel say nothing: they rest on the rig's 4
+define boat.rig.mast :kind part :envelope 150 mm 150 mm 6000 mm
+define boat.rig.mast.heel :kind interface :offers face :on bottom
+\ the sail says its own section, under 4; its luff rests on it
+define boat.rig.sail :kind part :envelope 3000 mm 10 mm 5500 mm :rests-on "4.2"
+define boat.rig.sail.luff :kind interface :offers face :on left
+define boat.rig.mast.track :kind interface :offers face :on right
+connect boat.rig.mast.heel :to boat.hull.mast-step :as mast-in-step :rests-on "4.1"
+\ the step's position, a line of its own, rests on the connection's 4.1
+connect boat.mast-in-step :at 1500 mm 0 mm
+connect boat.rig.sail.luff :to boat.rig.mast.track :as luff-on-track

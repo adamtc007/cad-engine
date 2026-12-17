@@ -663,6 +663,61 @@ fn kept(seq: &[usize]) -> Vec<usize> {
     out
 }
 
+/// A `:rests-on`'s sections as written: `"27.2, 28.3"`.
+fn sections_of(values: &[String]) -> Vec<String> {
+    values
+        .iter()
+        .flat_map(|v| v.trim_matches('"').split(','))
+        .map(|x| x.trim().to_owned())
+        .filter(|x| !x.is_empty())
+        .collect()
+}
+
+/// What each statement inherits by its path (rulings on cad-core-102,
+/// question 2; cad-core-109), as the reader finds it: the sections of the
+/// nearest maker its path is under, as that one names or inherits them;
+/// what a statement naming its own would inherit, so the printer can leave
+/// out a `:rests-on` that says no more.
+fn inherited(lines: &[Line], product: &str) -> Vec<Vec<String>> {
+    let mut makers: std::collections::HashMap<&str, Vec<String>> = std::collections::HashMap::new();
+    let mut out = Vec::with_capacity(lines.len());
+    for (i, l) in lines.iter().enumerate() {
+        if i == 0 {
+            out.push(Vec::new());
+            continue;
+        }
+        let makes =
+            l.verb == "define" || (l.verb == "connect" && l.items.iter().any(|(k, _)| k == "to"));
+        let path = l.path.as_str();
+        let mut at = if makes {
+            path.rsplit_once('.').map_or("", |(p, _)| p)
+        } else {
+            path
+        };
+        let mut found: Vec<String> = Vec::new();
+        while !at.is_empty() && at != product {
+            if let Some(s) = makers.get(at) {
+                found.clone_from(s);
+                break;
+            }
+            at = at.rsplit_once('.').map_or("", |(p, _)| p);
+        }
+        let own: Vec<String> = l
+            .items
+            .iter()
+            .filter(|(k, _)| k == "rests-on")
+            .flat_map(|(_, v)| sections_of(v))
+            .collect();
+        if makes {
+            makers
+                .entry(path)
+                .or_insert_with(|| if own.is_empty() { found.clone() } else { own });
+        }
+        out.push(found);
+    }
+    out
+}
+
 /// The makers each statement names, by index (rulings on cad-core-103):
 /// a value that is a maker's path, and the state a `:when` names, by its
 /// last name or its path under the root, as the reader finds it.
@@ -1050,6 +1105,7 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
     }
     pending.extend(after);
     let groups_of = |verb: &str| lex.get(verb).map(|e| e.groups.clone()).unwrap_or_default();
+    let inherits = inherited(&lines, &product);
     let mut out: Vec<String> = Vec::new();
     let mut last: Option<usize> = None;
     let mut open: Vec<usize> = Vec::new();
@@ -1070,7 +1126,20 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
                 format!("{indent}{c}")
             });
         }
-        let said = values(&l.items, &groups_of(&l.verb));
+        // what it inherits by its path is left out (rulings on cad-core-102,
+        // question 2; cad-core-109)
+        let items: Vec<(String, Vec<String>)> = l
+            .items
+            .iter()
+            .filter(|(k, v)| {
+                k != "rests-on"
+                    || inherits
+                        .get(*i)
+                        .is_none_or(|h| h.is_empty() || *h != sections_of(v))
+            })
+            .cloned()
+            .collect();
+        let said = values(&items, &groups_of(&l.verb));
         let mut s = if *i == 0 {
             format!("{} {}", l.verb, l.subject)
         } else {

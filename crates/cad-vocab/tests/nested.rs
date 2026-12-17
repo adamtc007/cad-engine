@@ -454,9 +454,59 @@ fn committed(path: &str) -> String {
     std::fs::read_to_string(root.join(path)).unwrap()
 }
 
+/// A statement line less its `:rests-on`, which the nested print leaves out
+/// where it says what the statement inherits by its path (cad-core-109 S4).
+fn less_rests_on(line: &str) -> String {
+    match line.find(" :rests-on \"") {
+        Some(at) => {
+            let after = &line[at + " :rests-on \"".len()..];
+            let end = after.find('"').map_or(after.len(), |e| e + 1);
+            format!("{}{}", &line[..at], &after[end..])
+        }
+        None => line.to_owned(),
+    }
+}
+
+/// Every list of what rests on what: on each section a brief's statements
+/// name, and on nothing; the lines each cites aside.
+fn every_rests_on(brief: &str) -> Vec<String> {
+    use cad_vocab::api::brief::print::{Asking, listed};
+    let r = checked(brief);
+    let mut sections: Vec<String> = Vec::new();
+    for l in statement_lines(brief) {
+        if let Some(at) = l.find(":rests-on \"") {
+            let after = &l[at + ":rests-on \"".len()..];
+            let said = &after[..after.find('"').unwrap_or(after.len())];
+            for s in said.split(',').map(str::trim) {
+                if !sections.iter().any(|x| x == s) {
+                    sections.push(s.to_owned());
+                }
+            }
+        }
+    }
+    sections.sort();
+    sections
+        .into_iter()
+        .map(Asking::RestsOn)
+        .chain([Asking::Nothing])
+        .map(|a| {
+            // each list's lines as a set: the nested print lists a moved
+            // statement where it sits
+            let mut lines: Vec<String> = unlined(&listed(&r, &a).unwrap_or_default())
+                .lines()
+                .map(str::to_owned)
+                .collect();
+            lines.sort();
+            lines.join("\n")
+        })
+        .collect()
+}
+
 /// Both frozen briefs, each printed nested and read back: no problem, the
-/// same statements, the same report but for the lines it cites and the
-/// order of the statements moved, every verdict the same (stop conditions
+/// same statements but for a `:rests-on` the print leaves out as inherited
+/// (cad-core-109 S4), every list of what rests on what the same, the same
+/// report but for the lines it cites and the order of the statements
+/// moved, every verdict the same (stop conditions
 /// of cad-core-103: a verdict that differs; a reference before its maker,
 /// which the reader refuses). The designs and domains under `briefs/` and
 /// `domains/` are the owner's, never read by a test (cad-core-089, item
@@ -473,11 +523,18 @@ fn the_frozen_briefs_read_the_same_nested() {
         let (nested, _) = in_nested_form(&flat, &lex);
         let n = checked(&nested);
         assert!(n.problems().is_empty(), "{path}: {:?}", problems(&n));
-        let mut a = statement_lines(&flat);
-        let mut b = statement_lines(&in_flat_form(&nested, &lex));
+        let mut a: Vec<String> = statement_lines(&flat)
+            .iter()
+            .map(|l| less_rests_on(l))
+            .collect();
+        let mut b: Vec<String> = statement_lines(&in_flat_form(&nested, &lex))
+            .iter()
+            .map(|l| less_rests_on(l))
+            .collect();
         a.sort();
         b.sort();
         assert_eq!(a, b, "{path}");
+        assert_eq!(every_rests_on(&flat), every_rests_on(&nested), "{path}");
         let f = cad_vocab::api::brief::print::printed(&checked(&flat), None);
         let n = cad_vocab::api::brief::print::printed(&n, None);
         match (f, n) {
@@ -687,4 +744,119 @@ fn with_a_datum_the_nested_print_orders_each_maker_first() {
         unordered(&flat),
         unordered(&report("start, a datum, nested", &nested))
     );
+}
+
+// ---------------------------------------------------------------------------
+// cad-core-109 S4: `:rests-on` inherited by path, in both forms; the printer
+// leaves out what is inherited (rulings on cad-core-102, question 2)
+// ---------------------------------------------------------------------------
+
+const RESTS: &str = include_str!("nested/rests.cad");
+
+/// What rests on a section, and what rests on nothing, as listed.
+fn rests(brief: &str) -> Vec<String> {
+    use cad_vocab::api::brief::print::{Asking, listed};
+    let r = checked(brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    ["3", "4", "4.1", "4.2"]
+        .iter()
+        .map(|s| Asking::RestsOn((*s).to_owned()))
+        .chain([Asking::Nothing])
+        .map(|a| unlined(&listed(&r, &a).unwrap()))
+        .collect()
+}
+
+/// A statement naming no section rests on what the nearest thing its path
+/// is under rests on: the mast and its heel on the rig's 4, the luff on the
+/// sail's 4.2, the step's position line on its connection's 4.1; the
+/// connection joining the sail to the mast is the product's, and rests on
+/// nothing.
+#[test]
+fn a_statement_naming_no_section_rests_on_what_its_path_is_under() {
+    let lists = rests(RESTS);
+    let at = |i: usize| lists[i].as_str();
+    assert_eq!(
+        at(1),
+        "resting on 4
+  line _  define boat.rig.mast :kind part :envelope 150 mm 150 mm 6000 mm
+  line _  define boat.rig.mast.heel :kind interface :offers face :on bottom
+  line _  define boat.rig.sail :kind part :envelope 3000 mm 10 mm 5500 mm
+  line _  define boat.rig.sail.luff :kind interface :offers face :on left
+  line _  define boat.rig.mast.track :kind interface :offers face :on right
+  line _  the interface `boat.mast-in-step`: connect boat.rig.mast.heel :to boat.hull.mast-step :as mast-in-step
+  line _  the position of `boat.mast-in-step`: connect boat.mast-in-step :at 1500 mm 0 mm
+modules whose capability rests on 4
+  line _  boat.rig provides \"drives the boat\": what is under it rests on its capability
+",
+    );
+    assert_eq!(
+        at(2),
+        "resting on 4.1
+  line _  the interface `boat.mast-in-step`: connect boat.rig.mast.heel :to boat.hull.mast-step :as mast-in-step
+  line _  the position of `boat.mast-in-step`: connect boat.mast-in-step :at 1500 mm 0 mm
+modules whose capability rests on 4.1
+  none
+"
+    );
+    assert!(
+        at(0).contains("define boat.hull.mast-step :kind interface"),
+        "{}",
+        at(0)
+    );
+    assert!(
+        at(3).contains("define boat.rig.sail.luff :kind interface"),
+        "{}",
+        at(3)
+    );
+    assert_eq!(
+        at(4),
+        "resting on nothing
+  line _  connect boat.rig.sail.luff :to boat.rig.mast.track :as luff-on-track
+"
+    );
+    let report = report("rests", RESTS);
+    assert!(
+        report.contains("sources  of 11 statements, 10 rest on the V&S, 0 hold something chosen, 1 says neither\n"),
+        "{report}"
+    );
+}
+
+/// Printed nested, a `:rests-on` that says what the statement inherits is
+/// left out, and one that says another section is kept; read back, every
+/// list and the report are as the flat brief's.
+#[test]
+fn the_nested_print_leaves_out_what_is_inherited() {
+    let lex = Lexicon::base().unwrap();
+    let (nested, _) = in_nested_form(RESTS, &lex);
+    assert!(
+        nested
+            .contains("(define hull :kind part :envelope 6000 mm 1500 mm 800 mm :rests-on \"3\"\n"),
+        "{nested}"
+    );
+    assert!(
+        nested.contains("  (define mast-step :kind interface :offers face :on top)"),
+        "{nested}"
+    );
+    assert!(
+        nested.contains(
+            "  (define sail :kind part :envelope 3000 mm 10 mm 5500 mm :rests-on \"4.2\"\n"
+        ),
+        "{nested}"
+    );
+    assert!(
+        nested.contains("(connect boat.rig.mast.heel :to boat.hull.mast-step :as mast-in-step :rests-on \"4.1\"\n"),
+        "{nested}"
+    );
+    let written: Vec<&str> = nested
+        .lines()
+        .filter(|l| !l.trim_start().starts_with('\\') && l.contains(":rests-on"))
+        .collect();
+    assert_eq!(written.len(), 4, "{nested}");
+    assert_eq!(every_rests_on(&nested), every_rests_on(RESTS), "{nested}");
+    assert_eq!(
+        sorted(&report("rests", RESTS)),
+        sorted(&report("rests nested", &nested))
+    );
+    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
+    assert_eq!(again, nested);
 }
