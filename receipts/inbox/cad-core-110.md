@@ -4,7 +4,8 @@
 
 - **Prompt:** cad-core-110. **Branch:** main.
 - **Commits:** S1 605463c; this receipt is the commit after it.
-- **Pushed: no.** The item halted at S3, and rule 19 does not push a halted item. Nothing not mine lies under my commits: origin/main is 3c81645, the parent of 605463c.
+- **Pushed: no.** The item halted at S3, and rule 19 does not push a halted item.
+- **A commit not mine lies under mine:** 79b5c96 ("the proa's V&S audited"), committed to main during the item. It is the parent of 605463c; origin/main is 3c81645. The push is the ruler's.
 - **Parent:** T9, dispatch `EOP-DISPATCH-CAD-T9_v0.1.md`, the item serves:
   - "T9's definition of done, and the order of work", the `:allows` refactor planned, parts (a) to (c);
   - the owner's answers of 21:35, 2 and 4;
