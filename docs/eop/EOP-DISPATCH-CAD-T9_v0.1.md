@@ -1133,3 +1133,5 @@ Pushed by the ruler, the halt being settled. cad-core-109 builds the rest.
 
 **The ruler's points, put to the owner:** a choice's reason, and why an alternative was not taken, are not history and stay, briefly, beside the choice (his rule of 2026-11-10); what both designs choose alike is said once, not twice; the section numbers change, so every statement's `:rests-on` in both designs is remapped in the same pass.
 
+**The owner, 14:54, on the three points and the shape put to him:** "yes - I agree (broadly) - lets target that." The target: Part A, the proa (what it is; its capabilities, each with what it provides, its variations and what it joins; its generic assemblies; its measures); the pivot; Part B, the designs (common to both; the 39 footer; the 20 footer, each with what it is for, its choices and why, its assemblies with figures, its interfaces, what is open). No working part; open questions sit with the boat they are of. A reason stays beside its choice. Agreed broadly, so the detail is settled when the audit's findings are ruled.
+
