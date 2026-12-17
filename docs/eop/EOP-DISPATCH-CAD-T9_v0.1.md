@@ -1053,3 +1053,13 @@ Accepted: S0 to S4 built and committed, gate green once (1,448 tests, no fact di
 
 Pushed by the ruler, the halt being settled. cad-core-104 (the pivot, the slider's rest) runs next, then cad-core-105 finishes this item: the reordering, S5 to S8.
 
+## Rulings on cad-core-104 (2026-12-17): halted at S1, rightly; the fixture was not the owner's fold
+
+The session stopped on the stop set for it: F1's folded place cannot be reached by one turn about the joint's landing. Its figures: the fixture folds the ama beam back along the pod beam's own length (deployed x 2400..4800, folded x 0..2400), so the movement is a turn about that length and a slide of 2400 mm along it, which no turn about any line gives. Nothing was built.
+
+**The fault is in the fixture, and in the ruler's review of it.** F1 was written by cad-core-098's session as an illustration and passed through 099, 100 and 101 unchecked against the proa's V&S 27.8, which says the fold is Farrier-style: the ama's forked beam is lifted from its four sockets and folded up and under, the ama coming onto its side under the pod beam's end.
+
+**The owner, 2026-12-17 09:45:** the fold all happens in the plane seen from astern: a turn about a fore-and-aft line, the ama moving inboard and down; nothing moves along the boat's length. And a linkage, having no one hinge line, is written as legs: where the part ends from where it starts. A simple hinge stays one turn about where its joint is (his ruling of 22:06, which stands).
+
+**Ruled.** F1 is restated to the V&S: one freedom, its legs a turn about the pod beam's width (the fore-and-aft direction) and distances along its length and its height, none along its width; the fixture's figures are the session's own and are said to be. The pivot rule is proved on a simple hinge, a new small fixture, not on the fold. S2 and S3 go ahead. The two existing tests whose figures move with the pivot rule are expected to. cad-core-106 builds it; cad-core-105 (the nested reader's remainder) follows.
+
