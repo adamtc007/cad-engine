@@ -1063,3 +1063,15 @@ The session stopped on the stop set for it: F1's folded place cannot be reached 
 
 **Ruled.** F1 is restated to the V&S: one freedom, its legs a turn about the pod beam's width (the fore-and-aft direction) and distances along its length and its height, none along its width; the fixture's figures are the session's own and are said to be. The pivot rule is proved on a simple hinge, a new small fixture, not on the fold. S2 and S3 go ahead. The two existing tests whose figures move with the pivot rule are expected to. cad-core-106 builds it; cad-core-105 (the nested reader's remainder) follows.
 
+## Rulings on cad-core-106 (2026-12-17): the pivot and the fold built; halted at S3, rightly
+
+Accepted: S1 (b47c273) and S2 (23fa369), gate green once (1,450 tests, no fact differing); both frozen briefs, both proa designs, the lathe's brief and both committed domains unchanged byte for byte, their reports the same. A turn that is a freedom's only leg is about the line through the joint's landing, proved on a hatch whose hinge lies off its centre (opened: x 600..620, z 100..700; under the centre rule it stood half through its coaming). A turn among several legs turns the part as it stands, the other legs saying where it ends; the gloss says both. F1 is restated to the proa's V&S 27.8: a quarter turn about the pod beam's width, inboard and down, nothing along its width, the figures said to be the session's. S3 halted on its own stop: no existing slot says where a slider rests. S4 not built.
+
+**The owner, 2026-12-17 10:00:** a slider rests at the start of its track; no new slot.
+
+**Ruled.** A slider clicked to a slideway rests with its own end at the track's start, the start being the end that positive travel leaves from; that is the freedom's nought. The travel is the track's length less the slider's. Anywhere else is said by the freedom's value in a state. The session's proposed offset on the click is not built. The halyard's fixture is to have the sail's head as the slider, a short part, not the whole sail as one stiff box: a box that long on a track that long has no travel, and a sail lowered is not a rigid thing 2900 mm below its track. Its figures are the session's and are said to be.
+
+**Deviations.** All accepted; 1 and 3 (the fold's twin fixture and its considered text restated with it) are right. **Open question 3:** the two kit fixtures are rewritten so the hinge line lies on an edge and the parts do not overlap; a fixture should be a thing that could be made.
+
+Pushed by the ruler, the halt being settled. cad-core-107 builds S3 as ruled and S4, with cad-core-105's remainder of the nested reader after it.
+
