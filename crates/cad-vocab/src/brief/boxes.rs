@@ -172,6 +172,11 @@ pub struct Arrangement {
     /// Where each interface's first copy stands, placed, by path, in mm:
     /// what a rope's reach is read over (cad-core-101).
     sites: Vec<(String, [f64; 3])>,
+    /// Each slideway click whose two sides are placed here, by name: the
+    /// part that slides, by path, the track's length and the slider's along
+    /// it, in mm (rulings on cad-core-106; cad-core-107): what its stops
+    /// are judged by, nought to the one less the other.
+    tracks: Vec<(String, String, f64, f64)>,
 }
 
 impl Arrangement {
@@ -179,6 +184,16 @@ impl Arrangement {
     /// (cad-core-101).
     pub(super) fn site(&self, path: &str) -> Option<[f64; 3]> {
         self.sites.iter().find(|(p, _)| p == path).map(|(_, x)| *x)
+    }
+
+    /// A slideway click's track here, where both its sides are placed
+    /// (cad-core-107): the part that slides, by path, the track's length and
+    /// the slider's along it, in mm.
+    pub(super) fn track(&self, click: &str) -> Option<(&str, f64, f64)> {
+        self.tracks
+            .iter()
+            .find(|(k, ..)| k == click)
+            .map(|(_, p, t, s)| (p.as_str(), *t, *s))
     }
 
     /// The state, by name; empty where the brief declares none.
@@ -1513,10 +1528,42 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             .and_then(|n| n.side.as_ref())
             .map(|x| x.face)
     };
+    // a slider clicked to a slideway rests with its own end at the track's
+    // start, the end that positive travel leaves from: the freedom's nought
+    // (the owner, 2026-12-17 10:00; rulings on cad-core-106): from where the
+    // click puts the two sides' middles level, how far along the track the
+    // slider is to move, the track's direction as it stands, the track's
+    // length and the slider's part's along it, and that part's instance;
+    // `None` where the pair is not slideway in slideway
+    let at_start = |k: &Connection,
+                    (a, b): (usize, usize),
+                    sa: Standing,
+                    sb: Standing|
+     -> Option<(f64, [f64; 3], f64, f64, usize)> {
+        let (pa, pb) = k.sides.as_ref()?;
+        let spec = |p: &str| {
+            c.nodes
+                .iter()
+                .find(|n| n.path == p)
+                .and_then(|n| n.interface.as_ref())
+        };
+        let slideway = |p: &str| spec(p).and_then(|s| s.offers) == Some("slideway");
+        if !(slideway(pa) && slideway(pb)) {
+            return None;
+        }
+        let dir = apply(sb.rot, super::movement::interface_axis(spec(pb)?)?);
+        let track = along(dir, standing_extent(sb.axes, extent(b)));
+        let (_, part, local) = mounts.iter().copied().find(|(si, ..)| *si == a)?;
+        let slider = along(dir, standing_extent(sa.axes, extent(part)));
+        let centre = sub(sa.centre, apply(sa.rot, local));
+        let shift = dot(sb.centre, dir) - track / 2.0 + slider / 2.0 - dot(centre, dir);
+        Some((shift, dir, track, slider, part))
+    };
     // two sides of a click face to face (cad-core-070): where the one not
     // yet placed stands from `from`, the one that is (the side gone to,
     // where `from_b`), as the part that comes stands turned on the other;
-    // or why they do not meet
+    // a slider at rest at its track's start (cad-core-107); or why they do
+    // not meet
     let meet = |k: &Connection,
                 (a, b): (usize, usize),
                 from_b: bool,
@@ -1555,17 +1602,35 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             standing_extent(axes_b, extent(b)),
         );
         let d = scale(nb, (along(nb, eb) + along(nb, ea)) / 2.0);
+        let (sa, sb) = if from_b {
+            (
+                Standing {
+                    centre: add(from.centre, d),
+                    axes: axes_a,
+                    rot: ra,
+                },
+                from,
+            )
+        } else {
+            (
+                from,
+                Standing {
+                    centre: sub(from.centre, d),
+                    axes: axes_b,
+                    rot: rb,
+                },
+            )
+        };
+        let shift = at_start(k, (a, b), sa, sb).map_or([0.0; 3], |(by, dir, ..)| scale(dir, by));
         Ok(if from_b {
             Standing {
-                centre: add(from.centre, d),
-                axes: axes_a,
-                rot: ra,
+                centre: add(sa.centre, shift),
+                ..sa
             }
         } else {
             Standing {
-                centre: sub(from.centre, d),
-                axes: axes_b,
-                rot: rb,
+                centre: sub(sb.centre, shift),
+                ..sb
             }
         })
     };
@@ -1979,6 +2044,18 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         .enumerate()
         .filter(|(_, b)| b.side.is_some())
         .filter_map(|(ni, b)| Some((b.path.to_owned(), inst(ni, 0).and_then(at)?.centre)))
+        .collect();
+    // each slideway click's track and slider, both placed (cad-core-107)
+    let tracks: Vec<(String, String, f64, f64)> = active
+        .iter()
+        .enumerate()
+        .filter(|(_, k)| !k.released_in(when))
+        .filter_map(|(ki, k)| {
+            let (a, b) = clicks.get(ki)?.first().copied()?;
+            let (_, _, track, slider, part) = at_start(k, (a, b), at(a)?, at(b)?)?;
+            let path = instances.get(part).and_then(|x| nodes.get(x.node))?.path;
+            Some((k.name.clone(), path.to_owned(), clean(track), clean(slider)))
+        })
         .collect();
     let mut boxes: Vec<(String, [f64; 3], [f64; 3])> = Vec::new();
     // the base path of each box, for what lies under what
@@ -2430,6 +2507,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         joined,
         inside,
         sites,
+        tracks,
     }
 }
 

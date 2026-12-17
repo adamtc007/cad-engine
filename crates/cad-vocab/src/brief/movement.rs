@@ -520,7 +520,7 @@ fn off(c: &Concept, path: &str) -> Option<u32> {
 
 /// An interface's axis in its part's frame: its `:about`, leaning as it
 /// says, or square to the face it sits `:on`; `None` where neither is said.
-fn interface_axis(x: &super::Spec) -> Option<[f64; 3]> {
+pub(super) fn interface_axis(x: &super::Spec) -> Option<[f64; 3]> {
     let by_name = |a: &str| match a {
         "length" | "x" => Some(0),
         "width" | "y" => Some(1),
@@ -1285,7 +1285,7 @@ fn judged(
     }
     // the stops, from the means where they give them (cad-core-101 S5b)
     for (fr, _) in &meant {
-        if let Some((is, line)) = stops(c, j, fr, &engaged, (x, y)) {
+        if let Some((is, line)) = stops(c, a, j, fr, &engaged, (x, y)) {
             if is == "not met" {
                 verdict = "not met";
             }
@@ -1364,80 +1364,77 @@ fn stops_of(j: &Joint, f: &Freedom) -> Option<(Option<f64>, Option<f64>)> {
 }
 
 /// Where the means stop a freedom (cad-core-101 S5b): a slideway's two
-/// ends, the track's length less the slider's along the slide; else
-/// nothing in the means says what stops it.
+/// ends, judged from where the slider rests, its own end at the track's
+/// start: nought to the travel, the track's length less the slider's along
+/// it (rulings on cad-core-106; cad-core-107); else nothing in the means
+/// says what stops it.
 fn stops(
     c: &Concept,
+    a: &Arrangement,
     j: &Joint,
     f: &Freedom,
     engaged: &[&Connection],
     (x, y): (&str, &str),
 ) -> Option<(&'static str, String)> {
     let (lo, hi) = stops_of(j, f)?;
-    let (turn, along) = f.single()?;
+    let (turn, _) = f.single()?;
     let unit = if turn { "deg" } else { "mm" };
     let fig = |v: Option<f64>| v.map_or_else(|| "none".to_owned(), |v| format!("{v} {unit}"));
     let said = format!("{} and {}", fig(lo), fig(hi));
-    let length = |p: &str| {
-        c.nodes
-            .iter()
-            .find(|n| n.path == p)
-            .and_then(|n| n.envelope)
-            .and_then(|e| e.get(along).copied().flatten())
-    };
-    let track = engaged.iter().find_map(|m| {
+    let click = engaged.iter().find_map(|m| {
         let (sa, sb) = m.sides.as_ref()?;
         let between = (m.ends.0 == x && m.ends.1 == y) || (m.ends.0 == y && m.ends.1 == x);
         let slideway = |p: &str| spec(c, p).and_then(|s| s.offers) == Some("slideway");
-        (between && !turn && slideway(sa) && slideway(sb)).then_some((sa, sb))
+        (between && !turn && slideway(sa) && slideway(sb)).then_some((m, sb))
     });
-    let Some((sa, sb)) = track else {
+    let Some((m, sb)) = click else {
         return Some((
             "not yet testable",
             format!("{said}: nothing in the means says what stops it: not yet testable"),
         ));
     };
-    let (long, short) = match (length(sb), length(sa)) {
-        (Some(p), q) if p >= q.unwrap_or(0.0) => ((sb, p), q.unwrap_or(0.0)),
-        (p, Some(q)) => ((sa, q), p.unwrap_or(0.0)),
-        (Some(p), None) => ((sb, p), 0.0),
-        (None, None) => {
-            return Some((
-                "not yet testable",
-                format!("{said}: how long `{sb}` is is not said (`:envelope`): not yet testable"),
-            ));
-        }
+    let Some((slider, long, short)) = a.track(&m.name) else {
+        return Some((
+            "not yet testable",
+            format!(
+                "{said}: where `{sb}` and what slides in it stand is not placed here: not yet testable"
+            ),
+        ));
     };
-    let travel = long.1 - short;
+    let travel = long - short;
+    let ends = format!("the ends of `{sb}`, {long} mm long, less the {short} mm of `{slider}`");
     let (Some(lo), Some(hi)) = (lo, hi) else {
         return Some((
             "not yet testable",
             format!(
-                "{said}: `{}` runs {travel} mm; where it rests along it is not read: not yet testable",
-                long.0
+                "{said}: `{sb}` runs {travel} mm from where `{slider}` rests; the intent's other end is not said: not yet testable"
             ),
         ));
     };
-    let meant = hi - lo;
-    Some(if (meant - travel).abs() <= NEAR {
-        (
-            "met",
-            format!("{said}: the ends of `{}`, {} mm long: met", long.0, long.1),
-        )
-    } else if meant > travel {
+    Some(if lo < -NEAR {
         (
             "not met",
             format!(
-                "{said}: the ends of `{}`, {} mm long, stop it at {travel} mm of travel: not met",
-                long.0, long.1
+                "{said}: {ends}, stop it at 0 mm, where it rests at the track's start: not met"
             ),
         )
+    } else if hi > travel + NEAR {
+        (
+            "not met",
+            format!("{said}: {ends}, stop it at {travel} mm of travel: not met"),
+        )
+    } else if lo <= NEAR && (hi - travel).abs() <= NEAR {
+        ("met", format!("{said}: {ends}: met"))
     } else {
         (
             "not yet testable",
             format!(
-                "{said}: `{}` runs {travel} mm; nothing in the means stops it at {meant} mm: not yet testable",
-                long.0
+                "{said}: `{sb}` runs {travel} mm from where `{slider}` rests; nothing in the means stops it at {}: not yet testable",
+                if lo > NEAR {
+                    fig(Some(lo))
+                } else {
+                    fig(Some(hi))
+                }
             ),
         )
     })

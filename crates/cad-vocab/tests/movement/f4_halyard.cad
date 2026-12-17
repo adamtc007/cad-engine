@@ -1,25 +1,26 @@
-\ F4, the proa's mast halyard, the owner's test (cad-core-099, answer 4; build cad-core-100, direction and distance and its rope readings cad-core-101)
+\ F4, the proa's mast halyard, the owner's test (cad-core-099, answer 4; build cad-core-100, direction and distance and its rope readings cad-core-101; the sail's head the slider, resting at the track's foot, cad-core-107)
+\ the head's size and the travel illustrate and are not the owner's (rulings on cad-core-106)
 define rig :kind product
 define rig.mast :kind part :envelope 150 mm 150 mm 7000 mm
-define rig.sail :kind part :envelope 2500 mm 10 mm 5800 mm
+define rig.head :kind part :envelope 300 mm 10 mm 200 mm
 define rig.halyard :kind part :envelope 14000 mm 8 mm 8 mm
 define rig.hoisted :kind state
 define rig.lowered :kind state
 
 \ intent
-connect rig.sail :to rig.mast :as hoist :freedoms 1
-\ the sail rests where it is drawn, hoisted, its luff in the track; lowered, it comes down the track's length
-define rig.hoist.luff :kind freedom :along height -5800 mm
-require rig.hoist.luff :held :at 0 mm :when hoisted
-require rig.hoist.luff :at -5800 mm :when lowered
+connect rig.head :to rig.mast :as hoist :freedoms 1
+\ the sail's head rests lowered, at the track's foot; hoisted, it goes up the track's length less its own
+define rig.hoist.luff :kind freedom :along height 5600 mm
+require rig.hoist.luff :held :at 5600 mm :when hoisted
+require rig.hoist.luff :at 0 mm :when lowered
 
 \ means
 define rig.mast.track :kind interface :offers slideway :on back :at 0 mm -100 mm :about height :envelope 20 mm 30 mm 5800 mm
-define rig.sail.luff :kind interface :offers slideway :on front :about height
-connect rig.sail.luff :to rig.mast.track :as luff-track
-define rig.sail.head :kind interface :offers eye :on top
+define rig.head.luff :kind interface :offers slideway :on front :about height
+connect rig.head.luff :to rig.mast.track :as luff-track
+define rig.head.eye :kind interface :offers eye :on top
 define rig.halyard.head-end :kind interface :offers rope-end
-connect rig.halyard.head-end :to rig.sail.head :as halyard-shackle
+connect rig.halyard.head-end :to rig.head.eye :as halyard-shackle
 define rig.mast.sheave :kind interface :offers sheave :on top
 define rig.halyard.run :kind interface :offers rope
 connect rig.halyard.run :to rig.mast.sheave :as halyard-sheave

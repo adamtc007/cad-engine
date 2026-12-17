@@ -145,14 +145,15 @@ fn f1_the_joint_its_legs_and_its_rest_are_listed() {
     assert!(!r.contains("position when folded"), "{r}");
 }
 
-/// F4's: one leg, its distance the travel from rest to the far stop.
+/// F4's: one leg, its distance the travel from rest, at the track's foot,
+/// to the far stop (cad-core-107).
 #[test]
 fn f4_a_direction_carries_its_distance() {
     let r = report(F4);
     has_lines(
         &r,
         &[
-            "  joint       rig.hoist, rig.sail to rig.mast: leaves 1 freedom, luff, along the mast's height -5800 mm (+ up)",
+            "  joint       rig.hoist, rig.head to rig.mast: leaves 1 freedom, luff, along the mast's height 5600 mm (+ up)",
         ],
     );
 }
@@ -673,10 +674,12 @@ fn a_taper_said_to_slide_is_not_met_by_the_tables_reading() {
 // that changes the verdict, a tilted face's slides in plain words
 // ---------------------------------------------------------------------------
 
-/// F4, the owner's test: hoisted, the sail is held, down by the halyard
-/// made fast on the cleat, read in tension, up by nothing but where it is
-/// set; its stops are the track's two ends; the halyard reaches. Lowered,
-/// the cleat let go, it is free along the track.
+/// F4, the owner's test: hoisted, the sail's head is held, down by the
+/// halyard made fast on the cleat, read in tension, up by nothing but where
+/// it is set; its stops are judged from where it rests, the track's foot,
+/// nought to the track's length less its own (rulings on cad-core-106,
+/// cad-core-107); the halyard reaches. Lowered, the cleat let go, it is
+/// free along the track.
 #[test]
 fn f4_the_halyard_holds_the_sail_hoisted() {
     let r = report(F4);
@@ -684,12 +687,12 @@ fn f4_the_halyard_holds_the_sail_hoisted() {
     has_lines(
         &s,
         &[
-            "  rig.hoist, sail to mast: leaves 1 freedom, held here: met",
-            "    luff        a freedom along the mast's height -5800 mm; found held",
+            "  rig.hoist, head to mast: leaves 1 freedom, held here: met",
+            "    luff        a freedom along the mast's height 5600 mm; found held",
             "                because `rig.luff-track`, slideway in slideway, about the mast's height: leaves the slide along it",
-            "    met         require rig.hoist.luff :held :at 0 mm :when hoisted: found held",
-            "    stops       -5800 mm and 0 mm: the ends of `rig.mast.track`, 5800 mm long: met",
-            "    reach       `rig.halyard`, 14000 mm, runs 6709 mm from `rig.sail.head` over `rig.mast.sheave` to `rig.mast.cleat`: met",
+            "    met         require rig.hoist.luff :held :at 5600 mm :when hoisted: found held",
+            "    stops       0 mm and 5600 mm: the ends of `rig.mast.track`, 5800 mm long, less the 200 mm of `rig.head`: met",
+            "    reach       `rig.halyard`, 14000 mm, runs 6709 mm from `rig.head.eye` over `rig.mast.sheave` to `rig.mast.cleat`: met",
             "    note        held one way by `rig.halyard-sheave` and `rig.halyard-cleat`: a rope holds only while it is in tension",
         ],
     );
@@ -701,17 +704,23 @@ fn f4_the_halyard_holds_the_sail_hoisted() {
     has_lines(
         &s,
         &[
-            "  rig.hoist, sail to mast: leaves 1 freedom, free here: met",
-            "    luff        a freedom along the mast's height -5800 mm; found free",
-            "    met         require rig.hoist.luff :at -5800 mm :when lowered: within its limits",
-            "    reach       `rig.halyard`, 14000 mm, runs 12501 mm from `rig.sail.head` over `rig.mast.sheave` to `rig.mast.cleat`: met",
+            "  rig.hoist, head to mast: leaves 1 freedom, free here: met",
+            "    luff        a freedom along the mast's height 5600 mm; found free",
+            "    met         require rig.hoist.luff :at 0 mm :when lowered: within its limits",
+            "    reach       `rig.halyard`, 14000 mm, runs 12301 mm from `rig.head.eye` over `rig.mast.sheave` to `rig.mast.cleat`: met",
             "    released    `rig.halyard-cleat`",
         ],
     );
-    // lowered, the sail is placed 5800 mm down, as its value says
+    // the click puts the head at rest with its foot on the track's foot
+    // (z 500, the track 500..6300); lowered, at nought, it stays there;
+    // hoisted, 5600 mm up, its top is at the track's top
     has_lines(
         &section(&r, "boxes, lowered"),
-        &["  rig.sail  x -1175..1325  y 180..190  z -5300..500"],
+        &["  rig.head  x -75..225  y 180..190  z 500..700"],
+    );
+    has_lines(
+        &section(&r, "boxes, hoisted"),
+        &["  rig.head  x -75..225  y 180..190  z 6100..6300"],
     );
 }
 
@@ -727,8 +736,8 @@ fn a_rope_too_short_does_not_reach() {
     has_lines(
         &s,
         &[
-            "  rig.hoist, sail to mast: leaves 1 freedom, free here: not met",
-            "    reach       `rig.halyard`, 10000 mm, runs 12501 mm from `rig.sail.head` over `rig.mast.sheave` to `rig.mast.cleat`: not met, 2501 mm short",
+            "  rig.hoist, head to mast: leaves 1 freedom, free here: not met",
+            "    reach       `rig.halyard`, 10000 mm, runs 12301 mm from `rig.head.eye` over `rig.mast.sheave` to `rig.mast.cleat`: not met, 2301 mm short",
         ],
     );
 }
@@ -744,7 +753,24 @@ fn a_track_too_short_stops_the_travel() {
     has_lines(
         &section(&r, "movement, when hoisted"),
         &[
-            "    stops       -5800 mm and 0 mm: the ends of `rig.mast.track`, 4000 mm long, stop it at 4000 mm of travel: not met",
+            "    stops       0 mm and 5600 mm: the ends of `rig.mast.track`, 4000 mm long, less the 200 mm of `rig.head`, stop it at 3800 mm of travel: not met",
+        ],
+    );
+}
+
+/// A slider that would go below where it rests, the track's start, is
+/// stopped there (rulings on cad-core-106): its stops are nought to the
+/// travel.
+#[test]
+fn a_slider_rests_at_its_track_s_start() {
+    let brief = F4
+        .replace(":along height 5600 mm", ":along height -5600 mm")
+        .replace(":held :at 5600 mm", ":held :at -5600 mm");
+    let r = report(&brief);
+    has_lines(
+        &section(&r, "movement, when hoisted"),
+        &[
+            "    stops       -5600 mm and 0 mm: the ends of `rig.mast.track`, 5800 mm long, less the 200 mm of `rig.head`, stop it at 0 mm, where it rests at the track's start: not met",
         ],
     );
 }
