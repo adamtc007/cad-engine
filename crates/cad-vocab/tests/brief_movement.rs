@@ -915,23 +915,27 @@ fn f3_a_setting_not_a_quarter_turn_is_not_placed() {
 /// Two joints in series, each set a quarter turn: the second's direction
 /// turns with the first, and the boxes compose them. Each turns about where
 /// its joint lands (cad-core-106): the arm about the line up through the
-/// middle of the base's top, its own centre line, so as before; the hand
-/// about the line along the arm through the middle of the arm's top, the
-/// hand's underside, so it rolls off its centre, a half of it into the arm:
-/// set, the hand stood `x 190..210  y 150..250  z 130..190` about its own
-/// centre, and stands `x 200..220  y 150..250  z 120..180`.
+/// middle of the base's top, its own centre line; the hand on a hinge along
+/// the arm's front edge, a click on the hinge's two sides (ruling 4 on
+/// cad-core-106; cad-core-107: a fixture is a thing that could be made), so
+/// that rolled a quarter turn about the arm's length, the arm swung, it
+/// stands up beside the arm, touching it along the hinge line, not in it
+/// (cad-core-106's hand, rolled about its own underside's middle, stood
+/// `x 200..220  y 150..250  z 120..180`, 30 mm into the arm).
 #[test]
 fn settings_in_series_compose() {
     let brief = "define kit :kind product
 define kit.base :kind part :envelope 400 mm 400 mm 100 mm
 define kit.arm :kind part :envelope 300 mm 100 mm 50 mm
+define kit.arm.hinge :kind interface :offers hinge :on top :at 0 mm -50 mm :about length
 define kit.hand :kind part :envelope 100 mm 60 mm 20 mm
+define kit.hand.hinge :kind interface :offers hinge :on bottom :at 0 mm -30 mm :about length
 define kit.rest :kind state
 define kit.set :kind state
 connect kit.arm :to kit.base :as swing :freedoms 1 :on top :from bottom
 define kit.swing.turn :kind freedom :about height :all-round
 require kit.swing.turn :at 90 deg :when set
-connect kit.hand :to kit.arm :as wrist :freedoms 1 :on top :from bottom
+connect kit.hand.hinge :to kit.arm.hinge :as wrist :freedoms 1
 define kit.wrist.roll :kind freedom :about length :all-round
 require kit.wrist.roll :at 90 deg :when set
 ";
@@ -940,38 +944,47 @@ require kit.wrist.roll :at 90 deg :when set
         &section(&r, "boxes, rest"),
         &[
             "  kit.arm  x 50..350  y 150..250  z 100..150",
-            "  kit.hand  x 150..250  y 170..230  z 150..170",
+            "  kit.hand  x 150..250  y 150..210  z 150..170",
         ],
     );
     has_lines(
         &section(&r, "boxes, set"),
         &[
             "  kit.arm  x 150..250  y 50..350  z 100..150",
-            "  kit.hand  x 200..220  y 150..250  z 120..180",
+            "  kit.hand  x 250..270  y 150..250  z 150..210",
         ],
+    );
+    assert!(
+        !r.lines()
+            .any(|l| l.starts_with("  overlap") && l.ends_with("kit.arm and kit.hand")),
+        "{r}"
     );
 }
 
 /// A turn about a leaning direction: half a turn is a quarter-turn
 /// arrangement and is placed; a quarter of one is not, and says why. The
-/// half turn is about the leaning line through where the joint lands, the
-/// middle of the base's top (cad-core-106): over, the head stood
-/// `x 175..225  y 150..250  z 25..225` about its own centre, and stands
-/// `x 200..250  y 150..250  z 0..200`, its underside's middle still on the
-/// line.
+/// head is on a hinge at its left-hand edge, a click on the hinge's two
+/// sides, the line leaning through that edge where it stands on the base
+/// (ruling 4 on cad-core-106; cad-core-107), and set, not held: a hinge
+/// alone holds nothing. Over, half a turn about that line, it stands on its
+/// end on the base, `x 100..150  y 150..250  z 100..300`, not in it
+/// (cad-core-106's head, turned about its underside's middle, stood
+/// `x 200..250  y 150..250  z 0..200`, 100 mm into the base).
 #[test]
 fn a_leaning_turn_is_placed_where_it_is_a_quarter_turn() {
     let brief = "define kit :kind product
 define kit.base :kind part :envelope 400 mm 400 mm 100 mm
+define kit.base.hinge :kind interface :offers hinge :on top :at -100 mm 0 mm :about height :tilted 45 deg :toward length
 define kit.head :kind part :envelope 200 mm 100 mm 50 mm
+define kit.head.hinge :kind interface :offers hinge :on bottom :at -100 mm 0 mm :about height :tilted 45 deg :toward length
 define kit.up :kind state
 define kit.over :kind state
 define kit.half :kind state
-connect kit.head :to kit.base :as swivel :freedoms 1 :on top :from bottom
+connect kit.head.hinge :to kit.base.hinge :as swivel :freedoms 1
 define kit.swivel.b :kind freedom :about height :tilted 45 deg :toward length :all-round
-require kit.swivel.b :held :at 0 deg :when up
-require kit.swivel.b :held :at 180 deg :when over
-require kit.swivel.b :held :at 90 deg :when half
+require kit.swivel.b :at 0 deg :when up
+require kit.swivel.b :at 180 deg :when over
+require kit.swivel.b :at 90 deg :when half
 ";
     let r = report(brief);
     has_lines(
@@ -980,7 +993,12 @@ require kit.swivel.b :held :at 90 deg :when half
     );
     has_lines(
         &section(&r, "boxes, over"),
-        &["  kit.head  x 200..250  y 150..250  z 0..200"],
+        &["  kit.head  x 100..150  y 150..250  z 100..300"],
+    );
+    assert!(
+        !r.lines()
+            .any(|l| l.starts_with("  overlap") && l.ends_with("kit.base and kit.head")),
+        "{r}"
     );
     has_lines(
         &section(&r, "boxes, half"),
