@@ -17,16 +17,25 @@ use crate::problem::{Problem, ProblemKind};
 /// statement the print moved from its written place, its verb and subject,
 /// so nothing moves silently. A nested brief prints as the printer writes
 /// it. The brief's own refusals are the check's: print one that checks.
+///
+/// A brief that says `:allows` prints in the form that replaces it, by the
+/// rule of `rewrite` (cad-core-110); each use left as written is listed
+/// after the statements moved, by its line, saying why.
 pub fn in_nested_form(source: &str, lex: &Lexicon) -> (String, Vec<String>) {
     let p = super::nested::nested(source, lex);
-    (p.text, p.moved)
+    let mut said = p.moved;
+    said.extend(p.left);
+    (p.text, said)
 }
 
 /// A brief printed flat (`--print flat`, cad-core-103): a nested brief's
 /// statements as it expands them, one to a line in the order written, with
-/// their full paths, the comments in place; a flat brief as it is.
-pub fn in_flat_form(source: &str, lex: &Lexicon) -> String {
-    super::nested::flat(source, lex)
+/// their full paths, the comments in place; a flat brief as it is. A brief
+/// that says `:allows` prints in the form that replaces it (cad-core-110),
+/// and each use left as written is listed, by its line, saying why.
+pub fn in_flat_form(source: &str, lex: &Lexicon) -> (String, Vec<String>) {
+    let p = super::nested::flat(source, lex);
+    (p.text, p.left)
 }
 
 /// What the check is asked to list of a brief (cad-core-056).

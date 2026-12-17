@@ -390,7 +390,9 @@ fn designs_in_project(
 /// `--print nested|flat` (cad-core-103): the brief in that form, to standard
 /// output, never in place; each statement the nested print moved from its
 /// written place to standard error. A brief that does not check is refused
-/// as the report refuses it, and nothing is printed.
+/// as the report refuses it, and nothing is printed. Either form writes
+/// `:allows` in the form that replaces it (cad-core-110), each use left as
+/// written named on standard error with its line and why.
 fn print(path: &str, form: &str) -> ExitCode {
     if form != "nested" && form != "flat" {
         eprintln!("{USAGE}");
@@ -412,14 +414,24 @@ fn print(path: &str, form: &str) -> ExitCode {
         }
         return ExitCode::from(1);
     }
+    // `:allows` in the form that replaces it, each use left as written
+    // said (cad-core-110)
     if form == "flat" {
-        print!("{}", in_flat_form(&source, &lexicon));
+        let (text, left) = in_flat_form(&source, &lexicon);
+        print!("{text}");
+        for l in &left {
+            eprintln!("check_brief: {l}");
+        }
         return ExitCode::SUCCESS;
     }
     let (text, moved) = in_nested_form(&source, &lexicon);
     print!("{text}");
     for m in &moved {
-        eprintln!("check_brief: moved from its written place: {m}");
+        if m.starts_with("not rewritten: ") {
+            eprintln!("check_brief: {m}");
+        } else {
+            eprintln!("check_brief: moved from its written place: {m}");
+        }
     }
     ExitCode::SUCCESS
 }

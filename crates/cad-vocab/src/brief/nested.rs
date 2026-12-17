@@ -167,7 +167,7 @@ pub(super) fn expand(tokens: &[Token], source: &str, lex: &Lexicon) -> Option<Ex
 }
 
 /// A token's text as written on its line.
-fn as_written(line: &str, t: &Token) -> String {
+pub(super) fn as_written(line: &str, t: &Token) -> String {
     let from = usize::try_from(t.loc.col.saturating_sub(1)).unwrap_or(0);
     let to = usize::try_from(t.loc.end_col.saturating_sub(1)).unwrap_or(0);
     line.chars()
@@ -429,6 +429,9 @@ struct Line {
 pub(crate) struct Printed {
     pub(crate) text: String,
     pub(crate) moved: Vec<String>,
+    /// Each use of `:allows` left as written, its line and why
+    /// (cad-core-110).
+    pub(crate) left: Vec<String>,
 }
 
 /// The statements and the lines between them of a flat source: each
@@ -966,14 +969,18 @@ fn arrange(
 /// so it prints as the printer writes it.
 pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
     let read = crate::reader::read(source);
-    let flat = expand(read.tokens(), source, lex).map_or_else(|| source.to_owned(), |x| x.source);
+    let expanded =
+        expand(read.tokens(), source, lex).map_or_else(|| source.to_owned(), |x| x.source);
+    // `:allows` in the form that replaces it (cad-core-110)
+    let rewritten = super::rewrite::rewrite(&expanded, lex);
+    let flat = rewritten.source;
     let (mut lines, after) = lines_of(&flat);
     place(&mut lines);
     let named = references(&lines);
     let product = lines.first().map(|l| l.subject.clone()).unwrap_or_default();
     // where no `:datum` is stated, each part the layout starts from and the
     // sized parts it is kept first among (rulings on cad-core-108)
-    let checked = crate::check::check(source, lex);
+    let checked = crate::check::check(&flat, lex);
     let (starts, sized): (Vec<String>, Vec<String>) = checked
         .concept()
         .filter(|c| c.datum.is_none())
@@ -1194,20 +1201,32 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
     Printed {
         text: format!("{}\n", out.join("\n")),
         moved,
+        left: rewritten.left,
     }
 }
 
 /// A brief printed flat (`--print flat`): a nested brief's statements as it
 /// expands them, one to a line in the order written, its comments in place
-/// at the margin; a flat brief as it is.
-pub(crate) fn flat(source: &str, lex: &Lexicon) -> String {
+/// at the margin; a flat brief as it is; in either, `:allows` in the form
+/// that replaces it, each use left as written listed (cad-core-110).
+pub(crate) fn flat(source: &str, lex: &Lexicon) -> Printed {
     let read = crate::reader::read(source);
     let Some(x) = expand(read.tokens(), source, lex) else {
-        return source.to_owned();
+        let r = super::rewrite::rewrite(source, lex);
+        return Printed {
+            text: r.source,
+            moved: Vec::new(),
+            left: r.left,
+        };
     };
     let mut out: Vec<String> = x.source.lines().map(|l| l.trim().to_owned()).collect();
     while out.last().is_some_and(String::is_empty) {
         out.pop();
     }
-    format!("{}\n", out.join("\n"))
+    let r = super::rewrite::rewrite(&format!("{}\n", out.join("\n")), lex);
+    Printed {
+        text: r.source,
+        moved: Vec::new(),
+        left: r.left,
+    }
 }

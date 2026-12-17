@@ -81,6 +81,7 @@ mod movement;
 mod nested;
 pub(crate) mod print;
 pub(crate) mod realise;
+mod rewrite;
 pub(crate) mod sheet;
 mod sides;
 

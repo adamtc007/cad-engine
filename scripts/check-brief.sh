@@ -22,7 +22,15 @@
 # The brief in the other form (cad-core-103): --print nested writes it nested, each statement
 # inside the thing its path is under, the statements it moved from their written place named on
 # stderr; --print flat writes a nested brief's statements one to a line with their full paths.
-# To standard output only, never in place.
+# To standard output only, never in place. Either print writes `:allows` in the form that replaces
+# it (cad-core-110): a joint's `:freedoms` on the line that makes it, a freedom defined under it
+# (`turn` about, `travel` along, the world's x, y, z the length, width and height of the part moved
+# against), `require … :held` in each other state where it was said `:when` one, a `:turned` line
+# in a state its value there (`require … :at`), an interface's side without `:allows`, its kind the
+# cause. A use is rewritten only where the brief so rewritten checks and lays out as before, every
+# box, closure and limit's verdict in every state; else it is left as written, its whole joint with
+# it, and named on stderr with its line and why ("not rewritten: line N: …"). A brief that says no
+# `:allows` prints byte for byte.
 #
 # A domain's change (cad-core-080): --against <another version of the domain the design names>, a
 # .cad file, answers a design with the delta between the domain it names (read from beside it,

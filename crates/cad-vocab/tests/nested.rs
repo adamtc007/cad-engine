@@ -407,7 +407,7 @@ fn the_printer_writes_each_twin_and_reads_it_back() {
     for (name, flat, nested) in TWINS {
         let (printed, _) = in_nested_form(flat, &lex);
         assert_eq!(after_header(&printed), after_header(nested), "{name}");
-        let (again, moved) = in_nested_form(&in_flat_form(nested, &lex), &lex);
+        let (again, moved) = in_nested_form(&in_flat_form(nested, &lex).0, &lex);
         assert_eq!(again, nested, "{name}");
         assert!(moved.is_empty(), "{name}: {moved:?}");
     }
@@ -424,7 +424,7 @@ fn flat_to_nested_to_flat_keeps_every_statement() {
         let (nested, moved) = in_nested_form(flat, &lex);
         assert_eq!(moved.len(), count, "{name}: {moved:#?}");
         let mut a = statement_lines(flat);
-        let mut b = statement_lines(&in_flat_form(&nested, &lex));
+        let mut b = statement_lines(&in_flat_form(&nested, &lex).0);
         assert_eq!(a.len(), b.len(), "{name}");
         a.sort();
         b.sort();
@@ -438,8 +438,8 @@ fn flat_to_nested_to_flat_keeps_every_statement() {
 fn a_flat_print_reads_as_the_nested_brief() {
     let lex = Lexicon::base().unwrap();
     for (name, flat, nested) in TWINS {
-        assert_eq!(in_flat_form(flat, &lex), flat, "{name}");
-        let back = in_flat_form(nested, &lex);
+        assert_eq!(in_flat_form(flat, &lex).0, flat, "{name}");
+        let back = in_flat_form(nested, &lex).0;
         assert_eq!(
             sorted(&report(name, &back)),
             sorted(&report(name, nested)),
@@ -511,7 +511,9 @@ fn every_rests_on(brief: &str) -> Vec<String> {
 /// which the reader refuses). The designs and domains under `briefs/` and
 /// `domains/` are the owner's, never read by a test (cad-core-089, item
 /// 3): the session measured them with `--print nested` (receipt
-/// cad-core-103, where the two proa designs halt it).
+/// cad-core-103, where the two proa designs halt it). Since cad-core-110 the
+/// print writes `:allows` in the form that replaces it, so a brief is
+/// compared with its own flat print, the rewrite in both.
 #[test]
 fn the_frozen_briefs_read_the_same_nested() {
     let lex = Lexicon::base().unwrap();
@@ -519,7 +521,9 @@ fn the_frozen_briefs_read_the_same_nested() {
         "examples/proa/proa-brief.cad",
         "crates/cad-vocab/tests/toolroom-lathe-brief.cad",
     ] {
-        let flat = committed(path);
+        // the printer writes `:allows` in the form that replaces it
+        // (cad-core-110): the nested print is of the brief so rewritten
+        let flat = in_flat_form(&committed(path), &lex).0;
         let (nested, _) = in_nested_form(&flat, &lex);
         let n = checked(&nested);
         assert!(n.problems().is_empty(), "{path}: {:?}", problems(&n));
@@ -527,7 +531,7 @@ fn the_frozen_briefs_read_the_same_nested() {
             .iter()
             .map(|l| less_rests_on(l))
             .collect();
-        let mut b: Vec<String> = statement_lines(&in_flat_form(&nested, &lex))
+        let mut b: Vec<String> = statement_lines(&in_flat_form(&nested, &lex).0)
             .iter()
             .map(|l| less_rests_on(l))
             .collect();
@@ -542,9 +546,14 @@ fn the_frozen_briefs_read_the_same_nested() {
             (f, n) => assert_eq!(f.is_ok(), n.is_ok(), "{path}"),
         }
         // and back: the nested print's flat print is read as the brief
-        let (again, moved) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
+        let (again, moved) = in_nested_form(&in_flat_form(&nested, &lex).0, &lex);
         assert_eq!(again, nested, "{path}");
-        assert!(moved.is_empty(), "{path}");
+        // nothing moved; a use of `:allows` left as written is listed
+        // (cad-core-110: the proa's three)
+        assert!(
+            moved.iter().all(|m| m.starts_with("not rewritten: ")),
+            "{path}: {moved:?}"
+        );
     }
 }
 
@@ -594,7 +603,7 @@ fn the_nested_print_puts_each_maker_before_what_names_it() {
     let n = checked(&nested);
     assert!(n.problems().is_empty(), "{:?}\n{nested}", problems(&n));
     let mut a = statement_lines(REORDER);
-    let mut b = statement_lines(&in_flat_form(&nested, &lex));
+    let mut b = statement_lines(&in_flat_form(&nested, &lex).0);
     a.sort();
     b.sort();
     assert_eq!(a, b, "{nested}");
@@ -644,7 +653,7 @@ fn the_nested_print_puts_each_maker_before_what_names_it() {
         "{moved:#?}"
     );
     // and back: printed flat and nested again, the same print
-    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
+    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex).0, &lex);
     assert_eq!(again, nested);
 }
 
@@ -679,7 +688,7 @@ fn the_nested_print_keeps_the_starting_part_first() {
     let n = checked(&nested);
     assert!(n.problems().is_empty(), "{:?}\n{nested}", problems(&n));
     let mut a = statement_lines(START);
-    let mut b = statement_lines(&in_flat_form(&nested, &lex));
+    let mut b = statement_lines(&in_flat_form(&nested, &lex).0);
     a.sort();
     b.sort();
     assert_eq!(a, b, "{nested}");
@@ -705,7 +714,7 @@ fn the_nested_print_keeps_the_starting_part_first() {
         ],
         "{nested}"
     );
-    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
+    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex).0, &lex);
     assert_eq!(again, nested);
 }
 
@@ -857,6 +866,6 @@ fn the_nested_print_leaves_out_what_is_inherited() {
         sorted(&report("rests", RESTS)),
         sorted(&report("rests nested", &nested))
     );
-    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
+    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex).0, &lex);
     assert_eq!(again, nested);
 }
