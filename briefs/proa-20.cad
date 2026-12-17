@@ -1,5 +1,5 @@
 \ The 20 footer's conceptual brief, a design made from the proa's domain
-\ (domains/proa_v2.cad), after EOP-VS-PROA-001 v0.36 section 11 and the
+\ (domains/proa_v2.cad), after EOP-VS-PROA-001 v0.37 section 11 and the
 \ parts of 27 that 11.3 takes. Started from the domain's start text
 \ (owner, 2026-12-16 12:22Z, step 4); the fold, the beam sockets, the boards
 \ in cassettes, the spine-first structure, the lee collar and the foils
@@ -18,7 +18,7 @@
 \ accommodation (owner, 2026-12-16 13:03Z, against 11.3's "not taken"). It lies as a raft by being a proa, and
 \ it takes the ground (11, the v0.28 note).
 
-define proa-20 :kind product :domain "../domains/proa_v2.cad" :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.36.md" :rests-on "11, 27"
+define proa-20 :kind product :domain "../domains/proa_v2.cad" :vision-and-scope "../docs/eop/EOP-VS-PROA-001_v0.37.md" :rests-on "11, 27"
 
 \ Sailing; folding and folded (the fold, 27.8); aground (27.6); raft (22).
 define proa-20.sailing :kind state :rests-on "22"
