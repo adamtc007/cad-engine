@@ -1135,3 +1135,17 @@ Pushed by the ruler, the halt being settled. cad-core-109 builds the rest.
 
 **The owner, 14:54, on the three points and the shape put to him:** "yes - I agree (broadly) - lets target that." The target: Part A, the proa (what it is; its capabilities, each with what it provides, its variations and what it joins; its generic assemblies; its measures); the pivot; Part B, the designs (common to both; the 39 footer; the 20 footer, each with what it is for, its choices and why, its assemblies with figures, its interfaces, what is open). No working part; open questions sit with the boat they are of. A reason stays beside its choice. Agreed broadly, so the detail is settled when the audit's findings are ruled.
 
+## Rulings on cad-core-109 (2026-12-17): the nested reader finished; `:datum` complete
+
+Accepted as built: slices S1 to S7 and the receipt 50d6de1; not pushed by the session, others' commits lying under and between its own (rule 19). The "not stated" line is on every brief, each frozen brief gaining that one line and no other. A datum that lies inside another part stands where that part would put it, and the outer is placed from it: on a hull with a spine inside its skin the boxes are the same whichever is the start; measured on a copy of the 39 footer with the spine landed inside and marked the datum, all 71 box lines match the skin-first layout. The nested print keeps the layout's starting part first where no datum is stated. `:rests-on` is inherited by path in both forms. `:serves` is read in both forms and reported against what the ends give. `--trail` prints a statement's enclosers, what each rests on and what it serves. `:carried` is `:driven`. Gate green once, 1,473 tests, no fact differing; the owner's files gain the one line and nothing else. No stop condition met. **Rows T9.6 and T9.7 are built**, the `:allows` refactor outstanding.
+
+**Deviations.** All accepted. The public surface gained one variant, the ruled `--trail`; the function budget is unchanged at 123.
+
+**Open questions**
+
+1. *Names within one line.* As built: the order of names in a line is not a verdict, and the print keeps the written order wherever no reference forces a move.
+2. *`:serves` on an interface of the joint's own part, a ring in the nested print.* As built, the line at the margin: declare before use stands in both forms. Where it reads better, what a means serves is said on its connection, which is written after the joint.
+3. *`--trail` of an interface that serves no joint.* It says "serves no joint found", as a connection does. With the next item.
+
+Pushed by the ruler on this acceptance, with the design conversation's and the audit's commits.
+
