@@ -40,6 +40,10 @@ pub enum Asking {
     Nothing,
     /// Each thing chosen, with its text.
     Chosen,
+    /// A statement's trail, by its path (`--trail`, cad-core-109; rulings
+    /// on cad-core-102, question 7): each encloser up to its capability's
+    /// `:provides`, each step's `:rests-on`, and what it serves.
+    Trail(String),
 }
 
 /// A brief standing by itself, as the command prints it and cad-mcp's

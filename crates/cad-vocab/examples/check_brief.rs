@@ -26,6 +26,11 @@
 //! names this domain, or a version of it beside it) are read here, and each
 //! whose own part of the V&S the section is is named (cad-core-085).
 //!
+//! With `--trail <path>` (cad-core-109; rulings on cad-core-102, question
+//! 7), a statement's trail: the node or connection at the path, then each
+//! thing its path is under up to its capability's `:provides`, each step's
+//! `:rests-on`, said or inherited, and what it serves.
+//!
 //! With `--against <V&S>` (cad-core-061), the delta between the V&S the
 //! brief names and the version given, section by section: one line for
 //! each section, how it reads (differently, gone, new, the same) and how
@@ -64,7 +69,7 @@ use cad_vocab::api::{
     lexicon::Lexicon,
 };
 
-const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --against <V&S> [--in-full] | --against <domain.cad> | --print nested|flat]";
+const USAGE: &str = "usage: check_brief <brief.cad> [--sheets <dir> | --rests-on <section>|nothing | --chosen | --trail <path> | --against <V&S> [--in-full] | --against <domain.cad> | --print nested|flat]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -93,6 +98,9 @@ fn main() -> ExitCode {
             (path.clone(), None, Some(Asking::RestsOn(s.clone())))
         }
         [path, flag] if flag == "--chosen" => (path.clone(), None, Some(Asking::Chosen)),
+        [path, flag, p] if flag == "--trail" => {
+            (path.clone(), None, Some(Asking::Trail(p.clone())))
+        }
         _ => {
             eprintln!("{USAGE}");
             return ExitCode::from(2);

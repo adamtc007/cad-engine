@@ -151,6 +151,7 @@ pub enum cad_vocab::api::brief::print::Asking
 pub cad_vocab::api::brief::print::Asking::Chosen
 pub cad_vocab::api::brief::print::Asking::Nothing
 pub cad_vocab::api::brief::print::Asking::RestsOn(alloc::string::String)
+pub cad_vocab::api::brief::print::Asking::Trail(alloc::string::String)
 impl core::clone::Clone for cad_vocab::api::brief::print::Asking
 pub fn cad_vocab::api::brief::print::Asking::clone(&self) -> Self
 impl core::cmp::Eq for cad_vocab::api::brief::print::Asking

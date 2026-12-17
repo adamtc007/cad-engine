@@ -416,6 +416,19 @@ fn ways<'a>(c: &'a Concept, k: &Connection) -> Vec<&'a Connection> {
         .collect()
 }
 
+/// The joints a connection is found to serve by its ends, where it says
+/// none (`--trail`, cad-core-109): each joint, not itself, whose means it
+/// is.
+pub(super) fn served(c: &Concept, m: &Connection) -> Vec<String> {
+    c.joints
+        .iter()
+        .filter_map(|j| c.connections.iter().find(|k| k.name == j.name))
+        .filter(|k| k.name != m.name && k.holding != Holding::SetAside)
+        .filter(|k| ways(c, k).iter().any(|w| w.name == m.name))
+        .map(|k| k.name.clone())
+        .collect()
+}
+
 /// The joints a means says it serves (`:serves`, cad-core-109): on the line
 /// that makes it, and on the `define` of either side of a click, together;
 /// `None` where nothing says.

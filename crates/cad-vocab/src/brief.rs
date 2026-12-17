@@ -1593,6 +1593,7 @@ impl Concept {
                     line(&mut out, x, &shown(x));
                 }
             }
+            Asking::Trail(path) => out.push_str(&self.trail(path)),
             Asking::Chosen => {
                 out.push_str("chosen\n");
                 let chosen: Vec<(&Source, &str)> = self
@@ -1608,6 +1609,115 @@ impl Concept {
                 }
             }
         }
+        out
+    }
+
+    /// A statement's trail (`--trail <path>`, cad-core-109; rulings on
+    /// cad-core-102, question 7): the node or connection at the path, then
+    /// each thing its path is under, up to the module whose capability's
+    /// `:provides` ends it, or the product; each step with its line, its
+    /// sections, said or inherited by its path, and, for the statement
+    /// asked or a step that says it, what it serves.
+    fn trail(&self, path: &str) -> String {
+        let mut out = format!("trail  {path}\n");
+        let known = self
+            .nodes
+            .iter()
+            .any(|n| n.path == path && n.path != self.product)
+            || self.connections.iter().any(|k| k.name == path);
+        if !known {
+            out.push_str(&format!(
+                "  none: `{path}` is no node or connection of `{}`\n",
+                self.product
+            ));
+            return out;
+        }
+        let made = |at: &str| {
+            self.sources.iter().find(|x| {
+                x.connection.as_deref() == Some(at)
+                    || (x.connection.is_none() && x.subject == at && x.said.starts_with("define "))
+            })
+        };
+        // the nearest thing above that names its own sections
+        let named_above = |at: &str| {
+            let mut up = parent_of(at);
+            while !up.is_empty() && up != self.product {
+                if made(up).is_some_and(|x| !x.rests_on.is_empty()) {
+                    return up.to_owned();
+                }
+                up = parent_of(up);
+            }
+            String::new()
+        };
+        let mut at = path;
+        let mut first = true;
+        while !at.is_empty() && at != self.product {
+            let node = self.nodes.iter().find(|n| n.path == at);
+            let joining = self.connections.iter().find(|k| k.name == at);
+            let kind = node.map_or("connection", |n| n.kind);
+            let x = made(at);
+            let mut said: Vec<String> = Vec::new();
+            if let Some(Some(p)) = x.and_then(|x| x.module.as_ref()) {
+                said.push(format!("provides \"{p}\""));
+            }
+            said.push(match x {
+                Some(x) if !x.rests_on.is_empty() => format!("rests on {}", x.rests_on.join(", ")),
+                Some(x) if !x.inherited.is_empty() => format!(
+                    "rests on {}, by its path from `{}`",
+                    x.inherited.join(", "),
+                    named_above(at)
+                ),
+                _ if !self.own.is_empty() => {
+                    format!("rests on {}, the design's own part", self.own.join(", "))
+                }
+                _ => "rests on nothing said".to_owned(),
+            });
+            let stated: Vec<String> = self
+                .serves
+                .iter()
+                .filter(|(p, _)| p == at)
+                .flat_map(|(_, js)| js.iter().map(|j| format!("`{j}`")))
+                .collect();
+            if !stated.is_empty() {
+                said.push(format!("serves {}, as said", stated.join(", ")));
+            } else if first {
+                let mut found: Vec<String> = Vec::new();
+                let mut joint = false;
+                for k in self.connections.iter().filter(|k| {
+                    k.name == at || k.sides.as_ref().is_some_and(|(a, b)| a == at || b == at)
+                }) {
+                    if k.freedoms.is_some() && k.name == at {
+                        joint = true;
+                        continue;
+                    }
+                    for j in movement::served(self, k) {
+                        let j = format!("`{j}`");
+                        if !found.contains(&j) {
+                            found.push(j);
+                        }
+                    }
+                }
+                if joint {
+                    said.push("a joint, intent: no one's means".to_owned());
+                } else if !found.is_empty() {
+                    said.push(format!("serves {}, found by its ends", found.join(", ")));
+                } else if joining.is_some() {
+                    said.push("serves no joint found".to_owned());
+                }
+            }
+            let line = x.map_or(String::new(), |x| format!(", line {}", x.line));
+            out.push_str(&format!("  {kind:<11}  {at}{line}: {}\n", said.join("; ")));
+            if kind == "module" {
+                return out;
+            }
+            first = false;
+            at = if joining.is_some() {
+                self.product.as_str()
+            } else {
+                parent_of(at)
+            };
+        }
+        out.push_str(&format!("  {:<11}  {}\n", "product", self.product));
         out
     }
 

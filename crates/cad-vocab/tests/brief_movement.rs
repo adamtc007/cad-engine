@@ -1444,3 +1444,86 @@ fn serves_is_refused_where_it_cannot_be_read() {
         assert!(p.iter().any(|x| x.ends_with(says)), "{says}\n{p:#?}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-109 S6: `--trail <path>` (rulings on cad-core-102, question 7):
+// each encloser up to its capability's `:provides`, each step's
+// `:rests-on`, and what it serves
+// ---------------------------------------------------------------------------
+
+/// F1, its `:serves` said, the module resting on the proa's 27 and the
+/// folding alternative on 27.8 (the fold, V&S 27.8).
+fn f1_trailed() -> String {
+    said(
+        &f1_served(),
+        &[
+            (
+                ":provides \"holds the ama to the hull\"",
+                ":provides \"holds the ama to the hull\" :rests-on \"27\"",
+            ),
+            (
+                "define proa.beam.folding :kind alternative",
+                "define proa.beam.folding :kind alternative :rests-on \"27.8\"",
+            ),
+        ],
+    )
+}
+
+fn trail(brief: &str, path: &str) -> String {
+    use cad_vocab::api::brief::print::{Asking, listed};
+    let r = checked(brief);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    listed(&r, &Asking::Trail(path.to_owned())).unwrap()
+}
+
+/// An interface's trail: itself, its part, its alternative and its module,
+/// where the capability's `:provides` ends it; each step's sections, said
+/// or inherited by its path; and what it serves, as said.
+#[test]
+fn a_trail_runs_up_to_the_capability() {
+    let t = trail(&f1_trailed(), "proa.beam.folding.pod-beam.sockets");
+    let lines: Vec<&str> = t.lines().collect();
+    assert_eq!(
+        lines,
+        [
+            "trail  proa.beam.folding.pod-beam.sockets",
+            "  interface    proa.beam.folding.pod-beam.sockets, line 19: rests on 27.8, by its path from `proa.beam.folding`; serves `proa.beam-fold`, as said",
+            "  part         proa.beam.folding.pod-beam, line 6: rests on 27.8, by its path from `proa.beam.folding`",
+            "  alternative  proa.beam.folding, line 5: rests on 27.8",
+            "  module       proa.beam, line 4: provides \"holds the ama to the hull\"; rests on 27",
+        ],
+        "{t}"
+    );
+}
+
+/// A connection's trail: it sits at the product's level, so the product
+/// ends it; what it serves as said, or as its ends find it; a joint is
+/// intent; a path the brief does not have is said so.
+#[test]
+fn a_connection_s_trail_says_what_it_serves() {
+    let brief = said(
+        &f1_trailed(),
+        &[(
+            ":as fold-linkage :serves proa.beam-fold",
+            ":as fold-linkage",
+        )],
+    );
+    let t = trail(&brief, "proa.fold-clamps");
+    assert!(
+        t.contains("  connection   proa.fold-clamps, line 24: rests on nothing said; serves `proa.beam-fold`, as said\n"),
+        "{t}"
+    );
+    assert!(t.ends_with("  product      proa\n"), "{t}");
+    let t = trail(&brief, "proa.fold-linkage");
+    assert!(
+        t.contains("serves `proa.beam-fold`, found by its ends\n"),
+        "{t}"
+    );
+    let t = trail(&brief, "proa.beam-fold");
+    assert!(t.contains("a joint, intent: no one's means\n"), "{t}");
+    let t = trail(&brief, "proa.beam.nothing");
+    assert_eq!(
+        t,
+        "trail  proa.beam.nothing\n  none: `proa.beam.nothing` is no node or connection of `proa`\n"
+    );
+}
