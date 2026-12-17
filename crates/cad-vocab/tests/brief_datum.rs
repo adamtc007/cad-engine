@@ -209,3 +209,86 @@ fn a_datum_is_a_part_s() {
         problems(&r)
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-109 S2: a datum inside another part (rulings on cad-core-108)
+// ---------------------------------------------------------------------------
+
+/// A hull: the skin, the spine landed inside it on its bottom at its centre
+/// (the 39 footer's figures, as `brief_inside.rs` has them), and a floor
+/// beam bolted across the top of the spine 1500 mm forward of its middle,
+/// the floor inside the skin as a floor is (so its box meets the skin's).
+/// Written skin first, no datum stated.
+const HULL: &str = "define boat :kind product
+define boat.hull :kind assembly
+define boat.hull.skin :kind part :envelope 11900 mm 2440 mm 1890 mm
+define boat.hull.spine :kind part :envelope 11500 mm 300 mm 1080 mm
+define boat.floor-beam :kind part :envelope 300 mm 2000 mm 200 mm
+connect boat.hull.spine :to boat.hull.skin :as spine-in-hull :inside :on bottom :at 0 mm 0 mm
+connect boat.floor-beam :to boat.hull.spine :as beam-on-spine :on top :from bottom :at 1500 mm 0 mm
+";
+
+/// The boats' lines of a report: what is placed and where.
+fn hull_boxes(report: &str) -> Vec<String> {
+    report
+        .lines()
+        .filter(|l| l.starts_with("  boat.") && l.contains(" x "))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// The spine, inside the skin, is the datum: the layout starts from it and
+/// places the skin from it, the landing read the other way, and every box
+/// stands where it does with the skin as the start. Skin x 0..11900,
+/// y 0..2440, z 0..1890; spine x 200..11700, y 1070..1370, z 0..1080; floor
+/// beam x 7300..7600, y 220..2220, z 1080..1280. The same written beam
+/// first, the beam then being the first sized part written.
+#[test]
+fn a_datum_inside_another_part_gives_the_boxes_the_outer_gives() {
+    let expected = [
+        "  boat.hull.skin  x 0..11900  y 0..2440  z 0..1890",
+        "  boat.hull.spine  x 200..11700  y 1070..1370  z 0..1080",
+        "  boat.floor-beam  x 7300..7600  y 220..2220  z 1080..1280",
+    ];
+    let skin_first = checked(HULL);
+    assert!(
+        skin_first.problems().is_empty(),
+        "{:?}",
+        problems(&skin_first)
+    );
+    let skin_first = printed(&skin_first);
+    assert_eq!(hull_boxes(&skin_first), expected, "{skin_first}");
+    assert!(skin_first.contains(
+        "laid out from  boat.hull.skin, the first sized part written: no `:datum` is stated\n"
+    ));
+    let spine = HULL.replace("1080 mm\n", "1080 mm :datum\n");
+    let beam_first = spine.replace(
+        "define boat.hull :kind assembly\n",
+        "define boat.floor-beam :kind part :envelope 300 mm 2000 mm 200 mm\ndefine boat.hull :kind assembly\n",
+    )
+    .replacen(
+        "define boat.floor-beam :kind part :envelope 300 mm 2000 mm 200 mm\nconnect",
+        "connect",
+        1,
+    );
+    for brief in [&spine, &beam_first] {
+        let r = checked(brief);
+        assert!(r.problems().is_empty(), "{:?}", problems(&r));
+        let report = printed(&r);
+        assert!(
+            report.contains("laid out from  boat.hull.spine, the datum (`:datum`)\n"),
+            "{report}"
+        );
+        // the same lines, in the tree's order, the figures above
+        let mut got = hull_boxes(&report);
+        got.sort();
+        let mut want: Vec<String> = expected.iter().map(|s| (*s).to_owned()).collect();
+        want.sort();
+        assert_eq!(got, want, "{report}");
+        // the skin is placed from the spine, by the spine's own landing
+        assert!(
+            report.contains("  places            boat.spine-in-hull: boat.hull.skin\n"),
+            "{report}"
+        );
+    }
+}

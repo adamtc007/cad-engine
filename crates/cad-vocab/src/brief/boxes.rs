@@ -1792,17 +1792,63 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
             format!("no connection with a landing reaches it from `{root_name}`")
         }
     };
+    // a datum inside another part (rulings on cad-core-108): it stands
+    // where the part it lies inside would put it, that part standing as the
+    // first box does, and so on outward through each `:inside` landing; the
+    // outer is then placed from it by the same landing read the other way,
+    // so every box stands where it does with the outer as the start
+    let lies_inside = |i: usize| -> Option<(usize, usize)> {
+        active.iter().enumerate().find_map(|(ki, k)| {
+            if k.released_in(when) || !k.landing_in(when).is_some_and(|l| l.inside) {
+                return None;
+            }
+            let at = edges.get(ki)?.iter().position(|e| e.a == i)?;
+            Some((ki, at))
+        })
+    };
+    let seed = |i: usize| -> Option<Standing> {
+        let mut chain: Vec<(usize, usize)> = Vec::new();
+        let mut at = i;
+        while let Some((ki, ei)) = lies_inside(at) {
+            let e = edges.get(ki)?.get(ei)?;
+            if chain.len() >= instances.len() || e.b == i {
+                return None;
+            }
+            chain.push((ki, ei));
+            at = e.b;
+        }
+        let mut from = Standing {
+            centre: scale(extent(at), 0.5),
+            axes: UPRIGHT,
+            rot: IDENTITY,
+        };
+        for (ki, ei) in chain.into_iter().rev() {
+            let (k, e) = (active.get(ki)?, edges.get(ki)?.get(ei)?);
+            let axes_a = compose(from.axes, turn(k));
+            let d = landed(k, e, axes_a, from.axes)?;
+            let rest = Standing {
+                centre: add(from.centre, d),
+                axes: axes_a,
+                rot: mul(from.rot, turned(k.turn_in(when))),
+            };
+            from = relate(e.b, from, e.a, rest).ok()?;
+        }
+        (at != i).then_some(from)
+    };
     if let Some((r, b)) = root.and_then(|r| nodes.get(r).map(|b| (r, b))) {
         let half = scale(b.extent.as_ref().ok().copied().unwrap_or_default(), 0.5);
+        let inner = (c.datum.is_some() && b.count() == 1)
+            .then(|| inst(r, 0).and_then(seed))
+            .flatten();
         for copy in 0..b.count() {
             if let (Some(i), Some(slot)) =
                 (inst(r, copy), inst(r, copy).and_then(|i| placed.get_mut(i)))
             {
-                *slot = Some(Standing {
+                *slot = Some(inner.unwrap_or(Standing {
                     centre: add(half, b.copy_at(copy)),
                     axes: UPRIGHT,
                     rot: IDENTITY,
-                });
+                }));
                 order.push(i);
                 flood(i, &mut placed, &mut order, &mounts);
             }

@@ -475,3 +475,42 @@ fn a_box_inside_another_is_drawn_dashed_and_marked_inside() {
     // in each of the three views
     assert_eq!(svg.matches(" data-inside=\"\"").count(), 3, "{svg}");
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-109 S2: the inner part the datum (rulings on cad-core-108)
+// ---------------------------------------------------------------------------
+
+/// The spine, landed inside the skin off its centre (`:at 100 mm 50 mm`),
+/// is the datum: the skin is placed from it by the same landing read the
+/// other way, and both stand where they do with the skin as the start: skin
+/// x 0..11900, y 0..2440, z 0..1890; spine x 300..11800, y 1120..1420,
+/// z 0..1080.
+#[test]
+fn the_outer_is_placed_from_an_inner_datum_by_its_landing_read_the_other_way() {
+    let off = HULL.replace(":at 0 mm 0 mm", ":at 100 mm 50 mm");
+    let datum = off.replace("1080 mm\n", "1080 mm :datum\n");
+    let want = [
+        "  boat.hull.skin  x 0..11900  y 0..2440  z 0..1890",
+        "  boat.hull.spine  x 300..11800  y 1120..1420  z 0..1080",
+    ];
+    for (brief, from) in [
+        (
+            &off,
+            "boat.hull.skin, the first sized part written: no `:datum` is stated",
+        ),
+        (&datum, "boat.hull.spine, the datum (`:datum`)"),
+    ] {
+        let r = checked(brief);
+        assert!(r.problems().is_empty(), "{:?}", problems(&r));
+        let report = printed(&r);
+        assert!(
+            report.contains(&format!("laid out from  {from}\n")),
+            "{report}"
+        );
+        let got: Vec<&str> = report
+            .lines()
+            .filter(|l| l.starts_with("  boat.hull.") && l.contains(" x "))
+            .collect();
+        assert_eq!(got, want, "{report}");
+    }
+}
