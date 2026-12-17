@@ -490,3 +490,103 @@ fn the_frozen_briefs_read_the_same_nested() {
         assert!(moved.is_empty(), "{path}");
     }
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-105 S1: the reordering (the owner, 2026-12-16 22:52; rulings on
+// cad-core-103): each maker before what names it, the written order kept
+// wherever it can be; a line in a ring printed after, at the margin
+// ---------------------------------------------------------------------------
+
+const REORDER: &str = include_str!("nested/reorder.cad");
+
+/// A report's lines, sorted, each line's words sorted too: a print that
+/// puts a module before another lists their parts and alternatives in that
+/// order within a line (`taking …`, `not yet in: …`), every verdict the same.
+fn unordered(report: &str) -> Vec<String> {
+    let mut lines: Vec<String> = unlined(report)
+        .lines()
+        .map(|l| {
+            let mut w: Vec<&str> = l
+                .split_whitespace()
+                .map(|x| x.trim_matches(['(', ')', ',', ';']))
+                .collect();
+            w.sort_unstable();
+            w.join(" ")
+        })
+        .collect();
+    lines.sort();
+    lines
+}
+
+/// The line of `text` that is `line` once trimmed, by its index.
+fn at(text: &str, line: &str) -> usize {
+    text.lines()
+        .position(|l| l.trim() == line)
+        .unwrap_or_else(|| panic!("no line\n{line}\nin\n{text}"))
+}
+
+/// The three cases of cad-core-103's halt, printed nested: read back with no
+/// refusal, the same statements and the same report; the arm, whose state
+/// the float's requirement and the lashing's line name, comes before both;
+/// in the ring, the helm's requirement is printed after, at the margin with
+/// its path from the product, and the print says which and why.
+#[test]
+fn the_nested_print_puts_each_maker_before_what_names_it() {
+    let lex = Lexicon::base().unwrap();
+    let (nested, moved) = in_nested_form(REORDER, &lex);
+    let n = checked(&nested);
+    assert!(n.problems().is_empty(), "{:?}\n{nested}", problems(&n));
+    let mut a = statement_lines(REORDER);
+    let mut b = statement_lines(&in_flat_form(&nested, &lex));
+    a.sort();
+    b.sort();
+    assert_eq!(a, b, "{nested}");
+    assert_eq!(
+        unordered(&report("reorder", REORDER)),
+        unordered(&report("reorder nested", &nested))
+    );
+    // cases 1 and 2: the arm before the float and before the lashing
+    let arm = at(
+        &nested,
+        "(define arm :kind module :provides \"folds the float in\"",
+    );
+    let float = at(
+        &nested,
+        "(define float :kind module :provides \"keeps the boat upright\"",
+    );
+    let lashing = at(
+        &nested,
+        "(connect boat.float.hull.root :to boat.main.lug :as float-lashing",
+    );
+    assert!(arm < float && arm < lashing, "{nested}");
+    // the written order kept where nothing names what comes later: main first
+    assert!(
+        at(
+            &nested,
+            "(define main :kind part :envelope 6000 mm 1500 mm 800 mm"
+        ) < arm
+    );
+    // case 3: the ring; the helm first, the rig's requirement naming its
+    // state; the helm's requirement after, at the margin
+    let helm = at(
+        &nested,
+        "(define helm :kind module :provides \"steers the boat\"",
+    );
+    let rig = at(
+        &nested,
+        "(define rig :kind module :provides \"drives the boat\"",
+    );
+    let out = at(
+        &nested,
+        "(require helm.tiller :clear-of boat.rig.sail :when reefed)",
+    );
+    assert!(helm < rig && rig < out, "{nested}");
+    assert!(
+        moved.iter().any(|m| m
+            == "require boat.helm.tiller: printed after, at the margin outside `boat.helm.tiller`, with its path from the product: it names `boat.rig.reefing.reefed`, and no order of `boat.rig` and `boat.helm` puts each maker before what names it (a ring)"),
+        "{moved:#?}"
+    );
+    // and back: printed flat and nested again, the same print
+    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
+    assert_eq!(again, nested);
+}

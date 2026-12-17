@@ -663,9 +663,185 @@ fn kept(seq: &[usize]) -> Vec<usize> {
     out
 }
 
+/// The makers each statement names, by index (rulings on cad-core-103):
+/// a value that is a maker's path, and the state a `:when` names, by its
+/// last name or its path under the root, as the reader finds it.
+fn references(lines: &[Line]) -> Vec<Vec<usize>> {
+    let product = lines
+        .first()
+        .map(|l| l.subject.as_str())
+        .unwrap_or_default();
+    let mut makers: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    let mut states: Vec<(usize, &str)> = Vec::new();
+    for (i, l) in lines.iter().enumerate() {
+        let joins = l.verb == "connect" && l.items.iter().any(|(k, _)| k == "to");
+        if l.verb == "define" || joins {
+            makers.entry(l.path.as_str()).or_insert(i);
+        }
+        let kind = l
+            .items
+            .iter()
+            .find(|(k, _)| k == "kind")
+            .and_then(|(_, v)| v.first());
+        if l.verb == "define" && kind.is_some_and(|k| k == "state") {
+            states.push((i, l.path.as_str()));
+        }
+    }
+    lines
+        .iter()
+        .enumerate()
+        .map(|(i, l)| {
+            let mut out: Vec<usize> = Vec::new();
+            for (k, vals) in &l.items {
+                for v in vals {
+                    if k == "when" {
+                        let by_name: Vec<usize> = states
+                            .iter()
+                            .filter(|(_, p)| p.rsplit('.').next() == Some(v.as_str()))
+                            .map(|(s, _)| *s)
+                            .collect();
+                        let full = format!("{product}.{v}");
+                        out.extend(if by_name.is_empty() {
+                            states
+                                .iter()
+                                .filter(|(_, p)| *p == full)
+                                .map(|(s, _)| *s)
+                                .collect()
+                        } else {
+                            by_name
+                        });
+                    } else if let Some(m) = makers.get(v.as_str()) {
+                        out.push(*m);
+                    }
+                }
+            }
+            out.retain(|m| *m != i);
+            out.sort_unstable();
+            out.dedup();
+            out
+        })
+        .collect()
+}
+
+/// One sibling to come before another (rulings on cad-core-103): under
+/// `parent` (`None` the product's level), `first` holds a maker that a
+/// statement in `then` names; `by` names `maker`.
+struct Before {
+    parent: Option<usize>,
+    first: usize,
+    then: usize,
+    by: usize,
+    maker: usize,
+}
+
+/// Each reference as the order of two siblings: the maker's and the
+/// namer's, under the encloser they share. A maker that encloses what names
+/// it comes first anyway.
+fn precedence(lines: &[Line], named: &[Vec<usize>]) -> Vec<Before> {
+    let chain = |mut i: usize| {
+        let mut c = vec![i];
+        while let Some(e) = lines.get(i).and_then(|l| l.encloser) {
+            c.push(e);
+            i = e;
+        }
+        c
+    };
+    let mut out = Vec::new();
+    for (r, makers) in named.iter().enumerate() {
+        let cr = chain(r);
+        for m in makers {
+            let cm = chain(*m);
+            if cr.contains(m) || cm.contains(&r) {
+                continue;
+            }
+            let common = cm.iter().find(|x| cr.contains(x)).copied();
+            let below = |c: &[usize]| match common {
+                Some(p) => c
+                    .iter()
+                    .position(|x| *x == p)
+                    .and_then(|at| at.checked_sub(1).and_then(|k| c.get(k)).copied()),
+                None => c.last().copied(),
+            };
+            if let (Some(first), Some(then)) = (below(&cm), below(&cr)) {
+                out.push(Before {
+                    parent: common,
+                    first,
+                    then,
+                    by: r,
+                    maker: *m,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Siblings in an order where each maker comes before what names it, the
+/// earliest written first wherever there is a choice; else the line to
+/// print after, outside its parent, the maker it names, and the siblings of
+/// the ring.
+fn arrange(
+    set: &[usize],
+    parent: Option<usize>,
+    edges: &[Before],
+) -> Result<Vec<usize>, (usize, usize, Vec<usize>)> {
+    let here: Vec<&Before> = edges
+        .iter()
+        .filter(|e| e.parent == parent && set.contains(&e.first) && set.contains(&e.then))
+        .collect();
+    if here.is_empty() {
+        return Ok(set.to_vec());
+    }
+    let mut left: Vec<usize> = set.to_vec();
+    let mut out: Vec<usize> = Vec::new();
+    while !left.is_empty() {
+        let free = left.iter().copied().find(|x| {
+            !here
+                .iter()
+                .any(|e| e.then == *x && e.first != *x && left.contains(&e.first))
+        });
+        match free {
+            Some(x) => {
+                out.push(x);
+                left.retain(|y| *y != x);
+            }
+            None => {
+                let ring: Vec<&&Before> = here
+                    .iter()
+                    .filter(|e| left.contains(&e.first) && left.contains(&e.then))
+                    .collect();
+                // the latest written of the ring's namers that sits inside
+                // a sibling, so lifting it out takes its reference away
+                let chosen = ring
+                    .iter()
+                    .filter(|e| e.by != e.then)
+                    .max_by_key(|e| e.by)
+                    .or_else(|| ring.iter().max_by_key(|e| e.by));
+                let Some(e) = chosen else {
+                    out.append(&mut left);
+                    break;
+                };
+                let mut members: Vec<usize> = left
+                    .iter()
+                    .copied()
+                    .filter(|x| {
+                        ring.iter().any(|r| r.first == *x) && ring.iter().any(|r| r.then == *x)
+                    })
+                    .collect();
+                members.sort_unstable();
+                return Err((e.by, e.maker, members));
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// A flat brief printed nested (`--print nested`): every statement and path
 /// as written, each statement inside the thing its path is under, in the
-/// order of the tree, each node's own in the order written; the comments
+/// order of the tree, each node's own in the order written but that each
+/// maker comes before what names it (rulings on cad-core-103; cad-core-105);
+/// a line no order can place so, in a ring, printed after, at the margin
+/// with its path from the product, the print saying which and why; the comments
 /// each before the statement it preceded, or where that statement moved,
 /// before the next that keeps its place. A nested brief is expanded first,
 /// so it prints as the printer writes it.
@@ -674,14 +850,65 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
     let flat = expand(read.tokens(), source, lex).map_or_else(|| source.to_owned(), |x| x.source);
     let (mut lines, after) = lines_of(&flat);
     place(&mut lines);
-    let mut children: Vec<Vec<usize>> = vec![Vec::new(); lines.len()];
-    let mut top: Vec<usize> = Vec::new();
-    for (i, l) in lines.iter().enumerate().skip(1) {
-        match l.encloser.and_then(|e| children.get_mut(e)) {
-            Some(c) => c.push(i),
-            None => top.push(i),
+    let named = references(&lines);
+    let product = lines.first().map(|l| l.subject.clone()).unwrap_or_default();
+    // each maker before what names it (the owner, 2026-12-16 22:52; rulings
+    // on cad-core-103): siblings ordered so, keeping the written order
+    // wherever they can; a line in a ring printed after, at the margin
+    let mut lifted: Vec<String> = Vec::new();
+    let (children, top) = loop {
+        let mut children: Vec<Vec<usize>> = vec![Vec::new(); lines.len()];
+        let mut top: Vec<usize> = Vec::new();
+        for (i, l) in lines.iter().enumerate().skip(1) {
+            match l.encloser.and_then(|e| children.get_mut(e)) {
+                Some(c) => c.push(i),
+                None => top.push(i),
+            }
         }
-    }
+        let edges = precedence(&lines, &named);
+        let mut ring = None;
+        let top = match arrange(&top, None, &edges) {
+            Ok(t) => t,
+            Err(r) => {
+                ring = Some(r);
+                top
+            }
+        };
+        for (p, c) in children.iter_mut().enumerate() {
+            if ring.is_some() {
+                break;
+            }
+            match arrange(c, Some(p), &edges) {
+                Ok(sorted) => *c = sorted,
+                Err(r) => ring = Some(r),
+            }
+        }
+        let Some((r, m, members)) = ring else {
+            break (children, top);
+        };
+        // a line already at the margin cannot be taken further out
+        let Some(l) = lines.get_mut(r).filter(|l| l.encloser.is_some()) else {
+            break (children, top);
+        };
+        let path_of = |i: usize, ls: &[Line]| ls.get(i).map(|x| x.path.clone()).unwrap_or_default();
+        let outside = l.encloser;
+        l.encloser = None;
+        l.name = l
+            .subject
+            .strip_prefix(&format!("{product}."))
+            .map(str::to_owned);
+        let (verb, subject) = (l.verb.clone(), l.subject.clone());
+        let siblings: Vec<String> = members
+            .iter()
+            .map(|x| format!("`{}`", path_of(*x, &lines)))
+            .collect();
+        lifted.push(format!(
+            "{verb} {subject}: printed after, at the margin outside `{}`, with its path from the product: it names `{}`, and no order of {} puts each maker before what names it (a ring)",
+            outside.map_or_else(String::new, |o| path_of(o, &lines)),
+            path_of(m, &lines),
+            siblings.join(" and ")
+        ));
+    };
     let mut order: Vec<(usize, usize)> = vec![(0, 0)];
     fn walk(i: usize, depth: usize, children: &[Vec<usize>], order: &mut Vec<(usize, usize)>) {
         order.push((i, depth));
@@ -766,12 +993,13 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
     while out.last().is_some_and(String::is_empty) {
         out.pop();
     }
-    let moved = seq
+    let mut moved: Vec<String> = seq
         .iter()
         .filter(|i| !keep.contains(i))
         .filter_map(|i| lines.get(*i))
         .map(|l| format!("{} {}", l.verb, l.subject))
         .collect();
+    moved.extend(lifted);
     Printed {
         text: format!("{}\n", out.join("\n")),
         moved,

@@ -1,0 +1,29 @@
+\ The nested print's order (cad-core-105 S1; the rulings on cad-core-103): each maker before what names it, the written order kept wherever it can be.
+\ Three cases, the first two as the two proa designs have them: a requirement naming a state of a later module; a connection's line naming a later state; a ring.
+define boat :kind product
+define boat.main :kind part :envelope 6000 mm 1500 mm 800 mm
+define boat.main.lug :kind interface :offers face :on right
+define boat.float :kind module :provides "keeps the boat upright"
+define boat.float.hull :kind part :envelope 4000 mm 600 mm 400 mm
+define boat.float.hull.root :kind interface :offers face :on left
+\ the lashing is made before the arm that folds the float in
+connect boat.float.hull.root :to boat.main.lug :as float-lashing
+define boat.arm :kind module :provides "folds the float in"
+define boat.arm.folding :kind alternative
+define boat.arm.folding.out :kind state
+define boat.arm.folding.in :kind state
+\ case 1: the float's requirement sits in the float, written before the arm whose state it names
+require boat.float.hull :clear-of boat.main :when in
+\ case 2: the lashing's line sits in the lashing, made before the arm whose state it names
+connect boat.float-lashing :released :when in
+\ case 3, a ring: the rig and the helm each name a state of the other
+define boat.rig :kind module :provides "drives the boat"
+define boat.rig.sail :kind part :envelope 3000 mm 10 mm 5000 mm
+define boat.helm :kind module :provides "steers the boat"
+define boat.helm.tiller :kind part :envelope 1200 mm 60 mm 60 mm
+define boat.rig.reefing :kind alternative
+define boat.rig.reefing.reefed :kind state
+define boat.helm.steering :kind alternative
+define boat.helm.steering.locked :kind state
+require boat.rig.sail :clear-of boat.helm.tiller :when locked
+require boat.helm.tiller :clear-of boat.rig.sail :when reefed
