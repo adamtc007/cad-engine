@@ -1099,3 +1099,13 @@ Accepted: S0 (1baa3f9, the two rulings from cad-core-107) and S1 (60591d4, the n
 
 Pushed by the ruler, the halt being settled. cad-core-108 builds `:datum` and S2 to S5.
 
+## The owner on the datum, and on the boats (2026-12-17 12:06 to 13:57)
+
+**For the engine.** "the key datums should be off the skeleton - for both 39 and 20"; "everything does literally hang off the skeleton - thats sort of the point. the skin is not a datum - nor actually is it a critical dimension (thickness)." So in both designs the `:datum` is the spine, which lies inside the skin: the layout must start from a part that lies inside another and place the outer from it. The skeleton's interfaces are the local datums for what joins them, as interfaces already are. The proa as such names no datum, spine-first being each design's way of making the main hull. Added to cad-core-108's first slice.
+
+**For the boats, recorded in the proa's V&S v0.35 and v0.36 by the design conversation** (462b234, e21e8ec, b4b2d25), not repeated here: the fold a four-bar, a quarter turn seen from astern; the 20 footer's skeleton scaled from the 39's, fore and aft by length and the sections by displacement; the 20 footer a day sailer with two storage pods in place of sleeping pods; ring frames at the same spacing on both; the hull semicircular below the waterline with a knuckle and flare above; the foil stanchions external, above the waterline, in cassettes, made to break off; the foils an add-on the 39 footer may sail without; the end foils about 15% of the length in, on a ring frame; a wing kept, held by separate stanchions or by extended twin dagger boards, not chosen; a foil station takes a drive leg. The ruler's check of both versions against their predecessors: no figure lost.
+
+**Rows these open, carried to T10:** a hull's width at a station, at the waterline and at the deck (the brief holds a hull as a box); a design judged with a capability fitted and not fitted; a domain's own defined words (a direction such as "inboard" for a signed distance).
+
+**The ruler's review, changed.** Three movement fixtures written by sessions were things that could not be made, and one was shown to the owner as his fold. A fixture that claims to be the owner's names the V&S section it is drawn from and is checked against it before it is shown; a fixture is a thing that could be made. Prompts are given whole.
+
