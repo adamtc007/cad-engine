@@ -590,3 +590,101 @@ fn the_nested_print_puts_each_maker_before_what_names_it() {
     let (again, _) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
     assert_eq!(again, nested);
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-109 S3: the nested print keeps the layout's start (rulings on
+// cad-core-108): where no `:datum` is stated, the starting part stays first
+// among the sized parts, a line that cannot follow its maker without moving
+// it printed at the margin, saying so; where one is, as cad-core-105 built it
+// ---------------------------------------------------------------------------
+
+const START: &str = include_str!("nested/start.cad");
+
+/// The halt's case of cad-core-105: the float, the first sized part written,
+/// would follow the arm whose state its requirement names, and the layout
+/// would start from the arm's beam. Printed nested, the float keeps its
+/// place, the requirement is printed after, at the margin, and the print
+/// says why; read back, the same statements and the same report, line for
+/// line as a set, the names within each line in their written order.
+#[test]
+fn the_nested_print_keeps_the_starting_part_first() {
+    let lex = Lexicon::base().unwrap();
+    let flat = report("start", START);
+    assert!(
+        flat.contains(
+            "laid out from  boat.float.hull, the first sized part written: no `:datum` is stated\n"
+        ),
+        "{flat}"
+    );
+    assert!(flat.contains("  boat.float.hull  x 0..4000  y 0..600  z 0..400\n"));
+    assert!(flat.contains("  boat.arm.beam  x -2400..0  y 225..375  z 125..275\n"));
+    let (nested, moved) = in_nested_form(START, &lex);
+    let n = checked(&nested);
+    assert!(n.problems().is_empty(), "{:?}\n{nested}", problems(&n));
+    let mut a = statement_lines(START);
+    let mut b = statement_lines(&in_flat_form(&nested, &lex));
+    a.sort();
+    b.sort();
+    assert_eq!(a, b, "{nested}");
+    assert_eq!(
+        sorted(&flat),
+        sorted(&report("start nested", &nested)),
+        "{nested}"
+    );
+    let float = at(
+        &nested,
+        "(define float :kind module :provides \"keeps the boat upright\"",
+    );
+    let arm = at(
+        &nested,
+        "(define arm :kind module :provides \"holds the float out, and folds it in\"",
+    );
+    let out = at(&nested, "(require float.hull :clear-of boat.main :when in)");
+    assert!(float < arm && arm < out, "{nested}");
+    assert_eq!(
+        moved,
+        [
+            "require boat.float.hull: printed after, at the margin outside `boat.float.hull`, with its path from the product: it names `boat.arm.folding.in`, and it cannot follow its maker without moving `boat.float.hull`, where the layout starts, from first among the sized parts (no `:datum` is stated)"
+        ],
+        "{nested}"
+    );
+    let (again, _) = in_nested_form(&in_flat_form(&nested, &lex), &lex);
+    assert_eq!(again, nested);
+}
+
+/// Where a datum is stated the print orders as cad-core-105 built it: the
+/// arm before the float, the requirement inside the float; read back, the
+/// same report, the layout starting from the datum either way.
+#[test]
+fn with_a_datum_the_nested_print_orders_each_maker_first() {
+    let lex = Lexicon::base().unwrap();
+    let datum = START.replace(
+        "define boat.float.hull :kind part :envelope 4000 mm 600 mm 400 mm\n",
+        "define boat.float.hull :kind part :envelope 4000 mm 600 mm 400 mm :datum\n",
+    );
+    let flat = report("start, a datum", &datum);
+    assert!(flat.contains("laid out from  boat.float.hull, the datum (`:datum`)\n"));
+    let (nested, moved) = in_nested_form(&datum, &lex);
+    assert!(
+        at(
+            &nested,
+            "(define arm :kind module :provides \"holds the float out, and folds it in\""
+        ) < at(
+            &nested,
+            "(define float :kind module :provides \"keeps the boat upright\""
+        ),
+        "{nested}"
+    );
+    assert!(
+        nested.contains("    (require :clear-of boat.main :when in)))\n"),
+        "{nested}"
+    );
+    assert!(
+        moved.iter().all(|m| !m.contains("at the margin")),
+        "{moved:#?}"
+    );
+    assert_eq!(
+        unordered(&flat),
+        unordered(&report("start, a datum, nested", &nested))
+    );
+}

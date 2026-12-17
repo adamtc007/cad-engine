@@ -1073,6 +1073,58 @@ impl Edge {
     }
 }
 
+/// A part's or an assembly's own box, or why it has none: nothing guessed
+/// (cad-core-056-R2), a count of `?` is not one, a spacing of `?` is not
+/// zero. A part with a box is a sized part (cad-core-108; rulings on
+/// cad-core-105): the first written is where the layout starts where no
+/// `:datum` is stated.
+fn own_extent(n: &super::Node) -> Result<[f64; 3], String> {
+    match (n.envelope, n.kind, n.row) {
+        // nothing guessed (cad-core-056-R2): a count of `?` is not
+        // one, a spacing of `?` is not zero
+        (_, _, Some(super::Row { count: None, .. })) => {
+            Err(format!("`{}`: how many off is `?`", n.path))
+        }
+        (
+            _,
+            _,
+            Some(super::Row {
+                count: Some(count),
+                spacing: Spacing::NotSaid,
+            }),
+        ) => Err(format!(
+            "`{}` is {count} off: its spacing is not said yet",
+            n.path
+        )),
+        (
+            _,
+            _,
+            Some(super::Row {
+                count: Some(count),
+                spacing: Spacing::Open(_),
+            }),
+        ) => Err(format!("`{}` is {count} off: its spacing is `?`", n.path)),
+        (Some([Some(l), Some(w), Some(h)]), _, _) => Ok([l, w, h]),
+        (Some(_), _, _) => Err(format!("`{}` has a `?` in its envelope", n.path)),
+        (None, "part", _) => Err(format!("`{}` has no envelope yet", n.path)),
+        (None, _, _) => Err(format!(
+            "`{}` is an assembly with no envelope of its own",
+            n.path
+        )),
+    }
+}
+
+/// The paths of the parts and assemblies that have a box of their own
+/// (`own_extent`), in the tree's order: what the nested print keeps the
+/// layout's start first among (rulings on cad-core-108).
+pub(super) fn sized(c: &Concept) -> Vec<&str> {
+    c.nodes
+        .iter()
+        .filter(|n| (n.kind == "part" || n.kind == "assembly") && own_extent(n).is_ok())
+        .map(|n| n.path.as_str())
+        .collect()
+}
+
 fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) -> Arrangement {
     let when = (!state.is_empty()).then_some(state);
     // each connection holding, its carried end put as the carrier taken
@@ -1111,39 +1163,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         );
     for n in in_order {
         if n.kind == "part" || n.kind == "assembly" {
-            let extent = match (n.envelope, n.kind, n.row) {
-                // nothing guessed (cad-core-056-R2): a count of `?` is not
-                // one, a spacing of `?` is not zero
-                (_, _, Some(super::Row { count: None, .. })) => {
-                    Err(format!("`{}`: how many off is `?`", n.path))
-                }
-                (
-                    _,
-                    _,
-                    Some(super::Row {
-                        count: Some(count),
-                        spacing: Spacing::NotSaid,
-                    }),
-                ) => Err(format!(
-                    "`{}` is {count} off: its spacing is not said yet",
-                    n.path
-                )),
-                (
-                    _,
-                    _,
-                    Some(super::Row {
-                        count: Some(count),
-                        spacing: Spacing::Open(_),
-                    }),
-                ) => Err(format!("`{}` is {count} off: its spacing is `?`", n.path)),
-                (Some([Some(l), Some(w), Some(h)]), _, _) => Ok([l, w, h]),
-                (Some(_), _, _) => Err(format!("`{}` has a `?` in its envelope", n.path)),
-                (None, "part", _) => Err(format!("`{}` has no envelope yet", n.path)),
-                (None, _, _) => Err(format!(
-                    "`{}` is an assembly with no envelope of its own",
-                    n.path
-                )),
-            };
+            let extent = own_extent(n);
             nodes.push(Boxed {
                 path: &n.path,
                 part: n.kind == "part",

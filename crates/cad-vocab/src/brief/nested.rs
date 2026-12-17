@@ -776,15 +776,37 @@ fn precedence(lines: &[Line], named: &[Vec<usize>]) -> Vec<Before> {
     out
 }
 
+/// Why a line is printed after, at the margin, outside its parent.
+enum Lift {
+    /// A ring: no order of these siblings puts each maker before what names
+    /// it.
+    Ring(Vec<usize>),
+    /// Following its maker would move the layout's start, this part's line,
+    /// from first among the sized parts (rulings on cad-core-108).
+    Start(usize),
+}
+
+/// The layout's start where no `:datum` is stated (rulings on
+/// cad-core-108): the starting part's line and each line it sits inside,
+/// and its own line; and for each line, whether it is or holds a sized
+/// part.
+struct Pin {
+    chain: Vec<usize>,
+    start: usize,
+}
+
 /// Siblings in an order where each maker comes before what names it, the
-/// earliest written first wherever there is a choice; else the line to
-/// print after, outside its parent, the maker it names, and the siblings of
-/// the ring.
+/// earliest written first wherever there is a choice, and no sibling that
+/// is or holds a sized part before the one that holds the layout's start
+/// (`pins`; rulings on cad-core-108); else the line to print after,
+/// outside its parent, the maker it names, and why.
 fn arrange(
     set: &[usize],
     parent: Option<usize>,
     edges: &[Before],
-) -> Result<Vec<usize>, (usize, usize, Vec<usize>)> {
+    pins: &[Pin],
+    holds_sized: &[bool],
+) -> Result<Vec<usize>, (usize, usize, Lift)> {
     let here: Vec<&Before> = edges
         .iter()
         .filter(|e| e.parent == parent && set.contains(&e.first) && set.contains(&e.then))
@@ -792,20 +814,56 @@ fn arrange(
     if here.is_empty() {
         return Ok(set.to_vec());
     }
+    // the sibling holding each start, and that start's line
+    let anchors: Vec<(usize, usize)> = pins
+        .iter()
+        .filter_map(|p| {
+            set.iter()
+                .copied()
+                .find(|x| p.chain.contains(x))
+                .map(|a| (a, p.start))
+        })
+        .collect();
     let mut left: Vec<usize> = set.to_vec();
     let mut out: Vec<usize> = Vec::new();
     while !left.is_empty() {
-        let free = left.iter().copied().find(|x| {
-            !here
+        let blocked = |x: usize| {
+            here.iter()
+                .any(|e| e.then == x && e.first != x && left.contains(&e.first))
+        };
+        let held = |x: usize| {
+            holds_sized.get(x).copied().unwrap_or(false)
+                && anchors.iter().any(|(a, _)| *a != x && left.contains(a))
+        };
+        let free = left.iter().copied().find(|x| !blocked(*x) && !held(*x));
+        // a start held back by a sibling still to come: the latest written
+        // line inside it that names that sibling's maker goes to the margin
+        let lift = || {
+            anchors
                 .iter()
-                .any(|e| e.then == *x && e.first != *x && left.contains(&e.first))
-        });
-        match free {
-            Some(x) => {
+                .filter(|(a, _)| left.contains(a))
+                .find_map(|(a, start)| {
+                    here.iter()
+                        .filter(|e| e.then == *a && e.by != e.then && left.contains(&e.first))
+                        .max_by_key(|e| e.by)
+                        .map(|e| (e.by, e.maker, Lift::Start(*start)))
+                })
+        };
+        let unheld = left.iter().copied().find(|x| !blocked(*x));
+        match (free, unheld) {
+            (Some(x), _) => {
                 out.push(x);
                 left.retain(|y| *y != x);
             }
-            None => {
+            (None, Some(x)) => {
+                if let Some(l) = lift() {
+                    return Err(l);
+                }
+                // nothing to lift: the written order, each maker first
+                out.push(x);
+                left.retain(|y| *y != x);
+            }
+            (None, None) => {
                 let ring: Vec<&&Before> = here
                     .iter()
                     .filter(|e| left.contains(&e.first) && left.contains(&e.then))
@@ -829,7 +887,7 @@ fn arrange(
                     })
                     .collect();
                 members.sort_unstable();
-                return Err((e.by, e.maker, members));
+                return Err((e.by, e.maker, Lift::Ring(members)));
             }
         }
     }
@@ -852,6 +910,29 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
     place(&mut lines);
     let named = references(&lines);
     let product = lines.first().map(|l| l.subject.clone()).unwrap_or_default();
+    // where no `:datum` is stated, each part the layout starts from and the
+    // sized parts it is kept first among (rulings on cad-core-108)
+    let checked = crate::check::check(source, lex);
+    let (starts, sized): (Vec<String>, Vec<String>) = checked
+        .concept()
+        .filter(|c| c.datum.is_none())
+        .map(|c| {
+            let mut starts: Vec<String> = Vec::new();
+            for a in &c.arrangements {
+                if let Some(Ok((p, false))) = a.ground()
+                    && !starts.contains(p)
+                {
+                    starts.push(p.clone());
+                }
+            }
+            let sized = super::boxes::sized(c)
+                .into_iter()
+                .map(str::to_owned)
+                .collect();
+            (starts, sized)
+        })
+        .unwrap_or_default();
+    let defined = |p: &str, ls: &[Line]| ls.iter().position(|l| l.verb == "define" && l.path == p);
     // each maker before what names it (the owner, 2026-12-16 22:52; rulings
     // on cad-core-103): siblings ordered so, keeping the written order
     // wherever they can; a line in a ring printed after, at the margin
@@ -866,8 +947,32 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
             }
         }
         let edges = precedence(&lines, &named);
+        let chain = |mut i: usize| {
+            let mut c = vec![i];
+            while let Some(e) = lines.get(i).and_then(|l| l.encloser) {
+                c.push(e);
+                i = e;
+            }
+            c
+        };
+        let pins: Vec<Pin> = starts
+            .iter()
+            .filter_map(|p| defined(p, &lines))
+            .map(|start| Pin {
+                chain: chain(start),
+                start,
+            })
+            .collect();
+        let mut holds_sized = vec![false; lines.len()];
+        for i in sized.iter().filter_map(|p| defined(p, &lines)) {
+            for x in chain(i) {
+                if let Some(h) = holds_sized.get_mut(x) {
+                    *h = true;
+                }
+            }
+        }
         let mut ring = None;
-        let top = match arrange(&top, None, &edges) {
+        let top = match arrange(&top, None, &edges, &pins, &holds_sized) {
             Ok(t) => t,
             Err(r) => {
                 ring = Some(r);
@@ -878,12 +983,12 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
             if ring.is_some() {
                 break;
             }
-            match arrange(c, Some(p), &edges) {
+            match arrange(c, Some(p), &edges, &pins, &holds_sized) {
                 Ok(sorted) => *c = sorted,
                 Err(r) => ring = Some(r),
             }
         }
-        let Some((r, m, members)) = ring else {
+        let Some((r, m, why)) = ring else {
             break (children, top);
         };
         // a line already at the margin cannot be taken further out
@@ -898,15 +1003,26 @@ pub(crate) fn nested(source: &str, lex: &Lexicon) -> Printed {
             .strip_prefix(&format!("{product}."))
             .map(str::to_owned);
         let (verb, subject) = (l.verb.clone(), l.subject.clone());
-        let siblings: Vec<String> = members
-            .iter()
-            .map(|x| format!("`{}`", path_of(*x, &lines)))
-            .collect();
+        let because = match why {
+            Lift::Ring(members) => {
+                let siblings: Vec<String> = members
+                    .iter()
+                    .map(|x| format!("`{}`", path_of(*x, &lines)))
+                    .collect();
+                format!(
+                    "no order of {} puts each maker before what names it (a ring)",
+                    siblings.join(" and ")
+                )
+            }
+            Lift::Start(start) => format!(
+                "it cannot follow its maker without moving `{}`, where the layout starts, from first among the sized parts (no `:datum` is stated)",
+                path_of(start, &lines)
+            ),
+        };
         lifted.push(format!(
-            "{verb} {subject}: printed after, at the margin outside `{}`, with its path from the product: it names `{}`, and no order of {} puts each maker before what names it (a ring)",
+            "{verb} {subject}: printed after, at the margin outside `{}`, with its path from the product: it names `{}`, and {because}",
             outside.map_or_else(String::new, |o| path_of(o, &lines)),
             path_of(m, &lines),
-            siblings.join(" and ")
         ));
     };
     let mut order: Vec<(usize, usize)> = vec![(0, 0)];

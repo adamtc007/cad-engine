@@ -1,0 +1,20 @@
+\ The nested print keeps the layout's starting part (cad-core-109 S3; the rulings on cad-core-108): no `:datum` is stated, so the layout starts from the first sized part written.
+\ The halt's case of cad-core-105, as the 20 footer has it: the main hull not sized yet, the float the first sized part, its requirement naming a state of the arm, a later module.
+define boat :kind product
+define boat.main :kind part :envelope ? 1500 mm 800 mm
+define boat.main.arm-root :kind interface :offers face :on right
+define boat.float :kind module :provides "keeps the boat upright"
+define boat.float.hull :kind part :envelope 4000 mm 600 mm 400 mm
+define boat.float.hull.root :kind interface :offers face :on left
+define boat.arm :kind module :provides "holds the float out, and folds it in"
+define boat.arm.beam :kind part :envelope 2400 mm 150 mm 150 mm
+define boat.arm.beam.inboard :kind interface :offers face :on left
+define boat.arm.beam.outboard :kind interface :offers face :on right
+define boat.arm.folding :kind alternative
+define boat.arm.folding.out :kind state
+define boat.arm.folding.in :kind state
+connect boat.arm.beam.inboard :to boat.main.arm-root :as arm-root
+connect boat.float.hull.root :to boat.arm.beam.outboard :as float-root
+limit boat.external-envelope.length :at-most 9000 mm
+\ the float's requirement: written last, after the state it names; nested inside the float it would put the arm, and its beam, first, so it is printed at the margin
+require boat.float.hull :clear-of boat.main :when in
