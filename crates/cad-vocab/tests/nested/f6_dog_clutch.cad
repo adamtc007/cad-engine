@@ -32,7 +32,7 @@ define box :kind product
     (require :at 0 mm :when neutral)
     (require :at 8 mm :when second))
   (define drive :kind freedom :about length
-    (require :carried)))
+    (require :driven)))
 
 (connect box.first-gear.bore :to box.shaft.first-seat :as first-on-shaft :freedoms 1
   (define turn :kind freedom (about length :all-round)

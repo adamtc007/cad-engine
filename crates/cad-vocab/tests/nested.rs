@@ -123,7 +123,7 @@ fn each_nested_twin_reads_as_its_flat_fixture() {
 /// the boxes of each state are the same in both forms. Within a section the
 /// requirements are listed in the order written, and a requirement nested
 /// under its freedom may be listed later (F6's `require box.select.drive
-/// :carried`, after `travel`'s); so a section's lines are compared as a set,
+/// :driven`, after `travel`'s); so a section's lines are compared as a set,
 /// and the sections in order.
 #[test]
 fn the_verdicts_are_the_same_in_order() {
@@ -148,7 +148,7 @@ fn the_verdicts_are_the_same_in_order() {
     }
 }
 
-/// F6 nested lists `require box.select.drive :carried` after `travel`'s
+/// F6 nested lists `require box.select.drive :driven` after `travel`'s
 /// requirements, where its freedom sits; flat, where it is written.
 #[test]
 fn a_requirement_moved_into_its_freedom_is_listed_where_it_sits() {

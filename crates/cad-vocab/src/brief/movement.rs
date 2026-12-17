@@ -1065,13 +1065,13 @@ fn reduce(mut ways: Vec<Way>, x: &str, y: &str) -> Result<Way, Option<String>> {
 enum Meant {
     Free,
     Held,
-    Carried,
+    Driven,
 }
 
 impl Meant {
     fn of(j: &Joint, f: &Freedom, state: &str) -> Meant {
-        if f.carried {
-            Meant::Carried
+        if f.driven {
+            Meant::Driven
         } else if held_in(j, f, state) {
             Meant::Held
         } else {
@@ -1083,7 +1083,7 @@ impl Meant {
         match self {
             Meant::Free => "free here",
             Meant::Held => "held here",
-            Meant::Carried => "carried",
+            Meant::Driven => "driven",
         }
     }
 }
@@ -1141,8 +1141,8 @@ fn words_of(j: &Joint) -> Vec<(String, [f64; 3])> {
 /// How a freedom goes, each leg its direction and distance.
 fn freedom_said(f: &Freedom, part: &str) -> String {
     let mut out = format!("a freedom {}", f.said(part, false));
-    if f.carried {
-        out.push_str(", carried");
+    if f.driven {
+        out.push_str(", driven");
     }
     out
 }
@@ -1255,7 +1255,7 @@ fn judged(
                 let is = match (free, m) {
                     (true, _) => "free",
                     (false, Meant::Held) => "held",
-                    (false, Meant::Free | Meant::Carried) => "taken",
+                    (false, Meant::Free | Meant::Driven) => "taken",
                 };
                 if free {
                     found_free.push(fr.name());
@@ -1283,7 +1283,7 @@ fn judged(
             if extra > 0 {
                 verdict = "not met";
                 if f.nothing {
-                    let intended = j.freedoms.iter().filter(|fr| !fr.carried).count();
+                    let intended = j.freedoms.iter().filter(|fr| !fr.driven).count();
                     lines.push(format!(
                         "    {:10}  6 free: the {} is not attached to the {part}: not met, 6 found, {intended} intended",
                         "found",
@@ -1327,7 +1327,7 @@ fn judged(
             Err(why) => ("not yet testable", why.clone()),
             Ok(_) => {
                 let free = found_free.contains(&fr.name());
-                if r.carried {
+                if r.driven {
                     if free {
                         ("not met", "found free".to_owned())
                     } else {
@@ -1654,7 +1654,7 @@ fn header(j: &Joint, k: &Connection) -> String {
 
 /// How many it leaves, as its header says it.
 fn leaves_count(j: &Joint) -> String {
-    let left = j.freedoms.iter().filter(|f| !f.carried).count();
+    let left = j.freedoms.iter().filter(|f| !f.driven).count();
     let n = j.count.map_or(left, |n| n.get());
     match n {
         0 => "leaves no freedom".to_owned(),
@@ -1692,7 +1692,7 @@ fn no_means(j: &Joint, k: &Connection, state: &str) -> String {
     let free = j
         .freedoms
         .iter()
-        .any(|f| !f.carried && !held_in(j, f, state));
+        .any(|f| !f.driven && !held_in(j, f, state));
     let mut out = format!(
         "{}, {} here: not yet testable\n",
         header(j, k),

@@ -195,14 +195,15 @@ fn f1_the_freedom_reads_its_legs_in_the_movement() {
     );
 }
 
-/// F5's: two freedoms left, and the turn about the input's length carried.
+/// F5's: two freedoms left, and the turn about the input's length driven
+/// (`:driven`, cad-core-109; was `:carried`).
 #[test]
-fn f5_two_freedoms_left_and_one_carried_are_listed() {
+fn f5_two_freedoms_left_and_one_driven_are_listed() {
     let r = report(F5);
     has_lines(
         &r,
         &[
-            "  joint       shafts.cardan, shafts.output to shafts.input: leaves 2 freedoms, first-arm, about the input's width; second-arm, about the input's height; carries drive",
+            "  joint       shafts.cardan, shafts.output to shafts.input: leaves 2 freedoms, first-arm, about the input's width; second-arm, about the input's height; driven: drive",
         ],
     );
     // a plain joint its means place needs no landing (099, answer 3)
@@ -219,7 +220,7 @@ fn f6_click_joints_are_listed_with_their_pairing() {
     has_lines(
         &r,
         &[
-            "  joint       box.select, box.clutch.splines to box.shaft.splines, spline in spline: leaves 1 freedom, travel, along the shaft's length (+ toward its right), in steps; carries drive",
+            "  joint       box.select, box.clutch.splines to box.shaft.splines, spline in spline: leaves 1 freedom, travel, along the shaft's length (+ toward its right), in steps; driven: drive",
             "  joint       box.first-on-shaft, box.first-gear.bore to box.shaft.first-seat, bore on journal: leaves 1 freedom, turn, about the shaft's length, all round",
         ],
     );
@@ -394,19 +395,19 @@ fn the_form_refuses_what_it_cannot_read() {
         ),
         (
             azimuth("require drive.azimuth.steer :locked-to drive.pod"),
-            "a freedom is held, set or carried: `:locked-to` is between parts",
+            "a freedom is held, set or driven: `:locked-to` is between parts",
         ),
         (
             azimuth("require drive.duct :held"),
             "a part is not held: hold a freedom of its joint (`require <joint>.<freedom> :held`)",
         ),
         (
-            azimuth("define drive.on :kind state\nrequire drive.azimuth.steer :carried :when on"),
-            "a freedom carried is carried in every state: no `:when`",
+            azimuth("define drive.on :kind state\nrequire drive.azimuth.steer :driven :when on"),
+            "a freedom driven is driven in every state: no `:when`",
         ),
         (
-            azimuth("require drive.azimuth.steer :carried :held"),
-            "a freedom carried is not held: it takes the movement and passes it on",
+            azimuth("require drive.azimuth.steer :driven :held"),
+            "a freedom driven is not held: the joint takes the movement and passes it on",
         ),
         (
             azimuth("require drive.azimuth.steer :at 30 mm"),
@@ -423,21 +424,22 @@ fn the_form_refuses_what_it_cannot_read() {
 }
 
 /// The count over: refused at the first freedom past it, with the means to
-/// mend it (099, answer 5, `:carried` for "taken" as ruled at 20:23).
+/// mend it (099, answer 5, `:carried` for "taken" as ruled at 20:23, the
+/// word `:driven` since cad-core-109).
 #[test]
 fn more_freedoms_than_the_count_is_refused() {
-    let brief = F5.replace("require shafts.cardan.drive :carried\n", "");
+    let brief = F5.replace("require shafts.cardan.drive :driven\n", "");
     let all = refused(&brief).join("\n");
     assert!(
         all.contains(
-            "`shafts.cardan` leaves 2 freedoms, and 3 are defined under it that it does not carry: `first-arm`, `second-arm`, `drive`; carry one (`require … :carried`) or say `:freedoms 3`"
+            "`shafts.cardan` leaves 2 freedoms, and 3 are defined under it, not driven: `first-arm`, `second-arm`, `drive`; say one is driven (`require … :driven`) or say `:freedoms 3`"
         ),
         "{all}"
     );
     let rigid = F2.replace(":freedoms 1 :on", ":freedoms 0 :on");
     let all = refused(&rigid).join("\n");
     assert!(
-        all.contains("`drive.azimuth` leaves no freedom: `steer` is one it does not carry"),
+        all.contains("`drive.azimuth` leaves no freedom: `steer` is one, not driven"),
         "{all}"
     );
 }
@@ -574,7 +576,7 @@ fn f3_each_swivel_is_free_orienting_and_held_when_set() {
     );
 }
 
-/// F5: two turns left through the cross, and the drive carried through it.
+/// F5: two turns left through the cross, and the drive driven through it.
 #[test]
 fn f5_the_cross_leaves_two_turns_and_carries_the_drive() {
     let r = report(F5);
@@ -588,8 +590,8 @@ fn f5_the_cross_leaves_two_turns_and_carries_the_drive() {
         &[
             "    first-arm   a freedom about the input's width; found free",
             "    second-arm  a freedom about the input's height; found free",
-            "    drive       a freedom about the input's length, carried; found taken",
-            "    met         require shafts.cardan.drive :carried: found taken",
+            "    drive       a freedom about the input's length, driven; found taken",
+            "    met         require shafts.cardan.drive :driven: found taken",
         ],
     );
     assert!(j.contains("through `cross`"), "{j}");
@@ -609,8 +611,8 @@ fn f6_the_dogs_engaged_decide_which_gear_is_held() {
         &select,
         &[
             "    travel      a freedom along the shaft's length, in steps; found free",
-            "    drive       a freedom about the shaft's length, carried; found taken",
-            "    met         require box.select.drive :carried: found taken",
+            "    drive       a freedom about the shaft's length, driven; found taken",
+            "    met         require box.select.drive :driven: found taken",
             "    met         require box.select.travel :at -8 mm :when first: within its limits",
         ],
     );

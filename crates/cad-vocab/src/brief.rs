@@ -242,11 +242,11 @@ struct Draft {
     all_round: bool,
     in_steps: bool,
     /// Of a freedom (cad-core-100; the owner, 20:23): held in place
-    /// (`:held`), where it stands (`:at`, `Some(None)` where `?`), carried
-    /// (`:carried`).
+    /// (`:held`), where it stands (`:at`, `Some(None)` where `?`), driven
+    /// (`:driven`, cad-core-109; was `:carried`).
     held: bool,
     figure: Option<Option<f64>>,
-    carried: bool,
+    driven: bool,
     /// Whether the figure of `:at` or of a limit's bound is an angle.
     angle: bool,
     /// A limit or a requirement whose subject is a freedom or a joint's
@@ -1309,8 +1309,9 @@ struct Freedom {
     tilt: Option<(f64, usize)>,
     all_round: bool,
     in_steps: bool,
-    /// Taken by the joint and passed on, in every state (`:carried`).
-    carried: bool,
+    /// Taken by the joint and passed on, in every state (`:driven`,
+    /// cad-core-109; was `:carried`).
+    driven: bool,
 }
 
 impl Freedom {
@@ -1401,7 +1402,7 @@ impl Concept {
     /// the words of the part it goes to, and what it carries.
     fn leaves(&self, j: &Joint, k: &Connection) -> String {
         let part = spoken(&k.ends.1);
-        let left: Vec<&Freedom> = j.freedoms.iter().filter(|f| !f.carried).collect();
+        let left: Vec<&Freedom> = j.freedoms.iter().filter(|f| !f.driven).collect();
         let plural = |n: usize| if n == 1 { "freedom" } else { "freedoms" };
         let mut out = match j.count {
             Some(n) if n.get() == 0 => "leaves no freedom".to_owned(),
@@ -1427,14 +1428,14 @@ impl Concept {
         {
             out.push_str(&format!("; the kind of {missing} is not said"));
         }
-        let carried: Vec<&str> = j
+        let driven: Vec<&str> = j
             .freedoms
             .iter()
-            .filter(|f| f.carried)
+            .filter(|f| f.driven)
             .map(Freedom::name)
             .collect();
-        if !carried.is_empty() {
-            out.push_str(&format!("; carries {}", carried.join(", ")));
+        if !driven.is_empty() {
+            out.push_str(&format!("; driven: {}", driven.join(", ")));
         }
         out
     }
@@ -3315,7 +3316,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
     // a joint leaving more freedoms than are said under it (cad-core-100;
     // 099, answer 5): which they are is not said yet
     for j in &c.joints {
-        let left = j.freedoms.iter().filter(|f| !f.carried).count();
+        let left = j.freedoms.iter().filter(|f| !f.driven).count();
         if let Some(n) = j.count
             && let Some(missing) = n.get().checked_sub(left).filter(|m| *m > 0)
         {
@@ -3437,10 +3438,10 @@ fn joints(drafts: &[Draft]) -> Vec<Joint> {
         .filter(|d| d.verb == "connect" && d.target.is_some())
         .filter_map(|d| Some((d.name.as_ref()?, d.freedoms?)))
         .map(|(name, count)| {
-            let carried = |path: &str| {
+            let driven = |path: &str| {
                 drafts
                     .iter()
-                    .any(|r| r.verb == "require" && r.carried && r.subject == path)
+                    .any(|r| r.verb == "require" && r.driven && r.subject == path)
             };
             let freedoms: Vec<Freedom> = drafts
                 .iter()
@@ -3451,7 +3452,7 @@ fn joints(drafts: &[Draft]) -> Vec<Joint> {
                     tilt: f.tilted.zip(f.toward),
                     all_round: f.all_round,
                     in_steps: f.in_steps,
-                    carried: carried(&f.subject),
+                    driven: driven(&f.subject),
                 })
                 .collect();
             let mine = |d: &Draft| {
@@ -4250,7 +4251,7 @@ fn read_statement(
         datum: false,
         held: false,
         figure: None,
-        carried: false,
+        driven: false,
         angle: false,
         of_joint: false,
     };
@@ -4302,7 +4303,7 @@ fn read_statement(
                     "datum" => d.datum = true,
                     // of a freedom (cad-core-100; the owner, 20:23)
                     "held" => d.held = true,
-                    "carried" => d.carried = true,
+                    "driven" => d.driven = true,
                     "all-round" => d.all_round = true,
                     "in-steps" => d.in_steps = true,
                     _ => d.released = true,
@@ -6041,7 +6042,7 @@ fn requirement(d: &Draft, p: &str, before: &[Draft]) -> Result<(), String> {
     if let Some(f) = freedom_at(s, before) {
         return freedom_required(d, f, before);
     }
-    if d.held || d.carried || d.figure.is_some() {
+    if d.held || d.driven || d.figure.is_some() {
         let what = kind_at(s, before).map_or("a connection", kind_name);
         return Err(format!(
             "{what} is not held: hold a freedom of its joint (`require <joint>.<freedom> :held`)"
@@ -6185,34 +6186,35 @@ fn joint_limit(d: &Draft, of: JointSubject<'_>) -> Result<(), String> {
 }
 
 /// A requirement on a freedom (cad-core-100; the owner, 20:23): held in
-/// place, where it stands, or carried; one line, set and held together.
+/// place, where it stands, or driven; one line, set and held together.
 fn freedom_required(d: &Draft, f: &Draft, before: &[Draft]) -> Result<(), String> {
     let s = &d.subject;
     if let Some((key, _)) = d.conditions().first() {
         return Err(format!(
-            "a freedom is held, set or carried: `:{key}` is between parts"
+            "a freedom is held, set or driven: `:{key}` is between parts"
         ));
     }
     if d.needs.is_some() {
         return Err(
-            "a freedom is held, set or carried: `:needs` is said of a part or the product"
+            "a freedom is held, set or driven: `:needs` is said of a part or the product"
                 .to_owned(),
         );
     }
-    if d.carried {
+    if d.driven {
         if d.when.is_some() {
-            return Err("a freedom carried is carried in every state: no `:when`".to_owned());
+            return Err("a freedom driven is driven in every state: no `:when`".to_owned());
         }
         if d.held || d.figure.is_some() {
             return Err(
-                "a freedom carried is not held: it takes the movement and passes it on".to_owned(),
+                "a freedom driven is not held: the joint takes the movement and passes it on"
+                    .to_owned(),
             );
         }
         return Ok(());
     }
     if !d.held && d.figure.is_none() {
         return Err(format!(
-            "a requirement on a freedom says it is held (`require {s} :held`), where it stands (`:at`), or that the joint carries it (`:carried`)"
+            "a requirement on a freedom says it is held (`require {s} :held`), where it stands (`:at`), or that it is driven, the joint taking it and passing it on (`:driven`)"
         ));
     }
     // several legs are said in the unit of the first (cad-core-101)
@@ -6437,7 +6439,7 @@ fn joint_refusal(d: &Draft, before: &[Draft]) -> Result<(), String> {
 }
 
 /// The count of each joint, checked once the brief is read (cad-core-100;
-/// 099, answer 5; `:carried` for "taken", the owner, 20:23): more freedoms
+/// 099, answer 5; `:carried` for "taken", the owner, 20:23, `:driven` since cad-core-109): more freedoms
 /// defined under a joint, not carried, than it leaves is refused at the
 /// first past the count; a freedom in steps says where each step stands.
 fn counted(drafts: &[Draft]) -> Vec<(u32, String)> {
@@ -6452,7 +6454,7 @@ fn counted(drafts: &[Draft]) -> Vec<(u32, String)> {
         let carried = |f: &Draft| {
             drafts
                 .iter()
-                .any(|r| r.verb == "require" && r.carried && r.subject == f.subject)
+                .any(|r| r.verb == "require" && r.driven && r.subject == f.subject)
         };
         let left: Vec<&Draft> = drafts
             .iter()
@@ -6468,12 +6470,12 @@ fn counted(drafts: &[Draft]) -> Vec<(u32, String)> {
             .collect();
         let why = if n.get() == 0 {
             format!(
-                "`{name}` leaves no freedom: `{}` is one it does not carry",
+                "`{name}` leaves no freedom: `{}` is one, not driven",
                 last_name(&over.subject)
             )
         } else {
             format!(
-                "`{name}` leaves {} {}, and {} are defined under it that it does not carry: {}; carry one (`require … :carried`) or say `:freedoms {}`",
+                "`{name}` leaves {} {}, and {} are defined under it, not driven: {}; say one is driven (`require … :driven`) or say `:freedoms {}`",
                 n.get(),
                 if n.get() == 1 { "freedom" } else { "freedoms" },
                 left.len(),

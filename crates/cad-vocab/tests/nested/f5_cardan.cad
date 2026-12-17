@@ -17,7 +17,7 @@ define shafts :kind product
   (define first-arm :kind freedom :about width)
   (define second-arm :kind freedom :about height)
   (define drive :kind freedom :about length
-    (require :carried))
+    (require :driven))
   (limit angle :at-most 30 deg))
 
 \ means

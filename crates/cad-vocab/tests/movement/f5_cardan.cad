@@ -9,7 +9,7 @@ connect shafts.output :to shafts.input :as cardan :freedoms 2
 define shafts.cardan.first-arm :kind freedom :about width
 define shafts.cardan.second-arm :kind freedom :about height
 define shafts.cardan.drive :kind freedom :about length
-require shafts.cardan.drive :carried
+require shafts.cardan.drive :driven
 limit shafts.cardan.angle :at-most 30 deg
 
 \ means
