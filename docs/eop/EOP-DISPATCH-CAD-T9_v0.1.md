@@ -1109,3 +1109,17 @@ Pushed by the ruler, the halt being settled. cad-core-108 builds `:datum` and S2
 
 **The ruler's review, changed.** Three movement fixtures written by sessions were things that could not be made, and one was shown to the owner as his fold. A fixture that claims to be the owner's names the V&S section it is drawn from and is checked against it before it is shown; a fixture is a thing that could be made. Prompts are given whole.
 
+## Rulings on cad-core-108 (2026-12-17): `:datum` built; halted at S1 on the stop set for it
+
+Accepted: S1 (7e986f6), gate green once (1,460 tests, no fact differing). `:datum` is read on a part's `define`, a second refused naming the first; the layout starts from it whatever the order written; a datum with no size places nothing and says why. The "not stated" line is built and held back; with it held, every owner's file and both frozen briefs read byte for byte as before. S2 to S7 not built.
+
+**The halt.** Measured before holding: every brief that lays out boxes gains that one line, before its first `boxes,` block, and nothing else. The frozen briefs would read `laid out from  proa.hulls.main-hull, the first sized part written: no \`:datum\` is stated` and the same naming `toolroom-lathe.bed`.
+
+**The owner, 2026-12-17 14:40:** yes, the frozen briefs' reports gain the line. The rule is every brief's alike; the frozen record is re-taken with the one line, its before and after in the receipt.
+
+**Open questions.** 2: a datum that lies in an alternative an arrangement does not take places nothing there and says so, as built. 3: S2 builds on a fixture hull (a spine landed `:inside` a skin, the spine the datum), not on the owner's designs.
+
+**A finding for the design conversation, not the engine.** The spine cannot yet be the datum in either design: in the 39 footer the spine's connection to the skin has no landing, so the skin is never reached from it (39 box lines fall to 9); in the 20 footer the spine has no size. Both are the designs' to give.
+
+Pushed by the ruler, the halt being settled. cad-core-109 builds the rest.
+
