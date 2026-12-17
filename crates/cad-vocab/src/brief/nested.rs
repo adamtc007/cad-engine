@@ -747,6 +747,12 @@ fn references(lines: &[Line]) -> Vec<Vec<usize>> {
         .enumerate()
         .map(|(i, l)| {
             let mut out: Vec<usize> = Vec::new();
+            // a joining connection's first end is its subject, a maker
+            // named as its `:to` is (cad-core-109: an interface serving a
+            // joint of its own part puts the joint before that part)
+            if let Some(m) = makers.get(l.subject.as_str()) {
+                out.push(*m);
+            }
             for (k, vals) in &l.items {
                 for v in vals {
                     if k == "when" {

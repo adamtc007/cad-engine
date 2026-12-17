@@ -62,9 +62,13 @@ pub(super) fn movement(c: &Concept, a: &Arrangement) -> String {
         let ways = ways(c, k);
         if ways.is_empty() {
             out.push_str(&no_means(j, k, state));
-            continue;
+        } else {
+            out.push_str(&judged(c, a, (j, k), &ways, state));
         }
-        out.push_str(&judged(c, a, (j, k), &ways, state));
+        for line in contradicted(c, k) {
+            out.push_str(&line);
+            out.push('\n');
+        }
     }
     out
 }
@@ -401,9 +405,58 @@ fn across(d: [f64; 3]) -> ([f64; 3], [f64; 3]) {
 /// The connections that are the joint's means: every other connection, not
 /// set aside, on a way from one of its parts to the other that passes no
 /// part twice; a plain joint is intent and is no one's means (099, answer
-/// 3); a click joint is its own.
+/// 3); a click joint is its own. A means that says the joints it serves
+/// (`:serves`, cad-core-109) is a means of those only: of this joint where
+/// it names it and lies on such a way, else not; one naming it that lies on
+/// no way is reported (`contradicted`), not counted.
 fn ways<'a>(c: &'a Concept, k: &Connection) -> Vec<&'a Connection> {
     ways_between(c, k.ends.0.as_str(), k.ends.1.as_str())
+        .into_iter()
+        .filter(|m| stated(c, m).is_none_or(|js| js.contains(&k.name.as_str())))
+        .collect()
+}
+
+/// The joints a means says it serves (`:serves`, cad-core-109): on the line
+/// that makes it, and on the `define` of either side of a click, together;
+/// `None` where nothing says.
+fn stated<'a>(c: &'a Concept, m: &Connection) -> Option<Vec<&'a str>> {
+    let mut paths: Vec<&str> = vec![m.name.as_str()];
+    if let Some((a, b)) = &m.sides {
+        paths.push(a);
+        paths.push(b);
+    }
+    let mut out: Vec<&str> = Vec::new();
+    let mut said = false;
+    for (path, joints) in &c.serves {
+        if paths.contains(&path.as_str()) {
+            said = true;
+            for j in joints {
+                if !out.contains(&j.as_str()) {
+                    out.push(j);
+                }
+            }
+        }
+    }
+    said.then_some(out)
+}
+
+/// The means that say they serve the joint and lie on no way between its
+/// two parts: each reported in the movement section, not counted
+/// (cad-core-109; rulings on cad-core-102 and its R2).
+fn contradicted(c: &Concept, k: &Connection) -> Vec<String> {
+    let found = ways_between(c, k.ends.0.as_str(), k.ends.1.as_str());
+    c.connections
+        .iter()
+        .filter(|m| m.name != k.name && m.holding != Holding::SetAside)
+        .filter(|m| stated(c, m).is_some_and(|js| js.contains(&k.name.as_str())))
+        .filter(|m| !found.iter().any(|f| f.name == m.name))
+        .map(|m| {
+            format!(
+                "    {:10}  `{}` says it serves `{}`, and lies on no way from `{}` to `{}`: not counted",
+                "serves", m.name, k.name, k.ends.0, k.ends.1
+            )
+        })
+        .collect()
 }
 
 /// The connections on a way from `x` to `y` passing no part twice: every

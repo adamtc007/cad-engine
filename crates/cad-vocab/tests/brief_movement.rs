@@ -1210,3 +1210,237 @@ fn a_turn_with_no_landing_is_not_placed() {
         &["  deck.hatch  x 0..600  y 0..400  z 100..120"],
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-109 S5: `:serves <joint> [<joint> …]`, on an interface's define
+// and on a connection that is a means (rulings on cad-core-102 and its R2;
+// on cad-core-108): the derivation takes the stated joints where given and
+// finds them by their ends where not; a stated one the ends contradict is
+// reported in the movement section, not refused
+// ---------------------------------------------------------------------------
+
+/// Every movement section of a report, in order.
+fn movements(report: &str) -> String {
+    let mut out = String::new();
+    let mut inside = false;
+    for line in report.lines() {
+        if !line.starts_with(' ') {
+            inside = line.starts_with("movement, ");
+        }
+        if inside {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out
+}
+
+/// Each `from` replaced by `to`, once each, every one found.
+fn said(brief: &str, edits: &[(&str, &str)]) -> String {
+    let mut out = brief.to_owned();
+    for (from, to) in edits {
+        assert!(out.contains(from), "no `{from}` in\n{out}");
+        out = out.replacen(from, to, 1);
+    }
+    out
+}
+
+/// F1 with what each means serves stated: the sockets' interface, the
+/// clamps and the linkage serve the fold.
+fn f1_served() -> String {
+    said(
+        F1,
+        &[
+            (
+                "define proa.beam.folding.pod-beam.sockets :kind interface :offers bore :on right :off 4 :about length",
+                "define proa.beam.folding.pod-beam.sockets :kind interface :offers bore :on right :off 4 :about length :serves proa.beam-fold",
+            ),
+            (":as fold-clamps", ":as fold-clamps :serves proa.beam-fold"),
+            (
+                ":as fold-linkage",
+                ":as fold-linkage :serves proa.beam-fold",
+            ),
+        ],
+    )
+}
+
+/// F4 with the halyard's three connections and the luff's track saying they
+/// serve the hoist, the cleat's by its tail.
+fn f4_served() -> String {
+    said(
+        F4,
+        &[
+            (":as luff-track", ":as luff-track :serves rig.hoist"),
+            (
+                ":as halyard-shackle",
+                ":as halyard-shackle :serves rig.hoist",
+            ),
+            (":as halyard-sheave", ":as halyard-sheave :serves rig.hoist"),
+            (
+                "define rig.halyard.tail :kind interface :offers rope",
+                "define rig.halyard.tail :kind interface :offers rope :serves rig.hoist",
+            ),
+        ],
+    )
+}
+
+/// F6 with each dog's and shoulder's joints said: the first dogs serve the
+/// selector and the first gear, the second the selector and the second gear
+/// (the dogs serve two joints: receipt cad-core-102, answer 2); each gear's
+/// shoulders its own gear, the first by its faces' interface.
+fn f6_served() -> String {
+    said(
+        F6,
+        &[
+            (
+                ":as first-dogs",
+                ":as first-dogs :serves box.select box.first-on-shaft",
+            ),
+            (
+                ":as second-dogs",
+                ":as second-dogs :serves box.select box.second-on-shaft",
+            ),
+            (
+                "define box.first-gear.faces :kind interface :offers face :off 2 :about length",
+                "define box.first-gear.faces :kind interface :offers face :off 2 :about length :serves box.first-on-shaft",
+            ),
+            (
+                ":as second-shoulders",
+                ":as second-shoulders :serves box.second-on-shaft",
+            ),
+        ],
+    )
+}
+
+/// Stated as the ends find them, the joints each means serves change
+/// nothing: F1, F4 and F6 give the same movement, state by state, line for
+/// line; and written nested, read back, the same again.
+#[test]
+fn serves_stated_as_the_ends_find_them_reads_the_same() {
+    use cad_vocab::api::brief::print::in_nested_form;
+    let lex = Lexicon::base().unwrap();
+    for (name, plain, served) in [
+        ("F1", F1, f1_served()),
+        ("F4", F4, f4_served()),
+        ("F6", F6, f6_served()),
+    ] {
+        let before = movements(&report(plain));
+        assert!(!before.is_empty(), "{name}");
+        assert_eq!(movements(&report(&served)), before, "{name}");
+        let (nested, _) = in_nested_form(&served, &lex);
+        assert!(nested.contains(":serves "), "{name}\n{nested}");
+        // nested, a requirement moved into its freedom is listed where it
+        // sits: the same lines (receipt cad-core-102, answer 3, point 1)
+        let lines = |m: &str| {
+            let mut v: Vec<String> = m.lines().map(str::to_owned).collect();
+            v.sort();
+            v
+        };
+        assert_eq!(
+            lines(&movements(&report(&nested))),
+            lines(&before),
+            "{name} nested\n{nested}"
+        );
+    }
+}
+
+/// Where a means says the joints it serves, the derivation takes them:
+/// the first dogs said to serve the second gear and not the first, the
+/// first gear is no longer held when first, though the dogs are engaged.
+#[test]
+fn the_stated_joints_are_taken_where_given() {
+    let wrong = said(
+        F6,
+        &[(
+            ":as first-dogs",
+            ":as first-dogs :serves box.second-on-shaft",
+        )],
+    );
+    let r = report(&wrong);
+    let s = section(&r, "movement, when first");
+    let first = joint(
+        &s,
+        "  box.first-on-shaft, first-gear to shaft: leaves 1 freedom, held here: not met",
+    );
+    has_lines(
+        &first,
+        &[
+            "    turn        a freedom about the shaft's length, all round; found free: not met, it is meant to be held here",
+            "    not met     require box.first-on-shaft.turn :held :when first: found free",
+        ],
+    );
+    assert!(!first.contains("box.first-dogs"), "{first}");
+}
+
+/// A stated joint the ends contradict is reported in the movement section,
+/// and not counted: the pod beam's root on the hull said to serve the fold,
+/// which lies on no way from the ama beam to the pod beam.
+#[test]
+fn a_stated_joint_the_ends_contradict_is_reported() {
+    let rooted = said(
+        F1,
+        &[(
+            "define proa.beam.folding.ama-beam :kind part :envelope 2400 mm 300 mm 250 mm\n",
+            "define proa.beam.folding.ama-beam :kind part :envelope 2400 mm 300 mm 250 mm\ndefine proa.hull :kind part :envelope 11900 mm 2440 mm 1890 mm\n",
+        )],
+    ) + "connect proa.beam.folding.pod-beam :to proa.hull :as beam-root :on right :from left :serves proa.beam-fold\n";
+    let r = report(&rooted);
+    let s = section(&r, "movement, when deployed, taking proa.beam.folding");
+    let fold = joint(
+        &s,
+        "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, held here: met",
+    );
+    has_lines(
+        &fold,
+        &[
+            "    serves      `proa.beam-root` says it serves `proa.beam-fold`, and lies on no way from `proa.beam.folding.ama-beam` to `proa.beam.folding.pod-beam`: not counted",
+        ],
+    );
+    // the verdicts are F1's
+    let plain = section(
+        &report(F1),
+        "movement, when deployed, taking proa.beam.folding",
+    );
+    for l in plain.lines() {
+        assert!(fold.contains(l) || !l.starts_with("    "), "{l}\n{fold}");
+    }
+}
+
+/// Each refusal, at its line: `:serves` on a part, on a joint, naming no
+/// joint declared above it, or naming one twice.
+#[test]
+fn serves_is_refused_where_it_cannot_be_read() {
+    for (edit, says) in [
+        (
+            (
+                "define rig.head :kind part :envelope 300 mm 10 mm 200 mm",
+                "define rig.head :kind part :envelope 300 mm 10 mm 200 mm :serves rig.hoist",
+            ),
+            "`:serves` is said on an interface's `define` or on the line that makes a connection that is a means: the joints it serves, by their paths",
+        ),
+        (
+            (
+                ":as hoist :freedoms 1",
+                ":as hoist :freedoms 1 :serves rig.hoist",
+            ),
+            "a joint is intent, and no one's means: `:serves` is said on a means",
+        ),
+        (
+            (
+                ":as halyard-sheave",
+                ":as halyard-sheave :serves rig.halyard",
+            ),
+            "`:serves` names the joints it serves, each declared above it: `rig.halyard` is no joint",
+        ),
+        (
+            (
+                ":as halyard-sheave",
+                ":as halyard-sheave :serves rig.hoist rig.hoist",
+            ),
+            "`rig.hoist` is said twice in `:serves`",
+        ),
+    ] {
+        let p = refused(&said(F4, &[edit]));
+        assert!(p.iter().any(|x| x.ends_with(says)), "{says}\n{p:#?}");
+    }
+}

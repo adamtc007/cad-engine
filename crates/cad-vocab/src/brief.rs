@@ -221,6 +221,10 @@ struct Draft {
     /// power`, cad-core-070): names, the domain's to say (ruled on
     /// cad-core-078, answer 9; cad-core-079).
     crosses: Vec<String>,
+    /// The joints a means serves, by path, in the order written (`:serves`,
+    /// cad-core-109; rulings on cad-core-102 and its R2): on an interface's
+    /// `define` and on the line that makes a connection.
+    serves: Vec<String>,
     /// How many freedoms a joint leaves (`:freedoms`, cad-core-100): `None`
     /// where not said, `Some(None)` where written `?`.
     freedoms: Option<Option<FreedomCount>>,
@@ -1272,6 +1276,10 @@ pub struct Concept {
     /// The part the layout starts from, by path, where one is stated
     /// (`:datum`, cad-core-108).
     datum: Option<String>,
+    /// The joints each means says it serves (`:serves`, cad-core-109): an
+    /// interface by its path, a connection by its name, in the order
+    /// written.
+    serves: Vec<(String, Vec<String>)>,
 }
 
 /// A joint (cad-core-100; the designs of cad-core-098 and cad-core-099): a
@@ -2828,6 +2836,17 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             .collect(),
         joints: joints(drafts),
         datum: drafts.iter().find(|d| d.datum).map(|d| d.subject.clone()),
+        serves: drafts
+            .iter()
+            .filter(|d| !d.serves.is_empty())
+            .map(|d| {
+                let path = match (d.verb, &d.name) {
+                    ("connect", Some(name)) => name.clone(),
+                    _ => d.subject.clone(),
+                };
+                (path, d.serves.clone())
+            })
+            .collect(),
     };
     for d in drafts.iter().filter(|d| d.verb == "connect") {
         let said = Said {
@@ -4111,6 +4130,7 @@ fn read_statement(
         locked_to: None,
         offers: None,
         crosses: Vec::new(),
+        serves: Vec::new(),
         freedoms: None,
         legs: Vec::new(),
         tilted: None,
@@ -4618,6 +4638,23 @@ fn read_statement(
             }
             // what crosses: any names, as many as follow on the line, the
             // domain's to say (ruled on cad-core-078, answer 9; cad-core-079)
+            // the joints a means serves, by path (cad-core-109)
+            (Ty::Names, _) if key == "serves" => {
+                let mut at = k.saturating_sub(1);
+                while let Some(TokenKind::Word(n)) = toks.get(at).map(|tok| &tok.kind) {
+                    if d.serves.contains(n) {
+                        return Err(format!("`{n}` is said twice in `:{key}`"));
+                    }
+                    d.serves.push(n.clone());
+                    at = at.saturating_add(1);
+                }
+                if d.serves.is_empty() {
+                    return Err(format!(
+                        "`:{key}` names the joints it serves, by their paths, one or more: `:{key} proa.beam-fold`"
+                    ));
+                }
+                k = at;
+            }
             (Ty::Names, _) if key == "crosses" => {
                 let mut at = k.saturating_sub(1);
                 while let Some(TokenKind::Word(n)) = toks.get(at).map(|tok| &tok.kind) {
@@ -4716,6 +4753,34 @@ fn read_statement(
             "`:{key}` is said on `define` only of an interface (`define {}.hull.seat :kind interface :offers face :on top`)",
             product.unwrap_or("proa")
         ));
+    }
+    // the joints a means serves (cad-core-109; rulings on cad-core-102
+    // and its R2): on an interface's define, or on the line that makes a
+    // connection that is not itself a joint; each a joint declared above
+    if !d.serves.is_empty() {
+        let interface = verb == "define" && d.node == Some(Kind::Interface);
+        let making = verb == "connect" && d.target.is_some() && d.name.is_some();
+        if !interface && !making {
+            return Err(
+                "`:serves` is said on an interface's `define` or on the line that makes a connection that is a means: the joints it serves, by their paths"
+                    .to_owned(),
+            );
+        }
+        if making && d.freedoms.is_some() {
+            return Err(
+                "a joint is intent, and no one's means: `:serves` is said on a means".to_owned(),
+            );
+        }
+        for j in &d.serves {
+            let joint = before
+                .iter()
+                .any(|b| b.verb == "connect" && b.name.as_ref() == Some(j) && b.freedoms.is_some());
+            if !joint {
+                return Err(format!(
+                    "`:serves` names the joints it serves, each declared above it: `{j}` is no joint"
+                ));
+            }
+        }
     }
     // the layout's starting part (cad-core-108; rulings on cad-core-105):
     // a part's, one in a design
