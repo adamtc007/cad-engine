@@ -210,3 +210,7 @@ For the briefs' later rewrite. A brief statement that rests on the v0.38 section
 - **The datum frame's lee-side origin** is kept as the working frame in B2.4, with the datum itself open (audit 9).
 - **Part A no longer holds** buoyancy to leeward, a motor or a crew area (the owner, 16:03Z). This reverses his ruling of 2026-12-16 on buoyancy to leeward. The domain file `domains/proa_v2.cad` still has a leeward-buoyancy module; it is to follow when the designs are rewritten, not now.
 - **"Ruled" against the 2026-12-14 four-shroud ruling.** v0.38 has "four shrouds" ruled 2026-12-14 13:14Z. The owner's answer of 16:03Z makes four or six open. v0.40 writes it as open, by his later word.
+
+---
+
+**v0.41 (2026-12-17, the owner's word of 16:54Z and his card of the same minute).** One change, nothing else: B1.2 adds the owner's statement of 2026-12-16 that the skin is epoxied to each ring frame and any join in it (the foam's butt joins) falls on the middle of a frame where possible, so each ring frame is an interface; "laid in one piece" becomes "laid as one layup" in B1.2 and B1.9, the owner choosing that both hold; the ring frame-to-skin bonded joint is added to B2.6 (replacing the row "skin landings") and B3.5. No figure changed.
