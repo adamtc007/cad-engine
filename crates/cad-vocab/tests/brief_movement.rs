@@ -798,6 +798,41 @@ fn held_more_than_once_is_a_note() {
     );
 }
 
+/// "Held more than once" is printed only where a freedom is held (ruling 3
+/// on cad-core-106; cad-core-107): F4 hoisted, the head held, carries it;
+/// lowered, free along the track, it does not; F6 in first, the first gear
+/// held to the shaft carries it, the second, free on its journal, does not.
+#[test]
+fn held_more_than_once_only_where_a_freedom_is_held() {
+    let note = "held more than once";
+    let r = report(F4);
+    assert!(section(&r, "movement, when hoisted").contains(note), "{r}");
+    assert!(!section(&r, "movement, when lowered").contains(note), "{r}");
+    let r = report(F6);
+    let s = section(&r, "movement, when first");
+    let held = joint(
+        &s,
+        "  box.first-on-shaft, first-gear to shaft: leaves 1 freedom, held here: met",
+    );
+    assert!(held.contains(note), "{s}");
+    let free = joint(
+        &s,
+        "  box.second-on-shaft, second-gear to shaft: leaves 1 freedom, free here: met",
+    );
+    assert!(!free.contains(note), "{s}");
+    // in no fixture does a joint free here carry it
+    for brief in [F1, F3, F4, F6, NOTHING, HATCH] {
+        let r = report(brief);
+        let mut free_here = false;
+        for line in r.lines() {
+            if line.starts_with("  ") && !line.starts_with("    ") {
+                free_here = line.contains("free here");
+            }
+            assert!(!(free_here && line.contains(note)), "{line}\n{r}");
+        }
+    }
+}
+
 /// "released" lists only the means whose engaging would change the
 /// verdict (rulings on cad-core-100, open question 4): folding, the clamps
 /// would hold the fold; the sockets, beside a linkage still considered,

@@ -1309,7 +1309,8 @@ fn judged(
                 and(&ropes)
             ));
         }
-        if f.over > 0 {
+        // only where a freedom is held (ruling 3 on cad-core-106)
+        if f.over > 0 && holds {
             lines.push(format!(
                 "    {:10}  held more than once: {} more than needed",
                 "note", f.over
