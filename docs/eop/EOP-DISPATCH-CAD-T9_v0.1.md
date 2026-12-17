@@ -1085,3 +1085,17 @@ Accepted as built and pushed by the session on its green gate (1,452 tests, no f
 
 **Row T9.6 stands built** but for the word `:driven` (in 105) and the `:allows` refactor.
 
+## Rulings on cad-core-105 (2026-12-17): the reordering built; halted at S1, rightly
+
+Accepted: S0 (1baa3f9, the two rulings from cad-core-107) and S1 (60591d4, the nested print orders each maker before what names it, a ring's line going to the margin and saying so); gate green once (1,455 tests, no fact differing); read flat, every owner's file and frozen brief is byte for byte as before. S2 to S5 not built. A refusal receipt (958420f) stands as the record of a prompt the owner pasted in part, the ruler having given it as an addition; prompts are given whole from here.
+
+**The halt.** The 20 footer, printed nested in the ruled order and read back, gives different verdicts: the same statements, but the boxes are laid out from the tree's first sized box, every main-hull part there having a `?` in its envelope, so the first is the ama as written and the pod beam as reordered; the length limit is met at 4300 mm one way and 1250 mm the other. The 39 footer, the lathe's brief, both domains and both frozen briefs read back alike.
+
+**What it shows.** The order a brief is written in does a job nobody stated: it picks the part the layout starts from. The ruler's recommendation of 22:52 (the printer reorders) rested on order not mattering.
+
+**The owner, 2026-12-17 12:05,** against the ruler's recommendation to stop reordering: reorder, and make the layout's starting part explicit. The word is `:datum`, on that part's own line. A brief that does not say reads as today, and says so.
+
+**Ruled.** `:datum` is a flag on a part's `define`: the part the layout starts from, what the rest is measured from; one in a design; a second is refused. Stated, the layout starts there whatever the order written; if it has no size yet, nothing is placed and the report says why. Not stated, the layout starts from the first sized part written, as today, and the report names it and says it was not stated; the nested print then keeps that part first among the sized parts, a line that cannot follow its maker without moving it going to the margin. Names listed in another order within one line of a report are not a different verdict, but the print is to keep them as written where it can.
+
+Pushed by the ruler, the halt being settled. cad-core-108 builds `:datum` and S2 to S5.
+
