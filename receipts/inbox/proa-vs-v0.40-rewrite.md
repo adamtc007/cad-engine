@@ -23,7 +23,7 @@ This note is what the rewrite is checked against.
 | Lee side y = 0, centreline y = 0.71 m, flare edge y = 2.44 m (8 ft) | 28.3 | B2.4 | 8 ft owner; 0.71 guess |
 | Draught about 0.54 m loaded | 11.2 (arithmetic) | retired | was only in the 20 footer's reasoning; the keel at −0.54 m says it |
 | Cabin roof z +1.35 m over x = ±2.35 m (option C+) | 28.3, 28.5 | retired | the owner, 16:03Z: the old roof is retired; the cabin is 10 ft |
-| Cabin 8 to 10 ft long; cockpit ±4 to 5 ft | 28.5 (v0.36) | retired | superseded by the cabin 10 ft long (15:xxZ) |
+| Cabin 8 to 10 ft long; cockpit ±4 to 5 ft | 28.5 (v0.36) | retired | superseded by the cabin 10 ft long (15:04Z to 15:53Z) |
 | Cabin 10 ft long, ends about ±1.5 m | owner 15:04–15:53Z | B2.4, B2.5 | owner |
 | Cabin about 8 ft wide, 3 ft lee, 5 ft windward | owner 15:04–15:53Z | B2.4, B2.5 | tentative ("say ? 8 foot") |
 | Knuckle 500 mm above the design waterline | owner 15:04–15:53Z | B2.4, B2.5 | owner |
@@ -34,7 +34,7 @@ This note is what the rewrite is checked against.
 | Empty-weight ceiling about 1,390 kg | 30 (Q41) | retired | proposed only; the target's value is open (B1.9) |
 | Spine 11.5 m, 1.08 m deep midships, 0.87 m at ends, caps 0.30 m | 28.3, 28.5 | B2.4 | study of a single spine; marked to be re-run for the three-part skeleton |
 | Spine laminate (caps 1,750 mm², web 1.24 mm ±45° on H80, sag 450 kN·m) | 28.5 | retired | a study of a single central spine, which the cabin no longer has; to be re-run |
-| Ring frames about 3 ft (914 mm), same on both boats | 27.2 | retired | the owner, 15:xxZ: stations by panel strength, "whatever that comes out as" (B1.2) |
+| Ring frames about 3 ft (914 mm), same on both boats | 27.2 | retired | the owner, 15:04Z to 15:53Z: stations by panel strength, "whatever that comes out as" (B1.2) |
 | Frame stations 0, ±2.5, ±2.98, ±3.52, ±4.77, ±5.74 m | 28.5 | retired | drawn for two beams (audit 4); replaced by the rule in B1.2 |
 | Collision bulkheads x = ±4.4 m | 28.5 | B2.4 | study |
 | Torsion basis 325 kN·m | 28.5 | B2.4, B2.8 | owner (2026-12-05 22:31Z) |
@@ -49,11 +49,11 @@ This note is what the rewrite is checked against.
 | Bunk widths 0.57 / 0.43 m, side by side | 28.5 | retired | the side-by-side layout was superseded by stacked tubes (2026-12-06) |
 | Pod beam end y = 3.96 m; 2.44 m (8 ft) at the cabin; 1.83 m (6 ft) at its end | 28.3, 28.4 | B2.4 | ruled |
 | Pod beam underside z = +0.80 m; 0.50 m deep | 28.3 | B2.4 | arithmetic; guess |
-| Ama beam (fork): reach 2.30 m, lap 1.22 m (about 4 ft), tines 1.83 / 2.29 m apart, 0.25 × 0.35 m | 28.3 | retired | the fork is replaced by two beams in channels (15:xxZ); their length and lap are open (B2.4) |
+| Ama beam (fork): reach 2.30 m, lap 1.22 m (about 4 ft), tines 1.83 / 2.29 m apart, 0.25 × 0.35 m | 28.3 | retired | the fork is replaced by two beams in channels (15:04Z to 15:53Z); their length and lap are open (B2.4) |
 | Fork's neck about 7 ft 6 in | 28.4, 28.7 | retired | as above |
 | Beam sockets: faceplate at most about 300 mm; four screw pins | 28.3, 27.8 | B2.4 | owner |
 | Socket pins M12 | 28.3 | B2.4 | proposed |
-| Socket cone 0.08 m high; stations y = 3.81 / 2.89 m, x = ±0.92 / ±1.14 m | 28.3 | retired | the sockets are now on vertical faces (15:xxZ); stations open |
+| Socket cone 0.08 m high; stations y = 3.81 / 2.89 m, x = ±0.92 / ±1.14 m | 28.3 | retired | the sockets are now on vertical faces (15:04Z to 15:53Z); stations open |
 | Main joint's lap 2 to 5 ft; ama's travel 8 to 11 ft | 28.4 | retired | arithmetic for the fork and linkage |
 | Ama 8.1 m long, 0.75 m across, centre y = 6.26 m, 5.55 m from the hull's centreline, about 2.0 m³ | 28.3 | B2.3, B2.4 | form ruled; 5.55 follows; length thought; rest arithmetic |
 | Ama 8.67 × 0.69 × 0.80 m | 28.5, 28.9 | retired | the 2026-12-05 hull study, superseded by 28.3 (audit 33) |
@@ -72,7 +72,7 @@ This note is what the rewrite is checked against.
 | Ama board fuse 12 / cassette 24 kN·m; electric hoist, 48 V, CAN | 27.9 | retired | the hull concept's, for a trunk since replaced by a cassette |
 | Mast about 12 m; about 43 m² cruising | 28.3 | B2.4 | arithmetic, the reference scaled |
 | Mast step x = 0, y = 1.97 m (1.26 m to windward) | 28.3 | B2.4 | working assumption |
-| Windward shrouds y = 3.96 m, x = ±0.9 m | 28.3 | B2.4 (y only) | the x put the shroud on the old fork's line (audit 15); now "on the pod side of the beam channels" (15:xxZ), x open |
+| Windward shrouds y = 3.96 m, x = ±0.9 m | 28.3 | B2.4 (y only) | the x put the shroud on the old fork's line (audit 15); now "on the pod side of the beam channels" (15:04Z to 15:53Z), x open |
 | Lee stays y = 0, x = ±4.5 m | 28.3 | B2.4 | stations guess; count open |
 | Staying base about 3.25 m from the centreline | 23.4 | retired | assumed a centreline mast (audit 16) |
 | Foils: 0.47 m² lifting, 0.15 m² end, legs about 1.0 m, x = ±2.9 m; 15% stations | 28.3, 28.5, 27.10 | B1.8 (15% only) | foils parked (16:03Z); only the 15% station kept, as where the thinking stopped |
@@ -200,7 +200,7 @@ For the briefs' later rewrite. A brief statement that rests on the v0.38 section
 - **All history:** "was" clauses, version notes, superseded rulings, Part C's sections 31, 33 and 34. The owner's ruling (14:51Z): no history; the earlier versions stay in the repository.
 - **Open questions already answered or overtaken** in section 30 and section 32. Only what is still open is in B2.8 and B3.6.
 - **Foils, beyond B1.8.** The wing's drive and control (pull-pull loop, gauges, target lift), the C-foil, self-pitching and T alternatives, the spindle socket, the sockets through the hull bottom, and 11.4b's twin-dagger-and-foil unit. The owner (16:03Z): foils parked, "no more than that".
-- **The fold's linkage** in every form (Farrier-style, four-bar, parallelogram), the fork, the third socket at 90°, the sliding beam and the knee. Superseded by the channels and vertical sockets (15:xxZ, 16:03Z). One line of cost is kept in B1.5.
+- **The fold's linkage** in every form (Farrier-style, four-bar, parallelogram), the fork, the third socket at 90°, the sliding beam and the knee. Superseded by the channels and vertical sockets (15:04Z to 15:53Z, 16:03Z). One line of cost is kept in B1.5.
 - **Steering hardware on foil struts**: pilot drives on the stocks, tabs, vane towers and links. The struts are gone; self-steering is now by balance, by trial.
 - **The ama thrusters' specification and the two-beam power layout.** Parked; whether retired is open.
 - **The spine study's figures for a single central spine and two beam frames.** The cabin has no central spine; the study is to be re-run. Its overall spine envelope is kept in B2.4, marked as such.
