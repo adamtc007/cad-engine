@@ -1,4 +1,5 @@
-\ F1, the proa's folding beam (cad-core-099, answer 4; build cad-core-100; direction and distance, cad-core-101)
+\ F1, the proa's folding beam (cad-core-099, answer 4; build cad-core-100; direction and distance, cad-core-101; restated to the proa's V&S 27.8, rulings on cad-core-104, build cad-core-106)
+\ the fold is in the plane seen from astern: the pod beam's length runs athwartships, its width fore and aft; folded, the ama beam is a quarter turn about the fore-and-aft line, inboard and down, on its side under the pod beam's end; its figures illustrate and are not the owner's
 define proa :kind product
 define proa.beam :kind module :provides "holds the ama to the hull"
 define proa.beam.folding :kind alternative
@@ -10,7 +11,7 @@ define proa.beam.folding.folded :kind state
 
 \ intent
 connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as beam-fold :freedoms 1 :on right :from left
-define proa.beam-fold.fold :kind freedom :about length 90 deg :along length -2400 mm :along height 275 mm
+define proa.beam-fold.fold :kind freedom :about width 90 deg :along length -1325 mm :along height -1325 mm
 require proa.beam-fold.fold :held :at 0 deg :when deployed
 require proa.beam-fold.fold :held :at 90 deg :when folded
 
@@ -26,5 +27,5 @@ connect proa.fold-sockets :released :when folded
 connect proa.fold-clamps :released :when folding
 connect proa.fold-clamps :released :when folded
 connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as fold-linkage
-connect proa.fold-linkage :considered "a linkage whose path turns the ama on its side as it swings over the pod"
+connect proa.fold-linkage :considered "a Farrier-style linkage lifts the ama beam from its sockets and folds it up and under, the ama coming onto its side"
 connect proa.fold-linkage :released :when deployed

@@ -1,4 +1,5 @@
-\ F1, the proa's folding beam, nested (cad-core-102, answer 1; build cad-core-103): the twin of movement/f1_folding_beam.cad
+\ F1, the proa's folding beam, nested (cad-core-102, answer 1; build cad-core-103; restated cad-core-106): the twin of movement/f1_folding_beam.cad
+\ the fold is in the plane seen from astern: the pod beam's length runs athwartships, its width fore and aft; folded, the ama beam is a quarter turn about the fore-and-aft line, inboard and down, on its side under the pod beam's end; its figures illustrate and are not the owner's
 define proa :kind product
 (define beam :kind module :provides "holds the ama to the hull"
   (define folding :kind alternative
@@ -14,7 +15,7 @@ define proa :kind product
 
 \ intent
 (connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as beam-fold :freedoms 1 (on right :from left)
-  (define fold :kind freedom (about length 90 deg) (along length -2400 mm) (along height 275 mm)
+  (define fold :kind freedom (about width 90 deg) (along length -1325 mm) (along height -1325 mm)
     (require (held :at 0 deg) :when deployed)
     (require (held :at 90 deg) :when folded)))
 
@@ -26,5 +27,5 @@ define proa :kind product
   (connect :released :when folding)
   (connect :released :when folded))
 (connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as fold-linkage
-  (connect :considered "a linkage whose path turns the ama on its side as it swings over the pod")
+  (connect :considered "a Farrier-style linkage lifts the ama beam from its sockets and folds it up and under, the ama coming onto its side")
   (connect :released :when deployed))

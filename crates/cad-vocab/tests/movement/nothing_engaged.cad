@@ -1,4 +1,4 @@
-\ Nothing engaged: F1 with a state, launching, in which all three connections are let go (cad-core-098, answer 3; in 099's form; build cad-core-100)
+\ Nothing engaged: F1 with a state, launching, in which all three connections are let go (cad-core-098, answer 3; in 099's form; build cad-core-100; its fold restated with F1's, cad-core-106)
 define proa :kind product
 define proa.beam :kind module :provides "holds the ama to the hull"
 define proa.beam.folding :kind alternative
@@ -11,7 +11,7 @@ define proa.beam.folding.launching :kind state
 
 \ intent
 connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as beam-fold :freedoms 1 :on right :from left
-define proa.beam-fold.fold :kind freedom :about length 90 deg :along length -2400 mm :along height 275 mm
+define proa.beam-fold.fold :kind freedom :about width 90 deg :along length -1325 mm :along height -1325 mm
 require proa.beam-fold.fold :held :at 0 deg :when deployed
 require proa.beam-fold.fold :held :at 90 deg :when folded
 
@@ -27,7 +27,7 @@ connect proa.fold-sockets :released :when folded
 connect proa.fold-clamps :released :when folding
 connect proa.fold-clamps :released :when folded
 connect proa.beam.folding.ama-beam :to proa.beam.folding.pod-beam :as fold-linkage
-connect proa.fold-linkage :considered "a linkage whose path turns the ama on its side as it swings over the pod"
+connect proa.fold-linkage :considered "a Farrier-style linkage lifts the ama beam from its sockets and folds it up and under, the ama coming onto its side"
 connect proa.fold-linkage :released :when deployed
 connect proa.fold-sockets :released :when launching
 connect proa.fold-clamps :released :when launching

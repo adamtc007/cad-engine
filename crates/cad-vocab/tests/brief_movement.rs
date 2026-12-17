@@ -138,7 +138,7 @@ fn f1_the_joint_its_legs_and_its_rest_are_listed() {
     has_lines(
         &r,
         &[
-            "  joint       proa.beam-fold, proa.beam.folding.ama-beam to proa.beam.folding.pod-beam: leaves 1 freedom, fold, about the pod beam's length 90 deg (+ anticlockwise seen from its right), along its length -2400 mm (+ toward its right), along its height 275 mm (+ up)",
+            "  joint       proa.beam-fold, proa.beam.folding.ama-beam to proa.beam.folding.pod-beam: leaves 1 freedom, fold, about the pod beam's width 90 deg (+ anticlockwise seen from its back), along its length -1325 mm (+ toward its right), along its height -1325 mm (+ up)",
             "              at rest, on its right from the left at 0 mm 0 mm",
         ],
     );
@@ -159,8 +159,11 @@ fn f4_a_direction_carries_its_distance() {
 
 /// The part's place in a state comes from the freedom's value there, not
 /// from a position line (cad-core-101 S5a): F1's ama beam, at rest on the
-/// pod beam's right when deployed, and turned a quarter about its length,
-/// 2400 mm back along it and 275 mm up when folded, on the pod beam's top.
+/// pod beam's right when deployed; folded (restated to the proa's V&S 27.8,
+/// rulings on cad-core-104; cad-core-106), turned a quarter about the pod
+/// beam's width, the fore-and-aft line, as it stands, and 1325 mm inboard
+/// and 1325 mm down: on its side under the pod beam's end, touching it,
+/// nothing moved fore and aft (y as deployed).
 #[test]
 fn f1_the_place_in_a_state_comes_from_the_value() {
     let r = report(F1);
@@ -172,7 +175,7 @@ fn f1_the_place_in_a_state_comes_from_the_value() {
     let folded = section(&r, "boxes, folded, taking proa.beam.folding");
     has_lines(
         &folded,
-        &["  proa.beam.folding.ama-beam  x 0..2400  y 25..275  z 250..550"],
+        &["  proa.beam.folding.ama-beam  x 2150..2400  y 0..300  z -2400..0"],
     );
 }
 
@@ -185,7 +188,7 @@ fn f1_the_freedom_reads_its_legs_in_the_movement() {
     has_lines(
         &s,
         &[
-            "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; found held",
+            "    fold        a freedom about the pod beam's width 90 deg, along its length -1325 mm, along its height -1325 mm; found held",
             "    met         require proa.beam-fold.fold :held :at 0 deg :when deployed: found held",
         ],
     );
@@ -480,7 +483,7 @@ fn f1_deployed_is_held_by_the_sockets_and_the_clamps() {
     has_lines(
         &j,
         &[
-            "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; found held",
+            "    fold        a freedom about the pod beam's width 90 deg, along its length -1325 mm, along its height -1325 mm; found held",
             "                because `proa.fold-sockets`, journal in bore, 4 off on parallel axes, about the pod beam's length: leaves the slide along it",
             "                and `proa.fold-clamps`, clamp on clamp, 4 off, engaged: takes all six (from the table, not the geometry: a clamp engaged holds where it is set)",
             "    met         require proa.beam-fold.fold :held :at 0 deg :when deployed: found held",
@@ -497,7 +500,7 @@ fn f1_folding_waits_on_the_linkage_considered() {
         &s,
         &[
             "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, free here: not yet testable",
-            "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; not yet testable: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
+            "    fold        a freedom about the pod beam's width 90 deg, along its length -1325 mm, along its height -1325 mm; not yet testable: `proa.fold-linkage` is still considered (\"a Farrier-style linkage lifts the ama beam from its sockets and folds it up and under, the ama coming onto its side\")",
         ],
     );
     let s = section(&r, "movement, when folded, taking proa.beam.folding");
@@ -505,7 +508,7 @@ fn f1_folding_waits_on_the_linkage_considered() {
         &s,
         &[
             "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, held here: not yet testable",
-            "    not yet testable  require proa.beam-fold.fold :held :at 90 deg :when folded: `proa.fold-linkage` is still considered (\"a linkage whose path turns the ama on its side as it swings over the pod\")",
+            "    not yet testable  require proa.beam-fold.fold :held :at 90 deg :when folded: `proa.fold-linkage` is still considered (\"a Farrier-style linkage lifts the ama beam from its sockets and folds it up and under, the ama coming onto its side\")",
         ],
     );
 }
@@ -519,7 +522,7 @@ fn nothing_engaged_reads_six_free() {
         &s,
         &[
             "  proa.beam-fold, ama-beam to pod-beam: leaves 1 freedom, free here: not met",
-            "    fold        a freedom about the pod beam's length 90 deg, along its length -2400 mm, along its height 275 mm; found free",
+            "    fold        a freedom about the pod beam's width 90 deg, along its length -1325 mm, along its height -1325 mm; found free",
             "    found       6 free: the ama beam is not attached to the pod beam: not met, 6 found, 1 intended",
             "    released    `proa.fold-sockets`, `proa.fold-clamps`, `proa.fold-linkage`: nothing engaged",
         ],
