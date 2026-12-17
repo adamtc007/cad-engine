@@ -1149,3 +1149,13 @@ Accepted as built: slices S1 to S7 and the receipt 50d6de1; not pushed by the se
 
 Pushed by the ruler on this acceptance, with the design conversation's and the audit's commits.
 
+## The proa's V&S audited, and the owner's rulings on its findings (2026-12-17 15:04 to 15:53)
+
+**The audit** (`receipts/inbox/proa-vs-audit-v0.38.md`, a session that had not seen the document, read only): 165 findings. About 30% of the document's 60,000 words are current, 45% superseded or history. Beyond the document's state it found the design itself undecided or not working in places: the pod beam 260 mm above the spine it is rooted in; a skeleton given all the torsion with less than half the path for it; a fold that may not fit its limit; self-steering acting on parts since removed; a wing under the hull that cannot be raised clear for drying out; no settled frame stations, loads or safety factor; shrouds landing on the beam sockets; a cabin of two lengths.
+
+**The owner's rulings and directions on them**, to be written into the proa's V&S by the design conversation, not repeated here: three assemblies, a centre (cabin and windward pod, no central spine) and two identical end skeletons, joined at the cabin's ends (a direction); the beam sockets in the centre; the fold without a hinge, each beam in a channel with a hoop, winch and ram, the channels carrying no sailing load; both sockets on each beam on vertical faces, one closing plane; windward pod only, RIB floats fore and aft; self-steering by trial; foils pulled up or removed; frame spacing by offshore panel strength; the 39 footer's cabin 10 ft, two seating levels; the cabin to be proved by a full-sized mock-up.
+
+**For the engine.** The datum ruled this morning was the spine; with three assemblies there is no one spine, and what the datum now is has not been said. cad-core-109's proof (a spine inside a skin) holds in general and is no longer the owner's boat. The fold through a hoop has two freedoms, the water supplying the second constraint afloat: a case for the movement derivation that no fixture has.
+
+**The rewrite.** The design conversation writes the proa's V&S clean, in the shape agreed at 14:54, from the audit's list of what is current and these rulings; the two designs stay on v0.38 until they are rewritten once, after the `:allows` word is gone.
+
