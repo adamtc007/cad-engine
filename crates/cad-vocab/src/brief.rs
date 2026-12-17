@@ -177,6 +177,9 @@ struct Draft {
     released: bool,
     /// A landing inside the part it goes to (`:inside`, cad-core-097).
     inside: bool,
+    /// The part the layout starts from, what the rest is measured from
+    /// (`:datum`, cad-core-108; rulings on cad-core-105).
+    datum: bool,
     /// A row's spacing in mm and the axis it is along (`:spaced`, `:along`);
     /// the spacing `Some(None)` where written `?`.
     spaced: Option<Option<f64>>,
@@ -1252,6 +1255,9 @@ pub struct Concept {
     /// Each joint, its freedoms, limits and requirements, in the order its
     /// connection is written (cad-core-100).
     joints: Vec<Joint>,
+    /// The part the layout starts from, by path, where one is stated
+    /// (`:datum`, cad-core-108).
+    datum: Option<String>,
 }
 
 /// A joint (cad-core-100; the designs of cad-core-098 and cad-core-099): a
@@ -2433,6 +2439,52 @@ impl fmt::Display for Shown<'_> {
                 }
             }
         }
+        // where the layout starts (cad-core-108; rulings on cad-core-105):
+        // the datum, or why nothing is placed; once, each arrangement named
+        // where they differ. The ruled line for a brief stating no datum
+        // (the first sized part written, named, and that no datum is stated)
+        // is held: both frozen briefs would gain it (the halt of cad-core-108)
+        if !this.domain {
+            let said = |g: &Result<(String, bool), String>| match g {
+                Ok((p, true)) => Some(format!("{p}, the datum (`:datum`)")),
+                Ok((_, false)) => None,
+                Err(why) => Some(format!("nothing: {why}")),
+            };
+            let grounds: Vec<(String, &Arrangement)> = this
+                .arrangements
+                .iter()
+                .filter_map(|a| a.ground().and_then(said).map(|g| (g, a)))
+                .collect();
+            let mut distinct: Vec<&str> = Vec::new();
+            for (g, _) in &grounds {
+                if !distinct.contains(&g.as_str()) {
+                    distinct.push(g);
+                }
+            }
+            match distinct.as_slice() {
+                [] => {}
+                [one] => writeln!(f, "laid out from  {one}")?,
+                many => {
+                    for g in many {
+                        let mut taken: Vec<String> = Vec::new();
+                        for (_, a) in grounds.iter().filter(|(x, _)| x == g) {
+                            let state = if a.state().is_empty() {
+                                "every state".to_owned()
+                            } else {
+                                a.state().to_owned()
+                            };
+                            let at = if a.taking().is_empty() {
+                                state
+                            } else {
+                                format!("{state}, taking {}", a.taking().join(", "))
+                            };
+                            taken.push(at);
+                        }
+                        writeln!(f, "laid out from  {g}; in {}", taken.join("; "))?;
+                    }
+                }
+            }
+        }
         for a in this.arrangements.iter().filter(|_| !this.domain) {
             write!(f, "{a}")?;
             // how each joint moves in it (cad-core-100)
@@ -2713,6 +2765,7 @@ fn concept(drafts: &[Draft]) -> Option<Concept> {
             .cloned()
             .collect(),
         joints: joints(drafts),
+        datum: drafts.iter().find(|d| d.datum).map(|d| d.subject.clone()),
     };
     for d in drafts.iter().filter(|d| d.verb == "connect") {
         let said = Said {
@@ -4002,6 +4055,7 @@ fn read_statement(
         toward: None,
         all_round: false,
         in_steps: false,
+        datum: false,
         held: false,
         figure: None,
         carried: false,
@@ -4052,6 +4106,8 @@ fn read_statement(
             (Ty::Flag, _) => {
                 match key.as_str() {
                     "inside" => d.inside = true,
+                    // the layout's starting part (cad-core-108)
+                    "datum" => d.datum = true,
                     // of a freedom (cad-core-100; the owner, 20:23)
                     "held" => d.held = true,
                     "carried" => d.carried = true,
@@ -4598,6 +4654,21 @@ fn read_statement(
             "`:{key}` is said on `define` only of an interface (`define {}.hull.seat :kind interface :offers face :on top`)",
             product.unwrap_or("proa")
         ));
+    }
+    // the layout's starting part (cad-core-108; rulings on cad-core-105):
+    // a part's, one in a design
+    if d.datum {
+        if verb != "define" || d.node != Some(Kind::Part) {
+            return Err(
+                "`:datum` is said on a part's `define`: the part the layout starts from".to_owned(),
+            );
+        }
+        if let Some(stated) = before.iter().find(|b| b.datum) {
+            return Err(format!(
+                "`{}`: the datum is `{}` already (line {}): a design starts from one part",
+                d.subject, stated.subject, stated.line
+            ));
+        }
     }
     match verb {
         "define" if d.product => {

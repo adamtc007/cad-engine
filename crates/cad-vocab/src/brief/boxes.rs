@@ -110,6 +110,10 @@ pub enum Required {
     EachDesigns(String),
 }
 
+/// Where the layout starts (cad-core-108): the part, by path, and whether
+/// it is the stated datum; or why nothing is placed.
+pub(super) type Ground = Result<(String, bool), String>;
+
 /// One state of the product with one combination of its alternatives, in
 /// boxes: where each is placed, what each connection does, what overlaps,
 /// the external envelope and each limit's verdict from it.
@@ -180,6 +184,10 @@ pub struct Arrangement {
     /// cad-core-107): what its stops are judged by, nought to the one less
     /// the other, in the freedom's sense.
     tracks: Vec<(String, String, f64, f64, bool)>,
+    /// The part the layout starts from, by path, and whether it is the
+    /// stated datum; or why nothing is placed; `None` where nothing has a
+    /// box (cad-core-108).
+    ground: Option<Ground>,
 }
 
 impl Arrangement {
@@ -345,6 +353,12 @@ impl Arrangement {
     /// Whether the box of `label` is a connection's own (cad-core-060).
     pub(super) fn is_joint(&self, label: &str) -> bool {
         self.joints.iter().any(|j| j == label)
+    }
+
+    /// The part the layout starts from, and whether it is the stated datum;
+    /// or why nothing is placed (cad-core-108).
+    pub(super) fn ground(&self) -> Option<&Ground> {
+        self.ground.as_ref()
     }
 
     /// Whether the box of `label` lies inside another (cad-core-097).
@@ -1734,15 +1748,50 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         })
     };
 
-    // breadth first from the tree's first box
+    // breadth first from the datum where one is stated, whatever the order
+    // written, else from the tree's first box (cad-core-108; rulings on
+    // cad-core-105); a datum with no box places nothing, and says why
     let mut placed: Vec<Option<Standing>> = vec![None; instances.len()];
     let mut order: Vec<usize> = Vec::new();
     // (connection, edge, the box it placed)
     let mut placed_by: Vec<(usize, usize, usize)> = Vec::new();
-    let root = nodes
-        .iter()
-        .position(|b| b.extent.is_ok() && b.side.is_none());
+    let (root, ground): (Option<usize>, Option<Ground>) = match c.datum.as_deref() {
+        Some(p) => match nodes
+            .iter()
+            .position(|b| b.path == p && b.side.is_none())
+            .map(|r| (r, nodes.get(r).map(|b| &b.extent)))
+        {
+            Some((r, Some(Ok(_)))) => (Some(r), Some(Ok((p.to_owned(), true)))),
+            Some((_, Some(Err(why)))) => (
+                None,
+                Some(Err(format!("the datum {why}, so nothing is placed"))),
+            ),
+            Some((_, None)) | None => (
+                None,
+                Some(Err(format!(
+                    "the datum `{p}` is not in this arrangement, so nothing is placed"
+                ))),
+            ),
+        },
+        None => {
+            let r = nodes
+                .iter()
+                .position(|b| b.extent.is_ok() && b.side.is_none());
+            let first = r
+                .and_then(|r| nodes.get(r))
+                .map(|b| Ok((b.path.to_owned(), false)));
+            (r, first)
+        }
+    };
     let root_name = root.and_then(|r| nodes.get(r)).map_or("", |b| b.path);
+    // why nothing reaches a box: the datum that places nothing, or no
+    // connection from where the layout starts
+    let unreached_why = || match &ground {
+        Some(Err(why)) => why.clone(),
+        Some(Ok(_)) | None => {
+            format!("no connection with a landing reaches it from `{root_name}`")
+        }
+    };
     if let Some((r, b)) = root.and_then(|r| nodes.get(r).map(|b| (r, b))) {
         let half = scale(b.extent.as_ref().ok().copied().unwrap_or_default(), 0.5);
         for copy in 0..b.count() {
@@ -2004,9 +2053,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                     {
                         unreached.push((k.name.clone(), l));
                     }
-                    found = found.or(Some(Closure::NotPlaced(why.unwrap_or_else(|| {
-                        format!("no connection with a landing reaches it from `{root_name}`")
-                    }))));
+                    found = found.or(Some(Closure::NotPlaced(why.unwrap_or_else(unreached_why))));
                 }
                 (None, None) => {
                     if let Some(why) = kept_why(a).or_else(|| kept_why(b)) {
@@ -2018,9 +2065,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                     {
                         unreached.push((k.name.clone(), l));
                     }
-                    found = found.or(Some(Closure::NotPlaced(format!(
-                        "no connection with a landing reaches it from `{root_name}`"
-                    ))));
+                    found = found.or(Some(Closure::NotPlaced(unreached_why())));
                 }
             }
         }
@@ -2077,9 +2122,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                             {
                                 unreached.push((k.name.clone(), l));
                             }
-                            found = found.or(Some(Closure::NotPlaced(format!(
-                                "no connection with a landing reaches it from `{root_name}`"
-                            ))));
+                            found = found.or(Some(Closure::NotPlaced(unreached_why())));
                             continue;
                         };
                         let t = turn(k);
@@ -2239,9 +2282,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
                                         .map(|why| format!("`{}`: {why}", k.name))
                                 })
                         })
-                        .unwrap_or_else(|| {
-                            format!("no connection with a landing reaches it from `{root_name}`")
-                        }),
+                        .unwrap_or_else(unreached_why),
                 )),
             }
         }
@@ -2612,6 +2653,7 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
         inside,
         sites,
         tracks,
+        ground,
     }
 }
 
