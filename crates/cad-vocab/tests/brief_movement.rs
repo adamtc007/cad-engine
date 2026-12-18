@@ -1529,3 +1529,75 @@ fn a_connection_s_trail_says_what_it_serves() {
         "trail  proa.beam.nothing\n  none: `proa.beam.nothing` is no node or connection of `proa`\n"
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-111 S1: `:locked-to` across a joint free with no means said
+// (rulings on cad-core-110, question 2)
+// ---------------------------------------------------------------------------
+
+/// cad-core-110's LOCKED, its socket written as a joint: a beam socketed to
+/// a hull, its turn held sailing and trailering and free folding, no means
+/// said; an ama on the beam, let go trailering.
+const LOCKED_JOINT: &str = "define  rig :kind product
+define  rig.sailing :kind state
+define  rig.folding :kind state
+define  rig.trailering :kind state
+define  rig.hull :kind part :envelope 4000 mm 1000 mm 500 mm
+define  rig.beam :kind part :envelope 200 mm 2000 mm 200 mm
+define  rig.ama  :kind part :envelope 3000 mm 400 mm 400 mm
+define  rig.stay :kind part :envelope 100 mm 100 mm 100 mm
+connect rig.beam :to rig.hull :as socket :freedoms 1 :on back :from front
+define rig.socket.turn :kind freedom :about height
+require rig.socket.turn :held :when sailing
+require rig.socket.turn :held :when trailering
+connect rig.ama :to rig.beam :as ama-socket :on back :from front
+connect rig.ama-socket :released :when trailering
+require rig.ama :locked-to rig.hull
+require rig.stay :locked-to rig.hull :when sailing
+";
+
+/// The lines of the boxes section headed `header` that judge a
+/// requirement.
+fn locked_lines(report: &str, header: &str) -> Vec<String> {
+    section(report, header)
+        .lines()
+        .filter(|l| l.contains(":locked-to"))
+        .map(str::to_owned)
+        .collect()
+}
+
+/// `:locked-to` across a joint whose freedom is free in the state and has
+/// no means said reads not yet testable, as the derivation does, never met;
+/// where the freedom is held, or a connection is let go, it reads as
+/// before.
+#[test]
+fn locked_to_across_a_free_joint_with_no_means_is_not_yet_testable() {
+    let r = report(LOCKED_JOINT);
+    assert_eq!(
+        locked_lines(&r, "boxes, folding"),
+        [
+            "  not yet testable  require rig.ama :locked-to rig.hull: across `rig.socket`, free in this state: no means said: `rig.socket` places the beam and says no interface"
+        ],
+        "{r}"
+    );
+    // and the derivation says the same of the joint
+    has_lines(
+        &section(&r, "movement, when folding"),
+        &["  rig.socket, beam to hull: leaves 1 freedom, free here: not yet testable"],
+    );
+    assert_eq!(
+        locked_lines(&r, "boxes, sailing"),
+        [
+            "  met               require rig.ama :locked-to rig.hull: nothing between them is free to move in this state",
+            "  not yet testable  require rig.stay :locked-to rig.hull :when sailing: nothing joins `rig.stay` to `rig.hull` in this state: how it is held is not said yet",
+        ],
+        "{r}"
+    );
+    assert_eq!(
+        locked_lines(&r, "boxes, trailering"),
+        [
+            "  not met           require rig.ama :locked-to rig.hull: let go in this state: `rig.ama-socket` is released"
+        ],
+        "{r}"
+    );
+}

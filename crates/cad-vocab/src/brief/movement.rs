@@ -78,16 +78,64 @@ pub(super) fn movement(c: &Concept, a: &Arrangement) -> String {
 /// engaged between the two in the state leave nothing, or what they leave,
 /// with the cause; `None` where nothing joins them, for the boxes to say.
 pub(super) fn locked(c: &Concept, state: &str, a: &str, b: &str) -> Option<Required> {
-    let ways = ways_between(c, a, b);
-    if ways.is_empty() {
+    let st = (!state.is_empty()).then_some(state);
+    // a joint on a way between them, free in the state and with no means
+    // said, is not yet testable, as the derivation reads it (rulings on
+    // cad-core-110, question 2); where none is, the reading is as before
+    let through = on_ways(c, a, b, true);
+    let plain = |k: &Connection| k.freedoms.is_some() && k.sides.is_none();
+    let bare: Vec<(&Joint, &Connection)> = through
+        .iter()
+        .copied()
+        .filter(|k| plain(k) && !k.released_in(st) && k.holds_in(st) && ways(c, k).is_empty())
+        .filter_map(|k| Some((c.joints.iter().find(|j| j.name == k.name)?, k)))
+        .collect();
+    let open = bare.iter().any(|(j, _)| free_in(j, state));
+    let ways = if open {
+        through.into_iter().filter(|k| !plain(k)).collect()
+    } else {
+        ways_between(c, a, b)
+    };
+    if ways.is_empty() && !open {
         return None;
     }
-    let st = (!state.is_empty()).then_some(state);
     let engaged: Vec<&Connection> = ways
         .into_iter()
         .filter(|m| !m.released_in(st) && m.holds_in(st))
         .collect();
-    let found = found_by(c, &engaged, (a, b), &[]);
+    let mut read: Vec<Way> = engaged.iter().map(|m| self::read(c, m, &[])).collect();
+    // the free joints' own reason, said first where the reading is unknown
+    let free_why: Vec<String> = bare
+        .iter()
+        .filter(|(j, _)| free_in(j, state))
+        .map(|(j, k)| {
+            format!(
+                "across `{}`, free in this state: {}",
+                k.name,
+                no_means_why(j, k)
+            )
+        })
+        .collect();
+    if open {
+        // each such joint a way of its own: free, not yet testable; held,
+        // holding
+        read.extend(bare.iter().map(|(j, k)| {
+            let (reading, why) = if free_in(j, state) {
+                let why = format!("across `{}`, free in this state", k.name);
+                (Reading::Unknown(why.clone()), why)
+            } else {
+                (Reading::Known(Vec::new()), format!("`{}`, held,", k.name))
+            };
+            Way {
+                ends: (k.ends.0.clone(), k.ends.1.clone()),
+                reading,
+                causes: vec![why],
+                takes_each: 0,
+                ropes: Vec::new(),
+            }
+        }));
+    }
+    let found = found_in(read, (a, b));
     // the means the reduction keeps as causes, in the order written
     let by: Vec<String> = engaged
         .iter()
@@ -99,6 +147,7 @@ pub(super) fn locked(c: &Concept, state: &str, a: &str, b: &str) -> Option<Requi
         })
         .collect();
     Some(match found {
+        Err(_) if open => Required::NotYetTestable(free_why.join("; ")),
         Err(why) => Required::NotYetTestable(why),
         Ok(f) if f.nothing => Required::NotMet(format!(
             "nothing engaged joins `{a}` to `{b}` in this state: 6 free"
@@ -475,11 +524,17 @@ fn contradicted(c: &Concept, k: &Connection) -> Vec<String> {
 /// The connections on a way from `x` to `y` passing no part twice: every
 /// connection not set aside but a plain joint, which is intent.
 fn ways_between<'a>(c: &'a Concept, x: &str, y: &str) -> Vec<&'a Connection> {
+    on_ways(c, x, y, false)
+}
+
+/// The connections not set aside on a way from `x` to `y` passing no part
+/// twice; a plain joint among them only where `joints` is asked.
+fn on_ways<'a>(c: &'a Concept, x: &str, y: &str, joints: bool) -> Vec<&'a Connection> {
     let candidates: Vec<&Connection> = c
         .connections
         .iter()
         .filter(|m| m.holding != Holding::SetAside)
-        .filter(|m| !(m.freedoms.is_some() && m.sides.is_none()))
+        .filter(|m| joints || !(m.freedoms.is_some() && m.sides.is_none()))
         .collect();
     let mut on: Vec<bool> = vec![false; candidates.len()];
     let mut path: Vec<usize> = Vec::new();
@@ -1166,7 +1221,11 @@ fn found_by(
     (x, y): (&str, &str),
     words: &[(String, [f64; 3])],
 ) -> Result<Found, String> {
-    let read: Vec<Way> = engaged.iter().map(|m| read(c, m, words)).collect();
+    found_in(engaged.iter().map(|m| read(c, m, words)).collect(), (x, y))
+}
+
+/// What the ways read leave between `x` and `y`.
+fn found_in(read: Vec<Way>, (x, y): (&str, &str)) -> Result<Found, String> {
     match reduce(read, x, y) {
         Ok(w) => match w.reading {
             Reading::Known(space) => {
@@ -1676,11 +1735,9 @@ fn holds_in(when: Option<&str>, state: &str) -> bool {
     when.is_none_or(|w| w == state)
 }
 
-/// A joint with nothing between its parts but itself: its movement not yet
-/// testable, no means said (the ruler's ruling on cad-core-098).
-fn no_means(j: &Joint, k: &Connection, state: &str) -> String {
-    let part = spoken(&k.ends.1);
-    let why = if k.lands() {
+/// Why a joint with no means is not yet testable.
+fn no_means_why(j: &Joint, k: &Connection) -> String {
+    if k.lands() {
         format!(
             "no means said: `{}` places the {} and says no interface",
             j.name,
@@ -1688,19 +1745,27 @@ fn no_means(j: &Joint, k: &Connection, state: &str) -> String {
         )
     } else {
         "nothing joins them: no means said".to_owned()
-    };
-    let free = j
-        .freedoms
-        .iter()
-        .any(|f| !f.driven && !held_in(j, f, state));
+    }
+}
+
+/// Whether a joint with no means reads free in `state`: a freedom neither
+/// driven nor held there, or none said.
+fn free_in(j: &Joint, state: &str) -> bool {
+    j.freedoms.is_empty()
+        || j.freedoms
+            .iter()
+            .any(|f| !f.driven && !held_in(j, f, state))
+}
+
+/// A joint with nothing between its parts but itself: its movement not yet
+/// testable, no means said (the ruler's ruling on cad-core-098).
+fn no_means(j: &Joint, k: &Connection, state: &str) -> String {
+    let part = spoken(&k.ends.1);
+    let why = no_means_why(j, k);
     let mut out = format!(
         "{}, {} here: not yet testable\n",
         header(j, k),
-        if free || j.freedoms.is_empty() {
-            "free"
-        } else {
-            "held"
-        }
+        if free_in(j, state) { "free" } else { "held" }
     );
     for f in &j.freedoms {
         let _ = writeln!(
