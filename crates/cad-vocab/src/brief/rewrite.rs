@@ -612,7 +612,16 @@ fn same_layout(was: &crate::check::Report, is: &crate::check::Report) -> Result<
                 .into_iter()
                 .find(|(n, _)| *n == name)
                 .map(|(_, c)| c);
-            if now.as_ref() != Some(&then) {
+            // not placed before and not placed after, for a different
+            // reason, is the same layout (rulings on cad-core-110, question 7)
+            let both_unplaced = matches!(
+                (now.as_ref(), &then),
+                (
+                    Some(super::boxes::Closure::NotPlaced(_)),
+                    super::boxes::Closure::NotPlaced(_)
+                )
+            );
+            if !both_unplaced && now.as_ref() != Some(&then) {
                 return Err(format!(
                     "in `{state}`, `{name}` would read {} where the old lines read {}",
                     now.as_ref().map_or_else(|| "nothing".to_owned(), closure),

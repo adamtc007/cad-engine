@@ -295,3 +295,27 @@ fn a_brief_that_says_no_allows_is_printed_as_it_is() {
         assert!(left.is_empty(), "{left:?}");
     }
 }
+
+/// A hinge turned a half turn in one state and `?` in another, allowed to
+/// turn in every state: in `shut` the old lines read the hinge not placed
+/// (how far it is turned is `?`); so rewritten it reads not placed for
+/// another reason. Not placed before and not placed after is the same
+/// layout (rulings on cad-core-110, question 7), so the use maps.
+#[test]
+fn a_turn_not_placed_before_and_after_for_another_reason_is_the_same_layout() {
+    let written = format!(
+        "{BOX}connect t.lid :to t.box :as hinge :on top :from bottom :allows turn :about z\nconnect t.hinge :turned 180 deg :about z :on top :from bottom :when open\nconnect t.hinge :turned ? deg :about z :on top :from bottom :when shut\n"
+    );
+    let r = checked(&written);
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    let (text, left) = flat(&written);
+    assert_eq!(left, Vec::<String>::new(), "{text}");
+    assert!(!text.contains(":allows"), "{text}");
+    assert!(text.contains(":freedoms 1"), "{text}");
+    let after = checked(&text);
+    assert!(
+        after.problems().is_empty(),
+        "{:?}\n{text}",
+        problems(&after)
+    );
+}
