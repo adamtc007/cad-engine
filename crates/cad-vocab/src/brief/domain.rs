@@ -38,8 +38,8 @@
 
 use super::print::{Asking, listed};
 use super::{
-    Concept, Connection, Draft, Landing, Mark, Node, Said, Spacing, limit_said, parent_of, printed,
-    under,
+    Concept, Connection, Draft, Freedom, Joint, Landing, Mark, Node, Said, Spacing, limit_said,
+    parent_of, printed, under,
 };
 use crate::check::{Report, check};
 use crate::lexicon::Lexicon;
@@ -90,26 +90,125 @@ fn under_root<'a>(path: &'a str, root: &str) -> Option<&'a str> {
     path.strip_prefix(root)?.strip_prefix('.')
 }
 
-/// A kind of the brief by its path under the root: a node of its tree or
-/// one of its connections.
+/// A kind of the brief by its path under the root: a node of its tree, one
+/// of its connections, or a freedom, a noun under its joint (rulings on
+/// cad-core-110, question 1), with the joint's connection.
 enum Kind<'a> {
     Node(&'a Node),
     Connection(&'a Connection),
+    Freedom(&'a Connection, &'a Freedom),
+}
+
+impl Kind<'_> {
+    /// The kind's name with its article, as a departure says it.
+    fn said(&self) -> String {
+        match self {
+            Kind::Node(n) => a(n.kind),
+            Kind::Connection(_) => "a connection".to_owned(),
+            Kind::Freedom(..) => "a freedom".to_owned(),
+        }
+    }
 }
 
 /// Each kind of a concept, in the report's order (the tree, then the
-/// connections), by its path under the root.
+/// connections, each joint's freedoms after it), by its path under the
+/// root.
 fn kinds(c: &Concept) -> Vec<(&str, Kind<'_>)> {
     let root = c.product.as_str();
-    c.nodes
+    let mut out: Vec<(&str, Kind<'_>)> = c
+        .nodes
         .iter()
         .filter_map(|n| under_root(&n.path, root).map(|p| (p, Kind::Node(n))))
-        .chain(
-            c.connections
-                .iter()
-                .filter_map(|k| under_root(&k.name, root).map(|p| (p, Kind::Connection(k)))),
-        )
-        .collect()
+        .collect();
+    for k in &c.connections {
+        let Some(p) = under_root(&k.name, root) else {
+            continue;
+        };
+        out.push((p, Kind::Connection(k)));
+        for f in joint_of(c, k).map_or(&[][..], |j| j.freedoms.as_slice()) {
+            if let Some(q) = under_root(&f.path, root) {
+                out.push((q, Kind::Freedom(k, f)));
+            }
+        }
+    }
+    out
+}
+
+/// The joint a connection is, where it says `:freedoms`.
+fn joint_of<'a>(c: &'a Concept, k: &Connection) -> Option<&'a Joint> {
+    k.freedoms.and(c.joints.iter().find(|j| j.name == k.name))
+}
+
+/// Whether a connection says the old word: `:allows` on a line of its own,
+/// a carrier's, or either side of a click.
+fn says_allows(c: &Concept, k: &Connection) -> bool {
+    let said = |x: &Said| x.movement.is_some();
+    k.every.as_ref().is_some_and(said)
+        || k.exceptions.iter().any(|(_, x)| said(x))
+        || k.position.as_ref().is_some_and(said)
+        || k.carriers.iter().any(|r| {
+            r.every.as_ref().is_some_and(said) || r.exceptions.iter().any(|(_, x)| said(x))
+        })
+        || k.sides.as_ref().is_some_and(|(a, b)| {
+            [a, b].into_iter().any(|p| {
+                c.nodes.iter().any(|n| {
+                    n.path == *p && n.interface.as_ref().is_some_and(|i| i.movement.is_some())
+                })
+            })
+        })
+}
+
+/// The form a connection's movement is said in, where it is said: the old
+/// word, or a joint's freedoms.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Form {
+    Allows,
+    Freedoms,
+}
+
+fn form(c: &Concept, k: &Connection) -> Option<Form> {
+    if k.freedoms.is_some() {
+        Some(Form::Freedoms)
+    } else if says_allows(c, k) {
+        Some(Form::Allows)
+    } else {
+        None
+    }
+}
+
+impl Form {
+    fn said(self) -> &'static str {
+        match self {
+            Form::Allows => "`:allows`",
+            Form::Freedoms => "a joint's freedoms",
+        }
+    }
+}
+
+/// The paths under the root of the connections the two say in different
+/// forms, one the old word and the other a joint's freedoms: their movement
+/// is not compared (rulings on cad-core-110, question 1).
+fn in_two_forms(design: &Concept, domain: &Concept) -> Vec<String> {
+    let (droot, xroot) = (domain.product.as_str(), design.product.as_str());
+    let mut out = Vec::new();
+    for d in &domain.connections {
+        let Some(p) = under_root(&d.name, droot) else {
+            continue;
+        };
+        let Some(x) = design
+            .connections
+            .iter()
+            .find(|x| under_root(&x.name, xroot) == Some(p))
+        else {
+            continue;
+        };
+        if let (Some(f), Some(g)) = (form(domain, d), form(design, x))
+            && f != g
+        {
+            out.push(p.to_owned());
+        }
+    }
+    out
 }
 
 /// The domain's variations a design does not take (cad-core-092; receipt
@@ -285,7 +384,7 @@ fn kept<'a>(c: &'a Concept, t: &Taken<'_>) -> Vec<(&'a str, Kind<'a>)> {
         .into_iter()
         .filter(|(p, k)| match k {
             Kind::Node(_) => !t.outside(p),
-            Kind::Connection(k) => !t.connection_outside(k, root),
+            Kind::Connection(k) | Kind::Freedom(k, _) => !t.connection_outside(k, root),
         })
         .collect()
 }
@@ -305,7 +404,14 @@ fn statements_kept<'a>(c: &'a Concept, t: &Taken<'_>) -> Vec<(Key<'a>, &'a Draft
 /// (cad-core-092).
 pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Section {
     let t = taken(design, domain);
-    let (mine, theirs) = (kept(design, &t), kept(domain, &t));
+    // a joint's freedoms are not compared where the other says the old word
+    let two = in_two_forms(design, domain);
+    let compared_here = |(p, k): &(&str, Kind<'_>)| match k {
+        Kind::Freedom(..) => !two.iter().any(|j| under(p, j)),
+        Kind::Node(_) | Kind::Connection(_) => true,
+    };
+    let mine: Vec<_> = kept(design, &t).into_iter().filter(compared_here).collect();
+    let theirs: Vec<_> = kept(domain, &t).into_iter().filter(compared_here).collect();
     let root = design.product.as_str();
     let at = |p: &str| format!("{root}.{p}");
     let mut s = Section {
@@ -332,15 +438,15 @@ pub(super) fn compared(design: &Concept, domain: &Concept, file: &str) -> Sectio
         };
         s.here = s.here.saturating_add(1);
         let said = match (d, x) {
-            (Kind::Node(d), Kind::Node(x)) => node_departs(d, x),
+            (Kind::Node(d), Kind::Node(x)) => node_departs(d, x, design, domain),
             (Kind::Connection(d), Kind::Connection(x)) => {
                 connection_departs(d, x, design, domain, &t.positions)
             }
-            (Kind::Node(d), Kind::Connection(_)) => {
-                vec![format!("the domain's is {}; here, a connection", a(d.kind))]
-            }
-            (Kind::Connection(_), Kind::Node(x)) => {
-                vec![format!("the domain's is a connection; here, {}", a(x.kind))]
+            (Kind::Freedom(_, d), Kind::Freedom(_, x)) => freedom_departs(d, x),
+            (Kind::Node(_), Kind::Connection(_) | Kind::Freedom(..))
+            | (Kind::Connection(_), Kind::Node(_) | Kind::Freedom(..))
+            | (Kind::Freedom(..), Kind::Node(_) | Kind::Connection(_)) => {
+                vec![format!("the domain's is {}; here, {}", d.said(), x.said())]
             }
         };
         s.departs.extend(said.into_iter().map(|w| (at(p), w)));
@@ -396,7 +502,7 @@ fn envelope(e: Option<&[Option<f64>; 3]>) -> String {
 }
 
 /// Where a node departs from the domain's at the same path.
-fn node_departs(d: &Node, x: &Node) -> Vec<String> {
+fn node_departs(d: &Node, x: &Node, design: &Concept, domain: &Concept) -> Vec<String> {
     let mut out = Vec::new();
     if d.kind != x.kind {
         out.push(format!(
@@ -465,9 +571,22 @@ fn node_departs(d: &Node, x: &Node) -> Vec<String> {
                 figure(xat[1])
             ));
         }
-        // the movement it permits: left out is rigid
+        // the movement it permits: left out is rigid; not compared where
+        // the side without the old word is a side of a joint, its movement
+        // said in the other form (rulings on cad-core-110, question 1)
         let moves = |m: &Option<super::Movement>| m.as_ref().map(ToString::to_string);
-        if moves(&di.movement) != moves(&xi.movement) {
+        let of_a_joint = |c: &Concept, path: &str| {
+            c.connections.iter().any(|k| {
+                k.freedoms.is_some()
+                    && k.sides
+                        .as_ref()
+                        .is_some_and(|(a, b)| a == path || b == path)
+            })
+        };
+        let two_forms =
+            (di.movement.is_some() && xi.movement.is_none() && of_a_joint(design, &x.path))
+                || (xi.movement.is_some() && di.movement.is_none() && of_a_joint(domain, &d.path));
+        if !two_forms && moves(&di.movement) != moves(&xi.movement) {
             let said = |m: Option<String>| m.unwrap_or_else(|| "rigid".to_owned());
             out.push(format!(
                 "the domain's allows {}; here, {}",
@@ -558,6 +677,28 @@ fn connection_departs(
         out.push(format!("the domain's joins {a} to {b}; here, {c} to {e}"));
         return out;
     }
+    // the movement in two forms is not compared, and the printer named
+    // (rulings on cad-core-110, question 1)
+    let (df, xf) = (form(domain, d), form(design, x));
+    let two_forms = matches!((df, xf), (Some(f), Some(g)) if f != g);
+    if let (true, Some(f), Some(g)) = (two_forms, df, xf) {
+        out.push(format!(
+            "the movement cannot be compared until both are in one form: the domain's says {}, here {}; print the other in the new form (`scripts/check-brief.sh <file> --print flat`)",
+            f.said(),
+            g.said()
+        ));
+    }
+    // a joint's count of freedoms, where the domain's says it: a connection
+    // that is no joint and says no old word leaves none
+    if !two_forms && (df == Some(Form::Freedoms) || xf == Some(Form::Freedoms)) {
+        let theirs = joint_leaves(domain, d);
+        let here = joint_leaves(design, x);
+        if let (Some((Some(n), said)), Some((m, here))) = (theirs, here)
+            && m != Some(n)
+        {
+            out.push(format!("the domain's leaves {said}; here, {here}"));
+        }
+    }
     let mut states: Vec<Option<&str>> = vec![None];
     for k in [d, x] {
         for (w, s) in &k.exceptions {
@@ -569,16 +710,18 @@ fn connection_departs(
     }
     for state in states {
         let when = state.map_or_else(|| "in every state".to_owned(), |w| format!("when {w}"));
-        let Some(theirs) = line_in(d, state).and_then(holds) else {
+        let theirs = line_in(d, state).and_then(holds).filter(|_| !two_forms);
+        if let Some(theirs) = theirs {
+            let here = line_in(x, state)
+                .map_or_else(|| Some("not said".to_owned()), holds)
+                .unwrap_or_else(|| "turned ? deg".to_owned());
+            if theirs != here {
+                out.push(format!(
+                    "the domain's is {theirs} {when}; here, {here} {when}"
+                ));
+            }
+        } else if !two_forms {
             continue;
-        };
-        let here = line_in(x, state)
-            .map_or_else(|| Some("not said".to_owned()), holds)
-            .unwrap_or_else(|| "turned ? deg".to_owned());
-        if theirs != here {
-            out.push(format!(
-                "the domain's is {theirs} {when}; here, {here} {when}"
-            ));
         }
         if let (Some(l), Some(m)) = (d.landing_in(state), x.landing_in(state))
             && lands_apart(l, m)
@@ -587,6 +730,85 @@ fn connection_departs(
         }
     }
     out
+}
+
+/// How many freedoms a connection leaves and how each goes, as the
+/// comparison says it: `Some(n)` the count, `None` where written `?`; a
+/// connection that is no joint and says no old word leaves none; `None`
+/// where it says the old word.
+fn joint_leaves(c: &Concept, k: &Connection) -> Option<(Option<usize>, String)> {
+    let Some(count) = k.freedoms else {
+        return (!says_allows(c, k)).then(|| (Some(0), "none".to_owned()));
+    };
+    let left: Vec<&Freedom> = joint_of(c, k)
+        .map(|j| j.freedoms.iter().filter(|f| !f.driven).collect())
+        .unwrap_or_default();
+    let n = count.map(super::FreedomCount::get);
+    let mut said = match n {
+        Some(0) => "no freedom".to_owned(),
+        Some(1) => "1 freedom".to_owned(),
+        Some(m) => format!("{m} freedoms"),
+        None => "? freedoms".to_owned(),
+    };
+    if !left.is_empty() {
+        let each: Vec<String> = left.iter().map(|f| going(f)).collect();
+        said.push_str(", ");
+        said.push_str(&each.join(" and "));
+    }
+    Some((n, said))
+}
+
+/// How a freedom goes, as the comparison says it, in the words of the part
+/// moved against: `a turn about its width 90 deg`, a further leg after a
+/// comma.
+fn going(f: &Freedom) -> String {
+    let legs: Vec<String> = f
+        .legs
+        .iter()
+        .enumerate()
+        .map(|(i, l)| {
+            let how = match (i, l.turn) {
+                (0, true) => "a turn about",
+                (0, false) => "a slide along",
+                (_, true) => "about",
+                (_, false) => "along",
+            };
+            let tilt = match (i, f.tilt) {
+                (0, Some((deg, toward))) => {
+                    format!(" tilted {deg} deg toward its {}", side(toward))
+                }
+                _ => String::new(),
+            };
+            let far = match l.distance {
+                Some(Some(v)) => format!(" {v} {}", if l.turn { "deg" } else { "mm" }),
+                Some(None) => format!(" ? {}", if l.turn { "deg" } else { "mm" }),
+                None => String::new(),
+            };
+            format!("{how} its {}{tilt}{far}", side(l.axis))
+        })
+        .collect();
+    legs.join(", ")
+}
+
+/// Where a freedom departs from the domain's at the same path: how it goes,
+/// about or along, its direction and its distance, where both say; a `?`
+/// in the domain the design's to give (rulings on cad-core-110, question
+/// 1).
+fn freedom_departs(d: &Freedom, x: &Freedom) -> Vec<String> {
+    let ways = d.legs.len() != x.legs.len()
+        || d.legs
+            .iter()
+            .zip(&x.legs)
+            .any(|(p, q)| p.turn != q.turn || p.axis != q.axis);
+    let far = d.legs.iter().zip(&x.legs).any(|(p, q)| {
+        matches!((p.distance, q.distance), (Some(Some(u)), Some(Some(v))) if (u - v).abs() > f64::EPSILON)
+    });
+    let tilt = matches!((d.tilt, x.tilt), (Some(u), Some(v)) if u != v);
+    if ways || far || tilt {
+        vec![format!("the domain's is {}; here, {}", going(d), going(x))]
+    } else {
+        Vec::new()
+    }
 }
 
 /// Whether two landings differ where the domain's says: its faces, and its

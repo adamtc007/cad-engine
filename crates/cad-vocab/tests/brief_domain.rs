@@ -1813,3 +1813,161 @@ fn the_in_full_delta_lists_a_designs_unsectioned_statements_when_its_own_part_is
         "{d}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-111 S2: the comparison reads freedoms (rulings on cad-core-110,
+// question 1)
+// ---------------------------------------------------------------------------
+
+/// The kit with its float's mount stated as a hinge: a joint leaving one
+/// freedom, a turn about the beam's width.
+fn hinged_kit() -> String {
+    KIT.replace(
+        "connect kit.beams.float :to kit.beams.beam :as float-mount :on bottom :from top\n",
+        "connect kit.beams.float :to kit.beams.beam :as float-mount :freedoms 1 :on bottom :from top\ndefine  kit.float-mount.turn :kind freedom :about width\n",
+    )
+}
+
+/// The raft, its float's mount written as the domain's: `mount` the line
+/// that makes it and the lines after, in place of the old word.
+fn raft_with(mount: &str) -> String {
+    RAFT.replace(
+        "connect raft.beams.float :to raft.beams.beam :as float-mount :on bottom :from top\nconnect raft.float-mount :allows turn :about y :when folding\n",
+        mount,
+    )
+}
+
+const SAME: &str = "connect raft.beams.float :to raft.beams.beam :as float-mount :freedoms 1 :on bottom :from top\ndefine  raft.float-mount.turn :kind freedom :about width\n";
+
+fn beside(design: &str, domain: &str) -> String {
+    let (r, d) = (checked(design), checked(domain));
+    assert!(r.problems().is_empty(), "{:?}", problems(&r));
+    assert!(d.problems().is_empty(), "{:?}", problems(&d));
+    section(&printed_beside(&r, None, Some(&d)).unwrap())
+}
+
+/// A design stating the domain's freedom as the domain states it departs
+/// in nothing; the freedom is a kind, counted.
+#[test]
+fn a_freedom_stated_as_the_domain_states_it_departs_in_nothing() {
+    assert_eq!(
+        beside(&raft_with(SAME), &hinged_kit()),
+        "domain  kit (../domains/kit_v1.cad): every kind here; nothing departs\n"
+    );
+    // counted as a kind: left out of a design with another kind left out
+    let boat = beside(BOAT, &hinged_kit());
+    assert!(
+        boat.starts_with(
+            "domain  kit (../domains/kit_v1.cad): 6 of its 13 kinds here, 7 left out,"
+        ),
+        "{boat}"
+    );
+    assert!(
+        boat.contains(", boat.float-mount, boat.float-mount.turn: the domain's"),
+        "{boat}"
+    );
+}
+
+/// A freedom by the domain's path that goes another way departs, both
+/// said.
+#[test]
+fn a_freedom_in_another_direction_departs() {
+    let s = beside(
+        &raft_with(&SAME.replace(":about width", ":about length")),
+        &hinged_kit(),
+    );
+    assert_eq!(
+        s,
+        "domain  kit (../domains/kit_v1.cad): 13 of its 13 kinds here, 0 left out, 0 this design's own, 1 departs
+  limits and requirements: 2 of its 2 here, 0 left out, 0 this design's own
+  departs    raft.float-mount.turn: the domain's is a turn about its width; here, a turn about its length
+"
+    );
+}
+
+/// A design whose mount leaves no freedom: the joint departs, read aloud
+/// as the ruling reads it, and the domain's freedom is left out.
+#[test]
+fn a_joint_leaving_none_where_the_domain_leaves_one_departs() {
+    let s = beside(
+        &raft_with(
+            "connect raft.beams.float :to raft.beams.beam :as float-mount :on bottom :from top\n",
+        ),
+        &hinged_kit(),
+    );
+    assert_eq!(
+        s,
+        "domain  kit (../domains/kit_v1.cad): 12 of its 13 kinds here, 1 left out, 0 this design's own, 1 departs
+  left out   raft.float-mount.turn: the domain's; this design has none
+  limits and requirements: 2 of its 2 here, 0 left out, 0 this design's own
+  departs    raft.float-mount: the domain's leaves 1 freedom, a turn about its width; here, none
+"
+    );
+}
+
+/// One freedom more than the domain's: the count departs and the further
+/// freedom is the design's own.
+#[test]
+fn one_freedom_more_than_the_domain_s_departs_and_is_its_own() {
+    let s = beside(
+        &raft_with(
+            "connect raft.beams.float :to raft.beams.beam :as float-mount :freedoms 2 :on bottom :from top\ndefine  raft.float-mount.turn :kind freedom :about width\ndefine  raft.float-mount.travel :kind freedom :along length\n",
+        ),
+        &hinged_kit(),
+    );
+    assert_eq!(
+        s,
+        "domain  kit (../domains/kit_v1.cad): 13 of its 13 kinds here, 0 left out, 1 this design's own, 1 departs
+  its own    raft.float-mount.travel
+  limits and requirements: 2 of its 2 here, 0 left out, 0 this design's own
+  departs    raft.float-mount: the domain's leaves 1 freedom, a turn about its width; here, 2 freedoms, a turn about its width and a slide along its length
+"
+    );
+}
+
+/// A `?` in the domain is each design's to give: its count, and a
+/// freedom's distance; a distance both say is compared.
+#[test]
+fn a_question_mark_in_the_domain_s_joint_is_the_design_s_to_give() {
+    let kit = hinged_kit()
+        .replace(":freedoms 1", ":freedoms ?")
+        .replace(":about width\n", ":about width ? deg\n");
+    assert_eq!(
+        beside(
+            &raft_with(&SAME.replace(":about width", ":about width 90 deg")),
+            &kit
+        ),
+        "domain  kit (../domains/kit_v1.cad): every kind here; nothing departs\n"
+    );
+    let kit = hinged_kit().replace(":about width\n", ":about width 90 deg\n");
+    let s = beside(
+        &raft_with(&SAME.replace(":about width", ":about width 180 deg")),
+        &kit,
+    );
+    assert!(
+        s.ends_with("  departs    raft.float-mount.turn: the domain's is a turn about its width 90 deg; here, a turn about its width 180 deg\n"),
+        "{s}"
+    );
+}
+
+/// A domain in the old word against a design in the new: the movement is
+/// not compared until both are in one form, and the printer is named; the
+/// design's freedoms are not counted against a domain that says none.
+#[test]
+fn the_old_word_against_a_joint_s_freedoms_cannot_be_compared() {
+    let old = format!("{KIT}connect kit.float-mount :allows turn :about y :when folding\n");
+    let s = beside(&raft_with(SAME), &old);
+    assert_eq!(
+        s,
+        "domain  kit (../domains/kit_v1.cad): 12 of its 12 kinds here, 0 left out, 0 this design's own, 1 departs
+  limits and requirements: 2 of its 2 here, 0 left out, 0 this design's own
+  departs    raft.float-mount: the movement cannot be compared until both are in one form: the domain's says `:allows`, here a joint's freedoms; print the other in the new form (`scripts/check-brief.sh <file> --print flat`)
+"
+    );
+    // and the other way about
+    let s = beside(RAFT, &hinged_kit());
+    assert!(
+        s.ends_with("  departs    raft.float-mount: the movement cannot be compared until both are in one form: the domain's says a joint's freedoms, here `:allows`; print the other in the new form (`scripts/check-brief.sh <file> --print flat`)\n"),
+        "{s}"
+    );
+}
