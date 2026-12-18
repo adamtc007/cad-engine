@@ -1177,3 +1177,19 @@ Accepted: S1 (605463c), gate green once (1,479 tests, no fact differing). `--pri
 
 Pushed by the ruler, the halt being settled. cad-core-111 builds the three mends, then the rewrites.
 
+## Rulings on cad-core-111 (2026-12-18): three mends and ruling 7 built; halted at S4, rightly
+
+Accepted: S1 (9a03f1a) `:locked-to` across a joint free with no means said reads not yet testable; S2 (522e0ec) the domain comparison reads freedoms; S3 (d544a4b) a joint's value moves the part that carries it; ruling 7 (f56a554). Gate green once: 1,488 tests, no fact differing. With these in, 12 of 13 lines rewrite in each of the owner's designs (110 gave 9); the one left is the fold, made `:when folding`. S4 was applied to find the stop and reverted; S5 to S7 not done.
+
+**The halt.** `realise` is judged from a drawn design, and no printed report shows it. Rewritten, a slide allowed in every state reads "free to move, set by no value: not yet testable" where it read met; three of SLIDES's six verdicts change, and the lathe's frozen brief the same way.
+
+**Deviations.** 3 (the narrowest reading of ruling 2), 4 (a connection that is no joint leaves no freedom), 5 (an interface's side is read as its connection is), 6: all stand.
+
+**Open questions**
+
+1. *`realise` over a free part.* Neither a value written nor the tests moved. The owner's rulings already say where a free slider is: it rests at the start of its track (2026-12-17), and it may be anywhere along the travel its freedom states. So a part free to slide is realised where it is drawn at rest, and anywhere along its stated travel; the verdict says which ("met: at rest, free along length 400 mm"). Drawn off its travel, or beyond it, not met. With the travel `?`, met at rest and not yet testable elsewhere along the direction. The rewrite invents no value. A part free to turn reads as it does today, not yet testable; a turn judged within its stated angle is carried to T10 with tied movements.
+2. *RIG.* Stays on `:allows`, the word's own test, until the word goes. Beside it a fixture written by hand in ruling 5's form (a state under the one alternative) proves the behaviour that remains.
+3. *The printer's check.* It reads the drawn verdicts too: the design drawn at its boxes, each part realised, before and after; a use that changes one is left and named.
+
+Pushed by the ruler, the halt being settled. cad-core-112 builds 1 and 3, then S4 to S7 as cad-core-111 stated them.
+
