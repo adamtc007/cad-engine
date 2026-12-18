@@ -1429,7 +1429,19 @@ fn arrangement(c: &Concept, drafts: &[Draft], state: &str, taking: Vec<String>) 
     }
     let turn = |k: &Connection| k.turn_in(when).map_or(UPRIGHT, super::Turn::axes);
     // where a joint's freedoms put its part in this state (cad-core-101)
-    let moved = motions(c, state);
+    // a joint's value moves the part that carries it, as it moves a part
+    // joined directly (rulings on cad-core-110, question 3): its ends as
+    // the carriers taken put them
+    let moved: Vec<Moved> = motions(c, state)
+        .into_iter()
+        .map(|mut m| {
+            if let Some(k) = active.iter().find(|k| k.name == m.name) {
+                m.from.clone_from(&k.ends.0);
+                m.to.clone_from(&k.ends.1);
+            }
+            m
+        })
+        .collect();
     // the part an instance is of, and where it stands from that part's
     // centre in the part's own frame
     let part_local = |i: usize| -> Option<(&str, [f64; 3])> {

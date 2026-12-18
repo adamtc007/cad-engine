@@ -1601,3 +1601,59 @@ fn locked_to_across_a_free_joint_with_no_means_is_not_yet_testable() {
         "{r}"
     );
 }
+
+// ---------------------------------------------------------------------------
+// cad-core-111 S3: a joint's value moves the part that carries it (rulings on
+// cad-core-110, question 3)
+// ---------------------------------------------------------------------------
+
+/// An arm socketed to a base, carried by a link in one alternative and by a
+/// root in the other; its turn held deployed and a quarter turn stowed; a
+/// carrier line said `:when stowed` says only which part carries there.
+const CARRIED: &str = "define  rig :kind product
+define  rig.deployed :kind state
+define  rig.stowed :kind state
+define  rig.base :kind part :envelope 1000 mm 1000 mm 100 mm
+define  rig.arm :kind assembly
+define  rig.arm.short :kind alternative
+define  rig.arm.short.link :kind part :envelope 200 mm 400 mm 100 mm
+define  rig.arm.long :kind alternative
+define  rig.arm.long.root :kind part :envelope 300 mm 200 mm 100 mm
+define  rig.arm.long.tip :kind part :envelope 200 mm 600 mm 100 mm
+prefer  rig.arm.long
+connect rig.arm :to rig.base :as arm-socket :freedoms 1
+define  rig.arm-socket.turn :kind freedom :about height
+require rig.arm-socket.turn :held :when deployed
+require rig.arm-socket.turn :at 90 deg :when stowed
+connect rig.arm-socket :carried-by rig.arm.short.link :on top :from bottom :at 0 mm 0 mm
+connect rig.arm-socket :carried-by rig.arm.long.root :on top :from bottom :at 0 mm 100 mm
+connect rig.arm-socket :carried-by rig.arm.long.root :when stowed
+connect rig.arm.long.tip :to rig.arm.long.root :as elbow :on back :from front
+";
+
+/// The value turns the carrier taken, in each alternative, about where the
+/// joint lands, as it turns a part joined directly; deployed, it stands
+/// where its carrier line puts it.
+#[test]
+fn a_joint_s_value_moves_the_part_that_carries_it() {
+    let r = report(CARRIED);
+    has_lines(
+        &section(&r, "boxes, deployed, taking rig.arm.long"),
+        &["  rig.arm.long.root  x 350..650  y 500..700  z 100..200"],
+    );
+    has_lines(
+        &section(&r, "boxes, stowed, taking rig.arm.long"),
+        &[
+            "  rig.arm.long.root  x 400..600  y 450..750  z 100..200",
+            "  places            rig.arm-socket: rig.arm.long.root",
+        ],
+    );
+    has_lines(
+        &section(&r, "boxes, deployed, taking rig.arm.short"),
+        &["  rig.arm.short.link  x 400..600  y 300..700  z 100..200"],
+    );
+    has_lines(
+        &section(&r, "boxes, stowed, taking rig.arm.short"),
+        &["  rig.arm.short.link  x 300..700  y 400..600  z 100..200"],
+    );
+}

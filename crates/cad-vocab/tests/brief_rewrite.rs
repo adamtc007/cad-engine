@@ -218,11 +218,11 @@ fn a_use_that_maps_to_no_case_is_left_and_listed() {
             "not rewritten: line 9: connect t.flap-hinge :allows turn :about z :when open: in `shut`, `t.flap` would stand at x 50..350  y 200..300  z 200..220 where the old lines put it at x 100..400  y 150..250  z 200..220",
         ),
         (
-            "a carrier turned in a state: a joint's value does not move the part that carries it (cad-core-101, deviation 10), so the flap stays at rest",
+            "a carrier turned in a state: a joint's value moves the part that carries it (cad-core-111 S3), and the flap would still stand elsewhere",
             format!(
                 "{CARRIED}connect t.hinge :carried-by t.top.split.flap :turned 90 deg :about z :on top :from bottom :at 100 mm 0 mm :when shut\n"
             ),
-            "not rewritten: line 12: connect t.hinge :allows turn :about z :when open: in `shut`, `t.top.split.flap` would stand at x 0..400  y 200..400  z 200..220 where the old lines put it at x 200..400  y 0..400  z 200..220",
+            "not rewritten: line 12: connect t.hinge :allows turn :about z :when open: in `shut`, `t.top.split.flap` would stand at x 100..300  y 100..500  z 200..220 where the old lines put it at x 200..400  y 0..400  z 200..220",
         ),
         (
             "a landing of its own in a state, no turn",
